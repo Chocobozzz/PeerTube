@@ -41,7 +41,7 @@ const TS_QUERY_MAX_TERMS = 10
 // And only use a prefix match on terms long enough to be selective
 const TS_QUERY_MIN_PREFIX_LENGTH = 3
 
-function buildTSQueryTerms (search: string) {
+function buildTSQueryTerms (search: string, exactMatch = false) {
   const terms = new Set<string>()
 
   for (const term of search.replace(/[^\p{L}\p{N}_]/gu, ' ').split(/\s+/)) {
@@ -52,7 +52,7 @@ function buildTSQueryTerms (search: string) {
   }
 
   return Array.from(terms)
-    .map(term => term.length >= TS_QUERY_MIN_PREFIX_LENGTH ? `${term}:*` : term)
+    .map(term => !exactMatch && term.length >= TS_QUERY_MIN_PREFIX_LENGTH ? `${term}:*` : term)
     .join(' & ')
 }
 
@@ -886,9 +886,15 @@ export class VideosIdListQueryBuilder extends AbstractRunQuery {
 
     const search = truncateSearch(options.search)
 
-    const escapedSearch = this.sequelize.escape(search)
+    // A search made of a single quoted alphanumeric word ("ESP32") is an exact search:
+    // no prefix match and no approximate (trigram/LIKE) match for this word
+    const quotedTerm = /^\s*"([\p{L}\p{N}]+)"\s*$/u.exec(search)?.[1]
+    const isExactSearch = quotedTerm !== undefined
+    const searchValue = quotedTerm ?? search
 
-    const tsQueryTerms = buildTSQueryTerms(search)
+    const escapedSearch = this.sequelize.escape(searchValue)
+
+    const tsQueryTerms = buildTSQueryTerms(searchValue, isExactSearch)
     // A search made only of punctuation ("!!!", "...") has no lexeme to look for: skip the full text search
     const hasFTS = tsQueryTerms !== ''
 
@@ -898,7 +904,7 @@ export class VideosIdListQueryBuilder extends AbstractRunQuery {
     // Trigrams are only extracted from letters and digits: without them, the trigram index cannot be used and PG would scan all videos
     let trigramMatch: string
 
-    if (hasTrigramChars(search)) {
+    if (!isExactSearch && hasTrigramChars(search)) {
       trigramMatch = `${searchExpr} <% ${nameExpr}`
 
       if (canUseLikeSearch(search)) {
