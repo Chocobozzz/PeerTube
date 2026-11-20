@@ -18,6 +18,8 @@ img {
   width: $video-thumbnail-width;
   height: $video-thumbnail-height;
   border-radius: 4px;
+  // Display the image as it will be displayed in video lists, without stretching it
+  object-fit: cover;
 }
 
 .no-image {

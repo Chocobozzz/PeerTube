@@ -118,6 +118,12 @@ body {
     }
   }
 
+  // The player has the video ratio, which may be different from the poster ratio (16:9)
+  // Fill the player instead of displaying black borders
+  &.vjs-auto-player-ratio .vjs-poster img {
+    object-fit: cover;
+  }
+
   &.vjs-audio-poster-mode {
     .vjs-poster {
       cursor: default;
