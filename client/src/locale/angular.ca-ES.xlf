@@ -1307,7 +1307,7 @@
       </trans-unit>
       <trans-unit id="369207086271337598" datatype="html" xml:space="preserve">
         <source>Your report will be sent to moderators of <x id="INTERPOLATION" equiv-text="{{ currentHost }}"/>.</source>
-        <target state="translated">El vostre informe s'enviarà a la moderació de <x id="INTERPOLATION" equiv-text="{{ currentHost }}"/>.</target>
+        <target state="translated">El vostre informe s'enviarà als moderadors de <x id="INTERPOLATION" equiv-text="{{ currentHost }}"/>.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-moderation/report-modals/report.component.html</context>
           <context context-type="linenumber">43,45</context>
