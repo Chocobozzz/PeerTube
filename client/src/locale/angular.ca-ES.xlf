@@ -1323,7 +1323,7 @@
       </trans-unit>
       <trans-unit id="8626321887384466186" datatype="html" xml:space="preserve">
         <source>It will be forwarded to the comment origin (<x id="INTERPOLATION" equiv-text="{{ originHost }}"/>) too.</source>
-        <target state="translated">Es reenviarà a l'origen del comentari (<x id="INTERPOLATION" equiv-text="{{ originHost }}"/>) també.</target>
+        <target state="translated">També es reenviarà a l'origen del comentari (<x id="INTERPOLATION" equiv-text="{{ originHost }}"/>).</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-moderation/report-modals/report.component.html</context>
           <context context-type="linenumber">46,47</context>
@@ -1407,7 +1407,7 @@
       </trans-unit>
       <trans-unit id="6596108630766268063" datatype="html" xml:space="preserve">
         <source>File uploaded!</source>
-        <target state="translated">Arxiu pujat!</target>
+        <target state="translated">Arxiu pujat</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-upload/upload-progress.component.ts</context>
           <context context-type="linenumber">23</context>
@@ -1423,7 +1423,7 @@
       </trans-unit>
       <trans-unit id="9081463435738465430" datatype="html" xml:space="preserve">
         <source>Blocked</source>
-        <target state="translated">Blocat</target>
+        <target state="translated">Bloquejat</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/overview/videos/video-list.component.html</context>
           <context context-type="linenumber">49</context>
@@ -1439,7 +1439,7 @@
       </trans-unit>
       <trans-unit id="3599756099880307592" datatype="html" xml:space="preserve">
         <source>Only display videos with this tag</source>
-        <target state="translated">Mostra només vídeos amb aquesta etiqueta</target>
+        <target state="translated">Mostra només els vídeos amb aquesta etiqueta</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/overview/videos/video-list.component.html</context>
           <context context-type="linenumber">56</context>
@@ -1471,7 +1471,7 @@
       </trans-unit>
       <trans-unit id="3699875908605792812" datatype="html" xml:space="preserve">
         <source>Web Videos (<x id="INTERPOLATION" equiv-text="{{ video.files.length }}"/>)</source>
-        <target state="translated">«Web Videos» (<x id="INTERPOLATION" equiv-text="{{ video.files.length }}"/>)</target>
+        <target state="translated">«Vídeos de la web» (<x id="INTERPOLATION" equiv-text="{{ video.files.length }}"/>)</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/overview/videos/video-list.component.html</context>
           <context context-type="linenumber">72</context>
@@ -1479,7 +1479,7 @@
       </trans-unit>
       <trans-unit id="3252544997685163807" datatype="html" xml:space="preserve">
         <source>Object storage</source>
-        <target state="translated">«Object storage»</target>
+        <target state="translated">Emmagatzematge d'objectes</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/overview/videos/video-list.component.html</context>
           <context context-type="linenumber">78</context>
@@ -1511,7 +1511,7 @@
       </trans-unit>
       <trans-unit id="2956881312790136147" datatype="html" xml:space="preserve">
         <source>Delete this file</source>
-        <target state="translated">Suprimir aquest fitxer</target>
+        <target state="translated">Suprimeix aquest fitxer</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/overview/videos/video-list.component.html</context>
           <context context-type="linenumber">108</context>
@@ -1527,7 +1527,7 @@
       </trans-unit>
       <trans-unit id="7427257900193261634" datatype="html" xml:space="preserve">
         <source>Web Videos:</source>
-        <target state="translated">«Web Videos»:</target>
+        <target state="translated">«Vídeos de la web»:</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/overview/videos/video-list.component.html</context>
           <context context-type="linenumber">118</context>
@@ -1571,7 +1571,7 @@
       </trans-unit>
       <trans-unit id="9164541937317586242" datatype="html" xml:space="preserve">
         <source>Unblocked {count, plural, =1 {1 video} other {<x id="count"/> videos}}.</source>
-        <target state="translated">{count, plural, =1 {1 vídeo desblocat} other {<x id="count"/> vídeos desblocats}}.</target>
+        <target state="translated">{count, plural, =1 {1 vídeo desbloquejat} other {<x id="count"/> vídeos desbloquejats}}.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/overview/videos/video-list.component.ts</context>
           <context context-type="linenumber">522</context>
@@ -1579,7 +1579,7 @@
       </trans-unit>
       <trans-unit id="6228449077605046873" datatype="html" xml:space="preserve">
         <source>Are you sure you want to delete {count, plural, =1 {1 HLS streaming playlist} other {<x id="count"/> HLS streaming playlists}}?</source>
-        <target state="translated">Confirmeu que voleu suprimir {count, plural, =1 {1 llista} other {<x id="count"/> llistes}} de reproducció en directe HLS?</target>
+        <target state="translated">Confirmeu que voleu suprimir {count, plural, =1 {1 llista de reproducció en directe HLS} other {<x id="count"/> llistes de reproducció en directe HLS}}?</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/overview/videos/video-list.component.ts</context>
           <context context-type="linenumber">539</context>
@@ -1587,7 +1587,7 @@
       </trans-unit>
       <trans-unit id="4435640428611044716" datatype="html" xml:space="preserve">
         <source>Are you sure you want to delete Web Video files of {count, plural, =1 {1 video} other {<x id="count"/> videos}}?</source>
-        <target state="translated">Confirmeu que voleu suprimir els fitxers de {count, plural, =1 {1 vídeo} other {<x id="count"/> vídeos}} web?</target>
+        <target state="translated">Confirmeu que voleu suprimir els fitxers Web Video de {count, plural, =1 {1 vídeo} other {<x id="count"/> vídeos}}?</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/overview/videos/video-list.component.ts</context>
           <context context-type="linenumber">544</context>
@@ -1627,7 +1627,7 @@
       </trans-unit>
       <trans-unit id="2376618077234059570" datatype="html" xml:space="preserve">
         <source>{count, plural, =1 {1 video already has captions.} other {<x id="count"/> videos already have captions.}}</source>
-        <target state="translated">{count, plural, =1 {1 vídeo té} other {<x id="count"/> vídeos tenen}} ja subtítols.</target>
+        <target state="translated">{count, plural, =1 {1 vídeo ja té subtítols.} other {<x id="count"/> vídeos ja tenen subtítols.}}</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/overview/videos/video-list.component.ts</context>
           <context context-type="linenumber">615</context>
@@ -1643,7 +1643,7 @@
       </trans-unit>
       <trans-unit id="1800714362868088312" datatype="html">
         <source>{count, plural, =1 {Failed on video "<x id="name"/>": <x id="message"/>} other {Failed on <x id="count"/> videos. First error on video "<x id="name"/>": <x id="message"/>}}</source>
-        <target state="new">{count, plural, =1 {Failed on video "<x id="name"/>": <x id="message"/>} other {Failed on <x id="count"/> videos. First error on video "<x id="name"/>": <x id="message"/>}}</target>
+        <target state="translated">{count, plural, =1 {Ha fallat al vídeo "<x id="name"/>": <x id="message"/>} other {Ha fallat als <x id="count"/> vídeos. El primer error del vídeo "<x id="name"/>": <x id="message"/>}}</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/overview/videos/video-list.component.ts</context>
           <context context-type="linenumber">649</context>
@@ -1699,7 +1699,7 @@
       </trans-unit>
       <trans-unit id="8246543299161932823" datatype="html">
         <source>Remove the language</source>
-        <target state="translated">Elimina aquest idioma</target>
+        <target state="translated">Elimina l'idioma</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-video/bulk-update-videos-modal.component.html</context>
           <context context-type="linenumber">61,62</context>
@@ -1755,7 +1755,7 @@
       </trans-unit>
       <trans-unit id="6354228211812618739" datatype="html">
         <source>Channel is required.</source>
-        <target state="translated">És necessari un canal.</target>
+        <target state="translated">Es requereix un canal.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-video/bulk-update-videos-modal.component.ts</context>
           <context context-type="linenumber">105</context>
@@ -1763,7 +1763,7 @@
       </trans-unit>
       <trans-unit id="4933210538840626810" datatype="html">
         <source>Comments policy is required.</source>
-        <target state="translated">És necessària una política de comentaris.</target>
+        <target state="translated">Cal una política de comentaris.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-video/bulk-update-videos-modal.component.ts</context>
           <context context-type="linenumber">107</context>
@@ -1823,7 +1823,7 @@
       </trans-unit>
       <trans-unit id="7391051635981764507" datatype="html" xml:space="preserve">
         <source>Scheduled on <x id="PH" equiv-text="updateAt"/></source>
-        <target state="translated">Programat el <x id="PH" equiv-text="updateAt"/></target>
+        <target state="translated">Programat pel <x id="PH" equiv-text="updateAt"/></target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-video/privacy-badge.component.ts</context>
           <context context-type="linenumber">73</context>
@@ -1847,7 +1847,7 @@
       </trans-unit>
       <trans-unit id="4853472797848575859" datatype="html" xml:space="preserve">
         <source>Waiting live</source>
-        <target state="translated">Esperant el directe</target>
+        <target state="translated">S'està esperant el directe</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-video/video-state-utils.ts</context>
           <context context-type="linenumber">13</context>
@@ -1903,7 +1903,7 @@
       </trans-unit>
       <trans-unit id="5263519165976128456" datatype="html" xml:space="preserve">
         <source>Edit starts/stops at</source>
-        <target state="translated">L'edición comença/acaba a</target>
+        <target state="translated">L'edició comença/acaba a</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-video-playlist/video-playlist-element-miniature.component.html</context>
           <context context-type="linenumber">97</context>
@@ -1911,7 +1911,7 @@
       </trans-unit>
       <trans-unit id="3768927257183755959" xml:space="preserve">
         <source>Save</source>
-        <target state="translated">Desar</target>
+        <target state="translated">Desa</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/shared/admin-save-bar.component.html</context>
           <context context-type="linenumber">8</context>
@@ -1975,7 +1975,7 @@
       </trans-unit>
       <trans-unit id="7828808805120058354" datatype="html" xml:space="preserve">
         <source>Revert</source>
-        <target state="translated">Revertir</target>
+        <target state="translated">Reverteix</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+videos-publish-manage/shared-manage/captions/video-caption-edit-modal.component.html</context>
           <context context-type="linenumber">109</context>
@@ -1983,7 +1983,7 @@
       </trans-unit>
       <trans-unit id="8890926675057871150" datatype="html" xml:space="preserve">
         <source>Delete from <x id="INTERPOLATION"/></source>
-        <target state="translated">Eliminar de <x id="INTERPOLATION"/></target>
+        <target state="translated">Elimina de <x id="INTERPOLATION"/></target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-video-playlist/video-playlist-element-miniature.component.html</context>
           <context context-type="linenumber">136</context>
@@ -2031,7 +2031,7 @@
       </trans-unit>
       <trans-unit id="7855115715004732406" datatype="html" xml:space="preserve">
         <source>Browse "<x id="PH" equiv-text="value.category.label"/>" videos</source>
-        <target state="translated">Explorar vídeos de «<x id="PH" equiv-text="value.category.label"/>»</target>
+        <target state="translated">Explora els vídeos de «<x id="PH" equiv-text="value.category.label"/>»</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+video-list/overview/video-overview.component.ts</context>
           <context context-type="linenumber">156</context>
@@ -2047,7 +2047,7 @@
       </trans-unit>
       <trans-unit id="8844207666221087270" datatype="html" xml:space="preserve">
         <source>Browse "#<x id="PH" equiv-text="value.tag"/>" videos</source>
-        <target state="translated">Mostrar vídeos de "#<x id="PH" equiv-text="value.tag"/>"</target>
+        <target state="translated">Explora els vídeos de "#<x id="PH" equiv-text="value.tag"/>"</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+video-list/overview/video-overview.component.ts</context>
           <context context-type="linenumber">167</context>
@@ -2063,7 +2063,7 @@
       </trans-unit>
       <trans-unit id="7116189699742808060" datatype="html" xml:space="preserve">
         <source>Browse <x id="PH" equiv-text="channelName"/> channel</source>
-        <target state="translated">Navegar pel canal <x id="PH" equiv-text="channelName"/></target>
+        <target state="translated">Navega pel canal <x id="PH" equiv-text="channelName"/></target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+video-list/overview/video-overview.component.ts</context>
           <context context-type="linenumber">182</context>
@@ -2079,7 +2079,7 @@
       </trans-unit>
       <trans-unit id="7585826646011739428">
         <source>Edit</source>
-        <target>Editar</target>
+        <target state="translated">Edita</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/overview/users/user-edit/user-edit.component.html</context>
           <context context-type="linenumber">10</context>
@@ -2147,7 +2147,7 @@
       </trans-unit>
       <trans-unit id="1295614462098694869" datatype="html" xml:space="preserve">
         <source>Preview</source>
-        <target state="translated">Vista prèvia</target>
+        <target state="translated">Previsualització</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-forms/image-input.component.html</context>
           <context context-type="linenumber">3</context>
@@ -2155,7 +2155,7 @@
       </trans-unit>
       <trans-unit id="4399848502465507221" datatype="html" xml:space="preserve">
         <source>Delete the image</source>
-        <target state="translated">Suprimir la imatge</target>
+        <target state="translated">Suprimeix la imatge</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-forms/image-input.component.html</context>
           <context context-type="linenumber">24</context>
@@ -2163,7 +2163,7 @@
       </trans-unit>
       <trans-unit id="7523440000124910081" datatype="html" xml:space="preserve">
         <source>Use this frame</source>
-        <target state="translated">Utilitzar aquesta imatge</target>
+        <target state="translated">Utilitza aquesta imatge</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+videos-publish-manage/shared-manage/common/thumbnail-manager.component.html</context>
           <context context-type="linenumber">7</context>
@@ -2191,7 +2191,7 @@
       </trans-unit>
       <trans-unit id="4170151929241782619" datatype="html" xml:space="preserve">
         <source>In <x id="INTERPOLATION" equiv-text="{{ videoImageExtensions }}"/> formats, <x id="INTERPOLATION_1" equiv-text="{{ maxVideoImageSizeInBytes }}"/> maximum.</source>
-        <target state="translated">En formats <x id="INTERPOLATION" equiv-text="{{ videoImageExtensions }}"/> , <x id="INTERPOLATION_1" equiv-text="{{ maxVideoImageSizeInBytes }}"/> màxim.</target>
+        <target state="translated">En formats <x id="INTERPOLATION" equiv-text="{{ videoImageExtensions }}"/>, <x id="INTERPOLATION_1" equiv-text="{{ maxVideoImageSizeInBytes }}"/> màxim.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+videos-publish-manage/shared-manage/common/thumbnail-manager.component.html</context>
           <context context-type="linenumber">33,34</context>
@@ -2343,7 +2343,7 @@
       </trans-unit>
       <trans-unit id="1779391511451594552" datatype="html">
         <source>Using an ActivityPub account</source>
-        <target state="translated">Utilitzant un compte d'ActivityPub</target>
+        <target state="translated">S'està utilitzant un compte d'ActivityPub</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-user-subscription/subscribe-button.component.html</context>
           <context context-type="linenumber">59</context>
@@ -2383,7 +2383,7 @@
       </trans-unit>
       <trans-unit id="2955645766721124100" datatype="html" xml:space="preserve">
         <source>Remove "<x id="PH" equiv-text="this.video.name"/>" files</source>
-        <target state="translated">Eliminar els fitxers de «<x id="PH" equiv-text="this.video.name"/>»</target>
+        <target state="translated">Elimina els fitxers de «<x id="PH" equiv-text="this.video.name"/>»</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-video-miniature/video-actions-dropdown.component.ts</context>
           <context context-type="linenumber">487</context>
@@ -2391,7 +2391,7 @@
       </trans-unit>
       <trans-unit id="7758350391886784213" datatype="html" xml:space="preserve">
         <source>Removed files of <x id="PH" equiv-text="video.name"/>.</source>
-        <target state="translated">Ftxers de <x id="PH" equiv-text="video.name"/> eliminats.</target>
+        <target state="translated">Fitxers eliminats de <x id="PH" equiv-text="video.name"/>.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-video-miniature/video-actions-dropdown.component.ts</context>
           <context context-type="linenumber">493</context>
@@ -2447,7 +2447,7 @@
       </trans-unit>
       <trans-unit id="2949829240129672512" datatype="html" xml:space="preserve">
         <source>Using a syndication feed</source>
-        <target state="translated">Fer ús d'un flux de sindicació</target>
+        <target state="translated">S'està utilitzant un flux de sindicació</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-user-subscription/subscribe-button.component.html</context>
           <context context-type="linenumber">78</context>
@@ -2455,7 +2455,7 @@
       </trans-unit>
       <trans-unit id="2414550489713494400" datatype="html" xml:space="preserve">
         <source>Subscribe via Podcast Feed</source>
-        <target state="translated">Subscriure's mitjançant flux de podcast</target>
+        <target state="translated">Subscriure's mitjançant flux de pòdcast</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-user-subscription/subscribe-button.component.html</context>
           <context context-type="linenumber">81</context>
@@ -2495,7 +2495,7 @@
       </trans-unit>
       <trans-unit id="5211109801015470691" datatype="html" xml:space="preserve">
         <source>can be redefined by the users</source>
-        <target state="translated">pot ser redefinit per les persones usuàries</target>
+        <target state="translated">pot ser redefinit pels usuaris</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-instance/instance-features-table.component.html</context>
           <context context-type="linenumber">15</context>
@@ -2503,7 +2503,7 @@
       </trans-unit>
       <trans-unit id="5842305303142677924" datatype="html" xml:space="preserve">
         <source>User registration</source>
-        <target state="translated">Registre de compte</target>
+        <target state="translated">Registre de l'usuari</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-instance/instance-features-table.component.html</context>
           <context context-type="linenumber">21</context>
@@ -2547,7 +2547,7 @@
       </trans-unit>
       <trans-unit id="8135461567542503937" datatype="html" xml:space="preserve">
         <source>Transcode live video in multiple resolutions</source>
-        <target state="translated">Transcodificació de directe a múltiples resolucions</target>
+        <target state="translated">Transcodificació del vídeo en directe a múltiples resolucions</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-instance/instance-features-table.component.html</context>
           <context context-type="linenumber">92</context>
@@ -2555,7 +2555,7 @@
       </trans-unit>
       <trans-unit id="4990508956923223990" datatype="html" xml:space="preserve">
         <source>Max parallel lives</source>
-        <target state="translated">Màxims directes simultanis</target>
+        <target state="translated">Màxim de directes simultanis</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-instance/instance-features-table.component.html</context>
           <context context-type="linenumber">101</context>
@@ -2563,7 +2563,7 @@
       </trans-unit>
       <trans-unit id="7864066132065250510" datatype="html" xml:space="preserve">
         <source><x id="INTERPOLATION"/> per user / <x id="INTERPOLATION_1"/> per instance </source>
-        <target state="translated"><x id="INTERPOLATION"/> per persona / <x id="INTERPOLATION_1"/> per instància </target>
+        <target state="translated"><x id="INTERPOLATION"/> per usuari / <x id="INTERPOLATION_1"/> per instància </target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-instance/instance-features-table.component.html</context>
           <context context-type="linenumber">103</context>
@@ -2579,7 +2579,7 @@
       </trans-unit>
       <trans-unit id="486979448055158839" datatype="html">
         <source>Requires manual validation by moderators</source>
-        <target state="translated">Requereix validació manual per part de la moderació</target>
+        <target state="translated">Requereix validació manual per part dels moderadors</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-instance/instance-features-table.component.html</context>
           <context context-type="linenumber">47</context>
@@ -2627,7 +2627,7 @@
       </trans-unit>
       <trans-unit id="1071721880474488785" datatype="html">
         <source>Import</source>
-        <target state="translated">Importar</target>
+        <target state="translated">Importa</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+videos-publish-manage/+video-publish/import/video-import-torrent.component.html</context>
           <context context-type="linenumber">34</context>
@@ -2639,7 +2639,7 @@
       </trans-unit>
       <trans-unit id="7341673457181006273" datatype="html" xml:space="preserve">
         <source>Congratulations, the video will be imported with BitTorrent! You can already add information about this video.</source>
-        <target state="translated">Enhorabona, el vídeo s'importarà amb BitTorrent! Ja podeu afegir informació sobre aquest vídeo.</target>
+        <target state="translated">Enhorabona, el vídeo s'importarà amb BitTorrent. Ja podeu afegir informació sobre aquest vídeo.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+videos-publish-manage/+video-publish/import/video-import-torrent.component.html</context>
           <context context-type="linenumber">42,43</context>
@@ -2647,7 +2647,7 @@
       </trans-unit>
       <trans-unit id="8221855044244620896" datatype="html" xml:space="preserve">
         <source>Your video is being imported. But there are unsaved changes: are you sure you want to leave this page?</source>
-        <target state="translated">El vostre vídeo s'està important. Però hi ha canvis no desats: esteu segurs que voleu sortir d'aquesta pàgina?</target>
+        <target state="translated">El vostre vídeo s'està important. Però hi ha canvis no desats: confirmeu que voleu sortir d'aquesta pàgina?</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+videos-publish-manage/+video-publish/import/video-import-torrent.component.ts</context>
           <context context-type="linenumber">88</context>
@@ -2679,7 +2679,7 @@
       </trans-unit>
       <trans-unit id="6276792241563504067" datatype="html" xml:space="preserve">
         <source>You can import any torrent file that points to a media file. You should make sure you have diffusion rights over the content it points to, otherwise it could cause legal trouble to yourself and your instance.</source>
-        <target state="translated">Podeu importar qualsevol fitxer torrent que apunti a un fitxer multimèdia. Assegureu-vos que teniu els drets de difusió dels continguts a què apunteu, altrament podríeu tindre problemes legals i causar-los a la instància.</target>
+        <target state="translated">Podeu importar qualsevol fitxer torrent que apunti a un fitxer multimèdia. Assegureu-vos que teniu els drets de difusió dels continguts a què apunteu, altrament podríeu tenir problemes legals i causar-los a la instància.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+videos-publish-manage/+video-publish/import/video-import-torrent.component.html</context>
           <context context-type="linenumber">20</context>
@@ -2711,7 +2711,7 @@
       </trans-unit>
       <trans-unit id="4229153235358296216" datatype="html" xml:space="preserve">
         <source>User Import/Export</source>
-        <target state="translated">Importar/Exportar comptes</target>
+        <target state="translated">Importa/Exporta l'usuari</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-instance/instance-features-table.component.html</context>
           <context context-type="linenumber">134</context>
@@ -2719,7 +2719,7 @@
       </trans-unit>
       <trans-unit id="3384006887221192665" datatype="html" xml:space="preserve">
         <source>Users can export their data</source>
-        <target state="translated">Les persones poden exportar les seves dades</target>
+        <target state="translated">Els usuaris poden exportar les seves dades</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-instance/instance-features-table.component.html</context>
           <context context-type="linenumber">138</context>
@@ -2727,7 +2727,7 @@
       </trans-unit>
       <trans-unit id="5552722059425094536" datatype="html" xml:space="preserve">
         <source>Users can import their data</source>
-        <target state="translated">Les persones poden importar les seves dades</target>
+        <target state="translated">Els usuaris poden importar les seves dades</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-instance/instance-features-table.component.html</context>
           <context context-type="linenumber">145</context>
@@ -2759,7 +2759,7 @@
       </trans-unit>
       <trans-unit id="1670306451865226564" datatype="html" xml:space="preserve">
         <source>users</source>
-        <target state="translated">persones</target>
+        <target state="translated">usuaris</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+about/about-instance/instance-stat-rules.component.html</context>
           <context context-type="linenumber">15</context>
@@ -2823,7 +2823,7 @@
       </trans-unit>
       <trans-unit id="6778930185647013602" datatype="html" xml:space="preserve">
         <source>Your content (comments, videos...) must comply with the legislation in force in this country.</source>
-        <target state="translated">El teu contingut (comentaris, vídeos…) ha de complir la legislació vigent en aquest país.</target>
+        <target state="translated">El vostre contingut (comentaris, vídeos…) ha de complir la legislació vigent en aquest país.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+about/about-instance/instance-stat-rules.component.html</context>
           <context context-type="linenumber">67</context>
@@ -2847,7 +2847,7 @@
       </trans-unit>
       <trans-unit id="4700057689494115926" datatype="html" xml:space="preserve">
         <source>Our moderator will validate it within a <x id="INTERPOLATION" equiv-text="{{ stats.averageRegistrationRequestResponseTimeMs | myDaysDurationFormatter }}"/>.</source>
-        <target state="translated">La nostra moderació el validarà en un <x id="INTERPOLATION" equiv-text="{{ stats.averageRegistrationRequestResponseTimeMs | myDaysDurationFormatter }}"/>.</target>
+        <target state="translated">Els moderadors el validaran en un <x id="INTERPOLATION" equiv-text="{{ stats.averageRegistrationRequestResponseTimeMs | myDaysDurationFormatter }}"/>.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+about/about-instance/instance-stat-rules.component.html</context>
           <context context-type="linenumber">97</context>
@@ -2855,7 +2855,7 @@
       </trans-unit>
       <trans-unit id="4819914947083527459" datatype="html" xml:space="preserve">
         <source>Our moderator will validate it within a few days.</source>
-        <target state="translated">La nostra moderació el validarà en uns dies.</target>
+        <target state="translated">Els moderadors el validaran en uns dies.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+about/about-instance/instance-stat-rules.component.html</context>
           <context context-type="linenumber">99</context>
@@ -2903,7 +2903,7 @@
       </trans-unit>
       <trans-unit id="9193674330844209801" datatype="html" xml:space="preserve">
         <source>By default, your account allows you to publish videos.</source>
-        <target state="translated">De manera predeterminada el vostre compte us permet publicar vídeos.</target>
+        <target state="translated">De manera predeterminada, el vostre compte us permet publicar vídeos.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+about/about-instance/instance-stat-rules.component.html</context>
           <context context-type="linenumber">139</context>
@@ -2935,7 +2935,7 @@
       </trans-unit>
       <trans-unit id="7445632181028998943" datatype="html" xml:space="preserve">
         <source>By default, your account does not allow to publish videos.</source>
-        <target state="translated">De manera predeterminada el vostre compte no permet publicar vídeos.</target>
+        <target state="translated">De manera predeterminada, el vostre compte no permet publicar vídeos.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+about/about-instance/instance-stat-rules.component.html</context>
           <context context-type="linenumber">163</context>
@@ -2975,7 +2975,7 @@
       </trans-unit>
       <trans-unit id="4914577418256256836" datatype="html" xml:space="preserve">
         <source>Followers</source>
-        <target state="translated">Persones seguidores</target>
+        <target state="translated">Seguidors</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/admin-settings.component.ts</context>
           <context context-type="linenumber">51</context>
@@ -2991,7 +2991,7 @@
       </trans-unit>
       <trans-unit id="6994936570572804302" datatype="html" xml:space="preserve">
         <source>Request an account</source>
-        <target state="translated">Sol·licitar un compte</target>
+        <target state="translated">Sol·licita un compte</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-main/users/signup-label.component.html</context>
           <context context-type="linenumber">9</context>
@@ -3007,7 +3007,7 @@
       </trans-unit>
       <trans-unit id="1447760976255144968" datatype="html">
         <source>The connection was interrupted</source>
-        <target state="translated">La connexió ha estat interrompuda</target>
+        <target state="translated">S'ha interromput la connexió</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/helpers/utils/upload.ts</context>
           <context context-type="linenumber">64</context>
@@ -3015,7 +3015,7 @@
       </trans-unit>
       <trans-unit id="5646229632737908639" datatype="html" xml:space="preserve">
         <source>Your <x id="PH" equiv-text="name"/> file format is not supported by your platform.</source>
-        <target state="translated">La vostra plataforma no admet el vostre format de fitxer <x id="PH" equiv-text="name"/>.</target>
+        <target state="translated">La plataforma no admet el vostre format de fitxer <x id="PH" equiv-text="name"/>.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/helpers/utils/upload.ts</context>
           <context context-type="linenumber">68</context>
@@ -3055,7 +3055,7 @@
       </trans-unit>
       <trans-unit id="4892001398723483418" datatype="html" xml:space="preserve">
         <source>Enable hotkeys in this web browser</source>
-        <target state="translated">Habilitar les tecles de drecera en aquest navegador</target>
+        <target state="translated">Habilita les tecles de drecera en aquest navegador</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/hotkeys/hotkeys-cheat-sheet.component.html</context>
           <context context-type="linenumber">8</context>
@@ -3079,7 +3079,7 @@
       </trans-unit>
       <trans-unit id="4526499522377118108" datatype="html" xml:space="preserve">
         <source>Block video "<x id="INTERPOLATION"/>"</source>
-        <target state="translated">Blocar el vídeo «<x id="INTERPOLATION"/>»</target>
+        <target state="translated">Bloqueja el vídeo «<x id="INTERPOLATION"/>»</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-moderation/video-block.component.html</context>
           <context context-type="linenumber">9</context>
@@ -3087,7 +3087,7 @@
       </trans-unit>
       <trans-unit id="2992313729068029516" datatype="html" xml:space="preserve">
         <source>Block live "<x id="INTERPOLATION"/>"</source>
-        <target state="translated">Bloca el directe «<x id="INTERPOLATION"/>»</target>
+        <target state="translated">Bloqueja el directe «<x id="INTERPOLATION"/>»</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-moderation/video-block.component.html</context>
           <context context-type="linenumber">12</context>
@@ -3095,7 +3095,7 @@
       </trans-unit>
       <trans-unit id="7256462927215762997" datatype="html" xml:space="preserve">
         <source>Please describe the reason...</source>
-        <target state="translated">Descriviu-ne la raó…</target>
+        <target state="translated">Descriviu la raó…</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-moderation/video-block.component.html</context>
           <context context-type="linenumber">26</context>
@@ -3103,7 +3103,7 @@
       </trans-unit>
       <trans-unit id="9133713232258232158" datatype="html" xml:space="preserve">
         <source>Unfederate</source>
-        <target state="translated">Desfederar</target>
+        <target state="translated">Deixa de federar</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-moderation/video-block.component.html</context>
           <context context-type="linenumber">39</context>
@@ -3127,7 +3127,7 @@
       </trans-unit>
       <trans-unit id="1576922614762599626" datatype="html" xml:space="preserve">
         <source>Blocking a live will automatically terminate the live stream.</source>
-        <target state="translated">Blocar un directe el finalitzarà automàticament.</target>
+        <target state="translated">Si bloquejeu un directe, l'emissió finalitzarà automàticament.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-moderation/video-block.component.html</context>
           <context context-type="linenumber">53,54</context>
@@ -3135,7 +3135,7 @@
       </trans-unit>
       <trans-unit id="901879091817013957" datatype="html" xml:space="preserve">
         <source>{count, plural, =1 {Blocked <x id="videoName"/>.} other {Blocked <x id="count"/> videos.}}</source>
-        <target state="translated">{count, plural, =1 {Blocat <x id="videoName"/>.} other {Blocats <x id="count"/> vídeos.}}</target>
+        <target state="translated">{count, plural, =1 {Bloquejat <x id="videoName"/>.} other {Bloquejats <x id="count"/> vídeos.}}</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-moderation/video-block.component.ts</context>
           <context context-type="linenumber">90</context>
@@ -3183,7 +3183,7 @@
       </trans-unit>
       <trans-unit id="3997350348765083892" xml:space="preserve">
         <source>Username or email address</source>
-        <target state="translated">Identificador o adreça electrònica</target>
+        <target state="translated">Nom d'usuari o adreça electrònica</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+login/login.component.html</context>
           <context context-type="linenumber">57</context>
@@ -3191,7 +3191,7 @@
       </trans-unit>
       <trans-unit id="175344056589888866" datatype="html" xml:space="preserve">
         <source>Example: john@example.com</source>
-        <target state="translated">Exemple: joan@exemple.cat</target>
+        <target state="translated">Exemple: joan@exemple.com</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+about/about-contact/about-contact.component.html</context>
           <context context-type="linenumber">25</context>
@@ -3223,7 +3223,7 @@
       </trans-unit>
       <trans-unit id="2579089419201321197" datatype="html" xml:space="preserve">
         <source>Logging into an account lets you subscribe to your favorite content</source>
-        <target state="translated">Iniciar sessió en un compte permet subscriure's a contingut preferit</target>
+        <target state="translated">Iniciar sessió en un compte permet subscriure's al vostre contingut preferit</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+login/login.component.html</context>
           <context context-type="linenumber">16</context>
@@ -3247,7 +3247,7 @@
       </trans-unit>
       <trans-unit id="8994506181143828992" datatype="html" xml:space="preserve">
         <source>Request new verification email</source>
-        <target state="translated">Sol·licitar un nou missatge de verificació</target>
+        <target state="translated">Sol·licita un nou correu de verificació</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+login/login.component.html</context>
           <context context-type="linenumber">38,39</context>
@@ -3315,7 +3315,7 @@
       </trans-unit>
       <trans-unit id="8715156686857791956" datatype="html">
         <source>Click here to reset your password</source>
-        <target state="translated">Premeu aquí per restablir la contrasenya</target>
+        <target state="translated">Feu clic aquí per restablir la contrasenya</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+login/login.component.html</context>
           <context context-type="linenumber">96</context>
@@ -3331,7 +3331,7 @@
       </trans-unit>
       <trans-unit id="3183213940445113677" datatype="html">
         <source>Or sign in with</source>
-        <target state="translated">O identifiqueu-vos amb</target>
+        <target state="translated">O inicieu sessió amb</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+login/login.component.html</context>
           <context context-type="linenumber">110</context>
@@ -3373,7 +3373,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="4768749765465246664" xml:space="preserve">
         <source>Email</source>
-        <target state="translated">Adreça electrònica</target>
+        <target state="translated">Correu electrònic</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/moderation/registration-list/registration-list.component.ts</context>
           <context context-type="linenumber">64</context>
@@ -3421,7 +3421,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="7808756054397155068" datatype="html" xml:space="preserve">
         <source>Reset</source>
-        <target state="translated">Restablir</target>
+        <target state="translated">Restableix</target>
         <note priority="1" from="description">Password reset button</note>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+login/login.component.html</context>
@@ -3542,7 +3542,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="8547184468496530386" xml:space="preserve">
         <source>Reset my password</source>
-        <target state="translated">Restablir la meva contrasenya</target>
+        <target state="translated">Restableix la meva contrasenya</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+reset-password/reset-password.component.html</context>
           <context context-type="linenumber">2</context>
@@ -3563,7 +3563,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="269413964682905563" datatype="html" xml:space="preserve">
         <source>Have access to your <x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/>watch history<x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/></source>
-        <target state="translated">Accedir al vostre <x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/>historial de visualitzacions<x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/></target>
+        <target state="translated">Accediu al vostre <x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/>historial de visualitzacions<x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/></target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+signup/+register/steps/register-step-about.component.html</context>
           <context context-type="linenumber">27</context>
@@ -3571,7 +3571,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="3772536059362630823" datatype="html" xml:space="preserve">
         <source>Create a channel to <x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/>publish videos<x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/></source>
-        <target state="translated">Crear un canal per <x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/>publicar vídeos<x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/></target>
+        <target state="translated">Crea un canal per <x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/>publicar vídeos<x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/></target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+signup/+register/steps/register-step-about.component.html</context>
           <context context-type="linenumber">30</context>
@@ -3619,7 +3619,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="1335686739562009265" datatype="html" xml:space="preserve">
         <source>You might want to <x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/>create a channel by theme:<x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/> for example, you can create a channel named "SweetMelodies" to publish your piano concerts and another one "Ecology" in which you publish your videos talking about ecology. </source>
-        <target state="translated">És possible que vulgueu <x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/>crear un canal per tema: :<x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/> per exemple, podeu crear un canal anomenat «Música Dolça» per publicar els vostres concerts de piano i un altre «Ecologia» a on podeu penjar vídeos parlant d'ecologia. </target>
+        <target state="translated">És possible que vulgueu <x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/>crear un canal per tema:<x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/> per exemple, podeu crear un canal anomenat «Música Tranquil·la» per publicar els vostres concerts de piano o un canal anomenat «Ecologia» a on podeu penjar vídeos parlant d'ecologia. </target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+signup/+register/steps/register-step-channel.component.html</context>
           <context context-type="linenumber">7</context>
