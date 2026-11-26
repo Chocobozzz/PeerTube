@@ -1227,7 +1227,7 @@
       </trans-unit>
       <trans-unit id="1781854282711822539" datatype="html" xml:space="preserve">
         <source>Mute to also hide videos/comments</source>
-        <target state="translated">Silenciar per amagar també vídeos/comentaris</target>
+        <target state="translated">Silencia per amagar també els vídeos/comentaris</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-moderation/user-ban-modal.component.html</context>
           <context context-type="linenumber">30</context>
