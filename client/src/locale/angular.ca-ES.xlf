@@ -1283,7 +1283,7 @@
       </trans-unit>
       <trans-unit id="5108124319304980502" datatype="html" xml:space="preserve">
         <source>Report video "<x id="INTERPOLATION"/>"</source>
-        <target state="translated">Denunciar el vídeo «<x id="INTERPOLATION"/>»</target>
+        <target state="translated">Denuncia el vídeo «<x id="INTERPOLATION"/>»</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-moderation/report-modals/video-report.component.html</context>
           <context context-type="linenumber">3</context>
