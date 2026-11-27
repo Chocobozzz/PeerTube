@@ -22624,7 +22624,7 @@
       </trans-unit>
       <trans-unit id="2085540843760729663" datatype="html">
         <source>Processing of studio edits has finished or failed, or a copy of your video could not be created</source>
-        <target state="new">Processing of studio edits has finished or failed, or a copy of your video could not be created</target>
+        <target state="translated">Le traitement des modifications en studio est terminé ou a échoué, ou une copie de votre vidéo n'a pas pu être créée</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+my-account/my-account-settings/my-account-notification-preferences/my-account-notification-preferences.component.ts</context>
           <context context-type="linenumber">113</context>
