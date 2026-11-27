@@ -148,9 +148,7 @@
         </context-group>
       </trans-unit>
       <trans-unit id="ngb.progressbar.value" datatype="html">
-        <source>
-          <x id="INTERPOLATION" equiv-text="nd so on.    *"/>
-        </source>
+        <source><x id="INTERPOLATION" equiv-text="nd so on.    *"/> </source>
         <target state="translated">
           <x id="INTERPOLATION" equiv-text="nd so on.    *"/>
         </target>
@@ -256,9 +254,7 @@
         </context-group>
       </trans-unit>
       <trans-unit id="ngb.timepicker.PM" datatype="html">
-        <source>
-          <x id="INTERPOLATION"/>
-        </source>
+        <source><x id="INTERPOLATION"/> </source>
         <target state="translated">
           <x id="INTERPOLATION"/>
         </target>
@@ -3370,8 +3366,7 @@
         </context-group>
       </trans-unit>
       <trans-unit id="1190256911880544559" datatype="html">
-        <source>An email with the reset password instructions will be sent to <x id="PH" equiv-text="this.forgotPasswordEmail"/>.
-The link will expire within 1 hour.</source>
+        <source>An email with the reset password instructions will be sent to <x id="PH" equiv-text="this.forgotPasswordEmail"/>. The link will expire within 1 hour.</source>
         <target state="translated">Un courrier électronique contenant les instructions de réinitialisation du mot de passe sera envoyé à <x id="PH" equiv-text="this.forgotPasswordEmail"/>. Le lien expirera dans 1 heure.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+login/login.component.ts</context>
@@ -14753,7 +14748,7 @@ The link will expire within 1 hour.</source>
       </trans-unit>
       <trans-unit id="2302969578909684603" datatype="html">
         <source>This audio file is stored with Web Videos files: if Web Videos output is disabled, your Web Videos storage directory or bucket only contains audio files and videos are stored with HLS files</source>
-        <target state="new">This audio file is stored with Web Videos files: if Web Videos output is disabled, your Web Videos storage directory or bucket only contains audio files and videos are stored with HLS files</target>
+        <target state="translated">Ce fichier audio est stocké avec les fichiers « Vidéos Web » : si la sortie « Vidéos Web » est désactivée, votre répertoire ou compartiment de stockage « Vidéos Web » ne contient que des fichiers audio et les vidéos sont stockées avec les fichiers HLS.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-vod.component.html</context>
           <context context-type="linenumber">151,152</context>
@@ -15221,7 +15216,7 @@ The link will expire within 1 hour.</source>
       </trans-unit>
       <trans-unit id="8998777763062753479" datatype="html">
         <source>SENSITIVE CONTENT</source>
-        <target state="new">SENSITIVE CONTENT</target>
+        <target state="translated">CONTENU SENSIBLE</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+my-account/my-account-settings/my-account-settings.component.html</context>
           <context context-type="linenumber">38,39</context>
@@ -15233,7 +15228,7 @@ The link will expire within 1 hour.</source>
       </trans-unit>
       <trans-unit id="9024829591667655771" datatype="html">
         <source>AI-GENERATED CONTENT</source>
-        <target state="new">AI-GENERATED CONTENT</target>
+        <target state="translated">CONTENU GÉNÉRÉ PAR IA</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+my-account/my-account-settings/my-account-settings.component.html</context>
           <context context-type="linenumber">49,50</context>
@@ -15245,7 +15240,7 @@ The link will expire within 1 hour.</source>
       </trans-unit>
       <trans-unit id="7842214202809434810" datatype="html">
         <source>CONTENT PREFERENCES</source>
-        <target state="new">CONTENT PREFERENCES</target>
+        <target state="translated">PRÉFÉRENCES DE CONTENU</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+my-account/my-account-settings/my-account-settings.component.html</context>
           <context context-type="linenumber">60</context>
@@ -15257,7 +15252,7 @@ The link will expire within 1 hour.</source>
       </trans-unit>
       <trans-unit id="7954417898841346620" datatype="html">
         <source>These preferences apply to Recently added, Trending, Local, Most liked, Search, account and channel pages</source>
-        <target state="new"> These preferences apply to Recently added, Trending, Local, Most liked, Search, account and channel pages </target>
+        <target state="translated">Ces préférences s'appliquent aux pages « Ajoutées récemment », « Tendances », « Locales », « Les plus aimées », « Recherche », ainsi qu'aux pages des comptes et des chaînes.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+my-account/my-account-settings/my-account-settings.component.html</context>
           <context context-type="linenumber">63</context>
@@ -15269,7 +15264,7 @@ The link will expire within 1 hour.</source>
       </trans-unit>
       <trans-unit id="3025095234300750951" datatype="html">
         <source>PLAYER SETTINGS</source>
-        <target state="new">PLAYER SETTINGS</target>
+        <target state="translated">PARAMÈTRES DU LECTEUR</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+my-account/my-account-settings/my-account-settings.component.html</context>
           <context context-type="linenumber">75</context>
@@ -15417,7 +15412,7 @@ The link will expire within 1 hour.</source>
       </trans-unit>
       <trans-unit id="2145525708983498763" datatype="html">
         <source>Please check your password and try again.</source>
-        <target state="new">Please check your password and try again.</target>
+        <target state="translated">Veuillez vérifier votre mot de passe et réessayer.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+my-account/my-account-settings/my-account-two-factor/my-account-two-factor-button.component.ts</context>
           <context context-type="linenumber">45</context>
@@ -15433,7 +15428,7 @@ The link will expire within 1 hour.</source>
       </trans-unit>
       <trans-unit id="808192240005869552" datatype="html">
         <source>Password not recognized</source>
-        <target state="new">Password not recognized</target>
+        <target state="translated">Mot de passe non reconnu</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+my-account/my-account-settings/my-account-two-factor/my-account-two-factor-button.component.ts</context>
           <context context-type="linenumber">45</context>
@@ -15745,7 +15740,7 @@ The link will expire within 1 hour.</source>
       </trans-unit>
       <trans-unit id="2121031655330028809" datatype="html">
         <source>Only display videos in the following categories</source>
-        <target state="new">Only display videos in the following categories</target>
+        <target state="translated">Afficher uniquement les vidéos des catégories suivantes</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-user-settings/user-content-preferences.component.html</context>
           <context context-type="linenumber">18,19</context>
@@ -15753,7 +15748,7 @@ The link will expire within 1 hour.</source>
       </trans-unit>
       <trans-unit id="6299207692385994112" datatype="html">
         <source>Only display videos of the following types</source>
-        <target state="new">Only display videos of the following types</target>
+        <target state="translated">Afficher uniquement les vidéos des types suivants</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-user-settings/user-content-preferences.component.html</context>
           <context context-type="linenumber">32,33</context>
@@ -15761,7 +15756,7 @@ The link will expire within 1 hour.</source>
       </trans-unit>
       <trans-unit id="1573340911001383998" datatype="html">
         <source>Save content preferences</source>
-        <target state="new">Save content preferences</target>
+        <target state="translated">Enregistrer les préférences de contenu</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-user-settings/user-content-preferences.component.html</context>
           <context context-type="linenumber">38</context>
@@ -15769,7 +15764,7 @@ The link will expire within 1 hour.</source>
       </trans-unit>
       <trans-unit id="8417167703731637027" datatype="html">
         <source>Content preferences updated.</source>
-        <target state="new">Content preferences updated.</target>
+        <target state="translated">Préférences de contenu mises à jour.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-user-settings/user-content-preferences.component.ts</context>
           <context context-type="linenumber">31</context>
@@ -17105,7 +17100,7 @@ The link will expire within 1 hour.</source>
       </trans-unit>
       <trans-unit id="5411116568190223417" datatype="html">
         <source>A view means that someone watched the video for at least <x id="seconds" equiv-text="countViewAfterSeconds"/> seconds</source>
-        <target state="new">A view means that someone watched the video for at least <x id="seconds" equiv-text="countViewAfterSeconds"/> seconds</target>
+        <target state="translated">Une vue signifie qu'une personne a regardé la vidéo pendant au moins <x id="seconds" equiv-text="countViewAfterSeconds"/> secondes</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+videos-publish-manage/shared-manage/stats/video-stats.component.ts</context>
           <context context-type="linenumber">380</context>
@@ -17361,7 +17356,7 @@ The link will expire within 1 hour.</source>
       </trans-unit>
       <trans-unit id="2583157717517675411" datatype="html">
         <source>Log in in the app</source>
-        <target state="new">Log in in the app</target>
+        <target state="translated">Se connecter dans l'application</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+signup/shared/signup-success-after-email.component.html</context>
           <context context-type="linenumber">20,21</context>
@@ -17369,7 +17364,7 @@ The link will expire within 1 hour.</source>
       </trans-unit>
       <trans-unit id="2336550011721758066" datatype="html">
         <source>Log in</source>
-        <target state="new">Log in</target>
+        <target state="translated">Se connecter</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+signup/shared/signup-success-after-email.component.html</context>
           <context context-type="linenumber">22,24</context>
@@ -17524,9 +17519,7 @@ The link will expire within 1 hour.</source>
         </context-group>
       </trans-unit>
       <trans-unit id="8856905278208146821" datatype="html">
-        <source>
-          <x id="ICU" equiv-text="{getTotalVideosOf(videoChannel), plural, =0 {No videos} =1 {1 video} other {{{ getTotalVideosOf(videoChannel) }} videos}}" xid="1730926218636655979"/>
-        </source>
+        <source><x id="ICU" equiv-text="{getTotalVideosOf(videoChannel), plural, =0 {No videos} =1 {1 video} other {{{ getTotalVideosOf(videoChannel) }} videos}}" xid="1730926218636655979"/> </source>
         <target state="translated">
           <x id="ICU" xid="8553183884518584864" equiv-text="{getTotalVideosOf(videoChannel), plural, =1 {1 vidéo} other {{{ getTotalVideosOf(videoChannel) }} vidéos}}"/>
         </target>
@@ -18537,7 +18530,7 @@ The link will expire within 1 hour.</source>
       </trans-unit>
       <trans-unit id="1723716146596094418" datatype="html">
         <source>AI-generated content</source>
-        <target state="new">AI-generated content</target>
+        <target state="translated">Contenu généré par IA</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-video-miniature/video-filters-header.component.html</context>
           <context context-type="linenumber">138</context>
@@ -18549,7 +18542,7 @@ The link will expire within 1 hour.</source>
       </trans-unit>
       <trans-unit id="8660932609413672707" datatype="html">
         <source>Update your preferences in <x id="START_LINK" ctype="x-a" equiv-text="&lt;a routerLink=&quot;/my-account/settings&quot; fragment=&quot;ai-content-settings&quot; (click)=&quot;onAccountSettingsClick($event)&quot;               &gt;"/>your settings<x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a&gt;"/>. </source>
-        <target state="new"> Update your preferences in <x id="START_LINK" ctype="x-a" equiv-text="&lt;a routerLink=&quot;/my-account/settings&quot; fragment=&quot;ai-content-settings&quot; (click)=&quot;onAccountSettingsClick($event)&quot;               &gt;"/>your settings<x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a&gt;"/>. </target>
+        <target state="translated">Mettez à jour vos préférences dans <x id="START_LINK" ctype="x-a" equiv-text="&lt;a routerLink=&quot;/my-account/settings&quot; fragment=&quot;ai-content-settings&quot; (click)=&quot;onAccountSettingsClick($event)&quot;               &gt;"/>vos paramètres<x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a&gt;"/>. </target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-video-miniature/video-filters-header.component.html</context>
           <context context-type="linenumber">144,146</context>
@@ -18789,7 +18782,7 @@ The link will expire within 1 hour.</source>
       </trans-unit>
       <trans-unit id="133490461525690834" datatype="html">
         <source>AI-generated videos</source>
-        <target state="new">AI-generated videos</target>
+        <target state="translated">Vidéos générées par IA</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-video-miniature/video-filters.model.ts</context>
           <context context-type="linenumber">425</context>
@@ -18797,7 +18790,7 @@ The link will expire within 1 hour.</source>
       </trans-unit>
       <trans-unit id="6932827116419207972" datatype="html">
         <source>videos containing AI-generated content</source>
-        <target state="new">videos containing AI-generated content</target>
+        <target state="translated">vidéos contenant du contenu généré par IA</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-video-miniature/video-filters.model.ts</context>
           <context context-type="linenumber">426</context>
@@ -18805,7 +18798,7 @@ The link will expire within 1 hour.</source>
       </trans-unit>
       <trans-unit id="8903076953889891319" datatype="html">
         <source>videos that don't specify whether AI has been used</source>
-        <target state="new">videos that don't specify whether AI has been used</target>
+        <target state="translated">vidéos qui ne précisent pas si l'IA a été utilisée</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-video-miniature/video-filters.model.ts</context>
           <context context-type="linenumber">427</context>
@@ -18813,7 +18806,7 @@ The link will expire within 1 hour.</source>
       </trans-unit>
       <trans-unit id="4888709993830401000" datatype="html">
         <source>All videos are displayed, whatever their use of AI.</source>
-        <target state="new">All videos are displayed, whatever their use of AI.</target>
+        <target state="translated">Toutes les vidéos sont affichées, quelle que soit leur utilisation de l'IA.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-video-miniature/video-filters.model.ts</context>
           <context context-type="linenumber">434</context>
@@ -18821,7 +18814,7 @@ The link will expire within 1 hour.</source>
       </trans-unit>
       <trans-unit id="8592509720639730521" datatype="html">
         <source>Hidden: <x id="PH" equiv-text="hidden.join(', ')"/>.</source>
-        <target state="new">Hidden: <x id="PH" equiv-text="hidden.join(', ')"/>.</target>
+        <target state="translated">Masqué : <x id="PH" equiv-text="hidden.join(', ')"/>.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-video-miniature/video-filters.model.ts</context>
           <context context-type="linenumber">436</context>
@@ -19101,7 +19094,7 @@ The link will expire within 1 hour.</source>
       </trans-unit>
       <trans-unit id="1059989057341167158" datatype="html">
         <source>Update custom JavaScript/CSS</source>
-        <target state="new">Update custom JavaScript/CSS</target>
+        <target state="translated">Mettre à jour le JavaScript/CSS personnalisé</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-admin/admin-config.service.ts</context>
           <context context-type="linenumber">124</context>
@@ -19109,7 +19102,7 @@ The link will expire within 1 hour.</source>
       </trans-unit>
       <trans-unit id="5556839929336386463" datatype="html">
         <source>Custom JavaScript is executed in the web browser of all your users, including administrators.</source>
-        <target state="new">Custom JavaScript is executed in the web browser of all your users, including administrators.</target>
+        <target state="translated">Le JavaScript personnalisé est exécuté dans le navigateur web de tous vos utilisateurs, y compris les administrateurs.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-admin/admin-config.service.ts</context>
           <context context-type="linenumber">125</context>
@@ -20593,7 +20586,7 @@ The link will expire within 1 hour.</source>
       </trans-unit>
       <trans-unit id="2434595409001012885" datatype="html">
         <source>Update <x id="PH" equiv-text="plugin.name"/>?</source>
-        <target state="new">Update <x id="PH" equiv-text="plugin.name"/>?</target>
+        <target state="translated">Mettre à jour <x id="PH" equiv-text="plugin.name"/> ?</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/plugins/plugin-list-installed/plugin-list-installed.component.ts</context>
           <context context-type="linenumber">176</context>
@@ -20601,7 +20594,7 @@ The link will expire within 1 hour.</source>
       </trans-unit>
       <trans-unit id="5021832812436580427" datatype="html">
         <source>Updating a plugin or a theme executes its new code on your platform.</source>
-        <target state="new">Updating a plugin or a theme executes its new code on your platform.</target>
+        <target state="translated">La mise à jour d'une extension ou d'un thème exécute son nouveau code sur votre plateforme.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/plugins/plugin-list-installed/plugin-list-installed.component.ts</context>
           <context context-type="linenumber">177</context>
@@ -21039,7 +21032,7 @@ The link will expire within 1 hour.</source>
       </trans-unit>
       <trans-unit id="4051525516940092257" datatype="html">
         <source>Recommend any video</source>
-        <target state="new">Recommend any video</target>
+        <target state="translated">Recommander une vidéo</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/server/server.service.ts</context>
           <context context-type="linenumber">165</context>
@@ -21047,7 +21040,7 @@ The link will expire within 1 hour.</source>
       </trans-unit>
       <trans-unit id="5417323712077821234" datatype="html">
         <source>Only recommend videos of this platform</source>
-        <target state="new">Only recommend videos of this platform</target>
+        <target state="translated">Recommander uniquement les vidéos de cette plateforme</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/server/server.service.ts</context>
           <context context-type="linenumber">169</context>
@@ -21055,7 +21048,7 @@ The link will expire within 1 hour.</source>
       </trans-unit>
       <trans-unit id="471527578637508515" datatype="html">
         <source>Only recommend videos of the same account</source>
-        <target state="new">Only recommend videos of the same account</target>
+        <target state="translated">Recommander uniquement les vidéos du même compte</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/server/server.service.ts</context>
           <context context-type="linenumber">173</context>
@@ -21063,7 +21056,7 @@ The link will expire within 1 hour.</source>
       </trans-unit>
       <trans-unit id="8417319179553621681" datatype="html">
         <source>Only recommend videos of the same channel</source>
-        <target state="new">Only recommend videos of the same channel</target>
+        <target state="translated">Recommander uniquement les vidéos de la même chaîne</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/server/server.service.ts</context>
           <context context-type="linenumber">177</context>
@@ -21071,7 +21064,7 @@ The link will expire within 1 hour.</source>
       </trans-unit>
       <trans-unit id="95213720452925222" datatype="html">
         <source>Not specified</source>
-        <target state="new">Not specified</target>
+        <target state="translated">Non spécifié</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/server/server.service.ts</context>
           <context context-type="linenumber">186</context>
@@ -21083,7 +21076,7 @@ The link will expire within 1 hour.</source>
       </trans-unit>
       <trans-unit id="3747245840568357919" datatype="html">
         <source>No AI-generated content</source>
-        <target state="new">No AI-generated content</target>
+        <target state="translated">Aucun contenu généré par IA</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/server/server.service.ts</context>
           <context context-type="linenumber">190</context>
@@ -21091,7 +21084,7 @@ The link will expire within 1 hour.</source>
       </trans-unit>
       <trans-unit id="4083136598608573807" datatype="html">
         <source>Nothing seen or heard in the video has been generated by AI</source>
-        <target state="new">Nothing seen or heard in the video has been generated by AI</target>
+        <target state="translated">Rien de ce qui est vu ou entendu dans la vidéo n'a été généré par IA</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/server/server.service.ts</context>
           <context context-type="linenumber">191</context>
@@ -21099,7 +21092,7 @@ The link will expire within 1 hour.</source>
       </trans-unit>
       <trans-unit id="6826695322343439784" datatype="html">
         <source>Contains AI-generated content</source>
-        <target state="new">Contains AI-generated content</target>
+        <target state="translated">Contient du contenu généré par IA</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/server/server.service.ts</context>
           <context context-type="linenumber">195</context>
@@ -21107,7 +21100,7 @@ The link will expire within 1 hour.</source>
       </trans-unit>
       <trans-unit id="362047212351529539" datatype="html">
         <source>Some parts of the video have been generated by AI: images, shots, voice, music, script...</source>
-        <target state="new">Some parts of the video have been generated by AI: images, shots, voice, music, script...</target>
+        <target state="translated">Certaines parties de la vidéo ont été générées par IA : images, plans, voix, musique, scénario…</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/server/server.service.ts</context>
           <context context-type="linenumber">196</context>
@@ -21115,7 +21108,7 @@ The link will expire within 1 hour.</source>
       </trans-unit>
       <trans-unit id="3650869122115361316" datatype="html">
         <source>AI-generated</source>
-        <target state="new">AI-generated</target>
+        <target state="translated">Généré par IA</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/server/server.service.ts</context>
           <context context-type="linenumber">200</context>
@@ -21123,7 +21116,7 @@ The link will expire within 1 hour.</source>
       </trans-unit>
       <trans-unit id="3413821025302426279" datatype="html">
         <source>The whole video, or most of it, has been generated by AI</source>
-        <target state="new">The whole video, or most of it, has been generated by AI</target>
+        <target state="translated">L'intégralité de la vidéo, ou sa majeure partie, a été générée par IA</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/server/server.service.ts</context>
           <context context-type="linenumber">201</context>
@@ -21131,7 +21124,7 @@ The link will expire within 1 hour.</source>
       </trans-unit>
       <trans-unit id="6252070156626006029" datatype="html">
         <source>None</source>
-        <target state="new">None</target>
+        <target state="translated">Aucun</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/server/server.service.ts</context>
           <context context-type="linenumber">210</context>
@@ -21143,7 +21136,7 @@ The link will expire within 1 hour.</source>
       </trans-unit>
       <trans-unit id="1565194330198188290" datatype="html">
         <source>Promotional content</source>
-        <target state="new">Promotional content</target>
+        <target state="translated">Contenu promotionnel</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/server/server.service.ts</context>
           <context context-type="linenumber">214</context>
@@ -21151,7 +21144,7 @@ The link will expire within 1 hour.</source>
       </trans-unit>
       <trans-unit id="8450673762016031416" datatype="html">
         <source>You promote your own products, services or business</source>
-        <target state="new">You promote your own products, services or business</target>
+        <target state="translated">Vous faites la promotion de vos propres produits, services ou activités</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/server/server.service.ts</context>
           <context context-type="linenumber">215</context>
@@ -21159,7 +21152,7 @@ The link will expire within 1 hour.</source>
       </trans-unit>
       <trans-unit id="217091333612239596" datatype="html">
         <source>Paid partnership</source>
-        <target state="new">Paid partnership</target>
+        <target state="translated">Partenariat rémunéré</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/server/server.service.ts</context>
           <context context-type="linenumber">219</context>
@@ -21167,7 +21160,7 @@ The link will expire within 1 hour.</source>
       </trans-unit>
       <trans-unit id="903720712116244371" datatype="html">
         <source>A brand or a third party paid you, or gave you products or services, in exchange for the promotion</source>
-        <target state="new">A brand or a third party paid you, or gave you products or services, in exchange for the promotion</target>
+        <target state="translated">Une marque ou un tiers vous a rémunéré, ou vous a fourni des produits ou services, en échange de cette promotion</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/server/server.service.ts</context>
           <context context-type="linenumber">220</context>
@@ -21207,7 +21200,7 @@ The link will expire within 1 hour.</source>
       </trans-unit>
       <trans-unit id="3815462293609499731" datatype="html">
         <source>Log in in the application?</source>
-        <target state="new">Log in in the application?</target>
+        <target state="translated">Se connecter à l'application ?</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/header/header.component.html</context>
           <context context-type="linenumber">4,5</context>
@@ -21283,7 +21276,7 @@ The link will expire within 1 hour.</source>
       </trans-unit>
       <trans-unit id="8045850008295701295" datatype="html">
         <source>This action requires a password confirmation, but your account uses an external authentication. Ask your system administrator to disable security.password_confirmation in the configuration file.</source>
-        <target state="new">This action requires a password confirmation, but your account uses an external authentication. Ask your system administrator to disable security.password_confirmation in the configuration file.</target>
+        <target state="translated">Cette action nécessite une confirmation par mot de passe, mais votre compte utilise une authentification externe. Demandez à l'administration de votre plateforme de désactiver « security.password_confirmation » dans le fichier de configuration.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/confirm/password-confirmation.service.ts</context>
           <context context-type="linenumber">35</context>
@@ -21291,7 +21284,7 @@ The link will expire within 1 hour.</source>
       </trans-unit>
       <trans-unit id="984445691951880174" datatype="html">
         <source>Please type your password to confirm.</source>
-        <target state="new">Please type your password to confirm.</target>
+        <target state="translated">Veuillez saisir votre mot de passe pour confirmer.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/confirm/password-confirmation.service.ts</context>
           <context context-type="linenumber">43</context>
@@ -21691,7 +21684,7 @@ The link will expire within 1 hour.</source>
       </trans-unit>
       <trans-unit id="6697109866731379499" datatype="html">
         <source>Update <x id="PH" equiv-text="this.user.username"/></source>
-        <target state="new">Update <x id="PH" equiv-text="this.user.username"/></target>
+        <target state="translated">Mettre à jour <x id="PH" equiv-text="this.user.username"/></target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/overview/users/user-edit/user-update.component.ts</context>
           <context context-type="linenumber">123</context>
@@ -22239,7 +22232,7 @@ The link will expire within 1 hour.</source>
       </trans-unit>
       <trans-unit id="7643080703382863606" datatype="html">
         <source>{VAR_PLURAL, plural, =0 {No entry} =1 {1 entry} other {<x id="INTERPOLATION"/> entries}}</source>
-        <target state="new">{VAR_PLURAL, plural, =0 {No entry} =1 {1 entry} other {<x id="INTERPOLATION"/> entries}}</target>
+        <target state="translated">{VAR_PLURAL, plural, =0 {Aucune entrée} =1 {1 entrée} other {<x id="INTERPOLATION"/> entrées}}</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/system/audit-logs/audit-log-list.component.html</context>
           <context context-type="linenumber">15</context>
@@ -22247,7 +22240,7 @@ The link will expire within 1 hour.</source>
       </trans-unit>
       <trans-unit id="8594058340554724711" datatype="html">
         <source>Filter by this action</source>
-        <target state="new">Filter by this action</target>
+        <target state="translated">Filtrer par cette action</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/system/audit-logs/audit-log-list.component.html</context>
           <context context-type="linenumber">35,36</context>
@@ -22255,7 +22248,7 @@ The link will expire within 1 hour.</source>
       </trans-unit>
       <trans-unit id="1754374478903587424" datatype="html">
         <source>Filter by this entity type</source>
-        <target state="new">Filter by this entity type</target>
+        <target state="translated">Filtrer par ce type d'entité</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/system/audit-logs/audit-log-list.component.html</context>
           <context context-type="linenumber">42,43</context>
@@ -22263,7 +22256,7 @@ The link will expire within 1 hour.</source>
       </trans-unit>
       <trans-unit id="5240280650062800421" datatype="html">
         <source>Open the entity page</source>
-        <target state="new">Open the entity page</target>
+        <target state="translated">Ouvrir la page de l'entité</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/system/audit-logs/audit-log-list.component.html</context>
           <context context-type="linenumber">56,57</context>
@@ -22271,7 +22264,7 @@ The link will expire within 1 hour.</source>
       </trans-unit>
       <trans-unit id="4397869042036937810" datatype="html">
         <source>Open entity</source>
-        <target state="new">Open entity</target>
+        <target state="translated">Ouvrir l'entité</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/system/audit-logs/audit-log-list.component.html</context>
           <context context-type="linenumber">61</context>
@@ -22279,7 +22272,7 @@ The link will expire within 1 hour.</source>
       </trans-unit>
       <trans-unit id="3854011688949394332" datatype="html">
         <source>Show the history of this entity</source>
-        <target state="new">Show the history of this entity</target>
+        <target state="translated">Afficher l'historique de cette entité</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/system/audit-logs/audit-log-list.component.html</context>
           <context context-type="linenumber">79,80</context>
@@ -22287,7 +22280,7 @@ The link will expire within 1 hour.</source>
       </trans-unit>
       <trans-unit id="2296970491051796628" datatype="html">
         <source>Changes:</source>
-        <target state="new">Changes:</target>
+        <target state="translated">Modifications :</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/system/audit-logs/audit-log-list.component.html</context>
           <context context-type="linenumber">93,95</context>
@@ -22295,7 +22288,7 @@ The link will expire within 1 hour.</source>
       </trans-unit>
       <trans-unit id="3122528284209641420" datatype="html">
         <source>Old values</source>
-        <target state="new">Old values</target>
+        <target state="translated">Anciennes valeurs</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/system/audit-logs/audit-log-list.component.html</context>
           <context context-type="linenumber">97,98</context>
@@ -22303,7 +22296,7 @@ The link will expire within 1 hour.</source>
       </trans-unit>
       <trans-unit id="1253939581454379208" datatype="html">
         <source>New values</source>
-        <target state="new">New values</target>
+        <target state="translated">Nouvelles valeurs</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/system/audit-logs/audit-log-list.component.html</context>
           <context context-type="linenumber">102,103</context>
@@ -22311,7 +22304,7 @@ The link will expire within 1 hour.</source>
       </trans-unit>
       <trans-unit id="8870532132156762013" datatype="html">
         <source>No attribute change recorded.</source>
-        <target state="new">No attribute change recorded.</target>
+        <target state="translated">Aucune modification d'attribut enregistrée.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/system/audit-logs/audit-log-list.component.html</context>
           <context context-type="linenumber">108,109</context>
@@ -22319,7 +22312,7 @@ The link will expire within 1 hour.</source>
       </trans-unit>
       <trans-unit id="4878071410105934844" datatype="html">
         <source>Entity:</source>
-        <target state="new">Entity:</target>
+        <target state="translated">Entité :</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/system/audit-logs/audit-log-list.component.html</context>
           <context context-type="linenumber">112,113</context>
@@ -22327,7 +22320,7 @@ The link will expire within 1 hour.</source>
       </trans-unit>
       <trans-unit id="96125621973663460" datatype="html">
         <source>No audit log entries found.</source>
-        <target state="new">No audit log entries found.</target>
+        <target state="translated">Aucune entrée trouvée dans le journal d'audit.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/system/audit-logs/audit-log-list.component.html</context>
           <context context-type="linenumber">118</context>
@@ -22335,7 +22328,7 @@ The link will expire within 1 hour.</source>
       </trans-unit>
       <trans-unit id="6715369993446601276" datatype="html">
         <source>Video import</source>
-        <target state="new">Video import</target>
+        <target state="translated">Importation de vidéo</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/system/audit-logs/audit-log-list.component.ts</context>
           <context context-type="linenumber">35</context>
@@ -22495,7 +22488,7 @@ The link will expire within 1 hour.</source>
       </trans-unit>
       <trans-unit id="2927658547953689823" datatype="html">
         <source>Save sensitive content settings</source>
-        <target state="new">Save sensitive content settings</target>
+        <target state="translated">Enregistrer les paramètres de contenu sensible</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-user-settings/user-sensitive-content-settings.component.html</context>
           <context context-type="linenumber">51</context>
@@ -22503,7 +22496,7 @@ The link will expire within 1 hour.</source>
       </trans-unit>
       <trans-unit id="2316900873583051641" datatype="html">
         <source>Sensitive content settings updated.</source>
-        <target state="new">Sensitive content settings updated.</target>
+        <target state="translated">Paramètres de contenu sensible mis à jour.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-user-settings/user-sensitive-content-settings.component.ts</context>
           <context context-type="linenumber">30</context>
@@ -24628,8 +24621,7 @@ The link will expire within 1 hour.</source>
         </context-group>
       </trans-unit>
       <trans-unit id="2013324644839511073" datatype="html">
-        <source>Cannot retrieve OAuth Client credentials: <x id="PH" equiv-text="err.message"/>.
-Ensure you have correctly configured PeerTube (config/ directory), in particular the "webserver" section.</source>
+        <source>Cannot retrieve OAuth Client credentials: <x id="PH" equiv-text="err.message"/>. Ensure you have correctly configured PeerTube (config/ directory), in particular the "webserver" section.</source>
         <target state="translated">Impossible de récupérer les identifiants du Client OAuth : <x id="PH" equiv-text="error.text"/>. Assurez-vous d'avoir correctement configuré PeerTube (dossier config/), en particulier la section "serveur web".</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/auth/auth.service.ts</context>
@@ -24743,13 +24735,19 @@ Ensure you have correctly configured PeerTube (config/ directory), in particular
       <trans-unit id="4130181333601357805" datatype="html" xml:space="preserve">
         <source>Invalid two-factor authentication token.</source>
         <target state="translated">Jeton d'authentification à deux facteurs non valide.</target>
-        
-      <context-group purpose="location"><context context-type="sourcefile">src/app/+login/login.component.ts</context><context context-type="linenumber">279</context></context-group></trans-unit>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/+login/login.component.ts</context>
+          <context context-type="linenumber">279</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="5768110395382587657" datatype="html" xml:space="preserve">
         <source>Your current password is too long. Please reset it.</source>
         <target state="translated">Votre mot de passe actuel est trop long. Merci de le changer.</target>
-        
-      <context-group purpose="location"><context context-type="sourcefile">src/app/+login/login.component.ts</context><context context-type="linenumber">284</context></context-group></trans-unit>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/+login/login.component.ts</context>
+          <context context-type="linenumber">284</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="4467323362722952678" datatype="html">
         <source>Unknown</source>
         <target state="translated">Inconnu</target>
@@ -25067,10 +25065,7 @@ Ensure you have correctly configured PeerTube (config/ directory), in particular
         </context-group>
       </trans-unit>
       <trans-unit id="7804724824750282316" datatype="html">
-        <source>
-          <x id="INTERPOLATION" equiv-text="{{ subscriptionsPagination.totalItems }}"/>
-          <x id="ICU" equiv-text="{subscriptionsPagination.totalItems, plural, =1 {subscription} other {subscriptions}}" xid="2781455366919684095"/>
-        </source>
+        <source><x id="INTERPOLATION" equiv-text="{{ subscriptionsPagination.totalItems }}"/> <x id="ICU" equiv-text="{subscriptionsPagination.totalItems, plural, =1 {subscription} other {subscriptions}}" xid="2781455366919684095"/> </source>
         <target state="translated">
           <x id="INTERPOLATION" equiv-text="{{ pagination.totalItems | myNumberFormatter }}"/>
           <x id="ICU" xid="3148804384763272950" equiv-text="{pagination.totalItems, plural, =1 {résultat} other {résultats}}"/>
@@ -30765,9 +30760,7 @@ Ensure you have correctly configured PeerTube (config/ directory), in particular
         </context-group>
       </trans-unit>
       <trans-unit id="187187500641108332" datatype="html">
-        <source>
-          <x id="INTERPOLATION" equiv-text="{{ noResultMessage }}"/>
-        </source>
+        <source><x id="INTERPOLATION" equiv-text="{{ noResultMessage }}"/> </source>
         <target state="translated">
           <x id="INTERPOLATION" equiv-text="{{ noResultMessage }}"/>
         </target>
