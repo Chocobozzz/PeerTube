@@ -23568,7 +23568,7 @@
       </trans-unit>
       <trans-unit id="5393483400326697998" datatype="html">
         <source>Create an administrator</source>
-        <target state="new">Create an administrator</target>
+        <target state="translated">Créer un compte administrateur</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/overview/users/user-edit/user-create.component.ts</context>
           <context context-type="linenumber">111</context>
@@ -23576,7 +23576,7 @@
       </trans-unit>
       <trans-unit id="5762601180648292060" datatype="html">
         <source>Administrators can install plugins, that execute any code on your platform.</source>
-        <target state="new">Administrators can install plugins, that execute any code on your platform.</target>
+        <target state="translated">Les comptes administrateurs peuvent installer des plugins, qui exécutent n'importe quel code sur votre plateforme.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/overview/users/user-edit/user-create.component.ts</context>
           <context context-type="linenumber">112</context>
@@ -24246,7 +24246,7 @@
       </trans-unit>
       <trans-unit id="2399904732900599341" datatype="html">
         <source>Set new start to current player time</source>
-        <target state="new">Set new start to current player time</target>
+        <target state="translated">Définir le nouveau début à la position actuelle du lecteur</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+videos-publish-manage/shared-manage/studio/video-studio.component.html</context>
           <context context-type="linenumber">30,31</context>
@@ -24266,7 +24266,7 @@
       </trans-unit>
       <trans-unit id="1409494252899167616" datatype="html">
         <source>Set new end to current player time</source>
-        <target state="new">Set new end to current player time</target>
+        <target state="translated">Définir la nouvelle fin à la position actuelle du lecteur</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+videos-publish-manage/shared-manage/studio/video-studio.component.html</context>
           <context context-type="linenumber">49,50</context>
@@ -24382,7 +24382,7 @@
       </trans-unit>
       <trans-unit id="4940262541006217757" datatype="html">
         <source>Set start of segment <x id="INTERPOLATION" equiv-text="{{ i + 1 }}"/> to current player time</source>
-        <target state="new">Set start of segment <x id="INTERPOLATION" equiv-text="{{ i + 1 }}"/> to current player time</target>
+        <target state="translated">Définir le début du segment <x id="INTERPOLATION" equiv-text="{{ i + 1 }}"/> à la position actuelle du lecteur</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+videos-publish-manage/shared-manage/studio/video-studio.component.html</context>
           <context context-type="linenumber">138,139</context>
@@ -24402,7 +24402,7 @@
       </trans-unit>
       <trans-unit id="43307321701415637" datatype="html">
         <source>Set end of segment <x id="INTERPOLATION" equiv-text="{{ i + 1 }}"/> to current player time</source>
-        <target state="new">Set end of segment <x id="INTERPOLATION" equiv-text="{{ i + 1 }}"/> to current player time</target>
+        <target state="translated">Définir la fin du segment <x id="INTERPOLATION" equiv-text="{{ i + 1 }}"/> à la position actuelle du lecteur</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+videos-publish-manage/shared-manage/studio/video-studio.component.html</context>
           <context context-type="linenumber">157,158</context>
@@ -24486,7 +24486,7 @@
       </trans-unit>
       <trans-unit id="6572051274923971959" datatype="html">
         <source>Are you sure you want to save the result of studio tasks as a new video?</source>
-        <target state="new">Are you sure you want to save the result of studio tasks as a new video?</target>
+        <target state="translated">Voulez-vous vraiment enregistrer le résultat des tâches du studio en tant que nouvelle vidéo ?</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+videos-publish-manage/shared-manage/video-manage-controller.service.ts</context>
           <context context-type="linenumber">445</context>
@@ -24494,7 +24494,7 @@
       </trans-unit>
       <trans-unit id="8453874206617267843" datatype="html">
         <source>The current video will &lt;strong&gt;not&lt;/strong&gt; be modified.</source>
-        <target state="new">The current video will &lt;strong&gt;not&lt;/strong&gt; be modified.</target>
+        <target state="translated">La vidéo actuelle ne sera &lt;strong&gt;pas&lt;/strong&gt; modifiée.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+videos-publish-manage/shared-manage/video-manage-controller.service.ts</context>
           <context context-type="linenumber">448</context>
@@ -24502,7 +24502,7 @@
       </trans-unit>
       <trans-unit id="8643899971719109269" datatype="html">
         <source>A new private video will be created in the same channel.</source>
-        <target state="new">A new private video will be created in the same channel.</target>
+        <target state="translated">Une nouvelle vidéo privée sera créée dans la même chaîne.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+videos-publish-manage/shared-manage/video-manage-controller.service.ts</context>
           <context context-type="linenumber">449</context>
@@ -24510,7 +24510,7 @@
       </trans-unit>
       <trans-unit id="4641226239245439868" datatype="html">
         <source>You will be able to update its information while it is processed.</source>
-        <target state="new">You will be able to update its information while it is processed.</target>
+        <target state="translated">Vous pourrez mettre à jour ses informations pendant son traitement.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+videos-publish-manage/shared-manage/video-manage-controller.service.ts</context>
           <context context-type="linenumber">450</context>
@@ -24518,7 +24518,7 @@
       </trans-unit>
       <trans-unit id="8912664940344172140" datatype="html">
         <source>Other unsaved changes of the current video will not be saved.</source>
-        <target state="new">Other unsaved changes of the current video will not be saved.</target>
+        <target state="translated">Les autres modifications non enregistrées de la vidéo actuelle ne seront pas enregistrées.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+videos-publish-manage/shared-manage/video-manage-controller.service.ts</context>
           <context context-type="linenumber">452</context>
@@ -27849,7 +27849,7 @@
       </trans-unit>
       <trans-unit id="8379380784906714196" datatype="html">
         <source>Do you still want to run transcription?</source>
-        <target state="new"> Do you still want to run transcription?</target>
+        <target state="translated">Voulez-vous tout de même lancer la transcription ?</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-main/video-caption/video-caption.service.ts</context>
           <context context-type="linenumber">134</context>
@@ -27857,7 +27857,7 @@
       </trans-unit>
       <trans-unit id="5712473970701095814" datatype="html">
         <source>PeerTube considers {count, plural, =1 {1 video is} other {<x id="count"/> videos are}} already being transcribed.</source>
-        <target state="new">PeerTube considers {count, plural, =1 {1 video is} other {<x id="count"/> videos are}} already being transcribed.</target>
+        <target state="translated">PeerTube considère que {count, plural, =1 {1 vidéo est} other {<x id="count"/> vidéos sont}} déjà en cours de transcription.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-main/video-caption/video-caption.service.ts</context>
           <context context-type="linenumber">138</context>
@@ -27865,7 +27865,7 @@
       </trans-unit>
       <trans-unit id="2831315428666739691" datatype="html">
         <source>If you think PeerTube is wrong (videos in broken state after a crash etc.), you can force transcription on these videos.</source>
-        <target state="new"> If you think PeerTube is wrong (videos in broken state after a crash etc.), you can force transcription on these videos.</target>
+        <target state="translated">Si vous pensez que PeerTube fait erreur (vidéos dans un état incohérent après un plantage, etc.), vous pouvez forcer la transcription sur ces vidéos.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-main/video-caption/video-caption.service.ts</context>
           <context context-type="linenumber">142</context>
@@ -27873,7 +27873,7 @@
       </trans-unit>
       <trans-unit id="2147574738360566548" datatype="html">
         <source>Otherwise they will be skipped. Do you want to force transcription?</source>
-        <target state="new"> Otherwise they will be skipped. Do you want to force transcription?</target>
+        <target state="translated">Sinon, elles seront ignorées. Voulez-vous forcer la transcription ?</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-main/video-caption/video-caption.service.ts</context>
           <context context-type="linenumber">143</context>
@@ -27881,7 +27881,7 @@
       </trans-unit>
       <trans-unit id="3484984238852181071" datatype="html">
         <source>AI</source>
-        <target state="new">AI</target>
+        <target state="translated">IA</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-main/video/video-ai-usage-badge.component.ts</context>
           <context context-type="linenumber">36</context>
@@ -27889,7 +27889,7 @@
       </trans-unit>
       <trans-unit id="5875015671164268956" datatype="html">
         <source>The creator declared that the whole video, or most of it, has been generated by AI</source>
-        <target state="new">The creator declared that the whole video, or most of it, has been generated by AI</target>
+        <target state="translated">La personne créatrice a déclaré que la totalité ou la majeure partie de la vidéo a été générée par IA</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-main/video/video-ai-usage-badge.component.ts</context>
           <context context-type="linenumber">37</context>
@@ -27897,7 +27897,7 @@
       </trans-unit>
       <trans-unit id="8740508814489544146" datatype="html">
         <source>Partly AI</source>
-        <target state="new">Partly AI</target>
+        <target state="translated">Partiellement par IA</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-main/video/video-ai-usage-badge.component.ts</context>
           <context context-type="linenumber">43</context>
@@ -27905,7 +27905,7 @@
       </trans-unit>
       <trans-unit id="4065023204929746800" datatype="html">
         <source>The creator declared that some parts of the video have been generated by AI</source>
-        <target state="new">The creator declared that some parts of the video have been generated by AI</target>
+        <target state="translated">La personne créatrice a déclaré que certaines parties de la vidéo ont été générées par IA</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-main/video/video-ai-usage-badge.component.ts</context>
           <context context-type="linenumber">44</context>
@@ -27913,7 +27913,7 @@
       </trans-unit>
       <trans-unit id="4705964363362167238" datatype="html">
         <source>The creator declared that nothing seen or heard in the video has been generated by AI</source>
-        <target state="new">The creator declared that nothing seen or heard in the video has been generated by AI</target>
+        <target state="translated">La personne créatrice a déclaré que rien de ce qui est vu ou entendu dans la vidéo n'a été généré par IA</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-main/video/video-ai-usage-badge.component.ts</context>
           <context context-type="linenumber">53</context>
@@ -27921,7 +27921,7 @@
       </trans-unit>
       <trans-unit id="2587240527868724590" datatype="html">
         <source>CC</source>
-        <target state="new">CC</target>
+        <target state="translated">CC</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-main/video/video-captions-badge.component.ts</context>
           <context context-type="linenumber">17,18</context>
@@ -27929,7 +27929,7 @@
       </trans-unit>
       <trans-unit id="6392911899705433609" datatype="html">
         <source>Captions available in <x id="languages" equiv-text="languages"/></source>
-        <target state="new">Captions available in <x id="languages" equiv-text="languages"/></target>
+        <target state="translated">Sous-titres disponibles en <x id="languages" equiv-text="languages"/></target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-main/video/video-captions-badge.component.ts</context>
           <context context-type="linenumber">40</context>
@@ -27937,7 +27937,7 @@
       </trans-unit>
       <trans-unit id="4563965495368336177" datatype="html">
         <source>Skip</source>
-        <target state="new">Skip</target>
+        <target state="translated">Ignorer</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-main/video/video-force-run.ts</context>
           <context context-type="linenumber">98</context>
@@ -27953,7 +27953,7 @@
       </trans-unit>
       <trans-unit id="5946627470714514885" datatype="html">
         <source>PeerTube considers video "<x id="PH" equiv-text="name"/>" is already being transcribed.</source>
-        <target state="new">PeerTube considers video "<x id="PH" equiv-text="name"/>" is already being transcribed.</target>
+        <target state="translated">PeerTube considère que la vidéo « <x id="PH" equiv-text="name"/> » est déjà en cours de transcription.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-main/video-caption/video-caption.service.ts</context>
           <context context-type="linenumber">132</context>
@@ -29509,7 +29509,7 @@
       </trans-unit>
       <trans-unit id="3742728431516357098" datatype="html">
         <source>Entity type</source>
-        <target state="new">Entity type</target>
+        <target state="translated">Type d'entité</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/system/audit-logs/audit-log-list.component.ts</context>
           <context context-type="linenumber">107</context>
@@ -29521,7 +29521,7 @@
       </trans-unit>
       <trans-unit id="4153243589245423084" datatype="html">
         <source>Entity id</source>
-        <target state="new">Entity id</target>
+        <target state="translated">Identifiant de l'entité</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/system/audit-logs/audit-log-list.component.ts</context>
           <context context-type="linenumber">115</context>
@@ -29533,7 +29533,7 @@
       </trans-unit>
       <trans-unit id="9216117865911519658" datatype="html">
         <source>Action</source>
-        <target state="new">Action</target>
+        <target state="translated">Action</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/system/audit-logs/audit-log-list.component.ts</context>
           <context context-type="linenumber">121</context>
@@ -29545,7 +29545,7 @@
       </trans-unit>
       <trans-unit id="7693952740891603217" datatype="html">
         <source>Entity</source>
-        <target state="new">Entity</target>
+        <target state="translated">Entité</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/system/audit-logs/audit-log-list.component.ts</context>
           <context context-type="linenumber">132</context>
@@ -30405,7 +30405,7 @@
       </trans-unit>
       <trans-unit id="82338406735577449" datatype="html">
         <source>Duplicating</source>
-        <target state="new">Duplicating</target>
+        <target state="translated">Duplication</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-video/video-state-utils.ts</context>
           <context context-type="linenumber">19</context>
@@ -30561,7 +30561,7 @@
       </trans-unit>
       <trans-unit id="5536175379135961951" datatype="html">
         <source>Duplication in progress</source>
-        <target state="new">Duplication in progress</target>
+        <target state="translated">Duplication en cours</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-video/video-state-message.service.ts</context>
           <context context-type="linenumber">150</context>
@@ -30569,7 +30569,7 @@
       </trans-unit>
       <trans-unit id="2906388625855527548" datatype="html">
         <source>The files of the video are being copied.</source>
-        <target state="new">The files of the video are being copied.</target>
+        <target state="translated">Les fichiers de la vidéo sont en cours de copie.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-video/video-state-message.service.ts</context>
           <context context-type="linenumber">154</context>
@@ -30577,7 +30577,7 @@
       </trans-unit>
       <trans-unit id="6228033289931574622" datatype="html">
         <source>The new video could not be created from the original video.</source>
-        <target state="new">The new video could not be created from the original video.</target>
+        <target state="translated">La nouvelle vidéo n'a pas pu être créée à partir de la vidéo d'origine.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-video/video-state-message.service.ts</context>
           <context context-type="linenumber">158</context>
@@ -30585,7 +30585,7 @@
       </trans-unit>
       <trans-unit id="4502476289696523729" datatype="html">
         <source>Duplication failed</source>
-        <target state="new">Duplication failed</target>
+        <target state="translated">Échec de la duplication</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-video/video-state-message.service.ts</context>
           <context context-type="linenumber">161</context>
@@ -30597,7 +30597,7 @@
       </trans-unit>
       <trans-unit id="3808174616241683179" datatype="html">
         <source>You can delete this video and try again from the original video.</source>
-        <target state="new">You can delete this video and try again from the original video.</target>
+        <target state="translated">Vous pouvez supprimer cette vidéo et réessayer à partir de la vidéo d'origine.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-video/video-state-message.service.ts</context>
           <context context-type="linenumber">162</context>
@@ -30609,7 +30609,7 @@
       </trans-unit>
       <trans-unit id="5144764123559749263" datatype="html">
         <source>The studio edition of this new video failed.</source>
-        <target state="new">The studio edition of this new video failed.</target>
+        <target state="translated">Le montage en studio de cette nouvelle vidéo a échoué.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-video/video-state-message.service.ts</context>
           <context context-type="linenumber">170</context>
@@ -30617,7 +30617,7 @@
       </trans-unit>
       <trans-unit id="5232517332423392516" datatype="html">
         <source>Studio edition failed</source>
-        <target state="new">Studio edition failed</target>
+        <target state="translated">Échec du montage en studio</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-video/video-state-message.service.ts</context>
           <context context-type="linenumber">173</context>
@@ -31155,7 +31155,7 @@
       </trans-unit>
       <trans-unit id="1767863762268695496" datatype="html">
         <source>Could not read the current player time.</source>
-        <target state="new">Could not read the current player time.</target>
+        <target state="translated">Impossible de lire le temps actuel du lecteur.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+videos-publish-manage/shared-manage/studio/video-studio.component.ts</context>
           <context context-type="linenumber">308</context>
@@ -31171,7 +31171,7 @@
       </trans-unit>
       <trans-unit id="5387459279916035290" datatype="html">
         <source>Save as new video</source>
-        <target state="new">Save as new video</target>
+        <target state="translated">Enregistrer en tant que nouvelle vidéo</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+videos-publish-manage/shared-manage/video-manage-container.component.html</context>
           <context context-type="linenumber">29</context>
@@ -31195,7 +31195,7 @@
       </trans-unit>
       <trans-unit id="1967987004592502703" datatype="html">
         <source>The new video is being created, you can now update its information.</source>
-        <target state="new">The new video is being created, you can now update its information.</target>
+        <target state="translated">La nouvelle vidéo est en cours de création, vous pouvez désormais mettre à jour ses informations.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+videos-publish-manage/shared-manage/video-manage-container.component.ts</context>
           <context context-type="linenumber">183</context>
