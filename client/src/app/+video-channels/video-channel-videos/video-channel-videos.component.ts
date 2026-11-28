@@ -4,7 +4,7 @@ import { VideoChannel } from '@app/shared/shared-main/channel/video-channel.mode
 import { VideoChannelService } from '@app/shared/shared-main/channel/video-channel.service'
 import { VideoService } from '@app/shared/shared-main/video/video.service'
 import { VideoFilters } from '@app/shared/shared-video-miniature/video-filters.model'
-import { Video, VideoSortField } from '@peertube/peertube-models'
+import { VIDEO_CHANNEL_DEFAULT_VIDEO_SORT_DEFAULT, Video, VideoSortField } from '@peertube/peertube-models'
 import { Subscription } from 'rxjs'
 import { VideosListComponent } from '../../shared/shared-video-miniature/videos-list.component'
 
@@ -25,7 +25,7 @@ export class VideoChannelVideosComponent implements OnInit, AfterViewInit, OnDes
   getVideosObservableFunction = this.getVideosObservable.bind(this)
   getSyndicationItemsFunction = this.getSyndicationItems.bind(this)
 
-  defaultSort = '-publishedAt' as VideoSortField
+  defaultSort: VideoSortField = VIDEO_CHANNEL_DEFAULT_VIDEO_SORT_DEFAULT
 
   videoChannel: VideoChannel
   disabled = false
@@ -40,7 +40,14 @@ export class VideoChannelVideosComponent implements OnInit, AfterViewInit, OnDes
         if (this.videoChannel?.id === videoChannel.id) return
 
         this.videoChannel = videoChannel
-        if (this.alreadyLoaded) this.videosList().reloadVideos()
+        // Sort chosen by the channel owner
+        this.defaultSort = videoChannel.defaultVideoSort || VIDEO_CHANNEL_DEFAULT_VIDEO_SORT_DEFAULT
+
+        if (this.alreadyLoaded) {
+          // Videos are already reloaded if the default sort of this channel changed the filters
+          const filtersChanged = this.videosList().updateDefaultSort(this.defaultSort)
+          if (!filtersChanged) this.videosList().reloadVideos()
+        }
 
         this.hooks.runAction('action:video-channel-videos.video-channel.loaded', 'video-channel', { videoChannel })
 

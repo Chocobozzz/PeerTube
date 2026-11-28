@@ -2,8 +2,10 @@ import { forceNumber } from '@peertube/peertube-core-utils'
 import {
   ActivityPubActor,
   ActivityUrlObject,
+  VIDEO_CHANNEL_DEFAULT_VIDEO_SORT_DEFAULT,
   VIDEO_CHANNEL_STATS_DAYS_DEFAULT,
   VideoChannel,
+  type VideoChannelDefaultVideoSort,
   VideoChannelSummary,
   VideoPrivacy
 } from '@peertube/peertube-models'
@@ -34,6 +36,7 @@ import {
   UpdatedAt
 } from 'sequelize-typescript'
 import {
+  isVideoChannelDefaultVideoSortValid,
   isVideoChannelDescriptionValid,
   isVideoChannelDisplayNameValid,
   isVideoChannelPublicEmailValid,
@@ -190,6 +193,12 @@ export class VideoChannelModel extends SequelizeModel<VideoChannelModel> {
   @Is('VideoChannelPublicEmail', value => throwIfNotValid(value, isVideoChannelPublicEmailValid, 'publicEmail', true))
   @Column(DataType.STRING(400))
   declare publicEmail: string
+
+  @AllowNull(false)
+  @Default(VIDEO_CHANNEL_DEFAULT_VIDEO_SORT_DEFAULT)
+  @Is('VideoChannelDefaultVideoSort', value => throwIfNotValid(value, isVideoChannelDefaultVideoSortValid, 'defaultVideoSort'))
+  @Column(DataType.STRING)
+  declare defaultVideoSort: VideoChannelDefaultVideoSort
 
   @CreatedAt
   declare createdAt: Date
@@ -615,6 +624,7 @@ export class VideoChannelModel extends SequelizeModel<VideoChannelModel> {
       description: this.description,
       support: this.support,
       publicEmail: this.publicEmail,
+      defaultVideoSort: this.defaultVideoSort,
       isLocal: this.Actor.isLocal(),
       updatedAt: this.updatedAt,
 
@@ -661,6 +671,7 @@ export class VideoChannelModel extends SequelizeModel<VideoChannelModel> {
 
       summary: this.description,
       support: this.support,
+      defaultVideoSort: this.defaultVideoSort,
       postingRestrictedToMods: true,
 
       email: this.publicEmail,

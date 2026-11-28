@@ -466,6 +466,7 @@ function runTest (withObjectStorage: boolean) {
       {
         const mainChannel = json.channels.find(c => c.name === 'noah_channel')
         expect(mainChannel.displayName).to.equal('Main noah channel')
+        expect(mainChannel.defaultVideoSort).to.equal('-publishedAt')
         expect(mainChannel.avatars).to.have.lengthOf(0)
         expect(mainChannel.banners).to.have.lengthOf(0)
       }
@@ -475,6 +476,7 @@ function runTest (withObjectStorage: boolean) {
         expect(secondaryChannel.displayName).to.equal('noah display name')
         expect(secondaryChannel.description).to.equal('noah description')
         expect(secondaryChannel.support).to.equal('noah support')
+        expect(secondaryChannel.defaultVideoSort).to.equal('-originallyPublishedAt')
         expect(secondaryChannel.playerSettings.theme).to.equal('galaxy')
 
         expect(secondaryChannel.avatars).to.have.lengthOf(4)

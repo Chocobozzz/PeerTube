@@ -4,6 +4,7 @@ import {
   ActorImage,
   Account as ServerAccount,
   VideoChannel as ServerVideoChannel,
+  VideoChannelDefaultVideoSort,
   VideoChannelStatsGroupInterval,
   ViewsPerDate
 } from '@peertube/peertube-models'
@@ -14,6 +15,7 @@ export class VideoChannel extends Actor implements ServerVideoChannel {
   description: string
   support: string
   publicEmail: string
+  defaultVideoSort: VideoChannelDefaultVideoSort
 
   nameWithHost: string
   nameWithHostForced: string
@@ -63,6 +65,7 @@ export class VideoChannel extends Actor implements ServerVideoChannel {
     this.description = hash.description
     this.support = hash.support
     this.publicEmail = hash.publicEmail
+    this.defaultVideoSort = hash.defaultVideoSort
 
     this.banners = hash.banners || []
 

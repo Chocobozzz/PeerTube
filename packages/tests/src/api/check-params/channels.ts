@@ -191,7 +191,8 @@ describe('Test video channels API validator', function () {
       name: 'super_channel',
       displayName: 'hello',
       description: 'super description',
-      support: 'super support text'
+      support: 'super support text',
+      defaultVideoSort: 'name'
     }
 
     it('Should fail with a non authenticated user', async function () {
@@ -239,6 +240,13 @@ describe('Test video channels API validator', function () {
       await makePostBodyRequest({ url: server.url, path: videoChannelPath, token: server.accessToken, fields })
     })
 
+    it('Should fail with a bad default video sort', async function () {
+      for (const defaultVideoSort of [ 'super', '-trending', 'publishedAt', 42 ]) {
+        const fields = { ...baseCorrectParams, defaultVideoSort }
+        await makePostBodyRequest({ url: server.url, path: videoChannelPath, token: server.accessToken, fields })
+      }
+    })
+
     it('Should succeed with the correct parameters', async function () {
       await makePostBodyRequest({
         url: server.url,
@@ -267,6 +275,7 @@ describe('Test video channels API validator', function () {
       displayName: 'hello',
       description: 'super description',
       support: 'toto',
+      defaultVideoSort: '-originallyPublishedAt',
       bulkVideosSupportUpdate: false
     }
     let path: string
@@ -308,6 +317,13 @@ describe('Test video channels API validator', function () {
     it('Should fail with a long support text', async function () {
       const fields = { ...baseCorrectParams, support: 'super'.repeat(201) }
       await makePutBodyRequest({ url: server.url, path, token: server.accessToken, fields })
+    })
+
+    it('Should fail with a bad default video sort', async function () {
+      for (const defaultVideoSort of [ 'super', '-trending', 'publishedAt', 42 ]) {
+        const fields = { ...baseCorrectParams, defaultVideoSort }
+        await makePutBodyRequest({ url: server.url, path, token: server.accessToken, fields })
+      }
     })
 
     it('Should fail with a bad bulkVideosSupportUpdate field', async function () {

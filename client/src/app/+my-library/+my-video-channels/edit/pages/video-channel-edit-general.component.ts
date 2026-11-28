@@ -21,6 +21,7 @@ import { SendChangeOwnershipComponent } from '@app/shared/shared-change-ownershi
 import { FormReactiveService } from '@app/shared/shared-forms/form-reactive.service'
 import { MarkdownTextareaComponent } from '@app/shared/shared-forms/markdown-textarea.component'
 import { PeertubeCheckboxComponent } from '@app/shared/shared-forms/peertube-checkbox.component'
+import { SelectOptionsComponent } from '@app/shared/shared-forms/select/select-options.component'
 import { SelectPlayerThemeComponent } from '@app/shared/shared-forms/select/select-player-theme.component'
 import { GlobalIconComponent } from '@app/shared/shared-icons/global-icon.component'
 import { ButtonComponent } from '@app/shared/shared-main/buttons/button.component'
@@ -28,7 +29,8 @@ import { HelpComponent } from '@app/shared/shared-main/buttons/help.component'
 import { VideoChannelService } from '@app/shared/shared-main/channel/video-channel.service'
 import { AlertComponent } from '@app/shared/shared-main/common/alert.component'
 import { MarkdownHintComponent } from '@app/shared/shared-main/text/markdown-hint.component'
-import { ChangeOwnership, ChangeOwnershipState, PlayerChannelSettings } from '@peertube/peertube-models'
+import { ChangeOwnership, ChangeOwnershipState, PlayerChannelSettings, VideoChannelDefaultVideoSort } from '@peertube/peertube-models'
+import { SelectOptionsItem } from '@pt-types'
 import { Subscription } from 'rxjs'
 import { EditMode, VideoChannelEditControllerService } from '../video-channel-edit-controller.service'
 import { VideoChannelEdit } from '../video-channel-edit.model'
@@ -39,6 +41,7 @@ type Form = {
   description: FormControl<string>
   support: FormControl<string>
   playerTheme: FormControl<PlayerChannelSettings['theme']>
+  defaultVideoSort: FormControl<VideoChannelDefaultVideoSort>
   bulkVideosSupportUpdate: FormControl<boolean>
 }
 
@@ -58,6 +61,7 @@ type Form = {
     PeertubeCheckboxComponent,
     MarkdownHintComponent,
     SelectPlayerThemeComponent,
+    SelectOptionsComponent,
     GlobalIconComponent,
     AlertComponent,
     ButtonComponent,
@@ -83,6 +87,14 @@ export class VideoChannelEditGeneralComponent implements OnInit, OnDestroy {
   videoChannelEdit: VideoChannelEdit
 
   pendingOwnershipRequest: ChangeOwnership
+
+  // Same labels as the sort select of the channel page
+  defaultVideoSortItems: SelectOptionsItem<VideoChannelDefaultVideoSort>[] = [
+    { id: '-publishedAt', label: $localize`Recently Added` },
+    { id: '-originallyPublishedAt', label: $localize`Original Publication Date` },
+    { id: 'name', label: $localize`Name` },
+    { id: '-views', label: $localize`Global Views` }
+  ]
 
   private formSub: Subscription
   private storeSub: Subscription
@@ -131,7 +143,8 @@ export class VideoChannelEditGeneralComponent implements OnInit, OnDestroy {
       description: VIDEO_CHANNEL_DESCRIPTION_VALIDATOR,
       support: VIDEO_CHANNEL_SUPPORT_VALIDATOR,
       bulkVideosSupportUpdate: null,
-      playerTheme: null
+      playerTheme: null,
+      defaultVideoSort: null
     }
 
     const defaultValues = {
@@ -139,7 +152,8 @@ export class VideoChannelEditGeneralComponent implements OnInit, OnDestroy {
       displayName: this.videoChannelEdit.channel.displayName,
       description: this.videoChannelEdit.channel.description,
       support: this.videoChannelEdit.channel.support,
-      playerTheme: this.videoChannelEdit.playerSettings.theme
+      playerTheme: this.videoChannelEdit.playerSettings.theme,
+      defaultVideoSort: this.videoChannelEdit.channel.defaultVideoSort
     }
 
     const {
@@ -206,6 +220,7 @@ export class VideoChannelEditGeneralComponent implements OnInit, OnDestroy {
           displayName: body.displayName,
           description: body.description || null,
           support: body.support || null,
+          defaultVideoSort: body.defaultVideoSort,
 
           bulkVideosSupportUpdate: this.mode === 'update'
             ? body.bulkVideosSupportUpdate || false

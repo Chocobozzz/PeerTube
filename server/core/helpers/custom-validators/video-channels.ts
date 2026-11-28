@@ -1,3 +1,4 @@
+import { VIDEO_CHANNEL_DEFAULT_VIDEO_SORTS } from '@peertube/peertube-models'
 import validator from 'validator'
 import { CONSTRAINTS_FIELDS } from '../../initializers/constants.js'
 import { exists } from './misc.js'
@@ -24,6 +25,10 @@ export function isVideoChannelSupportValid (value: string) {
 
 export function isVideoChannelPublicEmailValid (value: string) {
   return value === null || validator.default.isEmail(value)
+}
+
+export function isVideoChannelDefaultVideoSortValid (value: string) {
+  return exists(value) && (VIDEO_CHANNEL_DEFAULT_VIDEO_SORTS as readonly string[]).includes(value)
 }
 
 

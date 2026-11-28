@@ -10,7 +10,7 @@ import { checkUrlsSameHost, isLocalUrl } from '../url.js'
 import { getOrCreateAPOwner } from './get.js'
 import { updateActorImages } from './image.js'
 import { fetchActorFollowsCount } from './shared/index.js'
-import { getImagesInfoFromObject } from './shared/object-to-model-attributes.js'
+import { getChannelDefaultVideoSortFromObject, getImagesInfoFromObject } from './shared/object-to-model-attributes.js'
 
 const logger = createLogger()
 
@@ -60,6 +60,7 @@ export class APActorUpdater {
         channel.accountId = owner.Account.id
         channel.support = this.actorObject.support
         channel.publicEmail = this.actorObject.email
+        channel.defaultVideoSort = getChannelDefaultVideoSortFromObject(this.actorObject)
 
         if (typeof this.actorObject.playerSettings === 'string') {
           await upsertAPPlayerSettings({

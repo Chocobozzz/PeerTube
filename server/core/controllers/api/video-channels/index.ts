@@ -246,6 +246,7 @@ async function updateVideoChannel (req: express.Request, res: express.Response) 
       if (body.displayName !== undefined) videoChannelInstance.name = body.displayName
       if (body.description !== undefined) videoChannelInstance.description = body.description
       if (body.publicEmail !== undefined) videoChannelInstance.publicEmail = body.publicEmail
+      if (body.defaultVideoSort !== undefined) videoChannelInstance.defaultVideoSort = body.defaultVideoSort
 
       if (body.support !== undefined) {
         const oldSupportField = videoChannelInstance.support
