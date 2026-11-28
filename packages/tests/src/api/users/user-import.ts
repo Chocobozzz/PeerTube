@@ -218,6 +218,7 @@ function runTest (withObjectStorage: boolean) {
 
       const importedMain = await remoteServer.channels.get({ token: remoteNoahToken, channelName: 'noah_channel' })
       expect(importedMain.displayName).to.equal('Main noah channel')
+      expect(importedMain.defaultVideoSort).to.equal('-publishedAt')
       expect(importedMain.avatars).to.have.lengthOf(0)
       expect(importedMain.banners).to.have.lengthOf(0)
 
@@ -233,6 +234,7 @@ function runTest (withObjectStorage: boolean) {
       expect(importedSecond.description).to.equal('noah description')
       expect(importedSecond.support).to.equal('noah support')
       expect(importedSecond.publicEmail).to.equal('noah@example.com')
+      expect(importedSecond.defaultVideoSort).to.equal('-originallyPublishedAt')
 
       const playerSettingSecond = await remoteServer.playerSettings.getForChannel({
         channelHandle: 'noah_second_channel',

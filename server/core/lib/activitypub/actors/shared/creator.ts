@@ -11,7 +11,12 @@ import { Transaction } from 'sequelize'
 import { upsertAPPlayerSettings } from '../../player-settings.js'
 import { isLocalUrl } from '../../url.js'
 import { updateActorImages } from '../image.js'
-import { getActorAttributesFromObject, getActorDisplayNameFromObject, getImagesInfoFromObject } from './object-to-model-attributes.js'
+import {
+  getActorAttributesFromObject,
+  getActorDisplayNameFromObject,
+  getChannelDefaultVideoSortFromObject,
+  getImagesInfoFromObject
+} from './object-to-model-attributes.js'
 import { fetchActorFollowsCount } from './url-to-object.js'
 
 const logger = createLogger('ap', 'actor', 'create')
@@ -157,6 +162,7 @@ export class APActorCreator {
       description: this.actorObject.summary,
       support: this.actorObject.support,
       publicEmail: this.actorObject.email,
+      defaultVideoSort: getChannelDefaultVideoSortFromObject(this.actorObject),
       accountId: this.ownerActor.Account.id
     }, { transaction: t })
 

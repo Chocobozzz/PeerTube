@@ -22,6 +22,9 @@ export interface ActivityPubActor {
 
   support?: string
 
+  // On channels only
+  defaultVideoSort?: string
+
   email?: string
 
   publicKey: {

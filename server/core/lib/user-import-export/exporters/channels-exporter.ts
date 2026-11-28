@@ -61,6 +61,7 @@ export class ChannelsExporter extends ActorExporter<ChannelExportJSON> {
       description: channel.description,
       support: channel.support,
       publicEmail: channel.publicEmail,
+      defaultVideoSort: channel.defaultVideoSort,
 
       playerSettings: this.exportPlayerSettingsJSON(playerSettings),
 
