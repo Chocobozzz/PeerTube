@@ -3093,7 +3093,7 @@
       </trans-unit>
       <trans-unit id="5275641742274583738" datatype="html" xml:space="preserve">
         <source>HOMEPAGE</source>
-        <target state="translated">POČETNA WEB STRANICA</target>
+        <target state="translated">POČETNA STRANICA</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-homepage.component.html</context>
           <context context-type="linenumber">5,6</context>
@@ -3101,7 +3101,7 @@
       </trans-unit>
       <trans-unit id="640634155992036798" datatype="html" xml:space="preserve">
         <source>Homepage content</source>
-        <target state="translated">Sadržaj početne web stranice</target>
+        <target state="translated">Sadržaj početne stranice</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-homepage.component.html</context>
           <context context-type="linenumber">10,11</context>
@@ -3109,7 +3109,7 @@
       </trans-unit>
       <trans-unit id="5084959442263173366" datatype="html" xml:space="preserve">
         <source>Homepage updated.</source>
-        <target state="translated">Početna web stranica je aktualizirana.</target>
+        <target state="translated">Početna stranica je aktualizirana.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-homepage.component.ts</context>
           <context context-type="linenumber">60</context>
@@ -3229,7 +3229,7 @@
       </trans-unit>
       <trans-unit id="1305357231288135414" datatype="html" xml:space="preserve">
         <source>Homepage</source>
-        <target state="translated">Početna web stranica</target>
+        <target state="translated">Početna stranica</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/admin-config.component.ts</context>
           <context context-type="linenumber">39</context>
@@ -3285,7 +3285,7 @@
       </trans-unit>
       <trans-unit id="210131859223873198" datatype="html" xml:space="preserve">
         <source>Edit your platform homepage</source>
-        <target state="translated">Uredi početnu web stranicu tvoje platforme</target>
+        <target state="translated">Uredi početnu stranicu tvoje platforme</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/config.routes.ts</context>
           <context context-type="linenumber">114</context>
@@ -3381,7 +3381,7 @@
       </trans-unit>
       <trans-unit id="2989122020331473189" datatype="html" xml:space="preserve">
         <source>Square icon is used in the mobile application and can be used on your custom homepage.</source>
-        <target state="translated">Kvadratna ikona se koristi u mobilnoj aplikaciji i može se koristiti na tvojoj prilagođenoj početnoj web stranici.</target>
+        <target state="translated">Kvadratna ikona se koristi u mobilnoj aplikaciji i može se koristiti na tvojoj prilagođenoj početnoj stranici.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-logo.component.html</context>
           <context context-type="linenumber">15</context>
@@ -3405,7 +3405,7 @@
       </trans-unit>
       <trans-unit id="1702458049569424041" datatype="html" xml:space="preserve">
         <source>Banner is displayed in the about, login and registration pages and be used on your custom homepage.</source>
-        <target state="translated">Natpis se prikazuje na stranicama informacija, prijave i registracije i može se koristiti na tvojoj prilagođenoj početnoj web stranici.</target>
+        <target state="translated">Natpis se prikazuje na stranicama informacija, prijave i registracije i može se koristiti na tvojoj prilagođenoj početnoj stranici.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-logo.component.html</context>
           <context context-type="linenumber">27</context>
@@ -6510,7 +6510,7 @@
       </trans-unit>
       <trans-unit id="7914215986085479339" datatype="html">
         <source>This is a major plugin upgrade. Please go on the plugin homepage to check potential release notes.</source>
-        <target state="translated">Ovo je velika nadogradnja dodatka. Idi na početnu stranicu dodatka i provjeri bilješke o izdanju.</target>
+        <target state="translated">Ovo je velika nadogradnja dodatka. Idi na početnu stranicu dodataka i provjeri bilješke o izdanju.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/plugins/plugin-list-installed/plugin-list-installed.component.ts</context>
           <context context-type="linenumber">167</context>
@@ -17765,7 +17765,7 @@
       </trans-unit>
       <trans-unit id="6409891194258344393" datatype="html">
         <source>Instance homepage</source>
-        <target state="new">Instance homepage</target>
+        <target state="translated">Početna stranica instance</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/system/audit-logs/audit-log-list.component.ts</context>
           <context context-type="linenumber">81</context>
@@ -19497,7 +19497,7 @@
       </trans-unit>
       <trans-unit id="3578349972886631879" datatype="html">
         <source>Manage your video</source>
-        <target state="new">Manage your video</target>
+        <target state="translated">Upravljaj tvojim videom</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/app.routes.ts</context>
           <context context-type="linenumber">137</context>
@@ -19505,7 +19505,7 @@
       </trans-unit>
       <trans-unit id="8442110182158744120" datatype="html">
         <source>Publish your video</source>
-        <target state="new">Publish your video</target>
+        <target state="translated">Objavi tvoj video</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/app.routes.ts</context>
           <context context-type="linenumber">148</context>
@@ -19545,7 +19545,7 @@
       </trans-unit>
       <trans-unit id="3545929198870894557" datatype="html">
         <source>Go to my playlists</source>
-        <target state="new">Go to my playlists</target>
+        <target state="translated">Idi na moje playliste</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/auth/auth.service.ts</context>
           <context context-type="linenumber">77</context>
@@ -19597,7 +19597,7 @@
       </trans-unit>
       <trans-unit id="8045850008295701295" datatype="html">
         <source>This action requires a password confirmation, but your account uses an external authentication. Ask your system administrator to disable security.password_confirmation in the configuration file.</source>
-        <target state="new">This action requires a password confirmation, but your account uses an external authentication. Ask your system administrator to disable security.password_confirmation in the configuration file.</target>
+        <target state="translated">Ova radnja zahtijeva potvrdu lozinkom, ali tvoj račun koristi eksternu autentifikaciju. Zamoli administratora sustava da deaktivira „security.password_confirmation” u konfiguracijskoj datoteci.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/confirm/password-confirmation.service.ts</context>
           <context context-type="linenumber">35</context>
@@ -19605,7 +19605,7 @@
       </trans-unit>
       <trans-unit id="984445691951880174" datatype="html">
         <source>Please type your password to confirm.</source>
-        <target state="new">Please type your password to confirm.</target>
+        <target state="translated">Za potvrđivanje upiši svoju lozinku.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/confirm/password-confirmation.service.ts</context>
           <context context-type="linenumber">43</context>
@@ -19825,7 +19825,7 @@
       </trans-unit>
       <trans-unit id="3880813706903242192" datatype="html">
         <source>Anyone can embed this video</source>
-        <target state="new">Anyone can embed this video</target>
+        <target state="translated">Ovaj video može svatko ugraditi</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/server/server.service.ts</context>
           <context context-type="linenumber">148</context>
@@ -19833,7 +19833,7 @@
       </trans-unit>
       <trans-unit id="7638465001181691817" datatype="html">
         <source>Only allowed domains can embed this video</source>
-        <target state="new">Only allowed domains can embed this video</target>
+        <target state="translated">Ovaj video mogu ugraditi samo dopuštene domene</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/server/server.service.ts</context>
           <context context-type="linenumber">152</context>
@@ -19841,7 +19841,7 @@
       </trans-unit>
       <trans-unit id="4025271240119663251" datatype="html">
         <source>Nobody can embed this video</source>
-        <target state="new">Nobody can embed this video</target>
+        <target state="translated">Nitko ne može ugraditi ovaj video</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/server/server.service.ts</context>
           <context context-type="linenumber">156</context>
@@ -19849,7 +19849,7 @@
       </trans-unit>
       <trans-unit id="4051525516940092257" datatype="html">
         <source>Recommend any video</source>
-        <target state="new">Recommend any video</target>
+        <target state="translated">Preporuči bilo koji video</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/server/server.service.ts</context>
           <context context-type="linenumber">165</context>
@@ -19857,7 +19857,7 @@
       </trans-unit>
       <trans-unit id="5417323712077821234" datatype="html">
         <source>Only recommend videos of this platform</source>
-        <target state="new">Only recommend videos of this platform</target>
+        <target state="translated">Samo preporučena videa ove platforme</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/server/server.service.ts</context>
           <context context-type="linenumber">169</context>
@@ -19865,7 +19865,7 @@
       </trans-unit>
       <trans-unit id="471527578637508515" datatype="html">
         <source>Only recommend videos of the same account</source>
-        <target state="new">Only recommend videos of the same account</target>
+        <target state="translated">Samo preporučena videa istog računa</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/server/server.service.ts</context>
           <context context-type="linenumber">173</context>
@@ -19873,7 +19873,7 @@
       </trans-unit>
       <trans-unit id="8417319179553621681" datatype="html">
         <source>Only recommend videos of the same channel</source>
-        <target state="new">Only recommend videos of the same channel</target>
+        <target state="translated">Samo preporučena videa istog kanala</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/server/server.service.ts</context>
           <context context-type="linenumber">177</context>
@@ -19901,7 +19901,7 @@
       </trans-unit>
       <trans-unit id="4083136598608573807" datatype="html">
         <source>Nothing seen or heard in the video has been generated by AI</source>
-        <target state="new">Nothing seen or heard in the video has been generated by AI</target>
+        <target state="translated">Ništa što se vidi ili čuje u videu nije generirano umjetnom inteligencijom</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/server/server.service.ts</context>
           <context context-type="linenumber">191</context>
@@ -19917,7 +19917,7 @@
       </trans-unit>
       <trans-unit id="362047212351529539" datatype="html">
         <source>Some parts of the video have been generated by AI: images, shots, voice, music, script...</source>
-        <target state="new">Some parts of the video have been generated by AI: images, shots, voice, music, script...</target>
+        <target state="translated">Neki dijelovi videa su generirani umjetnom inteligencijom: slike, kadrovi, glas, glazba, scenarij …</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/server/server.service.ts</context>
           <context context-type="linenumber">196</context>
@@ -19933,7 +19933,7 @@
       </trans-unit>
       <trans-unit id="3413821025302426279" datatype="html">
         <source>The whole video, or most of it, has been generated by AI</source>
-        <target state="new">The whole video, or most of it, has been generated by AI</target>
+        <target state="translated">Cijeli video ili veći dio njega je generiran umjetnom inteligencijom</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/server/server.service.ts</context>
           <context context-type="linenumber">201</context>
@@ -19941,7 +19941,7 @@
       </trans-unit>
       <trans-unit id="6252070156626006029" datatype="html">
         <source>None</source>
-        <target state="new">None</target>
+        <target state="translated">Bez</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/server/server.service.ts</context>
           <context context-type="linenumber">210</context>
@@ -19961,7 +19961,7 @@
       </trans-unit>
       <trans-unit id="8450673762016031416" datatype="html">
         <source>You promote your own products, services or business</source>
-        <target state="new">You promote your own products, services or business</target>
+        <target state="translated">Promoviraš vlastite proizvode, usluge ili poslovanje</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/server/server.service.ts</context>
           <context context-type="linenumber">215</context>
@@ -19977,7 +19977,7 @@
       </trans-unit>
       <trans-unit id="903720712116244371" datatype="html">
         <source>A brand or a third party paid you, or gave you products or services, in exchange for the promotion</source>
-        <target state="new">A brand or a third party paid you, or gave you products or services, in exchange for the promotion</target>
+        <target state="translated">Brend ili treća strana su ti platili ili su ti dali proizvode ili usluge u zamjenu za promociju</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/server/server.service.ts</context>
           <context context-type="linenumber">220</context>
@@ -20017,7 +20017,7 @@
       </trans-unit>
       <trans-unit id="3815462293609499731" datatype="html">
         <source>Log in in the application?</source>
-        <target state="new">Log in in the application?</target>
+        <target state="translated">Prijaviti se u aplikaciju?</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/header/header.component.html</context>
           <context context-type="linenumber">4,5</context>
@@ -20033,7 +20033,7 @@
       </trans-unit>
       <trans-unit id="6296290397836859464" datatype="html">
         <source>Go to homepage</source>
-        <target state="new">Go to homepage</target>
+        <target state="translated">Idi na početnu stranicu</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/header/header.component.html</context>
           <context context-type="linenumber">18</context>
@@ -20081,7 +20081,7 @@
       </trans-unit>
       <trans-unit id="1266693787067473546" datatype="html">
         <source>Your query will be matched against video names or channel names.</source>
-        <target state="new">Your query will be matched against video names or channel names.</target>
+        <target state="translated">Tvoj će se upit usporediti s imenima videa ili imenima kanala.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/header/search-typeahead.component.html</context>
           <context context-type="linenumber">46,47</context>
@@ -20165,7 +20165,7 @@
       </trans-unit>
       <trans-unit id="5646229632737908639" datatype="html" xml:space="preserve">
         <source>Your <x id="PH" equiv-text="name"/> file format is not supported by your platform.</source>
-        <target state="translated">Tvoja platforma ne podržava tvoj <x id="PH" equiv-text="name"/> datotečni format.</target>
+        <target state="translated">Tvoja platforma ne podržava tvoj datotečni format„ <x id="PH" equiv-text="name"/>”.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/helpers/utils/upload.ts</context>
           <context context-type="linenumber">68</context>
@@ -20181,7 +20181,7 @@
       </trans-unit>
       <trans-unit id="3083362298006411773" datatype="html">
         <source>Your <x id="PH" equiv-text="name"/> file couldn't be transferred before the server proxy timeout.</source>
-        <target state="new">Your <x id="PH" equiv-text="name"/> file couldn't be transferred before the server proxy timeout.</target>
+        <target state="translated">Tvoja se datoteka „<x id="PH" equiv-text="name"/>” nije mogla prenijeti prije isteka vremena proxyja servera.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/helpers/utils/upload.ts</context>
           <context context-type="linenumber">76</context>
@@ -20189,7 +20189,7 @@
       </trans-unit>
       <trans-unit id="5514835993053540551" datatype="html" xml:space="preserve">
         <source>Your <x id="PH" equiv-text="name"/> file was too large.</source>
-        <target state="translated">Tvoja datoteka <x id="PH" equiv-text="name"/> je bila prevelika.</target>
+        <target state="translated">Tvoja je datoteka „<x id="PH" equiv-text="name"/>” bila prevelika.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/helpers/utils/upload.ts</context>
           <context context-type="linenumber">81</context>
@@ -20313,7 +20313,7 @@
       </trans-unit>
       <trans-unit id="2005818722469409502" datatype="html">
         <source>Open menu</source>
-        <target state="new">Open menu</target>
+        <target state="translated">Otvori izbornik</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/header/header.component.html</context>
           <context context-type="linenumber">113</context>
@@ -20465,7 +20465,7 @@
       </trans-unit>
       <trans-unit id="4494338391339570965" datatype="html">
         <source>{VAR_PLURAL, plural, =1 {Select a channel to receive the video} other {Select a channel to receive the videos}}</source>
-        <target state="new">{VAR_PLURAL, plural, =1 {Select a channel to receive the video} other {Select a channel to receive the videos}}</target>
+        <target state="translated">{VAR_PLURAL, plural, =1 {Odaberi kanal za primanje videa} few {Odaberi kanal za primanje videa} other {Odaberi kanal za primanje videa}}</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+my-library/my-ownership-changes/my-video-ownership-changes/accept-change-video-ownership.component.html</context>
           <context context-type="linenumber">12</context>
@@ -20473,7 +20473,7 @@
       </trans-unit>
       <trans-unit id="7931401118797342443" datatype="html">
         <source>{count, plural, =1 {Video <x id="videoName"/> accepted} other {<x id="count"/> videos accepted}}</source>
-        <target state="new">{count, plural, =1 {Video <x id="videoName"/> accepted} other {<x id="count"/> videos accepted}}</target>
+        <target state="translated">{count, plural, =1 {Video <x id="videoName"/> prihvaćen} few {<x id="count"/> videa prihvaćena} other {<x id="count"/> videa prihvaćeno}}</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+my-library/my-ownership-changes/my-video-ownership-changes/accept-change-video-ownership.component.ts</context>
           <context context-type="linenumber">77</context>
