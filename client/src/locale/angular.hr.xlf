@@ -17557,7 +17557,7 @@
       </trans-unit>
       <trans-unit id="5115867744933923483" datatype="html">
         <source>Channel synchronization</source>
-        <target state="new">Channel synchronization</target>
+        <target state="translated">Sinkronizacija kanala</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/system/audit-logs/audit-log-list.component.ts</context>
           <context context-type="linenumber">51</context>
@@ -17597,7 +17597,7 @@
       </trans-unit>
       <trans-unit id="5344791164491756179" datatype="html">
         <source>Playlist</source>
-        <target state="new">Playlist</target>
+        <target state="translated">Playlista</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/system/audit-logs/audit-log-list.component.ts</context>
           <context context-type="linenumber">56</context>
@@ -17605,7 +17605,7 @@
       </trans-unit>
       <trans-unit id="2593394684821903865" datatype="html">
         <source>Playlist element</source>
-        <target state="new">Playlist element</target>
+        <target state="translated">Element playliste</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/system/audit-logs/audit-log-list.component.ts</context>
           <context context-type="linenumber">57</context>
@@ -17613,7 +17613,7 @@
       </trans-unit>
       <trans-unit id="959734269659247344" datatype="html">
         <source>Playlist elements order</source>
-        <target state="new">Playlist elements order</target>
+        <target state="translated">Redoslijed elemenata playliste</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/system/audit-logs/audit-log-list.component.ts</context>
           <context context-type="linenumber">58</context>
@@ -19881,7 +19881,7 @@
       </trans-unit>
       <trans-unit id="95213720452925222" datatype="html">
         <source>Not specified</source>
-        <target state="new">Not specified</target>
+        <target state="translated">Neodređeno</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/server/server.service.ts</context>
           <context context-type="linenumber">186</context>
@@ -19893,7 +19893,7 @@
       </trans-unit>
       <trans-unit id="3747245840568357919" datatype="html">
         <source>No AI-generated content</source>
-        <target state="new">No AI-generated content</target>
+        <target state="translated">Bez umjetnom inteligencijom generiranog sadržaja</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/server/server.service.ts</context>
           <context context-type="linenumber">190</context>
@@ -19909,7 +19909,7 @@
       </trans-unit>
       <trans-unit id="6826695322343439784" datatype="html">
         <source>Contains AI-generated content</source>
-        <target state="new">Contains AI-generated content</target>
+        <target state="translated">Sadrži umjetnom inteligencijom generirani sadržaj</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/server/server.service.ts</context>
           <context context-type="linenumber">195</context>
@@ -19925,7 +19925,7 @@
       </trans-unit>
       <trans-unit id="3650869122115361316" datatype="html">
         <source>AI-generated</source>
-        <target state="new">AI-generated</target>
+        <target state="translated">Generirano umjetnom inteligencijom</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/server/server.service.ts</context>
           <context context-type="linenumber">200</context>
@@ -19953,7 +19953,7 @@
       </trans-unit>
       <trans-unit id="1565194330198188290" datatype="html">
         <source>Promotional content</source>
-        <target state="new">Promotional content</target>
+        <target state="translated">Promotivni sadržaj</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/server/server.service.ts</context>
           <context context-type="linenumber">214</context>
@@ -19969,7 +19969,7 @@
       </trans-unit>
       <trans-unit id="217091333612239596" datatype="html">
         <source>Paid partnership</source>
-        <target state="new">Paid partnership</target>
+        <target state="translated">Plaćeno partnerstvo</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/server/server.service.ts</context>
           <context context-type="linenumber">219</context>
@@ -21338,7 +21338,7 @@
       </trans-unit>
       <trans-unit id="8247087079730523783" datatype="html">
         <source>Requires approval</source>
-        <target state="new">Requires approval</target>
+        <target state="translated">Zahtijeva odobrenje</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/modal/admin-config-wizard/steps/usage-type/community-based-config.component.ts</context>
           <context context-type="linenumber">56</context>
@@ -28134,7 +28134,7 @@
       </trans-unit>
       <trans-unit id="7989254487121769088" datatype="html">
         <source>Video studio edition</source>
-        <target state="new">Video studio edition</target>
+        <target state="translated">Studio verzija videa</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/system/audit-logs/audit-log-list.component.ts</context>
           <context context-type="linenumber">45</context>
@@ -31175,7 +31175,7 @@
       </trans-unit>
       <trans-unit id="4502476289696523729" datatype="html">
         <source>Duplication failed</source>
-        <target state="new">Duplication failed</target>
+        <target state="translated">Dupliciranje neuspjelo</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-video/video-state-message.service.ts</context>
           <context context-type="linenumber">161</context>
@@ -31199,7 +31199,7 @@
       </trans-unit>
       <trans-unit id="5144764123559749263" datatype="html">
         <source>The studio edition of this new video failed.</source>
-        <target state="new">The studio edition of this new video failed.</target>
+        <target state="translated">Studio verzija ovog novog videa neuspjela.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-video/video-state-message.service.ts</context>
           <context context-type="linenumber">170</context>
@@ -31207,7 +31207,7 @@
       </trans-unit>
       <trans-unit id="5232517332423392516" datatype="html">
         <source>Studio edition failed</source>
-        <target state="new">Studio edition failed</target>
+        <target state="translated">Studio verzija neuspjela</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-video/video-state-message.service.ts</context>
           <context context-type="linenumber">173</context>
@@ -31219,7 +31219,7 @@
       </trans-unit>
       <trans-unit id="5910852061199012281" datatype="html">
         <source>Studio edition in progress</source>
-        <target state="new">Studio edition in progress</target>
+        <target state="translated">Studio verzija u tijeku</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-video/video-state-message.service.ts</context>
           <context context-type="linenumber">183</context>
