@@ -23746,7 +23746,7 @@
       </trans-unit>
       <trans-unit id="8091877262136797101" datatype="html">
         <source>Show preview</source>
-        <target state="new">Show preview</target>
+        <target state="translated">Prikaži pregled</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-forms/markdown-textarea.component.html</context>
           <context context-type="linenumber">30</context>
@@ -23754,7 +23754,7 @@
       </trans-unit>
       <trans-unit id="7130074592466972739" datatype="html">
         <source>Hide preview</source>
-        <target state="new">Hide preview</target>
+        <target state="translated">Sakrij pregled</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-forms/markdown-textarea.component.html</context>
           <context context-type="linenumber">32</context>
