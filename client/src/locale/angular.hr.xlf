@@ -19129,7 +19129,7 @@
       </trans-unit>
       <trans-unit id="1887788831759691756" datatype="html">
         <source><x id="PH" equiv-text="this.serverConfig.instance.name"/> - Videos feed</source>
-        <target state="new"><x id="PH" equiv-text="this.serverConfig.instance.name"/> - Videos feed</target>
+        <target state="translated"><x id="PH" equiv-text="this.serverConfig.instance.name"/> – feed videa</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+video-watch/video-watch.component.ts</context>
           <context context-type="linenumber">1206</context>
@@ -19289,7 +19289,7 @@
       </trans-unit>
       <trans-unit id="7855115715004732406" datatype="html" xml:space="preserve">
         <source>Browse "<x id="PH" equiv-text="value.category.label"/>" videos</source>
-        <target state="translated">Pregledaj „<x id="PH" equiv-text="value.category.label"/>” videa</target>
+        <target state="translated">Pregledaj videa kategorije „<x id="PH" equiv-text="value.category.label"/>”</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+video-list/overview/video-overview.component.ts</context>
           <context context-type="linenumber">156</context>
@@ -19305,7 +19305,7 @@
       </trans-unit>
       <trans-unit id="8844207666221087270" datatype="html" xml:space="preserve">
         <source>Browse "#<x id="PH" equiv-text="value.tag"/>" videos</source>
-        <target state="translated">Pregledaj „#<x id="PH" equiv-text="value.tag"/>” videa</target>
+        <target state="translated">Pregledaj videa „#<x id="PH" equiv-text="value.tag"/>”</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+video-list/overview/video-overview.component.ts</context>
           <context context-type="linenumber">167</context>
@@ -19313,7 +19313,7 @@
       </trans-unit>
       <trans-unit id="6402703264596649214" datatype="html">
         <source>tag</source>
-        <target state="new">tag</target>
+        <target state="translated">oznaka</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+video-list/overview/video-overview.component.ts</context>
           <context context-type="linenumber">172</context>
@@ -19321,7 +19321,7 @@
       </trans-unit>
       <trans-unit id="7116189699742808060" datatype="html">
         <source>Browse <x id="PH" equiv-text="channelName"/> channel</source>
-        <target state="new">Browse <x id="PH" equiv-text="channelName"/> channel</target>
+        <target state="translated">Pregledaj kanal „<x id="PH" equiv-text="channelName"/>”</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+video-list/overview/video-overview.component.ts</context>
           <context context-type="linenumber">182</context>
@@ -19345,7 +19345,7 @@
       </trans-unit>
       <trans-unit id="8536543691393468142" datatype="html" xml:space="preserve">
         <source>at <x id="PH" equiv-text="this.toMediumDate(new Date(overallStats.viewersPeakDate))"/></source>
-        <target state="translated">na <x id="PH" equiv-text="this.toMediumDate(new Date(overallStats.viewersPeakDate))"/></target>
+        <target state="translated"><x id="PH" equiv-text="this.toMediumDate(new Date(overallStats.viewersPeakDate))"/></target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+videos-publish-manage/shared-manage/stats/video-stats.component.ts</context>
           <context context-type="linenumber">405</context>
@@ -19353,7 +19353,7 @@
       </trans-unit>
       <trans-unit id="7783808619122709343" datatype="html">
         <source>UNIQUE VIEWERS</source>
-        <target state="new">UNIQUE VIEWERS</target>
+        <target state="translated">JEDINSTVENI GLEDATELJI</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+videos-publish-manage/shared-manage/stats/video-stats.component.ts</context>
           <context context-type="linenumber">409</context>
@@ -19361,7 +19361,7 @@
       </trans-unit>
       <trans-unit id="3952157513492420828" datatype="html">
         <source>COUNTRIES</source>
-        <target state="new">COUNTRIES</target>
+        <target state="translated">ZEMLJE</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+videos-publish-manage/shared-manage/stats/video-stats.component.ts</context>
           <context context-type="linenumber">416</context>
@@ -19369,7 +19369,7 @@
       </trans-unit>
       <trans-unit id="1122460335094529756" datatype="html">
         <source>REGIONS</source>
-        <target state="new">REGIONS</target>
+        <target state="translated">REGIJE</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+videos-publish-manage/shared-manage/stats/video-stats.component.ts</context>
           <context context-type="linenumber">423</context>
