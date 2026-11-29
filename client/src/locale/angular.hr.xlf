@@ -1129,7 +1129,7 @@
       </trans-unit>
       <trans-unit id="6591746065516872491" datatype="html">
         <source>{VAR_PLURAL, plural, =0 {No subscribers} =1 {1 subscriber} other {<x id="INTERPOLATION"/> subscribers}}</source>
-        <target state="translated">{VAR_PLURAL, plural, =0 {Bez pretplatnika} =1 {1 pretplatnik} other {<x id="INTERPOLATION"/> pretplatnika}}</target>
+        <target state="translated">{VAR_PLURAL, plural, =0 {Bez pretplatnika} =1 {1 pretplatnik} few {<x id="INTERPOLATION"/> pretplatnika} other {<x id="INTERPOLATION"/> pretplatnika}}</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+accounts/account-video-channels/account-video-channels.component.html</context>
           <context context-type="linenumber">28</context>
@@ -13410,7 +13410,7 @@
       </trans-unit>
       <trans-unit id="7976537672642844467" datatype="html">
         <source><x id="PH" equiv-text="tooltip.raw"/> {value, plural, =1 {view} other {views}}</source>
-        <target state="new"><x id="PH" equiv-text="tooltip.raw"/> {value, plural, =1 {view} other {views}}</target>
+        <target state="translated"><x id="PH" equiv-text="tooltip.raw"/> {value, plural, =1 {gledanje} few {gledanja} other {gledanja}}</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+my-library/+my-video-channels/my-video-channels.component.ts</context>
           <context context-type="linenumber">357</context>
@@ -14203,7 +14203,7 @@
       </trans-unit>
       <trans-unit id="5411116568190223417" datatype="html">
         <source>A view means that someone watched the video for at least <x id="seconds" equiv-text="countViewAfterSeconds"/> seconds</source>
-        <target state="new">A view means that someone watched the video for at least <x id="seconds" equiv-text="countViewAfterSeconds"/> seconds</target>
+        <target state="translated">Gledanje znači da je netko gledao video barem <x id="seconds" equiv-text="countViewAfterSeconds"/> s</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+videos-publish-manage/shared-manage/stats/video-stats.component.ts</context>
           <context context-type="linenumber">380</context>
@@ -14243,7 +14243,7 @@
       </trans-unit>
       <trans-unit id="5898795291446911875" datatype="html">
         <source>PEAK VIEWERS</source>
-        <target state="new">PEAK VIEWERS</target>
+        <target state="translated">MAKSLIMALNI BROJ GLEDATELJA</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+videos-publish-manage/shared-manage/stats/video-stats.component.ts</context>
           <context context-type="linenumber">402</context>
@@ -31759,7 +31759,7 @@
       </trans-unit>
       <trans-unit id="7688104409544625220" datatype="html">
         <source>{VAR_PLURAL, plural, =1 {1 view} other {<x id="INTERPOLATION"/> views}}</source>
-        <target state="translated">{VAR_PLURAL, plural, =1 {1 gledanje} other {<x id="INTERPOLATION"/> gledanja}}</target>
+        <target state="translated">{VAR_PLURAL, plural, =1 {1 gledanje} few {<x id="INTERPOLATION"/> gledanja} other {<x id="INTERPOLATION"/> gledanja}}</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-video/video-views-counter.component.html</context>
           <context context-type="linenumber">8</context>
@@ -31767,7 +31767,7 @@
       </trans-unit>
       <trans-unit id="8562063050145802350" datatype="html">
         <source>{VAR_PLURAL, plural, =1 {1 viewer} other {<x id="INTERPOLATION"/> viewers}}</source>
-        <target state="translated">{VAR_PLURAL, plural, =1 {1 gledatelj} other {<x id="INTERPOLATION"/> gledatelja}}</target>
+        <target state="translated">{VAR_PLURAL, plural, =1 {1 gledatelj} few {<x id="INTERPOLATION"/> gledatelja} other {<x id="INTERPOLATION"/> gledatelja}}</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-video/video-views-counter.component.html</context>
           <context context-type="linenumber">4</context>
