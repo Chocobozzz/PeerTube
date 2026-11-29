@@ -17629,7 +17629,7 @@
       </trans-unit>
       <trans-unit id="3731138383017594666" datatype="html">
         <source>Password reset request</source>
-        <target state="new">Password reset request</target>
+        <target state="translated">Zahtjev za resetiranje lozinke</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/system/audit-logs/audit-log-list.component.ts</context>
           <context context-type="linenumber">62</context>
