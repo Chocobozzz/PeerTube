@@ -17,6 +17,7 @@
 img {
   width: $video-thumbnail-width;
   height: $video-thumbnail-height;
+  object-fit: cover;
   border-radius: 4px;
 }
 
