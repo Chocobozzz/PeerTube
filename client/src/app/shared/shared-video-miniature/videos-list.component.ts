@@ -257,6 +257,15 @@ export class VideosListComponent implements OnInit {
     this.loadMoreVideos({ reset: true })
   }
 
+  // The default sort may depend on the displayed content (the default sort of a channel for example)
+  // Returns true if filters changed: videos are then reloaded by the filters change callback
+  updateDefaultSort (sort: VideoSortField) {
+    this.filters.setDefaultSort(sort)
+
+    // Apply the new default value, URL query params still have priority
+    return this.filters.load(this.route.snapshot.queryParams)
+  }
+
   removeVideoFromArray (video: Video) {
     if (this.videos.some(v => v.id === video.id)) {
       this.videos = this.videos.filter(v => v.id !== video.id)

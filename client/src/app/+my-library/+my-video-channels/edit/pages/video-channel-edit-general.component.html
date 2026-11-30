@@ -128,6 +128,16 @@
 
         <my-select-player-theme formControlName="playerTheme" inputId="playerTheme" mode="channel"> </my-select-player-theme>
       </div>
+
+      <div class="form-group">
+        <label i18n for="defaultVideoSort">Default sort of videos</label>
+        <div class="form-group-description" i18n>
+          Sort applied by default to the videos of your channel page. Visitors can still choose another sort.
+          Use <strong>Original Publication Date</strong> if you imported videos that were published elsewhere before.
+        </div>
+
+        <my-select-options inputId="defaultVideoSort" [items]="defaultVideoSortItems" formControlName="defaultVideoSort"></my-select-options>
+      </div>
     </div>
   </div>
 

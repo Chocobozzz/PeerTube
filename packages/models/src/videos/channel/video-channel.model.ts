@@ -1,5 +1,6 @@
 import { Account, ActorImage } from '../../actors/index.js'
 import { Actor } from '../../actors/actor.model.js'
+import { VideoChannelDefaultVideoSort } from './video-channel-default-video-sort.type.js'
 
 export type ViewsPerDate = {
   date: Date
@@ -39,6 +40,9 @@ export interface VideoChannel extends Actor {
   support: string
   publicEmail?: string
   isLocal: boolean
+
+  // Default sort of the videos on the channel page
+  defaultVideoSort: VideoChannelDefaultVideoSort
 
   updatedAt: Date | string
 

@@ -13,6 +13,7 @@ export async function createLocalVideoChannelWithoutKeys (body: VideoChannelCrea
     description: body.description,
     support: body.support,
     publicEmail: body.publicEmail,
+    defaultVideoSort: body.defaultVideoSort,
     accountId: account.id
   }, { transaction: t })
 

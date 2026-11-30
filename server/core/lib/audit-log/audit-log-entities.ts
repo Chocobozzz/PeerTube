@@ -261,6 +261,7 @@ export function buildChannelAuditEntity (channel: VideoChannel) {
     description: channel.description,
     support: channel.support,
     publicEmail: channel.publicEmail ?? null,
+    defaultVideoSort: channel.defaultVideoSort,
     url: channel.url,
     isLocal: channel.isLocal,
     avatars: buildActorImages(channel.avatars),
