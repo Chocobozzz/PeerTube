@@ -60,12 +60,9 @@ export class ProcessRegistrationModalComponent extends FormReactive implements O
     if (!this.isEmailEnabled()) {
       this.form.get('preventEmailDelivery').disable()
       this.form.patchValue({ preventEmailDelivery: false })
-    } else if (this.hasUnverifiedEmails()) {
-      this.form.get('preventEmailDelivery').enable()
-      this.form.patchValue({ preventEmailDelivery: false })
     } else {
       this.form.get('preventEmailDelivery').enable()
-      this.form.patchValue({ preventEmailDelivery: true })
+      this.form.patchValue({ preventEmailDelivery: this.hasUnverifiedEmails() })
     }
 
     this.openedModal = this.modalService.open(this.modal(), { centered: true })
@@ -115,11 +112,12 @@ export class ProcessRegistrationModalComponent extends FormReactive implements O
   }
 
   hasUnverifiedEmails () {
-    return this.registrations.some(registration => registration.emailVerified !== true)
+    // emailVerified is null when the instance does not require email verification
+    return this.registrations.some(registration => registration.emailVerified === false)
   }
 
-  shouldDisableEmailDelivery () {
-    return !this.isEmailEnabled() || this.hasUnverifiedEmails()
+  isEmailDeliveryPrevented () {
+    return this.form.get('preventEmailDelivery').value === true
   }
 
   private acceptRegistration () {
