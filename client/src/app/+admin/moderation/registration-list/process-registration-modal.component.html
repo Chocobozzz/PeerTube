@@ -1,13 +1,23 @@
 <ng-template #unverifiedEmailsMessage>
   @if (hasMultipleRegistrations()) {
     <my-alert i18n type="warning">
-      At least one registration email has not been verified. Email delivery has been disabled by default.
+      At least one registration email has not been verified. Email delivery has been disabled by default for all selected registrations.
     </my-alert>
   } @else {
     <my-alert i18n type="warning">
       The registration email has not been verified. Email delivery has been disabled by default.
     </my-alert>
   }
+</ng-template>
+
+<ng-template #noEmailMessage>
+  <p i18n>
+    @if (hasMultipleRegistrations()) {
+      No email will be sent to the users.
+    } @else {
+      No email will be sent to <em>{{ registration.email }}</em>.
+    }
+  </p>
 </ng-template>
 
 <ng-template #modal>
@@ -36,6 +46,10 @@
           @if (isEmailEnabled()) {
             @if (hasUnverifiedEmails()) {
               <ng-container *ngTemplateOutlet="unverifiedEmailsMessage"></ng-container>
+            }
+
+            @if (isEmailDeliveryPrevented()) {
+              <ng-container *ngTemplateOutlet="noEmailMessage"></ng-container>
             } @else {
               <p i18n>
                 @if (hasMultipleRegistrations()) {
@@ -55,11 +69,15 @@
           @if (isEmailEnabled()) {
             @if (hasUnverifiedEmails()) {
               <ng-container *ngTemplateOutlet="unverifiedEmailsMessage"></ng-container>
+            }
+
+            @if (isEmailDeliveryPrevented()) {
+              <ng-container *ngTemplateOutlet="noEmailMessage"></ng-container>
             } @else {
               <p i18n>
                 @if (hasMultipleRegistrations()) {
-                  An email will be sent to each user explaining its registration request has been <strong>rejected</strong> with the moderation response you'll write
-                  below.
+                  An email will be sent to each user explaining its registration request has been <strong>rejected</strong> with the moderation response you'll
+                  write below.
                 } @else {
                   An email will be sent to <em>{{ registration.email }}</em> explaining its registration request has been <strong>rejected</strong> with the
                   moderation response you'll write below.

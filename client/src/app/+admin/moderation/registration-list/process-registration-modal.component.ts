@@ -112,11 +112,12 @@ export class ProcessRegistrationModalComponent extends FormReactive implements O
   }
 
   hasUnverifiedEmails () {
-    return this.registrations.some(registration => registration.emailVerified !== true)
+    // emailVerified is null when the instance does not require email verification
+    return this.registrations.some(registration => registration.emailVerified === false)
   }
 
-  shouldDisableEmailDelivery () {
-    return !this.isEmailEnabled() || this.hasUnverifiedEmails()
+  isEmailDeliveryPrevented () {
+    return this.form.get('preventEmailDelivery').value === true
   }
 
   private acceptRegistration () {
