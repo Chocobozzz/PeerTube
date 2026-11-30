@@ -3,6 +3,7 @@ import { HTMLServerConfig, PublicServerSetting } from '@peertube/peertube-models
 import { PluginInfo, PluginsManager } from '../../../root-helpers'
 import { RegisterClientHelpers } from '../../../types'
 import { AuthHTTP } from './auth-http'
+import { parseJSONResponse } from './http-response'
 import { Translations } from './translations'
 import { getBackendUrl } from './url'
 
@@ -55,8 +56,8 @@ export class PeerTubePlugin {
         const url = this.getPluginUrl() + '/' + pluginInfo.plugin.npmName + '/public-settings'
 
         return this.http.fetch(url, { optionalAuth: true })
-          .then(res => res.json())
-          .then((obj: PublicServerSetting) => obj.publicSettings)
+          .then(res => parseJSONResponse<PublicServerSetting>(res, 'Cannot fetch plugin settings'))
+          .then(obj => obj.publicSettings)
       },
 
       getUser: unimplemented,

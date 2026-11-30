@@ -311,7 +311,8 @@ export class PeerTubePlayer {
     this.player.stats({
       videoUUID: this.currentLoadOptions.videoUUID,
       videoIsLive: this.currentLoadOptions.isLive,
-      mode: this.currentLoadOptions.mode
+      mode: this.currentLoadOptions.mode,
+      hlsVideoFiles: this.currentLoadOptions.hls?.videoFiles
     })
 
     this.player.videoFlipHorizontallyPlugin()

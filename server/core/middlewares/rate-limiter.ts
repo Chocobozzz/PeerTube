@@ -1,11 +1,11 @@
-import { UserRole, UserRoleType } from '@peertube/peertube-models'
+import { HttpStatusCode, UserRole, UserRoleType } from '@peertube/peertube-models'
 import { getAuthUser } from '@server/helpers/express-utils.js'
 import { createLogger } from '@server/helpers/logger.js'
 import { CONFIG } from '@server/initializers/config.js'
 import { SharedRateLimitStore } from '@server/lib/redis/rate-limit-store.js'
 import { RunnerModel } from '@server/models/runner/runner.js'
 import express from 'express'
-import RateLimit, { ipKeyGenerator, Options as RateLimitHandlerOptions } from 'express-rate-limit'
+import RateLimit, { ipKeyGenerator } from 'express-rate-limit'
 import { optionalAuthenticate } from './auth.js'
 
 const logger = createLogger('rate-limit')
@@ -67,8 +67,8 @@ export function buildRateLimiter (options: {
       }
       : undefined,
 
-    handler: (req, res, next, handlerOptions) => {
-      if (options.noBypass === true) return sendRateLimited(req, res, handlerOptions)
+    handler: (req, res, next) => {
+      if (options.noBypass === true) return sendRateLimited(req, res)
 
       // Bypass rate limit for registered runners, only on the routes they use
       if (req.body?.runnerToken && isRunnerAPIRoute(req)) {
@@ -76,7 +76,7 @@ export function buildRateLimiter (options: {
           .then(runner => {
             if (runner) return next()
 
-            return sendRateLimited(req, res, handlerOptions)
+            return sendRateLimited(req, res)
           })
           .catch(err => next(err))
       }
@@ -87,7 +87,7 @@ export function buildRateLimiter (options: {
           return next()
         }
 
-        return sendRateLimited(req, res, handlerOptions)
+        return sendRateLimited(req, res)
       })
     }
   })
@@ -125,8 +125,11 @@ function isRunnerAPIRoute (req: express.Request) {
   return req.originalUrl.startsWith('/api/v1/runners/')
 }
 
-function sendRateLimited (req: express.Request, res: express.Response, options: RateLimitHandlerOptions) {
+function sendRateLimited (req: express.Request, res: express.Response) {
   logger.debug('Rate limit exceeded for route ' + req.originalUrl, { route: req.originalUrl, ip: req.ip })
 
-  return res.status(options.statusCode).send(options.message)
+  return res.fail({
+    status: HttpStatusCode.TOO_MANY_REQUESTS_429,
+    message: req.t('Too many requests, please try again later.')
+  })
 }

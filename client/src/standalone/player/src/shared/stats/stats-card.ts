@@ -1,5 +1,7 @@
 import { secondsToTime } from '@peertube/peertube-core-utils'
+import { VideoFile, VideoFileMetadata } from '@peertube/peertube-models'
 import { logger } from '@root-helpers/logger'
+import { Level } from 'hls.js'
 import videojs from 'video.js'
 import { TimeRange } from 'video.js/dist/types/utils/time'
 import { PlayerNetworkInfo as EventPlayerNetworkInfo, VideojsComponent, VideojsComponentOptions, VideojsPlayer } from '../../types'
@@ -9,6 +11,7 @@ interface StatsCardOptions extends VideojsComponentOptions {
   videoUUID: string
   videoIsLive: boolean
   mode: 'web-video' | 'p2p-media-loader'
+  hlsVideoFiles: VideoFile[]
 }
 
 interface PlayerNetworkInfo {
@@ -38,7 +41,7 @@ class StatsCard extends Component {
   declare mode: 'web-video' | 'p2p-media-loader'
   declare p2pEnabled: boolean
 
-  declare metadataStore: any
+  declare metadataStore: { [metadataUrl: string]: Promise<VideoFileMetadata> }
 
   declare intervalMs: number
   declare playerNetworkInfo: PlayerNetworkInfo
@@ -52,6 +55,7 @@ class StatsCard extends Component {
   declare private resolution: InfoElement
   declare private volume: InfoElement
   declare private codecs: InfoElement
+  declare private audio: InfoElement
   declare private color: InfoElement
   declare private connection: InfoElement
 
@@ -150,7 +154,7 @@ class StatsCard extends Component {
 
       try {
         const options = this.mode === 'p2p-media-loader'
-          ? this.buildHLSOptions()
+          ? await this.buildHLSOptions()
           : await this.buildWebVideoOptions() // Default
 
         if (!this.player()) return
@@ -168,7 +172,7 @@ class StatsCard extends Component {
     this.containerEl.style.display = 'none'
   }
 
-  private buildHLSOptions () {
+  private async buildHLSOptions () {
     const p2pMediaLoader = this.player_.p2pMediaLoader()
     const level = p2pMediaLoader.getCurrentLevel()
 
@@ -193,10 +197,13 @@ class StatsCard extends Component {
       progress = this.player().bufferedPercent()
     }
 
+    const audio = this.buildAudioInfo(await this.getFileMetadata(this.findHLSAudioFile(level)))
+
     return {
       playerNetworkInfo: this.playerNetworkInfo,
       resolution,
       codecs,
+      audio,
       buffer,
       latency,
       latencyFromEdge,
@@ -206,19 +213,13 @@ class StatsCard extends Component {
 
   private async buildWebVideoOptions () {
     const videoFile = this.player_.webVideo().getCurrentVideoFile()
-
-    if (!this.metadataStore[videoFile.fileUrl]) {
-      this.metadataStore[videoFile.fileUrl] = await fetch(videoFile.metadataUrl).then(res => res.json())
-    }
-
-    const metadata = this.metadataStore[videoFile.fileUrl]
+    const metadata = await this.getFileMetadata(videoFile)
 
     let colorSpace = 'unknown'
     let codecs = 'unknown'
 
-    if (metadata?.streams?.[0]) {
-      const stream = metadata.streams[0]
-
+    const stream = this.findStream(metadata, 'video')
+    if (stream) {
       colorSpace = stream['color_space'] !== 'unknown'
         ? stream['color_space']
         : 'bt709'
@@ -235,10 +236,83 @@ class StatsCard extends Component {
       progress,
       colorSpace,
       codecs,
+      audio: this.buildAudioInfo(metadata),
       resolution,
       buffer
     }
   }
+
+  // ---------------------------------------------------------------------------
+
+  private findHLSAudioFile (level: Level) {
+    const files = this.options_.hlsVideoFiles || []
+    const audioOnlyFile = files.find(f => f.hasAudio && !f.hasVideo)
+
+    if (!level?.height) return audioOnlyFile
+
+    // Same logic as the level label handler of the HLS options builder
+    const resolution = Math.min(level.height || 0, level.width || 0)
+    const file = files.find(f => f.resolution.id === resolution && f.hasVideo)
+
+    // Audio is in a dedicated file if audio and video are split
+    if (file?.hasAudio === false) return audioOnlyFile
+
+    return file
+  }
+
+  private getFileMetadata (file: VideoFile): Promise<VideoFileMetadata> {
+    if (!file?.metadataUrl) return Promise.resolve(undefined)
+
+    const metadataUrl = file.metadataUrl
+
+    if (!this.metadataStore[metadataUrl]) {
+      this.metadataStore[metadataUrl] = fetch(metadataUrl)
+        .then(res => {
+          if (!res.ok) throw new Error(`Metadata request failed with status ${res.status}`)
+
+          return res.json() as Promise<VideoFileMetadata>
+        })
+        .catch((err): VideoFileMetadata => {
+          logger.error('Cannot fetch file metadata.', err)
+
+          // Don't cache the failure forever (rate limit...), but don't retry on every stats update (300ms) either
+          setTimeout(() => delete this.metadataStore[metadataUrl], 10000)
+
+          return undefined
+        })
+    }
+
+    return this.metadataStore[file.metadataUrl]
+  }
+
+  private findStream (metadata: VideoFileMetadata, type: 'audio' | 'video') {
+    if (!Array.isArray(metadata?.streams)) return undefined
+
+    return metadata.streams.find(s => s['codec_type'] === type)
+  }
+
+  private buildAudioInfo (metadata: VideoFileMetadata) {
+    const stream = this.findStream(metadata, 'audio')
+    if (!stream) return undefined
+
+    const sampleRate = parseInt(stream['sample_rate'])
+    const bitrate = parseInt(stream['bit_rate'])
+    const bitDepth = parseInt(stream['bits_per_raw_sample']) || parseInt(stream['bits_per_sample'])
+
+    const codec = [ stream['codec_name'], stream['profile'] && stream['profile'] !== 'unknown' ? stream['profile'] : undefined ]
+      .filter(v => !!v)
+      .join(' ')
+
+    return [
+      codec,
+      sampleRate ? `${sampleRate / 1000} kHz` : undefined,
+      bitDepth ? `${bitDepth} bit` : undefined,
+      stream['channel_layout'] || (stream['channels'] ? `${stream['channels']}ch` : undefined),
+      bitrate ? `${Math.round(bitrate / 1000)} kbps` : undefined
+    ].filter(v => !!v).join(' · ')
+  }
+
+  // ---------------------------------------------------------------------------
 
   private populateInfoBlocks () {
     this.playerMode = this.buildInfoRow(this.player().localize('Player mode'))
@@ -247,6 +321,7 @@ class StatsCard extends Component {
     this.resolution = this.buildInfoRow(this.player().localize('Resolution'))
     this.volume = this.buildInfoRow(this.player().localize('Volume'))
     this.codecs = this.buildInfoRow(this.player().localize('Codecs'))
+    this.audio = this.buildInfoRow(this.player().localize('Audio'))
     this.color = this.buildInfoRow(this.player().localize('Color'))
 
     this.bufferProgress = this.buildInfoRow(this.player().localize('Buffer Progress'))
@@ -267,6 +342,7 @@ class StatsCard extends Component {
     this.infoListEl.appendChild(this.resolution.root)
     this.infoListEl.appendChild(this.volume.root)
     this.infoListEl.appendChild(this.codecs.root)
+    this.infoListEl.appendChild(this.audio.root)
     this.infoListEl.appendChild(this.color.root)
     this.infoListEl.appendChild(this.bufferProgress.root)
     this.infoListEl.appendChild(this.bufferState.root)
@@ -283,6 +359,7 @@ class StatsCard extends Component {
     playerNetworkInfo: PlayerNetworkInfo
     progress: number
     codecs: string
+    audio?: string
     resolution: string
     buffer: string
 
@@ -290,7 +367,7 @@ class StatsCard extends Component {
     latencyFromEdge?: string
     colorSpace?: string
   }) {
-    const { playerNetworkInfo, progress, colorSpace, codecs, resolution, buffer, latency, latencyFromEdge } = options
+    const { playerNetworkInfo, progress, colorSpace, codecs, audio, resolution, buffer, latency, latencyFromEdge } = options
     const { downloadedFromServer, downloadedFromPeers } = playerNetworkInfo
 
     const player = this.player()
@@ -336,6 +413,7 @@ class StatsCard extends Component {
     this.setInfoValue(this.resolution, resolution)
     this.setInfoValue(this.volume, volume)
     this.setInfoValue(this.codecs, codecs)
+    this.setInfoValue(this.audio, audio)
     this.setInfoValue(this.color, colorSpace)
     this.setInfoValue(this.bufferProgress, bufferProgress)
     this.setInfoValue(this.bufferState, buffer)

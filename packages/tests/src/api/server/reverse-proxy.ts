@@ -1,9 +1,15 @@
 /* oxlint-disable @typescript-eslint/no-unused-expressions,@typescript-eslint/require-await */
 
-import { expect } from 'chai'
 import { wait } from '@peertube/peertube-core-utils'
 import { HttpStatusCode } from '@peertube/peertube-models'
-import { cleanupTests, createSingleServer, PeerTubeServer, setAccessTokensToServers } from '@peertube/peertube-server-commands'
+import {
+  cleanupTests,
+  createSingleServer,
+  makeGetRequest,
+  PeerTubeServer,
+  setAccessTokensToServers
+} from '@peertube/peertube-server-commands'
+import { expect } from 'chai'
 
 describe('Test application behind a reverse proxy', function () {
   let server: PeerTubeServer
@@ -176,7 +182,15 @@ describe('Test application behind a reverse proxy', function () {
       }
     }
 
-    await server.videos.get({ id: videoId, expectedStatus: HttpStatusCode.TOO_MANY_REQUESTS_429 })
+    const res = await makeGetRequest({
+      url: server.url,
+      path: '/api/v1/videos/' + videoId,
+      expectedStatus: HttpStatusCode.TOO_MANY_REQUESTS_429
+    })
+
+    expect(res.headers['content-type']).to.contain('application/problem+json')
+    expect(res.body.status).to.equal(HttpStatusCode.TOO_MANY_REQUESTS_429)
+    expect(res.body.detail).to.equal('Too many requests, please try again later.')
   })
 
   it('Should rate limit API calls with a user but not with an admin', async function () {
