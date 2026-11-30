@@ -13,7 +13,7 @@
 
   </div>
 
-  @if ((moreHref() || morePath()) && videos?.length !== 0) {
+  @if ((moreHref() || morePath()) && videos?.length) {
     <div class="more">
       <my-link className="peertube-button-link primary-button" [internalLink]="morePathUrlTree()" [href]="morePath() ? undefined : moreHref()">
         {{ getMoreLabel() }}
