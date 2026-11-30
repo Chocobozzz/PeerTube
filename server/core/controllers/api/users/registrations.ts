@@ -13,6 +13,9 @@ import { Hooks } from '@server/lib/plugins/hooks.js'
 import { Redis } from '@server/lib/redis/index.js'
 import { UserRegistrationModel } from '@server/models/user/user-registration.js'
 import express from 'express'
+import { runInReadCommittedTransaction } from '../../../helpers/database-utils.js'
+import { createLogger } from '../../../helpers/logger.js'
+import { CONFIG } from '../../../initializers/config.js'
 import {
   auditLog,
   buildRegistrationAuditEntity,
@@ -21,8 +24,6 @@ import {
   getAuditActorFromUser,
   getAuditAnonymousActor
 } from '../../../lib/audit-log/index.js'
-import { createLogger } from '../../../helpers/logger.js'
-import { CONFIG } from '../../../initializers/config.js'
 import { Notifier } from '../../../lib/notifier/index.js'
 import {
   buildUser,
@@ -62,11 +63,23 @@ const registrationRateLimiter = buildRateLimiter({
   noBypass: true
 })
 
+// Higher rate limit for signup conflicts (username/email/channel name already taken) than `registrationRateLimiter`
+const registrationConflictRateLimiter = buildRateLimiter({
+  enabled: CONFIG.RATES_LIMIT.SIGNUP_CONFLICT.ENABLED,
+  name: 'signup-conflict',
+  windowMs: CONFIG.RATES_LIMIT.SIGNUP_CONFLICT.WINDOW_MS,
+  max: CONFIG.RATES_LIMIT.SIGNUP_CONFLICT.MAX,
+  countRequest: (_req, res) => res.statusCode === HttpStatusCode.CONFLICT_409,
+  failOnUnavailableRedis: true,
+  noBypass: true
+})
+
 const registrationsRouter = express.Router()
 
 registrationsRouter.post(
   '/registrations/request',
   registrationRateLimiter,
+  registrationConflictRateLimiter,
   asyncMiddleware(ensureUserRegistrationAllowedFactory('request-registration')),
   ensureUserRegistrationAllowedForIP,
   asyncMiddleware(usersRequestRegistrationValidator),
@@ -111,6 +124,7 @@ registrationsRouter.get(
 registrationsRouter.post(
   '/register',
   registrationRateLimiter,
+  registrationConflictRateLimiter,
   asyncMiddleware(determineSignupMode),
   asyncMiddleware(ensureUserRegistrationAllowedFactory()),
   ensureUserRegistrationAllowedForIP,
@@ -141,7 +155,39 @@ async function requestRegistration (req: express.Request, res: express.Response)
     emailVerified: CONFIG.SIGNUP.REQUIRES_EMAIL_VERIFICATION ? false : null
   })
 
-  await registration.save()
+  const { conflict, deletedRegistrations } = await runInReadCommittedTransaction(async transaction => {
+    // Cleanup previous rejected registrations
+    const existing = await UserRegistrationModel.listByEmailCaseInsensitiveOrHandle({
+      ...pick(body, [ 'username', 'email' ]),
+      channelHandle: body.channel?.name,
+      transaction
+    })
+
+    // Another registration may have been created after the validator ran
+    if (existing.some(r => r.state !== UserRegistrationState.REJECTED)) {
+      return { conflict: true, deletedRegistrations: [] }
+    }
+
+    for (const r of existing) {
+      await r.destroy({ transaction })
+    }
+
+    await registration.save({ transaction })
+
+    return { conflict: false, deletedRegistrations: existing }
+  })
+
+  if (conflict) {
+    return res.fail({
+      status: HttpStatusCode.CONFLICT_409,
+      message: 'Registration with this username, channel name or email already exists.'
+    })
+  }
+
+  for (const deleted of deletedRegistrations) {
+    auditLog.delete(getAuditAnonymousActor(req), () => buildRegistrationAuditEntity(deleted))
+    logger.info('Rejected registration of %s deleted by a new registration request', deleted.username)
+  }
 
   if (body.signupClient) await Redis.Instance.setRegistrationSignupClient(registration.id, body.signupClient)
 

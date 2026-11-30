@@ -190,6 +190,8 @@ export function checkMissedConfig () {
     'rates_limit.login.max',
     'rates_limit.signup.window',
     'rates_limit.signup.max',
+    'rates_limit.signup_conflict.window',
+    'rates_limit.signup_conflict.max',
     'rates_limit.ask_send_email.window',
     'rates_limit.ask_send_email.max',
     'rates_limit.confirm_token.window',

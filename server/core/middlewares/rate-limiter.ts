@@ -20,7 +20,13 @@ export function buildRateLimiter (options: {
 
   windowMs: number
   max: number
+  // Only count requests with a status code < 400
+  // Cannot be used with countRequest
   skipFailedRequests?: boolean
+
+  // Only count requests for which this function returns true, once the response is sent
+  // Cannot be used with skipFailedRequests
+  countRequest?: (req: express.Request, res: express.Response) => boolean
 
   // Key the counter on the authenticated user instead of the source IP
   perUserKey?: boolean
@@ -42,7 +48,13 @@ export function buildRateLimiter (options: {
   return RateLimit({
     windowMs: options.windowMs,
     limit: options.max,
-    skipFailedRequests: options.skipFailedRequests,
+    // express-rate-limit counts every request, then decrements the counter of the "failed" ones when the response is sent
+    ...(
+      options.countRequest
+        ? { skipFailedRequests: true, requestWasSuccessful: options.countRequest }
+        : { skipFailedRequests: options.skipFailedRequests }
+    ),
+
     store: new SharedRateLimitStore({ name: options.name, strict: options.failOnUnavailableRedis === true }),
 
     keyGenerator: options.perUserKey === true

@@ -69,7 +69,7 @@ export async function getUserOrThrow (options: {
   if (!user) {
     const registrations = await UserRegistrationModel.listByEmailCaseInsensitiveOrUsername(usernameOrEmail)
 
-    if (registrations.length === 1) {
+    if (registrations.length === 1 && await registrations[0].isPasswordMatch(password) === true) {
       if (registrations[0].state === UserRegistrationState.REJECTED) {
         throw new RegistrationApprovalRejected(req.t('Registration approval for this account has been rejected'))
       } else if (registrations[0].state === UserRegistrationState.PENDING) {

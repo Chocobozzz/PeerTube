@@ -1,6 +1,6 @@
 /* oxlint-disable @typescript-eslint/no-unused-expressions,@typescript-eslint/require-await */
 
-import { UserRegistrationState, UserRole } from '@peertube/peertube-models'
+import { HttpStatusCode, ServerErrorCode, UserRegistrationState, UserRole } from '@peertube/peertube-models'
 import {
   cleanupTests,
   ConfigCommand,
@@ -529,6 +529,108 @@ describe('Test registrations', function () {
 
       expect(user5.videoChannels[0].name).to.equal('user6_channel')
       expect(user6.videoChannels[0].name).to.equal('user6_channel-1')
+    })
+  })
+
+  describe('Registration request state and conflicts', function () {
+    let user9Id: number
+
+    const user9 = { username: 'user9', password: 'user9password' }
+
+    async function expectLoginCode (user: { username: string, password: string }, code: string) {
+      const body = await server.login.login({ user, expectedStatus: HttpStatusCode.BAD_REQUEST_400 })
+
+      expect(body.code).to.equal(code)
+    }
+
+    before(async function () {
+      await server.config.enableSignup(true)
+
+      await server.registrations.requestRegistration({
+        ...user9,
+
+        email: 'user9@example.com',
+        registrationReason: 'tt',
+        channel: {
+          displayName: 'user 9 channel',
+          name: 'user9_channel'
+        }
+      })
+
+      const { data } = await server.registrations.list({ search: 'user9' })
+      user9Id = data[0].id
+    })
+
+    it('Should not give the state of a pending registration without its password', async function () {
+      for (const username of [ 'user9', 'user9@example.com', 'USER9@example.com' ]) {
+        await expectLoginCode({ username, password: 'bad password' }, ServerErrorCode.INVALID_GRANT)
+        await expectLoginCode({ username, password: user9.password }, ServerErrorCode.ACCOUNT_WAITING_FOR_APPROVAL)
+      }
+    })
+
+    it('Should fail to request a registration that conflicts with a pending registration', async function () {
+      const base = { registrationReason: 'tt', expectedStatus: HttpStatusCode.CONFLICT_409 }
+
+      await server.registrations.requestRegistration({ ...base, username: 'user9', email: 'user9_other@example.com' })
+      await server.registrations.requestRegistration({ ...base, username: 'user9_other', email: 'User9@example.com' })
+      await server.registrations.requestRegistration({ ...base, username: 'user9_channel' })
+      await server.registrations.requestRegistration({
+        ...base,
+        username: 'user9_other',
+        channel: { name: 'user9_channel', displayName: 'channel' }
+      })
+    })
+
+    it('Should not give the state of a rejected registration without its password', async function () {
+      await server.registrations.reject({ id: user9Id, moderationResponse: 'tt' })
+
+      await expectLoginCode({ username: 'user9', password: 'bad password' }, ServerErrorCode.INVALID_GRANT)
+      await expectLoginCode({ username: 'user9', password: user9.password }, ServerErrorCode.ACCOUNT_APPROVAL_REJECTED)
+    })
+
+    it('Should request a registration that conflicts with a rejected registration, and delete the rejected one', async function () {
+      await server.registrations.requestRegistration({
+        username: 'user9',
+        email: 'USER9@example.com',
+        password: 'user9newpassword',
+        registrationReason: 'my new request',
+        channel: {
+          displayName: 'user 9 channel',
+          name: 'user9_channel'
+        }
+      })
+
+      const { data } = await server.registrations.list({ search: 'user9' })
+      expect(data).to.have.lengthOf(1)
+
+      expect(data[0].id).to.not.equal(user9Id)
+      expect(data[0].username).to.equal('user9')
+      expect(data[0].email).to.equal('USER9@example.com')
+      expect(data[0].channelHandle).to.equal('user9_channel')
+      expect(data[0].registrationReason).to.equal('my new request')
+      expect(data[0].state.id).to.equal(UserRegistrationState.PENDING)
+
+      // Not the password of the deleted registration anymore
+      await expectLoginCode({ username: 'user9', password: user9.password }, ServerErrorCode.INVALID_GRANT)
+      await expectLoginCode({ username: 'user9', password: 'user9newpassword' }, ServerErrorCode.ACCOUNT_WAITING_FOR_APPROVAL)
+    })
+
+    it('Should delete a rejected registration that only conflicts on its channel name', async function () {
+      const { data: before } = await server.registrations.list({ search: 'user9' })
+      await server.registrations.reject({ id: before[0].id, moderationResponse: 'tt' })
+
+      await server.registrations.requestRegistration({
+        username: 'user10',
+        registrationReason: 'tt',
+        channel: {
+          displayName: 'user 10 channel',
+          name: 'user9_channel'
+        }
+      })
+
+      const { data } = await server.registrations.list({ count: 100 })
+      expect(data.find(r => r.id === before[0].id)).to.not.exist
+      expect(data.find(r => r.username === 'user10').channelHandle).to.equal('user9_channel')
     })
   })
 

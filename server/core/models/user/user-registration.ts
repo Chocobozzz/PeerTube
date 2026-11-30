@@ -7,10 +7,10 @@ import {
   isRegistrationStateValid
 } from '@server/helpers/custom-validators/user-registration.js'
 import { isVideoChannelDisplayNameValid } from '@server/helpers/custom-validators/video-channels.js'
-import { cryptPassword } from '@server/helpers/peertube-crypto.js'
+import { comparePassword, cryptPassword } from '@server/helpers/peertube-crypto.js'
 import { USER_REGISTRATION_STATES } from '@server/initializers/constants.js'
 import { MRegistration, MRegistrationFormattable } from '@server/types/models/index.js'
-import { col, FindOptions, fn, Op, QueryTypes, where, WhereOptions } from 'sequelize'
+import { col, FindOptions, fn, Op, QueryTypes, Transaction, where, WhereOptions } from 'sequelize'
 import {
   AllowNull,
   BeforeCreate,
@@ -163,8 +163,9 @@ export class UserRegistrationModel extends SequelizeModel<UserRegistrationModel>
     email: string
     username: string
     channelHandle?: string
+    transaction?: Transaction
   }): Promise<MRegistration[]> {
-    const { email, username, channelHandle } = options
+    const { email, username, channelHandle, transaction } = options
 
     let or: WhereOptions = [
       where(
@@ -186,7 +187,8 @@ export class UserRegistrationModel extends SequelizeModel<UserRegistrationModel>
     const query = {
       where: {
         [Op.or]: or
-      }
+      },
+      transaction
     }
 
     return UserRegistrationModel.findAll(query)
@@ -278,6 +280,12 @@ export class UserRegistrationModel extends SequelizeModel<UserRegistrationModel>
   }
 
   // ---------------------------------------------------------------------------
+
+  isPasswordMatch (password: string) {
+    if (!password || !this.password) return false
+
+    return comparePassword(password, this.password)
+  }
 
   toFormattedJSON (this: MRegistrationFormattable): UserRegistration {
     return {

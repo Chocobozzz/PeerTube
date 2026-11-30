@@ -23,6 +23,10 @@ describe('Test application behind a reverse proxy', function () {
           max: 3,
           window: 5000
         },
+        signup_conflict: {
+          max: 5,
+          window: 5000
+        },
         login: {
           max: 20
         }
@@ -126,6 +130,37 @@ describe('Test application behind a reverse proxy', function () {
     }
 
     await server.registrations.register({ username: 'test43', expectedStatus: HttpStatusCode.OK_200 })
+  })
+
+  it('Should rate limit signup conflicts', async function () {
+    this.timeout(30000)
+
+    await wait(7000)
+
+    // Other failures are not taken into account
+    for (let i = 0; i < 10; i++) {
+      await server.registrations.register({ username: 'test' + i, password: 'a', expectedStatus: HttpStatusCode.BAD_REQUEST_400 })
+    }
+
+    // Do not allow to know if an email is registered
+    for (let i = 0; i < 5; i++) {
+      await server.registrations.register({
+        username: 'unknown_user_' + i,
+        email: 'test43@example.com',
+        expectedStatus: HttpStatusCode.CONFLICT_409
+      })
+    }
+
+    await server.registrations.register({
+      username: 'unknown_user_5',
+      email: 'test43@example.com',
+      expectedStatus: HttpStatusCode.TOO_MANY_REQUESTS_429
+    })
+    await server.registrations.register({ username: 'test44', expectedStatus: HttpStatusCode.TOO_MANY_REQUESTS_429 })
+
+    await wait(7000)
+
+    await server.registrations.register({ username: 'test44', expectedStatus: HttpStatusCode.OK_200 })
   })
 
   it('Should rate limit API calls', async function () {

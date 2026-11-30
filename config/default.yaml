@@ -37,6 +37,12 @@ rates_limit:
     # 2 attempts in 5 min (only succeeded attempts are taken into account)
     window: 5 minutes
     max: 2
+  signup_conflict:
+    enabled: true
+    # Signup attempts rejected because the username, the email or the channel name is already taken
+    # 10 attempts in 5 min
+    window: 5 minutes
+    max: 10
   ask_send_email:
     enabled: true
     # 3 attempts in 5 min

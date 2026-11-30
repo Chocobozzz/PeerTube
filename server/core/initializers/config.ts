@@ -348,6 +348,11 @@ export const CONFIG = buildConfig({
       WINDOW_MS: staticKey('rates_limit.signup.window', { transform: parseDurationToMs }),
       MAX: staticKey<number>('rates_limit.signup.max')
     },
+    SIGNUP_CONFLICT: {
+      ENABLED: staticKey<boolean>('rates_limit.signup_conflict.enabled'),
+      WINDOW_MS: staticKey('rates_limit.signup_conflict.window', { transform: parseDurationToMs }),
+      MAX: staticKey<number>('rates_limit.signup_conflict.max')
+    },
     LOGIN: {
       ENABLED: staticKey<boolean>('rates_limit.login.enabled'),
       WINDOW_MS: staticKey('rates_limit.login.window', { transform: parseDurationToMs }),

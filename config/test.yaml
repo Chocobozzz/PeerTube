@@ -13,6 +13,9 @@ rates_limit:
   signup:
     window: 10 minutes
     max: 50
+  signup_conflict:
+    window: 10 minutes
+    max: 50
   login:
     window: 5 minutes
     max: 20

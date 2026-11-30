@@ -121,6 +121,25 @@
           },
           "additionalProperties": false
         },
+        "signup_conflict": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": true
+            },
+            "window": {
+              "description": "Signup attempts rejected because the username, the email or the channel name is already taken 10 attempts in 5 min",
+              "type": "string",
+              "default": "5 minutes"
+            },
+            "max": {
+              "type": "integer",
+              "default": 10
+            }
+          },
+          "additionalProperties": false
+        },
         "ask_send_email": {
           "type": "object",
           "properties": {
