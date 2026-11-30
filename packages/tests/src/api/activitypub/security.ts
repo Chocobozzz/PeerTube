@@ -776,6 +776,17 @@ describe('Test ActivityPub security', function () {
     }
 
     before(async function () {
+      this.timeout(60000)
+
+      // When a proof is ignored, we fallback to the HTTP signature of server 2, so it must have valid keys
+      // Server 2 caches its server actor: restart it so it doesn't serve the invalid keys of "Should refresh the actor keys"
+      // anymore, as server 1 refreshes the actor of server 2 during these tests
+      await setKeysOfServer(sqlCommands[1], servers[1].url, keys.publicKey, keys.privateKey)
+      await killallServers([ servers[1] ])
+      await servers[1].run()
+
+      await setKeysOfServer(sqlCommands[0], servers[1].url, keys.publicKey, null)
+
       server2ActorUrl = servers[1].url + '/accounts/peertube'
       server2Ed25519PrivateKey = await sqlCommands[1].getActorField(server2ActorUrl, 'ed25519PrivateKey')
 
