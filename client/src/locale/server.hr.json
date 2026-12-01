@@ -110,6 +110,7 @@
     "This video is not available because the remote instance is not responding.": "Ovaj video nije dostupan jer udaljena instanca ne reagira.",
     "This playlist does not exist": "Ova playlista ne postoji",
     "We cannot fetch the playlist. Please try again later.": "Ne možemo dohvatiti playlistu. Pokušaj ponovo kasnije.",
+    "Too many requests, please try again later.": "Too many requests, please try again later.",
     "This playlist does not have any valid element": "Ova playlista nema valjanih elemenata",
     "This playlist is empty": "Ova je playlista prazna",
     "This live is not currently streaming.": "Ovaj se prijenos uživo trenutačno ne emitira.",

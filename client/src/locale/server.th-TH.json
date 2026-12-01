@@ -110,6 +110,7 @@
     "This video is not available because the remote instance is not responding.": "วิดีโอนี้ไม่สามารถรับชมได้เนื่องจากเซิร์ฟเวอร์ต้นทางไม่ตอบสนอง",
     "This playlist does not exist": "ไม่มีเพลย์ลิสต์นี้อยู่",
     "We cannot fetch the playlist. Please try again later.": "We cannot fetch the playlist. Please try again later.",
+    "Too many requests, please try again later.": "Too many requests, please try again later.",
     "This playlist does not have any valid element": "This playlist does not have any valid element",
     "This playlist is empty": "This playlist is empty",
     "This live is not currently streaming.": "This live is not currently streaming.",

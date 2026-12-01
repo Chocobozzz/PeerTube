@@ -110,6 +110,7 @@
     "This video is not available because the remote instance is not responding.": "Dieses Video ist nicht verfügbar, weil die entfernte Instanz nicht erreichbar ist.",
     "This playlist does not exist": "Diese Wiedergabeliste existiert nicht",
     "We cannot fetch the playlist. Please try again later.": "Die Wiedergabeliste kann nicht geladen werden. Versuche es später erneut.",
+    "Too many requests, please try again later.": "Too many requests, please try again later.",
     "This playlist does not have any valid element": "This playlist does not have any valid element",
     "This playlist is empty": "This playlist is empty",
     "This live is not currently streaming.": "This live is not currently streaming.",

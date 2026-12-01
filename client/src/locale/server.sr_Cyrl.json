@@ -110,6 +110,7 @@
     "This video is not available because the remote instance is not responding.": "Овај видео снимак није доступан, јер удаљена инстанца не реагује.",
     "This playlist does not exist": "Ова плејлиста не постоји",
     "We cannot fetch the playlist. Please try again later.": "Не можемо да преузмемо плејлисту. Покушајте поново касније.",
+    "Too many requests, please try again later.": "Too many requests, please try again later.",
     "This playlist does not have any valid element": "This playlist does not have any valid element",
     "This playlist is empty": "This playlist is empty",
     "This live is not currently streaming.": "This live is not currently streaming.",

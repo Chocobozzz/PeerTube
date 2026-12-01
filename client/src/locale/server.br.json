@@ -110,6 +110,7 @@
     "This video is not available because the remote instance is not responding.": "N'eo ket hegerz ar video-mañ rak ne respont ket an eriol a-bell.",
     "This playlist does not exist": "Ar roll-lenn-mañ n'eus ket anezhañ",
     "We cannot fetch the playlist. Please try again later.": "N'hallimp ket kerc'hat ar roll-lenn. Klaskit en-dro diwezhatoc'h, mar plij.",
+    "Too many requests, please try again later.": "Too many requests, please try again later.",
     "This playlist does not have any valid element": "This playlist does not have any valid element",
     "This playlist is empty": "This playlist is empty",
     "This live is not currently streaming.": "This live is not currently streaming.",

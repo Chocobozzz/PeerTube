@@ -110,6 +110,7 @@
     "This video is not available because the remote instance is not responding.": "此影片不可用，因為遠端站臺沒有回應。",
     "This playlist does not exist": "此播放清單不存在",
     "We cannot fetch the playlist. Please try again later.": "我們無法擷取播放清單。請稍後再試。",
+    "Too many requests, please try again later.": "Too many requests, please try again later.",
     "This playlist does not have any valid element": "播放清單沒有任何有效的元素",
     "This playlist is empty": "此播放清單為空",
     "This live is not currently streaming.": "此直播目前尚未開始。",

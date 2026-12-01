@@ -110,6 +110,7 @@
     "This video is not available because the remote instance is not responding.": "Ez a videó nem érhető el, mert a távoli példány nem válaszol.",
     "This playlist does not exist": "Ez a lejátszólista nem létezik",
     "We cannot fetch the playlist. Please try again later.": "A lejátszólista lekérése sikertelen. Próbálja újra később.",
+    "Too many requests, please try again later.": "Too many requests, please try again later.",
     "This playlist does not have any valid element": "This playlist does not have any valid element",
     "This playlist is empty": "This playlist is empty",
     "This live is not currently streaming.": "This live is not currently streaming.",

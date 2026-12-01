@@ -110,6 +110,7 @@
     "This video is not available because the remote instance is not responding.": "Videon är inte tillgänglig eftersom fjärrinstansen inte svarar.",
     "This playlist does not exist": "Den här spellistan finns inte",
     "We cannot fetch the playlist. Please try again later.": "Vi kan inte hämta spellistan. Försök igen om en stund.",
+    "Too many requests, please try again later.": "Too many requests, please try again later.",
     "This playlist does not have any valid element": "Den här spellistan innehåller inga giltiga poster",
     "This playlist is empty": "Den här spellistan är tom",
     "This live is not currently streaming.": "Direktsändningen är inte igång just nu.",

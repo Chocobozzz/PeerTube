@@ -110,6 +110,7 @@
     "This video is not available because the remote instance is not responding.": "Aquest vídeo no està disponible perquè la instància remota no respon.",
     "This playlist does not exist": "Aquesta llista de reproducció no existeix",
     "We cannot fetch the playlist. Please try again later.": "No podem recuperar la llista de reproducció. Si us plau, torneu-ho a provar més tard.",
+    "Too many requests, please try again later.": "Too many requests, please try again later.",
     "This playlist does not have any valid element": "Aquesta llista de reproducció no té cap element vàlid",
     "This playlist is empty": "Aquesta llista de reproducció està buida",
     "This live is not currently streaming.": "El directe no està en emissió ara mateix.",

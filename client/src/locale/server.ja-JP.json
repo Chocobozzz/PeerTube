@@ -110,6 +110,7 @@
     "This video is not available because the remote instance is not responding.": "連合先のインスタンスが応答しないため、この動画を再生することができません。",
     "This playlist does not exist": "このプレイリストは存在しません",
     "We cannot fetch the playlist. Please try again later.": "プレイリストを読み込むことが出来ません。しばらく待ってから、もう一度試してみて下さい。",
+    "Too many requests, please try again later.": "Too many requests, please try again later.",
     "This playlist does not have any valid element": "This playlist does not have any valid element",
     "This playlist is empty": "This playlist is empty",
     "This live is not currently streaming.": "This live is not currently streaming.",
