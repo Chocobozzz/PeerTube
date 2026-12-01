@@ -6,6 +6,7 @@ import {
   isRegistrationReasonValid,
   isRegistrationStateArrayValid
 } from '@server/helpers/custom-validators/user-registration.js'
+import { t } from '@server/helpers/i18n.js'
 import { CONFIG } from '@server/initializers/config.js'
 import { loadReservedActorName } from '@server/lib/local-actor.js'
 import { Hooks } from '@server/lib/plugins/hooks.js'
@@ -73,7 +74,10 @@ const determineSignupMode = [
       }
     )
 
-    req.body.registrationReason = registrationReason
+    req.body.registrationReason = requiresApproval && CONFIG.SIGNUP.REQUIRES_APPROVAL !== true && !registrationReason
+      ? t('A plugin required approval for this registration', CONFIG.INSTANCE.DEFAULT_LANGUAGE)
+      : registrationReason
+
     res.locals.signupMode = requiresApproval ? 'request-registration' : 'direct-registration'
 
     return next()

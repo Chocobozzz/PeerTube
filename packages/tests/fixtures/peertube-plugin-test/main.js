@@ -387,10 +387,15 @@ async function register ({ registerHook, registerSetting, settingsManager, stora
   registerHook({
     target: 'filter:api.user.signup.requires-approval.result',
     handler: ({ requiresApproval, registrationReason }, { body, headers, ip }) => {
-      return {
-        requiresApproval: ip !== undefined && body.username === 'waiting_john',
-        registrationReason: 'Marked as spam'
+      if (ip !== undefined && body.username === 'waiting_john') {
+        return { requiresApproval: true, registrationReason: 'Marked as spam' }
       }
+
+      if (body.username?.startsWith('waiting_jane')) {
+        return { requiresApproval: true, registrationReason }
+      }
+
+      return { requiresApproval: false, registrationReason }
     }
   })
 

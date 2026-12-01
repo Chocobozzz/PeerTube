@@ -258,7 +258,8 @@ info:
     | `POST /users/ask-send-verify-email` | 3      | 5 minutes    |
 
     Depending on the endpoint, <sup>*</sup>failed requests are not taken into account. A service
-    limit is announced by a `429 Too Many Requests` status code.
+    limit is announced by a `429 Too Many Requests` status code, with a JSON
+    [problem details](https://datatracker.ietf.org/doc/html/rfc7807) body.
 
     You can get details about the current state of your rate limit by reading the
     following headers:
@@ -3159,7 +3160,11 @@ paths:
     post:
       summary: Register a user
       operationId: registerUser
-      description: Signup has to be enabled and signup approval is not required
+      description: |
+        Signup has to be enabled and signup approval is not required.
+
+        A plugin can still require approval for this registration: the user is not created, a registration request is created instead
+        and returned with a `pending` state. If no `registrationReason` is provided, a default one is used.
       tags:
         - Register
       responses:
@@ -3187,7 +3192,13 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/RegisterUser'
+              allOf:
+                - $ref: '#/components/schemas/RegisterUser'
+                - type: object
+                  properties:
+                    registrationReason:
+                      type: string
+                      description: reason for the user to register on the instance, stored if a plugin requires approval of this registration
         required: true
 
   /api/v1/users/registrations/request:

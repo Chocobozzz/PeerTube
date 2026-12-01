@@ -594,6 +594,36 @@ describe('Test plugin filter hooks', function () {
 
       expect(registrations.data[0].username).to.equal('waiting_john')
       expect(registrations.data[0].state.id).to.equal(UserRegistrationState.PENDING)
+      expect(registrations.data[0].registrationReason).to.equal('Marked as spam')
+    })
+
+    it('Should require approval with a default registration reason', async function () {
+      const { state } = await servers[0].registrations.register({ username: 'waiting_jane' })
+      expect(state.id).to.equal(UserRegistrationState.PENDING)
+
+      const registrations = await servers[0].registrations.list({ search: 'waiting_jane' })
+      expect(registrations.data).to.have.lengthOf(1)
+      expect(registrations.data[0].state.id).to.equal(UserRegistrationState.PENDING)
+      expect(registrations.data[0].registrationReason).to.equal('A plugin required approval for this registration')
+    })
+
+    it('Should still validate a provided registration reason', async function () {
+      const body = await servers[0].registrations.register({
+        username: 'waiting_jane_2',
+        registrationReason: 'a'.repeat(3001),
+        expectedStatus: HttpStatusCode.BAD_REQUEST_400
+      })
+
+      expect((body as unknown as PeerTubeProblemDocument).detail).to.contain('registrationReason')
+    })
+
+    it('Should still require a registration reason if the instance requires approval', async function () {
+      await servers[0].config.updateExistingConfig({ newConfig: { signup: { requiresApproval: true } } })
+
+      const body = await servers[0].registrations.register({ username: 'waiting_jane_3', expectedStatus: HttpStatusCode.BAD_REQUEST_400 })
+      expect((body as unknown as PeerTubeProblemDocument).detail).to.contain('registrationReason')
+
+      await servers[0].config.updateExistingConfig({ newConfig: { signup: { requiresApproval: false } } })
     })
 
     it('Should not require approval', async function () {
