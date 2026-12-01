@@ -4907,7 +4907,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="1597262876035959248" datatype="html">
         <source>That's an error.</source>
-        <target state="translated">Això és un error.</target>
+        <target state="translated">Hi ha hagut un error.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+error-page/error-page.component.html</context>
           <context context-type="linenumber">43</context>
@@ -4948,7 +4948,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="1171455174603388942" datatype="html">
         <source>The video may have been moved or deleted</source>
-        <target state="translated">El vídeo pot haver estat mogut o eliminat</target>
+        <target state="translated">Pot ser que el vídeo s'hagi mogut o eliminat</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+error-page/error-page.component.html</context>
           <context context-type="linenumber">61</context>
@@ -4956,7 +4956,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="2213348264902218064" datatype="html">
         <source>The resource may have been moved or deleted</source>
-        <target state="translated">El recurs pot haver estat mogut o eliminat</target>
+        <target state="translated">Pot ser que el recurs s'hagi mogut o eliminat</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+error-page/error-page.component.html</context>
           <context context-type="linenumber">63</context>
@@ -5016,7 +5016,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="7231414106228227962" datatype="html">
         <source>The requested entity body blends sweet bits with a mellow earthiness.</source>
-        <target state="translated">El cos de l'entitat sol·licitada mescla trossos dolços amb un una essència terrosa.</target>
+        <target state="translated">El cos de l'entitat sol·licitada mescla sabors dolços amb un una essència terrosa suau.</target>
         <note priority="1" from="description">Description of a tea flavour, keeping the 'requested entity body' as a technical expression referring to a web request</note>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+error-page/error-page.component.html</context>
@@ -5025,7 +5025,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="2933819425721221134" datatype="html" xml:space="preserve">
         <source>Sepia seems to like it.</source>
-        <target state="translated">A Sepia sembla que li agrada.</target>
+        <target state="translated">Sembla que a la Sèpia li agrada.</target>
         <note priority="1" from="description">This is about Sepia's tea</note>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+error-page/error-page.component.html</context>
@@ -5034,7 +5034,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="2971365540217107489" datatype="html" xml:space="preserve">
         <source>Media is too large for the server. Please contact you administrator if you want to increase the limit size.</source>
-        <target state="translated">El mitjà es massa gros per al servidor. Contacteu amb l'administració si desitgeu augmentar el límit de grandària.</target>
+        <target state="translated">El mitjà és massa gros per al servidor. Contacteu amb l'administració si desitgeu augmentar el límit de la mida.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/rest/rest-extractor.service.ts</context>
           <context context-type="linenumber">110</context>
@@ -5050,7 +5050,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="1843010981261389722" datatype="html">
         <source>using <x id="INTERPOLATION"/></source>
-        <target state="translated">utilitzant <x id="INTERPOLATION"/></target>
+        <target state="translated">S'utilitza <x id="INTERPOLATION"/></target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/header/search-typeahead.component.html</context>
           <context context-type="linenumber">37</context>
@@ -5058,7 +5058,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="4070041848101291003" datatype="html" xml:space="preserve">
         <source>Results will be augmented with those of a third-party index. Only data necessary to make the query will be sent.</source>
-        <target state="translated">Els resultats seran augmentats amb els d'un índex de tercers. Solament s'enviaran les dades necessàries per a fer la consulta.</target>
+        <target state="translated">Els resultats s'augmentaran amb els d'un índex de tercers. Només s'enviaran les dades necessàries per a fer la consulta.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/header/search-typeahead.component.html</context>
           <context context-type="linenumber">40</context>
@@ -5066,7 +5066,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="1266693787067473546" datatype="html" xml:space="preserve">
         <source>Your query will be matched against video names or channel names.</source>
-        <target state="translated">La vostra consulta es compararà amb els noms dels vídeos o els noms dels canals.</target>
+        <target state="translated">La vostra consulta es compararà amb els noms dels vídeos o dels canals.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/header/search-typeahead.component.html</context>
           <context context-type="linenumber">46,47</context>
@@ -5118,7 +5118,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="4494942989613184609" datatype="html" xml:space="preserve">
         <source>In the vidiverse</source>
-        <target state="translated">Al vidivers</target>
+        <target state="translated">Al Vidivers</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/header/suggestion.component.html</context>
           <context context-type="linenumber">19</context>
@@ -5126,7 +5126,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="6323654987364970496" datatype="html" xml:space="preserve">
         <source>Search "<x id="PH" equiv-text="this.result.text"/>" in this instance's network</source>
-        <target state="translated">Cercar «<x id="PH" equiv-text="this.result.text"/>» a la xarxa d'aquesta instància</target>
+        <target state="translated">Cerca «<x id="PH" equiv-text="this.result.text"/>» a la xarxa d'aquesta instància</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/header/suggestion.component.ts</context>
           <context context-type="linenumber">32</context>
@@ -5134,7 +5134,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="2820857203884114586" datatype="html" xml:space="preserve">
         <source>Search "<x id="PH" equiv-text="this.result.text"/>" in the vidiverse</source>
-        <target state="translated">Cercar «<x id="PH" equiv-text="this.result.text"/>» al vidivers</target>
+        <target state="translated">Cerca «<x id="PH" equiv-text="this.result.text"/>» al Vidivers</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/header/suggestion.component.ts</context>
           <context context-type="linenumber">33</context>
@@ -5150,7 +5150,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="5146398958364876914" xml:space="preserve">
         <source>Sort</source>
-        <target state="translated">Ordenar</target>
+        <target state="translated">Ordena</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+search/search-filters.component.html</context>
           <context context-type="linenumber">6</context>
@@ -5158,7 +5158,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="4540121094340493564" datatype="html" xml:space="preserve">
         <source>Display only</source>
-        <target state="translated">Mostrar només</target>
+        <target state="translated">Mostra només</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+search/search-filters.component.html</context>
           <context context-type="linenumber">23</context>
@@ -5286,7 +5286,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="4184995865179898060" datatype="html">
         <source>Display all licenses</source>
-        <target state="translated">Mostrar totes les llicències</target>
+        <target state="translated">Mostra totes les llicències</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+search/search-filters.component.html</context>
           <context context-type="linenumber">149</context>
@@ -5346,7 +5346,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="5143793904897598509" datatype="html" xml:space="preserve">
         <source>PeerTube instance host</source>
-        <target state="translated">Host de la instància de PeerTube</target>
+        <target state="translated">Amfitrió de la instància de PeerTube</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+search/search-filters.component.html</context>
           <context context-type="linenumber">191</context>
@@ -5362,7 +5362,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="283421392567624698" datatype="html" xml:space="preserve">
         <source>Search target</source>
-        <target state="translated">Cercar objectiu</target>
+        <target state="translated">Cerca l'objectiu</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+search/search-filters.component.html</context>
           <context context-type="linenumber">233</context>
@@ -5378,7 +5378,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="5478121364779850827" datatype="html">
         <source>Reset</source>
-        <target state="translated">Restablir</target>
+        <target state="translated">Restableix</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-customization.component.html</context>
           <context context-type="linenumber">85</context>
@@ -5394,7 +5394,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="8829497237648100098">
         <source>Filter</source>
-        <target>Filtre</target>
+        <target state="translated">Filtra</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+my-library/+my-video-channels/my-video-channels.component.html</context>
           <context context-type="linenumber">12</context>
@@ -5422,7 +5422,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="1909308046360229945" datatype="html">
         <source>Add caption</source>
-        <target state="translated">Afegir subtítols</target>
+        <target state="translated">Afegeix subtítols</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+videos-publish-manage/shared-manage/captions/video-caption-add-modal.component.html</context>
           <context context-type="linenumber">5</context>
@@ -5430,7 +5430,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="753928283782809091" datatype="html" xml:space="preserve">
         <source>Select the caption file</source>
-        <target state="translated">Trieu l'arxiu de subtítols</target>
+        <target state="translated">Trieu el fitxer de subtítols</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+videos-publish-manage/shared-manage/captions/video-caption-add-modal.component.html</context>
           <context context-type="linenumber">28</context>
@@ -5438,7 +5438,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="4616828176080418150" datatype="html">
         <source>This will replace an existing caption!</source>
-        <target state="translated">Açò reemplaçarà el text existent!</target>
+        <target state="translated">Això reemplaçarà el text existent.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+videos-publish-manage/shared-manage/captions/video-caption-add-modal.component.html</context>
           <context context-type="linenumber">36</context>
@@ -5446,7 +5446,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="2752121353049766867" datatype="html">
         <source>Add this caption</source>
-        <target state="translated">Afegir aquest subtítol</target>
+        <target state="translated">Afegeix aquest subtítol</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+videos-publish-manage/shared-manage/captions/video-caption-add-modal.component.html</context>
           <context context-type="linenumber">48</context>
@@ -5454,7 +5454,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="518619112264710096" datatype="html" xml:space="preserve">
         <source>Edit caption "<x id="INTERPOLATION" equiv-text="{{ videoCaption.language.label }}"/>"</source>
-        <target state="translated">Editar el títol «<x id="INTERPOLATION" equiv-text="{{ videoCaption.language.label }}"/>»</target>
+        <target state="translated">Edita el títol «<x id="INTERPOLATION" equiv-text="{{ videoCaption.language.label }}"/>»</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+videos-publish-manage/shared-manage/captions/video-caption-edit-modal.component.html</context>
           <context context-type="linenumber">3</context>
@@ -5470,7 +5470,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="5203899665906572487" datatype="html" xml:space="preserve">
         <source>Add a new segment</source>
-        <target state="translated">Afegir un segment nou</target>
+        <target state="translated">Afegeix un segment nou</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+videos-publish-manage/shared-manage/captions/video-caption-edit-modal.component.html</context>
           <context context-type="linenumber">28</context>
@@ -5486,7 +5486,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="2831765880579689127" datatype="html" xml:space="preserve">
         <source>Use video current time as start time</source>
-        <target state="translated">Fer servir l'hora actual del vídeo com a hora d'inici</target>
+        <target state="translated">Utilitza el temps actual del vídeo com a temps d'inici</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+videos-publish-manage/shared-manage/captions/video-caption-edit-modal.component.html</context>
           <context context-type="linenumber">69</context>
@@ -5506,7 +5506,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="2534468682040754093" datatype="html" xml:space="preserve">
         <source>Use video current time as end time</source>
-        <target state="translated">Fer servir l'hora actual del vídeo com a hora de finalització</target>
+        <target state="translated">Utilitza el temps actual del vídeo com a temps de finalització</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+videos-publish-manage/shared-manage/captions/video-caption-edit-modal.component.html</context>
           <context context-type="linenumber">89</context>
@@ -5514,7 +5514,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="1989971680596153649" datatype="html" xml:space="preserve">
         <source>Edit this caption</source>
-        <target state="translated">Editar aquest subtítol</target>
+        <target state="translated">Edita aquest subtítol</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+videos-publish-manage/shared-manage/captions/video-caption-edit-modal.component.html</context>
           <context context-type="linenumber">148</context>
@@ -5522,7 +5522,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="4592694974533956701" datatype="html" xml:space="preserve">
         <source>Start segment must be before end segment time</source>
-        <target state="translated">El segment inicial ha de ser anterior a l'hora del segment final</target>
+        <target state="translated">El segment inicial ha de ser anterior al temps del segment final</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+videos-publish-manage/shared-manage/captions/video-caption-edit-modal.component.ts</context>
           <context context-type="linenumber">209</context>
@@ -5530,7 +5530,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="9131593410297043344" datatype="html" xml:space="preserve">
         <source>Segment must have a text content</source>
-        <target state="translated">El segment ha de tindre un contingut de text</target>
+        <target state="translated">El segment ha de contenir text</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+videos-publish-manage/shared-manage/captions/video-caption-edit-modal.component.ts</context>
           <context context-type="linenumber">214</context>
@@ -5546,7 +5546,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="4777421441933211511" datatype="html" xml:space="preserve">
         <source>A segment is being edited. Save or cancel your edits first.</source>
-        <target state="translated">S'està editant un segment. Primer deseu o cancel·leu les vostres modificacions.</target>
+        <target state="translated">S'està editant un segment. Deseu o cancel·leu primer les modificacions.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+videos-publish-manage/shared-manage/captions/video-caption-edit-modal.component.ts</context>
           <context context-type="linenumber">344</context>
@@ -5570,7 +5570,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="3265632123453688399" datatype="html" xml:space="preserve">
         <source>Enter a new tag</source>
-        <target state="translated">Introduïu una nova etiqueta</target>
+        <target state="translated">Introduïu una etiqueta nova</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-forms/select/select-tags.component.ts</context>
           <context context-type="linenumber">23</context>
@@ -5598,7 +5598,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="6259523075362402245" datatype="html" xml:space="preserve">
         <source>Upload a new banner</source>
-        <target state="translated">Pujar un bàner nou</target>
+        <target state="translated">Puja un bàner nou</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-actor-image-edit/actor-banner-edit.component.html</context>
           <context context-type="linenumber">37</context>
@@ -5606,7 +5606,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="1117672957968812680" datatype="html" xml:space="preserve">
         <source>Change your banner</source>
-        <target state="translated">Canviar el vostre bàner</target>
+        <target state="translated">Canvieu el bàner</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-actor-image-edit/actor-banner-edit.component.html</context>
           <context context-type="linenumber">17</context>
@@ -5614,7 +5614,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="3394080812181176794" datatype="html" xml:space="preserve">
         <source>Remove banner</source>
-        <target state="translated">Eliminar el bàner</target>
+        <target state="translated">Elimina el bàner</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-actor-image-edit/actor-banner-edit.component.html</context>
           <context context-type="linenumber">27</context>
@@ -5630,7 +5630,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="4289602458574418807" datatype="html" xml:space="preserve">
         <source>Go to <x id="PH" equiv-text="this.channel().name"/> channel page</source>
-        <target state="translated">Anar a la pàgina del canal <x id="PH" equiv-text="this.channel().name"/></target>
+        <target state="translated">Ves a la pàgina del canal <x id="PH" equiv-text="this.channel().name"/></target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-actor-image/account-on-channel-avatar.component.ts</context>
           <context context-type="linenumber">26</context>
@@ -5638,7 +5638,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="6044929163432559756" datatype="html" xml:space="preserve">
         <source>Go to <x id="PH" equiv-text="this.account().name"/> account page</source>
-        <target state="translated">Anar a la pàgina del compte <x id="PH" equiv-text="this.account().name"/></target>
+        <target state="translated">Ves a la pàgina del compte <x id="PH" equiv-text="this.account().name"/></target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-actor-image/account-on-channel-avatar.component.ts</context>
           <context context-type="linenumber">28</context>
@@ -5646,7 +5646,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="8797603333570754589" datatype="html" xml:space="preserve">
         <source><x id="PH" equiv-text="this.actor.name"/> (instance page)</source>
-        <target state="translated"><x id="PH" equiv-text="this.actor.name"/> (pàgina d'instància)</target>
+        <target state="translated"><x id="PH" equiv-text="this.actor.name"/> (pàgina de la instància)</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-actor-image/actor-avatar.component.ts</context>
           <context context-type="linenumber">62</context>
