@@ -1,6 +1,5 @@
 /* oxlint-disable @typescript-eslint/no-unused-expressions,@typescript-eslint/require-await */
 
-import { wait } from '@peertube/peertube-core-utils'
 import { HttpStatusCode, VideoPrivacy, VideoResolution } from '@peertube/peertube-models'
 import {
   cleanupTests,
@@ -9,7 +8,7 @@ import {
   PeerTubeServer,
   setAccessTokensToServers
 } from '@peertube/peertube-server-commands'
-import { expectLogContain, expectLogDoesNotContain } from '@tests/shared/checks.js'
+import { expectLogContain, expectLogDoesNotContain, waitUntil } from '@tests/shared/checks.js'
 import { MockOTLPCollector } from '@tests/shared/mock-servers/mock-otlp-collector.js'
 import { expect } from 'chai'
 
@@ -271,15 +270,12 @@ describe('Open Telemetry', function () {
     })
 
     it('Should have exported traces to the OTLP endpoint', async function () {
-      this.timeout(30000)
+      this.timeout(60000)
 
-      for (let i = 0; i < 40; i++) {
-        if (mockCollector.getSpanNames().includes('peertube.VideoModel.toFormattedDetailsJSON')) break
-
-        await wait(500)
-      }
-
-      expect(mockCollector.getSpanNames()).to.include('peertube.VideoModel.toFormattedDetailsJSON')
+      await waitUntil(
+        () => mockCollector.getSpanNames().includes('peertube.VideoModel.toFormattedDetailsJSON'),
+        'The OTLP endpoint did not receive the peertube.VideoModel.toFormattedDetailsJSON span'
+      )
     })
 
     after(async function () {

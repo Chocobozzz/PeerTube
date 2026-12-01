@@ -16,13 +16,14 @@ import {
 import { activityPubContextify, buildGlobalHTTPHeaders } from '@peertube/peertube-server/core/helpers/activity-pub-utils.js'
 import { buildDigest } from '@peertube/peertube-server/core/helpers/peertube-crypto.js'
 import { HTTP_SIGNATURE } from '@peertube/peertube-server/core/initializers/constants.js'
+import { MockReverseProxy } from '@tests/shared/mock-servers/mock-reverse-proxy.js'
 import { getPort, randomListen, terminateServer } from '@tests/shared/mock-servers/shared.js'
 import { makePOSTAPRequest } from '@tests/shared/requests.js'
 import { SQLCommand } from '@tests/shared/sql-command.js'
 import { processViewsBuffer } from '@tests/shared/views.js'
 import { expect } from 'chai'
 import express from 'express'
-import { createServer, request, Server } from 'http'
+import { Server } from 'http'
 
 describe('Test the inbox of a secondary server process', function () {
   if (areMockObjectStorageTestsDisabled()) return
@@ -35,35 +36,10 @@ describe('Test the inbox of a secondary server process', function () {
 
   let remoteSQL: SQLCommand
 
-  // Like in production, the reverse proxy owns the public port of the instance, keeps the Host header and picks the process
-  let reverseProxy: Server
-  let primaryListenPort: number
-  let inboxPort: number
+  let reverseProxy: MockReverseProxy
 
   let localVideo: { id: number, uuid: string }
   let remoteVideoUUID: string
-
-  function createReverseProxy (port: number) {
-    return new Promise<Server>(resolve => {
-      const server = createServer((req, res) => {
-        const proxied = request({
-          hostname: '127.0.0.1',
-          port: req.method === 'POST' && req.url.endsWith('/inbox') ? inboxPort : primaryListenPort,
-          path: req.url,
-          method: req.method,
-          headers: req.headers
-        }, proxiedRes => {
-          res.writeHead(proxiedRes.statusCode, proxiedRes.headers)
-          proxiedRes.pipe(res)
-        })
-
-        proxied.on('error', () => res.destroy())
-        req.pipe(proxied)
-      })
-
-      server.listen(port, () => resolve(server))
-    })
-  }
 
   async function countInboxRequests (server: PeerTubeServer) {
     const content = await server.servers.getLogContent()
@@ -89,12 +65,12 @@ describe('Test the inbox of a secondary server process', function () {
     for (const server of servers) {
       const body = await activityPubContextify(activity, activity.type, data => Promise.resolve(data))
 
-      inboxPort = server === primary ? primaryListenPort : server.port
+      reverseProxy.inboxPort = server === primary ? reverseProxy.primaryPort : server.port
 
       await makePOSTAPRequest(primary.url + '/inbox', body, httpSignature, buildGlobalHTTPHeaders(body, buildDigest))
     }
 
-    inboxPort = secondary.port
+    reverseProxy.inboxPort = secondary.port
   }
 
   async function sendToBothProcesses (activity: { type: 'View' | 'Download', id: string, actor: string, object: string }) {
@@ -112,11 +88,10 @@ describe('Test the inbox of a secondary server process', function () {
     primary = new PeerTubeServer({ serverNumber: 1 })
 
     // In the port block reserved for the secondaries of this server
-    primaryListenPort = primary.port + 10001
-    inboxPort = primaryListenPort
+    reverseProxy = new MockReverseProxy(primary.port + 10001)
+    await reverseProxy.initialize(primary.port)
 
-    reverseProxy = await createReverseProxy(primary.port)
-    await primary.flushAndRun({ ...objectStorage.getDefaultMockConfig(), listen: { port: primaryListenPort } })
+    await primary.flushAndRun({ ...objectStorage.getDefaultMockConfig(), listen: { port: reverseProxy.primaryPort } })
 
     remote = await createSingleServer(2)
 
@@ -133,7 +108,7 @@ describe('Test the inbox of a secondary server process', function () {
     remoteSQL = new SQLCommand(remote)
 
     // The remote server now delivers its activities to the inbox of the secondary
-    inboxPort = secondary.port
+    reverseProxy.inboxPort = secondary.port
   })
 
   it('Should process the creation of a remote video on the secondary', async function () {
@@ -315,6 +290,6 @@ describe('Test the inbox of a secondary server process', function () {
 
     await cleanupTests([ secondary, primary, remote ])
 
-    await terminateServer(reverseProxy)
+    await reverseProxy?.terminate()
   })
 })

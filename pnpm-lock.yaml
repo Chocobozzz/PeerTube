@@ -1046,6 +1046,12 @@ importers:
       '@types/supertest':
         specifier: ^7.2.1
         version: 7.2.1
+      '@types/xmpp__client':
+        specifier: ^0.14.1
+        version: 0.14.1
+      '@xmpp/client':
+        specifier: ^0.14.0
+        version: 0.14.0
       fast-xml-parser:
         specifier: ^5.12.1
         version: 5.12.1
@@ -4380,6 +4386,9 @@ packages:
   '@tybys/wasm-util@0.10.4':
     resolution: {integrity: sha512-W3c4gRigFS0T/Ma4qIYF3GDAc5AQdHb1yL5znJT1Zv1YaD9Kitx656wBjvr19qbiosmZT8lWDM5BEMynUqX65A==}
 
+  '@types/accepts@1.3.7':
+    resolution: {integrity: sha512-Pay9fq2lM2wXPWbteBsRAGiWH2hig4ZE2asK+mm7kUzlxRTfL961rj89I6zV/E3PcIkDqyuBEcMxFT7rccugeQ==}
+
   '@types/archiver@8.0.0':
     resolution: {integrity: sha512-YpXPbEuv9+eUIPPQWUPahj3cvs9isWRuF+J4z+KbdYVDO3rWorWQFxUVHnwPu2AgKwvgpki5F2VMX0Xx+mX45A==}
 
@@ -4416,6 +4425,9 @@ packages:
   '@types/cookiejar@2.1.5':
     resolution: {integrity: sha512-he+DHOWReW0nghN24E1WUqM0efK4kI9oTqDm6XmK8ZPe2djZ90BSNdGnIyCLzCPw7/pogPlGbzI2wHGGmi4O/Q==}
 
+  '@types/cookies@0.9.2':
+    resolution: {integrity: sha512-1AvkDdZM2dbyFybL4fxpuNCaWyv//0AwsuUk2DWeXyM1/5ZKm6W3z6mQi24RZ4l2ucY+bkSHzbDVpySqPGuV8A==}
+
   '@types/core-js@2.5.8':
     resolution: {integrity: sha512-VgnAj6tIAhJhZdJ8/IpxdatM8G4OD3VWGlp6xIxUGENZlpbob9Ty4VVdC1FIEp0aK6DBscDDjyzy5FB60TuNqg==}
 
@@ -4440,6 +4452,9 @@ packages:
   '@types/estree@1.0.9':
     resolution: {integrity: sha512-GhdPgy1el4/ImP05X05Uw4cw2/M93BCUmnEvWZNStlCzEKME4Fkk+YpoA5OiHNQmoS7Cafb8Xa3Pya8m1Qrzeg==}
 
+  '@types/events@3.0.3':
+    resolution: {integrity: sha512-trOc4AAUThEz9hapPtSd7wf5tiQKvTtu5b371UxXdTuqzIh0ArcRspRP0i0Viu+LXstIQ1z96t1nsPxT9ol01g==}
+
   '@types/express-serve-static-core@4.19.5':
     resolution: {integrity: sha512-y6W03tvrACO72aijJ5uF02FRq5cgDR9lUxddQ8vyF+GvmjJQqbzDcJngEjURc+ZsG31VI3hODNZJ2URj86pzmg==}
 
@@ -4463,6 +4478,9 @@ packages:
 
   '@types/hammerjs@2.0.46':
     resolution: {integrity: sha512-ynRvcq6wvqexJ9brDMS4BnBLzmr0e14d6ZJTEShTBWKymQiHwlAyGu0ZPEFI2Fh1U53F7tN9ufClWM5KvqkKOw==}
+
+  '@types/http-assert@1.5.6':
+    resolution: {integrity: sha512-TTEwmtjgVbYAzZYWyeHPrrtWnfVkm8tQkP8P21uQifPgMRgjrow3XDEYqucuC8SKZJT7pUnhU/JymvjggxO9vw==}
 
   '@types/http-cache-semantics@4.2.0':
     resolution: {integrity: sha512-L3LgimLHXtGkWikKnsPg0/VFx9OGZaC+eN1u4r+OB1XRqH3meBIAVC2zr1WdMH+RHmnRkqliQAOHNJ/E0j/e0Q==}
@@ -4497,6 +4515,15 @@ packages:
   '@types/jsonwebtoken@9.0.10':
     resolution: {integrity: sha512-asx5hIG9Qmf/1oStypjanR7iKTv0gXQ1Ov/jfrX6kS/EO0OFni8orbmGCn0672NHR3kXHwpAwR+B368ZGN/2rA==}
 
+  '@types/keygrip@1.0.6':
+    resolution: {integrity: sha512-lZuNAY9xeJt7Bx4t4dx0rYCDqGPW8RXhQZK1td7d4H6E9zYbLoOtjBvfwdTKpsyxQI/2jv+armjX/RW+ZNpXOQ==}
+
+  '@types/koa-compose@3.2.9':
+    resolution: {integrity: sha512-BroAZ9FTvPiCy0Pi8tjD1OfJ7bgU1gQf0eR6e1Vm+JJATy9eKOG3hQMFtMciMawiSOVnLMdmUOC46s7HBhSTsA==}
+
+  '@types/koa@3.0.3':
+    resolution: {integrity: sha512-TdtNEJ7sYSrFQcVuS2ySsVqnq5EyE3oJbnfFJvkC9UtGP4Kpem5KE7r+ivHIbIAQAofSqnlB5D3vkfYO69TQpg==}
+
   '@types/linkify-it@5.0.0':
     resolution: {integrity: sha512-sVDA58zAw4eWAffKOaQH5/5j3XeayukzDk+ewSsnv3p4yJEZHCCzMDiZM8e0OUrRvmpGZ85jf4yDHkHsgBNr9Q==}
 
@@ -4508,6 +4535,9 @@ packages:
 
   '@types/lodash@4.17.25':
     resolution: {integrity: sha512-+K1NIO8I+F9/wNulfVvu23QYd0Pe9/OCqRrim4NoYIf1VoEDL90Ve4ClzpyqBLc7NpGGWRvYNCKZ1BE/Jpf8dQ==}
+
+  '@types/ltx@3.1.1':
+    resolution: {integrity: sha512-YDFlDgMOF7QYfq0xifEKdrgQDHItS5l73g8rAmgSgwgMcWkB9NUqexv1vWa+U5rYq94FbSshTxKLydIjqiSCAQ==}
 
   '@types/magnet-uri@7.0.0':
     resolution: {integrity: sha512-OMx8jat97jU6kCbBZt66d0IQ+AjGBv1nGS+u6MSS+yikaum9KrAalVtqFQAM4VYiprtkGa/cGZ6TLFGGa+Sypg==}
@@ -4575,6 +4605,9 @@ packages:
   '@types/readdir-glob@1.1.5':
     resolution: {integrity: sha512-raiuEPUYqXu+nvtY2Pe8s8FEmZ3x5yAH4VkLdihcPdalvsHltomrRC9BzuStrJ9yk06470hS0Crw0f1pXqD+Hg==}
 
+  '@types/saslmechanisms@0.1.3':
+    resolution: {integrity: sha512-HUgi9jPWUy3T1kafWyA6EImXytjXVu+xupRaYgEQhP0H8wb3W02i0zgmJM0BVsGSvYfuAL/oD/TE5h3BQ/7JVg==}
+
   '@types/sax@1.2.7':
     resolution: {integrity: sha512-rO73L89PJxeYM3s3pPPjiPgVVcymqU490g0YO5n5By0k2Erzj6tay/4lr1CHAAU4JyOWd1rpQ8bCf6cZfHU96A==}
 
@@ -4622,6 +4655,51 @@ packages:
 
   '@types/ws@8.18.2':
     resolution: {integrity: sha512-67MQl+fpWKVTT1NYdnmo3U4sc/xPo/zQBncVnI74qmQa0z/b+1g6iYqNmGCPbxO+zz2aklb08a0oHfegiVd0/w==}
+
+  '@types/xmpp__client-core@0.14.1':
+    resolution: {integrity: sha512-QrxX7gNEpRzru4eYDnNnqrMtKjscQIWGV2lXAPSJP+Islkumyc2PIsHZ/9MV9gFiDvDgM4d6zrcw0zwQ4e9LAQ==}
+
+  '@types/xmpp__client@0.14.1':
+    resolution: {integrity: sha512-DSs4KX5cR6K9aQO+o5+UmDaec/cDR2xvQPmjQcRyfqDCLFygft4nQRdvXq/OFH9YKlYUv1IauJYfpIC2MjboXQ==}
+
+  '@types/xmpp__connection@0.14.0':
+    resolution: {integrity: sha512-AsBgtm/oeue3aMMw0dMnL9+7wfdecRKBYYPoBDFtKHkVLgTl2h7Heb1OhQgp9MOjMez2VtwvSw1/cKp2fP5Ljw==}
+
+  '@types/xmpp__error@0.14.0':
+    resolution: {integrity: sha512-3MgDv0gTZL2y2oPA2GEp1/JtXHbOntPPi0WS+LLE7PW5xPh9sI8BMt50B4EnrV77vulw8VuwEcVtG9NeyegD3g==}
+
+  '@types/xmpp__events@0.14.0':
+    resolution: {integrity: sha512-5wQ31VL/8NZAkjOodpN9OBmSZkvkr+peyFi4/Ig0+j7ZMViNlgFwW3oyqyZgQFlC9q2QpsUIWdIKFtzSy8aRag==}
+
+  '@types/xmpp__iq@0.14.0':
+    resolution: {integrity: sha512-wcDEJS09FLqfPnCvo5NlSNMmM3HSXf4Ssjli085Ol3BB3EFyFqJv65b97PlxSC3PUwvlxJjr3AD6/VFfuV6KJw==}
+
+  '@types/xmpp__jid@0.14.0':
+    resolution: {integrity: sha512-DZoYr+eFwX1MwBdAIAor7YquxomVqSESIc2ozKopSyy4Hxa2FZmBzNlgWy5qmyimWXFSzJUkLFUyTaLsRPwZUQ==}
+
+  '@types/xmpp__middleware@0.14.0':
+    resolution: {integrity: sha512-EBDh97olBwV6mNDLXVGIA5DnYqqRbJZSedkTHINxR62K1ZU92cVJvpto0lqyuR5GqSqUDDU3CTaiy9yVFn4Hlg==}
+
+  '@types/xmpp__reconnect@0.14.0':
+    resolution: {integrity: sha512-fbgd8jVO9sbfjP39NEN+xXtT1cnQrAHEok0bxOFQKXDhePABBpvciJE8jl0QacH6Duii4bJHpqcvzIBN1Yag0A==}
+
+  '@types/xmpp__resource-binding@0.14.0':
+    resolution: {integrity: sha512-P6p8qM7RyVhgum2N7n9lRWlnY3c7hHRT1pYkyTcL3iXGN/YEZ95XmPF/Uw3cmoScD0Oiviw66mX37IpdX+sXFQ==}
+
+  '@types/xmpp__sasl2@0.14.1':
+    resolution: {integrity: sha512-D9gyNMga/7lAALQBTuyax2ZJzMgLj0xVM1LI/jXeAlCSA6Cfu35YtSIb/TQKGMsVBC7cU0+mvyJnribK3eMAjg==}
+
+  '@types/xmpp__sasl@0.14.1':
+    resolution: {integrity: sha512-zwHfKWX0rJvB9Jla+xP4OvWVcjW9YYQXqE1ocNjvz0hc3muyDqnbBkb9EDzpDzKAlcMzP3naPRT0a6v+lMA69A==}
+
+  '@types/xmpp__stream-features@0.14.0':
+    resolution: {integrity: sha512-sUP/5MMZXY/WdPbYIY9vBZ8SLsiQ9SoRmc4u4Pc4r+aLvZEKT5oK12xRz9u1+dkoJPPyMxQuFEN6AzJbZso5aw==}
+
+  '@types/xmpp__stream-management@0.14.0':
+    resolution: {integrity: sha512-s9O57f354CZWnGBuJ1o2eDHWRXAc532+Ov2HDbs0aBmfQ+a+DHJ/lq5yKf8r9S+lsxuOr69M3QuZIlor6Uo1xA==}
+
+  '@types/xmpp__xml@0.14.0':
+    resolution: {integrity: sha512-CfS5RlyOxzrE7p2B3iZHUnI7PmKGi6EIvAozWjHj8TNoVFti9isreJbmcu2wqxG6bHXkSYKJx2Mk6X//0MXsBw==}
 
   '@types/yargs-parser@21.0.3':
     resolution: {integrity: sha512-I4q9QU9MQv4oEOz4tAHJtNz1cwuLxn2F3xcc2iV5WdqLPpUnj30aUuxt1mAxYTG+oe8CZMV/+6rU4S4gRDzqtQ==}
@@ -5011,6 +5089,118 @@ packages:
   '@xmldom/xmldom@0.8.15':
     resolution: {integrity: sha512-/5NV/vDALVFDXgLmfsy9TRCBlKwO2LNBFzpzvb9iIj+jR+eSc6DLYYvVOdivT/jm7MtU6TebYuRmzEOI7w40UA==}
     engines: {node: '>=10.0.0'}
+
+  '@xmpp/base64@0.14.0':
+    resolution: {integrity: sha512-tz2LuzLMtjGSVVeuXDnDw19H+uOrqhrRFcQKJ3THV0HVjerDewT8WKXdrtBVSQ7n4Ue0k+awYcIE7qDD9rwMMQ==}
+    engines: {node: '>= 20.10'}
+
+  '@xmpp/client-core@0.14.0':
+    resolution: {integrity: sha512-fW0C6vn4y8Jp1g8uBmCETuOmEDXpjFc/mfY8P0J88nhK2AdPOB5m0ntz0yyAXcPd16smnHVckiOsk9qBjF9dDA==}
+    engines: {node: '>= 20.10'}
+
+  '@xmpp/client@0.14.0':
+    resolution: {integrity: sha512-Y6k77iifYOGuWncOLRr6dVmbsQvcsIFjYI9pXhkSzQDDNnd3hVJGgo/Xx+W/0/o1+kg/tPm/NwX5Yq77NTd9xA==}
+    engines: {node: '>= 20.10'}
+
+  '@xmpp/connection-tcp@0.14.0':
+    resolution: {integrity: sha512-gvYyUghuCHW0qalEYaZvbHeTnEoXc+hCCWP/qvoVGjjSQNwkYRUsy1/8RP/sA6RlQ2sR0nhpkJkJE6K/4rsFIQ==}
+    engines: {node: '>= 20.10'}
+
+  '@xmpp/connection@0.14.0':
+    resolution: {integrity: sha512-VRnukXwiXWCsRVQVISUiAxHHgRWH37nxdUaz50o0+cUAYyqtlHIJ2zy+ZHMlxkEWtl+XciNLxwkJKbypJFQheQ==}
+    engines: {node: '>= 20.10'}
+
+  '@xmpp/error@0.14.0':
+    resolution: {integrity: sha512-b4W/MwAZl8basfmYhcemK3De92xBOiSrIz0VY2cnN2ss1VMsa4d32GuaJGBIpa4ulN/2DFb3vPCeTn5jXvHAJw==}
+    engines: {node: '>= 20.10'}
+
+  '@xmpp/events@0.14.0':
+    resolution: {integrity: sha512-6mKRIEi69sYr8H9SrkJKaXobOgCq/sU6/pKTQS5cuQZCy0qLuyx9uttkOyAYmtUbVD+HSrXYS72KhMpdQQh88Q==}
+    engines: {node: '>= 20.10'}
+
+  '@xmpp/id@0.14.0':
+    resolution: {integrity: sha512-0n8OFYPWkBYDi5fHGiJT6SLg9ncOflTmINzjHzt5A3NxEMVrYmqxbRB44u3NLMk1gBNqGtEkc2wl0WHjS0tHWg==}
+    engines: {node: '>= 20.10'}
+
+  '@xmpp/iq@0.14.0':
+    resolution: {integrity: sha512-0r3QVKR4XAvkZ4shQwPBkSM21sSfj26Cg8+AYBkd0BKJTde7mRQCISBNidt1xiXA5VPH1+6Qx7fmtPzk3uel+Q==}
+    engines: {node: '>= 20.10'}
+
+  '@xmpp/jid@0.14.0':
+    resolution: {integrity: sha512-ggiNgjblkeHPbHJ7JLOMIqxc1qQQt0gV+LhXI16afib2wLr120YgvRChY04gjkvQ+IF2sGz7mzPvcAukTmNGHA==}
+    engines: {node: '>= 20.10'}
+
+  '@xmpp/middleware@0.14.0':
+    resolution: {integrity: sha512-UGm7ed5NEMapE/z0jqY5daGSBqto/iciDjtyncoXHZdOnR4iFYFF9gSO/65Z1HsL2pbHQpcK0WS+Kn+FGOxPTw==}
+    engines: {node: '>= 20.10'}
+
+  '@xmpp/reconnect@0.14.0':
+    resolution: {integrity: sha512-XaaT3KrFLf1ZfYZCIx11zauT8bIVXRz9FMaGj4mofq1tC8SiKvIIqJXSgrouhkibb9vPeM9XSiGkH47B/1hc6g==}
+    engines: {node: '>= 20.10'}
+
+  '@xmpp/resolve@0.14.0':
+    resolution: {integrity: sha512-S4Rhupb2zS4EtT4EFUJLPl2pPSFPfrjp/1bxPil+zBt9sNcbrvIwSNaYeQAAfLD/yYb8/DhaxC/blvdHyM1Xzw==}
+    engines: {node: '>= 20.10'}
+
+  '@xmpp/resource-binding@0.14.0':
+    resolution: {integrity: sha512-b8EyHUOpkAS25b6cpOQ8fv7cCLfOpJq4dkgs6Td0MdODMmcfWEh38siZKaP0OoNmYWZCxBSANdsBmeidozJxqA==}
+    engines: {node: '>= 20.10'}
+
+  '@xmpp/sasl-anonymous@0.14.0':
+    resolution: {integrity: sha512-lZ8jaYuKBpfQ2T5Bv+7yxII9OduV1a+mlNkKtG94WchrVzR8fU6VpbTrez88KajA42ngcVCtiO3i6tPepYyK8Q==}
+    engines: {node: '>= 20.10'}
+
+  '@xmpp/sasl-ht-sha-256-none@0.14.0':
+    resolution: {integrity: sha512-LmMSzX35bI/V2lV26k/hYPm8Pn7InsBEX72b86+ugIBQpzD8/jmB1F/Mfm5vrbWkMLl2KWe61gE+L/p0mvLZdA==}
+    engines: {node: '>= 20.10'}
+
+  '@xmpp/sasl-plain@0.14.0':
+    resolution: {integrity: sha512-TGQX6gsCi6LP2lPNkkd+HoZ1ynCesRMQrtJrWbDAa6oMyCwie9xuBcG/5lDJ5fn03G7xxRh1YSQp+x8yFK+q4w==}
+    engines: {node: '>= 20.10'}
+
+  '@xmpp/sasl-scram-sha-1@0.14.0':
+    resolution: {integrity: sha512-0ZrsMDx9Haou2yTCzDCwvMsYPvHCxF2bkpyBuiPoYAOWRsIQH1TssZK3d88N7wSvvojter905DNwLPizdaF3og==}
+    engines: {node: '>= 20.10'}
+
+  '@xmpp/sasl2@0.14.0':
+    resolution: {integrity: sha512-OcDIDr9xwiOO58yqr6hj0eh9CfKOvwBbNDNhC0wByA07cwOsoojLb1dv3WR7pKk1cETv6wHWQ1o/leRoDB/Yzg==}
+    engines: {node: '>= 14'}
+
+  '@xmpp/sasl@0.14.0':
+    resolution: {integrity: sha512-C6mWvtRhJCCjv0Q6uuc3FUuDdgUhnX7lCF9afmNT5umy1XB0l1iRmBJYTriSHNBwgErM3i3mydafeRjpuQfP5Q==}
+    engines: {node: '>= 20.10'}
+
+  '@xmpp/starttls@0.14.0':
+    resolution: {integrity: sha512-n21Oy5pyD6Cipo96SAVI1ASx/5qo/z3W7J1TWZSG3/gGgrTaCB+VSV0xI+FqRexVJysg3lw3cBidYQL+Lp/pHw==}
+    engines: {node: '>= 20.10'}
+
+  '@xmpp/stream-features@0.14.0':
+    resolution: {integrity: sha512-XoogP53qv1lzq/TNnzydT0KmmDKsJ7vpbV1c33fcuBDY0LCmPWA2U5th+Atn3JjEMlyznpVDFco9BF1NgFTHzg==}
+    engines: {node: '>= 20.10'}
+
+  '@xmpp/stream-management@0.14.0':
+    resolution: {integrity: sha512-i7qLB8KXzLtm2TZXgtVlBprI4Vm8lykJ7Gth2TFavBTky+PQFNr2BH4lGxxvZ7/WkYbhx2jsmDT9JjI7sUCRdw==}
+    engines: {node: '>= 20.10'}
+
+  '@xmpp/tcp@0.14.0':
+    resolution: {integrity: sha512-vJb5Y60ub+YClK01l+653+qpIe6vedw/82szuB4IU50eTDTL8voer6eGK7AMJOJzoZzRofbLh8Ow5txAyZ8vXw==}
+    engines: {node: '>= 20.10'}
+
+  '@xmpp/time@0.14.0':
+    resolution: {integrity: sha512-KlOLwZXXYrRiIZ+Lg0Rg+iDxIBLfCgVQOkIaYG2nieLVtbrHItI5gv2eI2I6m0cPsX8LajGkCpvQTqUCNZclag==}
+    engines: {node: '>= 20.10'}
+
+  '@xmpp/tls@0.14.0':
+    resolution: {integrity: sha512-nY/nHlHYgs3i2+xwt/5Ff3J4aCdZADdTOH+NwdfgqBIK9kWDJPW43nnIrbrZgmUL3YOjW5sb1lUI20bFUJACww==}
+    engines: {node: '>= 20.10'}
+
+  '@xmpp/websocket@0.14.0':
+    resolution: {integrity: sha512-mRjpRHtOujrPIT7I/X2xvn8w6X/7J8gGPfGIKNGLJHBQu1OlT5noUd++mslCAcGdCOf5TGwtJvE7a8CPtSnTFg==}
+    engines: {node: '>= 20.10'}
+
+  '@xmpp/xml@0.14.0':
+    resolution: {integrity: sha512-1rrj3SaIM51wtJUn1l2n4FK2e1QLfEmma9bsD1utaaosA8elpCyWi12QDPfaYoTyWSXNvQ7mGzvFevUJUs1mcQ==}
+    engines: {node: '>= 20.10'}
 
   '@yuku-core/binding-android-arm64@0.19.0':
     resolution: {integrity: sha512-wdL2XmTiZixAOaHk9Z0JJZ8u9Qm8d333Zjpc6gaxXFX+UR5BlsfxZ7a2+2Rm71pamppsPYGUGFq2oVLbh6DISw==}
@@ -7998,6 +8188,9 @@ packages:
   known-css-properties@0.37.0:
     resolution: {integrity: sha512-JCDrsP4Z1Sb9JwG0aJ8Eo2r7k4Ou5MwmThS/6lcIe1ICyb7UBJKGRIUUdqc2ASdE/42lgz6zFUnzAIhtXnBVrQ==}
 
+  koa-compose@4.1.0:
+    resolution: {integrity: sha512-8ODW8TrDuMYvXRwra/Kh7/rJo9BtOfPc6qO8eAfC80CnCvSjSl0bkRM24X6/XBBEyj0v1nRUQ1LyOy3dbqOWXw==}
+
   kuler@2.0.0:
     resolution: {integrity: sha512-Xq9nH7KlWZmXAtodXDDRE7vs6DU1gTU8zYDHDiWLSip45Egwq3plLHzPn27NgvzL2r1LMPC1vdqh98sQxtqj4A==}
 
@@ -8301,6 +8494,10 @@ packages:
   lt_donthave@2.0.7:
     resolution: {integrity: sha512-FdfetmgzUr0IC2ZXHaOhAMEsvw8BFo7kDM7JzfYsJ5pO5+xzjfZIPdLSQWE4+/UTlQA7D8IU5ZJ0LTuLE4BRBQ==}
     engines: {node: '>=12.20.0'}
+
+  ltx@3.1.2:
+    resolution: {integrity: sha512-tFSKojN92FqNK6eRTmKK/ROUTUYVWKAxgohz523TPhF1G3nR3DXQS/I7/705rEPrDSloKDgMdRlh0qgMFQoVYw==}
+    engines: {node: '>= 12.4.0'}
 
   luxon@3.7.2:
     resolution: {integrity: sha512-vtEhXh/gNjI9Yg1u4jX/0YVPMvxzHuGgCm6tC5kZyb08yjGWGnqAjGJvcXbqQR2P3MyMEFnRbpcdFS6PBcLqew==}
@@ -9884,6 +10081,21 @@ packages:
   sanitize-html@2.18.1:
     resolution: {integrity: sha512-2X5lC8fYla8YaT8g73Nj+HcLWXan5dLyCWLgVvaOmfw7JI78IRsyNtIDytTHdn7hBQbIkCah7Zbmd5jabzeDig==}
     engines: {node: '>=22.12.0'}
+
+  sasl-anonymous@0.1.0:
+    resolution: {integrity: sha512-x+0sdsV0Gie2EexxAUsx6ZoB+X6OCthlNBvAQncQxreEWQJByAPntj0EAgTlJc2kZicoc+yFzeR6cl8VfsQGfA==}
+    engines: {node: '>= 0.4.0'}
+
+  sasl-plain@0.1.0:
+    resolution: {integrity: sha512-X8mCSfR8y0NryTu0tuVyr4IS2jBunBgyG+3a0gEEkd0nlHGiyqJhlc4EIkzmSwaa7F8S4yo+LS6Cu5qxRkJrmg==}
+    engines: {node: '>= 0.4.0'}
+
+  sasl-scram-sha-1@1.4.0:
+    resolution: {integrity: sha512-kdP8uAFkak8flnmKTldWnQ98IuC15ASdKxNHWwbqexRj7szHs7y+JEtigLkPoq9gnp/SAxxU4O2huL8OLqSr9w==}
+
+  saslmechanisms@0.1.1:
+    resolution: {integrity: sha512-pVlvK5ysevz8MzybRnDIa2YMxn0OJ7b9lDiWhMoaKPoJ7YkAg/7YtNjUgaYzElkwHxsw8dBMhaEn7UP6zxEwPg==}
+    engines: {node: '>= 0.4.0'}
 
   sass-embedded-all-unknown@1.104.1:
     resolution: {integrity: sha512-toyMCyUKkT6DsYlHuKZGjd8T6WltaW4TGX07F7HnF4tNJM5m/8VaVsd74zrq3QSPqGE9JjxIDK4NrNc/QY9pkA==}
@@ -14689,6 +14901,10 @@ snapshots:
       tslib: 2.9.1
     optional: true
 
+  '@types/accepts@1.3.7':
+    dependencies:
+      '@types/node': 22.20.5
+
   '@types/archiver@8.0.0':
     dependencies:
       '@types/node': 22.20.5
@@ -14733,6 +14949,13 @@ snapshots:
 
   '@types/cookiejar@2.1.5': {}
 
+  '@types/cookies@0.9.2':
+    dependencies:
+      '@types/connect': 3.4.38
+      '@types/express': 4.17.9
+      '@types/keygrip': 1.0.6
+      '@types/node': 22.20.5
+
   '@types/core-js@2.5.8': {}
 
   '@types/cors@2.8.19':
@@ -14754,6 +14977,8 @@ snapshots:
   '@types/estree@1.0.10': {}
 
   '@types/estree@1.0.9': {}
+
+  '@types/events@3.0.3': {}
 
   '@types/express-serve-static-core@4.19.5':
     dependencies:
@@ -14788,6 +15013,8 @@ snapshots:
 
   '@types/hammerjs@2.0.46': {}
 
+  '@types/http-assert@1.5.6': {}
+
   '@types/http-cache-semantics@4.2.0': {}
 
   '@types/http-errors@2.0.5': {}
@@ -14819,6 +15046,23 @@ snapshots:
       '@types/ms': 2.1.0
       '@types/node': 22.20.5
 
+  '@types/keygrip@1.0.6': {}
+
+  '@types/koa-compose@3.2.9':
+    dependencies:
+      '@types/koa': 3.0.3
+
+  '@types/koa@3.0.3':
+    dependencies:
+      '@types/accepts': 1.3.7
+      '@types/content-disposition': 0.5.9
+      '@types/cookies': 0.9.2
+      '@types/http-assert': 1.5.6
+      '@types/http-errors': 2.0.5
+      '@types/keygrip': 1.0.6
+      '@types/koa-compose': 3.2.9
+      '@types/node': 22.20.5
+
   '@types/linkify-it@5.0.0': {}
 
   '@types/linkifyjs@2.1.7':
@@ -14830,6 +15074,10 @@ snapshots:
       '@types/lodash': 4.17.25
 
   '@types/lodash@4.17.25': {}
+
+  '@types/ltx@3.1.1':
+    dependencies:
+      '@types/events': 3.0.3
 
   '@types/magnet-uri@7.0.0': {}
 
@@ -14901,6 +15149,8 @@ snapshots:
     dependencies:
       '@types/node': 22.20.5
 
+  '@types/saslmechanisms@0.1.3': {}
+
   '@types/sax@1.2.7':
     dependencies:
       '@types/node': 22.20.5
@@ -14959,6 +15209,106 @@ snapshots:
   '@types/ws@8.18.2':
     dependencies:
       '@types/node': 22.20.5
+
+  '@types/xmpp__client-core@0.14.1':
+    dependencies:
+      '@types/xmpp__connection': 0.14.0
+      '@types/xmpp__jid': 0.14.0
+      '@types/xmpp__sasl2': 0.14.1
+      '@types/xmpp__xml': 0.14.0
+
+  '@types/xmpp__client@0.14.1':
+    dependencies:
+      '@types/koa-compose': 3.2.9
+      '@types/xmpp__client-core': 0.14.1
+      '@types/xmpp__connection': 0.14.0
+      '@types/xmpp__iq': 0.14.0
+      '@types/xmpp__middleware': 0.14.0
+      '@types/xmpp__reconnect': 0.14.0
+      '@types/xmpp__resource-binding': 0.14.0
+      '@types/xmpp__sasl': 0.14.1
+      '@types/xmpp__sasl2': 0.14.1
+      '@types/xmpp__stream-features': 0.14.0
+      '@types/xmpp__stream-management': 0.14.0
+
+  '@types/xmpp__connection@0.14.0':
+    dependencies:
+      '@types/xmpp__error': 0.14.0
+      '@types/xmpp__events': 0.14.0
+      '@types/xmpp__jid': 0.14.0
+      '@types/xmpp__xml': 0.14.0
+
+  '@types/xmpp__error@0.14.0':
+    dependencies:
+      '@types/xmpp__xml': 0.14.0
+
+  '@types/xmpp__events@0.14.0':
+    dependencies:
+      '@types/node': 22.20.5
+      '@types/xmpp__connection': 0.14.0
+      '@types/xmpp__xml': 0.14.0
+
+  '@types/xmpp__iq@0.14.0':
+    dependencies:
+      '@types/koa-compose': 3.2.9
+      '@types/xmpp__events': 0.14.0
+      '@types/xmpp__middleware': 0.14.0
+      '@types/xmpp__xml': 0.14.0
+
+  '@types/xmpp__jid@0.14.0': {}
+
+  '@types/xmpp__middleware@0.14.0':
+    dependencies:
+      '@types/koa-compose': 3.2.9
+      '@types/xmpp__connection': 0.14.0
+      '@types/xmpp__error': 0.14.0
+      '@types/xmpp__jid': 0.14.0
+      '@types/xmpp__xml': 0.14.0
+
+  '@types/xmpp__reconnect@0.14.0':
+    dependencies:
+      '@types/xmpp__connection': 0.14.0
+      '@types/xmpp__events': 0.14.0
+
+  '@types/xmpp__resource-binding@0.14.0':
+    dependencies:
+      '@types/xmpp__iq': 0.14.0
+      '@types/xmpp__middleware': 0.14.0
+      '@types/xmpp__stream-features': 0.14.0
+      '@types/xmpp__xml': 0.14.0
+
+  '@types/xmpp__sasl2@0.14.1':
+    dependencies:
+      '@types/saslmechanisms': 0.1.3
+      '@types/xmpp__client-core': 0.14.1
+      '@types/xmpp__middleware': 0.14.0
+      '@types/xmpp__stream-features': 0.14.0
+      '@types/xmpp__xml': 0.14.0
+
+  '@types/xmpp__sasl@0.14.1':
+    dependencies:
+      '@types/saslmechanisms': 0.1.3
+      '@types/xmpp__error': 0.14.0
+      '@types/xmpp__middleware': 0.14.0
+      '@types/xmpp__stream-features': 0.14.0
+      '@types/xmpp__xml': 0.14.0
+
+  '@types/xmpp__stream-features@0.14.0':
+    dependencies:
+      '@types/koa': 3.0.3
+      '@types/koa-compose': 3.2.9
+      '@types/xmpp__middleware': 0.14.0
+      '@types/xmpp__xml': 0.14.0
+
+  '@types/xmpp__stream-management@0.14.0':
+    dependencies:
+      '@types/xmpp__middleware': 0.14.0
+      '@types/xmpp__stream-features': 0.14.0
+      '@types/xmpp__xml': 0.14.0
+
+  '@types/xmpp__xml@0.14.0':
+    dependencies:
+      '@types/ltx': 3.1.1
 
   '@types/yargs-parser@21.0.3': {}
 
@@ -15563,6 +15913,156 @@ snapshots:
     optional: true
 
   '@xmldom/xmldom@0.8.15': {}
+
+  '@xmpp/base64@0.14.0': {}
+
+  '@xmpp/client-core@0.14.0':
+    dependencies:
+      '@xmpp/connection': 0.14.0
+      '@xmpp/events': 0.14.0
+      '@xmpp/jid': 0.14.0
+      '@xmpp/sasl': 0.14.0
+      '@xmpp/xml': 0.14.0
+      saslmechanisms: 0.1.1
+
+  '@xmpp/client@0.14.0':
+    dependencies:
+      '@xmpp/client-core': 0.14.0
+      '@xmpp/iq': 0.14.0
+      '@xmpp/middleware': 0.14.0
+      '@xmpp/reconnect': 0.14.0
+      '@xmpp/resolve': 0.14.0
+      '@xmpp/resource-binding': 0.14.0
+      '@xmpp/sasl': 0.14.0
+      '@xmpp/sasl-anonymous': 0.14.0
+      '@xmpp/sasl-ht-sha-256-none': 0.14.0
+      '@xmpp/sasl-plain': 0.14.0
+      '@xmpp/sasl-scram-sha-1': 0.14.0
+      '@xmpp/sasl2': 0.14.0
+      '@xmpp/starttls': 0.14.0
+      '@xmpp/stream-features': 0.14.0
+      '@xmpp/stream-management': 0.14.0
+      '@xmpp/tcp': 0.14.0
+      '@xmpp/tls': 0.14.0
+      '@xmpp/websocket': 0.14.0
+      saslmechanisms: 0.1.1
+
+  '@xmpp/connection-tcp@0.14.0':
+    dependencies:
+      '@xmpp/connection': 0.14.0
+      '@xmpp/xml': 0.14.0
+
+  '@xmpp/connection@0.14.0':
+    dependencies:
+      '@xmpp/error': 0.14.0
+      '@xmpp/events': 0.14.0
+      '@xmpp/jid': 0.14.0
+      '@xmpp/xml': 0.14.0
+
+  '@xmpp/error@0.14.0': {}
+
+  '@xmpp/events@0.14.0':
+    dependencies:
+      events: 3.3.0
+
+  '@xmpp/id@0.14.0': {}
+
+  '@xmpp/iq@0.14.0':
+    dependencies:
+      '@xmpp/events': 0.14.0
+      '@xmpp/id': 0.14.0
+      '@xmpp/middleware': 0.14.0
+      '@xmpp/xml': 0.14.0
+
+  '@xmpp/jid@0.14.0': {}
+
+  '@xmpp/middleware@0.14.0':
+    dependencies:
+      '@xmpp/error': 0.14.0
+      '@xmpp/jid': 0.14.0
+      '@xmpp/xml': 0.14.0
+      koa-compose: 4.1.0
+
+  '@xmpp/reconnect@0.14.0':
+    dependencies:
+      '@xmpp/events': 0.14.0
+
+  '@xmpp/resolve@0.14.0':
+    dependencies:
+      '@xmpp/events': 0.14.0
+      '@xmpp/xml': 0.14.0
+
+  '@xmpp/resource-binding@0.14.0':
+    dependencies:
+      '@xmpp/xml': 0.14.0
+
+  '@xmpp/sasl-anonymous@0.14.0':
+    dependencies:
+      sasl-anonymous: 0.1.0
+
+  '@xmpp/sasl-ht-sha-256-none@0.14.0': {}
+
+  '@xmpp/sasl-plain@0.14.0':
+    dependencies:
+      sasl-plain: 0.1.0
+
+  '@xmpp/sasl-scram-sha-1@0.14.0':
+    dependencies:
+      sasl-scram-sha-1: 1.4.0
+
+  '@xmpp/sasl2@0.14.0':
+    dependencies:
+      '@xmpp/base64': 0.14.0
+      '@xmpp/error': 0.14.0
+      '@xmpp/events': 0.14.0
+      '@xmpp/jid': 0.14.0
+      '@xmpp/sasl': 0.14.0
+      '@xmpp/xml': 0.14.0
+
+  '@xmpp/sasl@0.14.0':
+    dependencies:
+      '@xmpp/base64': 0.14.0
+      '@xmpp/error': 0.14.0
+      '@xmpp/events': 0.14.0
+      '@xmpp/xml': 0.14.0
+
+  '@xmpp/starttls@0.14.0':
+    dependencies:
+      '@xmpp/events': 0.14.0
+      '@xmpp/tls': 0.14.0
+      '@xmpp/xml': 0.14.0
+
+  '@xmpp/stream-features@0.14.0': {}
+
+  '@xmpp/stream-management@0.14.0':
+    dependencies:
+      '@xmpp/error': 0.14.0
+      '@xmpp/events': 0.14.0
+      '@xmpp/time': 0.14.0
+      '@xmpp/xml': 0.14.0
+
+  '@xmpp/tcp@0.14.0':
+    dependencies:
+      '@xmpp/connection-tcp': 0.14.0
+
+  '@xmpp/time@0.14.0': {}
+
+  '@xmpp/tls@0.14.0':
+    dependencies:
+      '@xmpp/connection': 0.14.0
+      '@xmpp/connection-tcp': 0.14.0
+      '@xmpp/events': 0.14.0
+
+  '@xmpp/websocket@0.14.0':
+    dependencies:
+      '@xmpp/connection': 0.14.0
+      '@xmpp/events': 0.14.0
+      '@xmpp/xml': 0.14.0
+
+  '@xmpp/xml@0.14.0':
+    dependencies:
+      '@xmpp/events': 0.14.0
+      ltx: 3.1.2
 
   '@yuku-core/binding-android-arm64@0.19.0':
     optional: true
@@ -19093,6 +19593,8 @@ snapshots:
 
   known-css-properties@0.37.0: {}
 
+  koa-compose@4.1.0: {}
+
   kuler@2.0.0: {}
 
   ky@1.14.3: {}
@@ -19382,6 +19884,8 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
     optional: true
+
+  ltx@3.1.2: {}
 
   luxon@3.7.2: {}
 
@@ -21252,6 +21756,14 @@ snapshots:
       launder: 1.7.2
       parse-srcset: 1.0.2
       postcss: 8.5.28
+
+  sasl-anonymous@0.1.0: {}
+
+  sasl-plain@0.1.0: {}
+
+  sasl-scram-sha-1@1.4.0: {}
+
+  saslmechanisms@0.1.1: {}
 
   sass-embedded-all-unknown@1.104.1:
     dependencies:

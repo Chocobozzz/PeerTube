@@ -1,6 +1,5 @@
 /* oxlint-disable @typescript-eslint/no-unused-expressions */
 
-import { wait } from '@peertube/peertube-core-utils'
 import { VideoDetails } from '@peertube/peertube-models'
 import { areMockObjectStorageTestsDisabled } from '@peertube/peertube-node-utils'
 import {
@@ -13,6 +12,7 @@ import {
   setAccessTokensToServers,
   waitJobs
 } from '@peertube/peertube-server-commands'
+import { waitUntil } from '@tests/shared/checks.js'
 import { checkSegmentHash } from '@tests/shared/streaming-playlists.js'
 import { expect } from 'chai'
 import { pathExists } from 'fs-extra/esm'
@@ -53,25 +53,22 @@ describe('Test video redundancy in object storage', function () {
   }
 
   async function waitForRedundancyBaseUrls (server: PeerTubeServer, count: number) {
-    for (let i = 0; i < 60; i++) {
-      const baseUrls = await getRedundancyBaseUrls(server)
-      if (baseUrls.length === count) return baseUrls
+    let baseUrls: string[]
 
-      await wait(500)
-    }
+    await waitUntil(async () => {
+      baseUrls = await getRedundancyBaseUrls(server)
 
-    throw new Error(`${server.url} does not have ${count} redundancies`)
+      return baseUrls.length === count
+    }, `${server.url} does not have ${count} redundancies`)
+
+    return baseUrls
   }
 
-  async function waitForRedundancyKeys (count: 'none' | 'some') {
-    for (let i = 0; i < 60; i++) {
-      const keys = await listRedundancyKeys()
-      if ((count === 'none') === (keys.length === 0)) return keys
-
-      await wait(500)
-    }
-
-    throw new Error(`Redundancy bucket still has ${count === 'none' ? 'some' : 'no'} objects`)
+  function waitForRedundancyKeys (count: 'none' | 'some') {
+    return waitUntil(
+      async () => (count === 'none') === ((await listRedundancyKeys()).length === 0),
+      `Redundancy bucket still has ${count === 'none' ? 'some' : 'no'} objects`
+    )
   }
 
   async function getRedundancyId () {

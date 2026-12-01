@@ -1,5 +1,6 @@
 /* oxlint-disable @typescript-eslint/no-unused-expressions,@typescript-eslint/no-floating-promises */
 
+import { wait } from '@peertube/peertube-core-utils'
 import { HttpStatusCode } from '@peertube/peertube-models'
 import { buildAbsoluteFixturePath } from '@peertube/peertube-node-utils'
 import { makeGetRequest, makeRawRequest, PeerTubeServer } from '@peertube/peertube-server-commands'
@@ -30,6 +31,16 @@ export function expectNotStartWith (str: string, start: string) {
 
 export function expectEndWith (str: string, end: string) {
   expect(str.endsWith(end), `${str} does not end with ${end}`).to.be.true
+}
+
+export async function waitUntil (fn: () => boolean | Promise<boolean>, message: string) {
+  for (let i = 0; i < 60; i++) {
+    if (await fn()) return
+
+    await wait(500)
+  }
+
+  expect.fail(message)
 }
 
 // ---------------------------------------------------------------------------
