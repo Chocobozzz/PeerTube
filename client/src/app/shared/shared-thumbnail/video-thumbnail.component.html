@@ -56,7 +56,7 @@
 }
 
 <ng-template #aContent>
-  <img alt="" [attr.src]="src" [srcset]="srcset" [sizes]="sizes()" [ngClass]="{ 'blur-filter': blur() }" />
+  <img alt="" [attr.src]="src" [srcset]="srcset" [sizes]="sizes()" [ngClass]="{ 'blur-filter': blur() }" (error)="onThumbnailError()" />
 
   <div class="label-overlay pt-badge badge-warning"><ng-content select="label-warning"></ng-content></div>
   <div class="label-overlay pt-badge badge-danger"><ng-content select="label-danger"></ng-content></div>

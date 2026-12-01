@@ -1,6 +1,7 @@
 import { NgClass } from '@angular/common'
 import { Component, OnInit, booleanAttribute, inject, input, ChangeDetectionStrategy } from '@angular/core'
 import { MarkdownService } from '@app/core'
+import { getDefaultThumbnailUrl } from '@app/helpers'
 import { LinkType } from '@pt-types'
 import { LinkComponent } from '../shared-main/common/link.component'
 import { FromNowPipe } from '../shared-main/date/from-now.pipe'
@@ -43,6 +44,9 @@ export class VideoPlaylistMiniatureComponent implements OnInit {
   playlistTarget: string
 
   playlistDescription: string
+
+  // Thumbnail URL we couldn't fetch, replaced by a placeholder
+  private failedThumbnailUrl: string
 
   async ngOnInit () {
     this.buildPlaylistUrl()
@@ -107,6 +111,13 @@ export class VideoPlaylistMiniatureComponent implements OnInit {
 
   getPlaylistThumbnailUrl () {
     // Keep it sync with image size requested by the SASS file
-    return this.playlist().getThumbnailUrl(280)
+    const url = this.playlist().getThumbnailUrl(280)
+    if (url === this.failedThumbnailUrl) return getDefaultThumbnailUrl()
+
+    return url
+  }
+
+  onThumbnailError () {
+    this.failedThumbnailUrl = this.playlist().getThumbnailUrl(280)
   }
 }

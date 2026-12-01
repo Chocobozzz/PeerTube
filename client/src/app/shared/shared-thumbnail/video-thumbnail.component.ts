@@ -1,7 +1,7 @@
 import { CommonModule, getLocaleDirection } from '@angular/common'
 import { booleanAttribute, ChangeDetectionStrategy, Component, inject, input, LOCALE_ID, OnChanges, output, viewChild } from '@angular/core'
 import { RouterLink } from '@angular/router'
-import { dateTimeToHuman } from '@app/helpers'
+import { dateTimeToHuman, getDefaultThumbnailUrl } from '@app/helpers'
 import { NgbTooltip } from '@ng-bootstrap/ng-bootstrap'
 import { Video as VideoServerModel, VideoState } from '@peertube/peertube-models'
 import { GlobalIconComponent } from '../shared-icons/global-icon.component'
@@ -77,13 +77,15 @@ export class VideoThumbnailComponent implements OnChanges {
       : undefined
 
     const thumbnails = this.video().thumbnails || []
-    this.src = thumbnails.length > 0
-      ? thumbnails[0].fileUrl
-      : undefined
+    if (thumbnails.length === 0) {
+      this.usePlaceholderThumbnail()
+    } else {
+      this.src = thumbnails[0].fileUrl
 
-    this.srcset = thumbnails.filter(t => t.aspectRatio === '16:9')
-      .map(t => `${t.fileUrl} ${t.width}w`)
-      .join(', ')
+      this.srcset = thumbnails.filter(t => t.aspectRatio === '16:9')
+        .map(t => `${t.fileUrl} ${t.width}w`)
+        .join(', ')
+    }
 
     this.ariaLabelText = this.buildAriaLabel()
     this.a11yOverlaysSummary = this.buildA11yOverlaysSummary()
@@ -91,6 +93,18 @@ export class VideoThumbnailComponent implements OnChanges {
 
   isRTL () {
     return getLocaleDirection(this.localeId) === 'rtl'
+  }
+
+  onThumbnailError () {
+    // Avoid an infinite loop if we can't fetch the placeholder either
+    if (this.src === getDefaultThumbnailUrl() && !this.srcset) return
+
+    this.usePlaceholderThumbnail()
+  }
+
+  private usePlaceholderThumbnail () {
+    this.src = getDefaultThumbnailUrl()
+    this.srcset = ''
   }
 
   // ---------------------------------------------------------------------------

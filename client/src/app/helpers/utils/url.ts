@@ -16,6 +16,11 @@ export function getEmbedUrl () {
   return environment.embedUrl || getOriginUrl()
 }
 
+// Used when a video/playlist has no thumbnail or when we can't fetch it
+export function getDefaultThumbnailUrl () {
+  return getAPIUrl() + '/client/assets/images/default-playlist.jpg'
+}
+
 let backendHost: string
 
 export function getBackendHost () {
