@@ -18,9 +18,10 @@ import {
 } from '@peertube/peertube-server-commands'
 import { expect } from 'chai'
 
-// The search index may serve remote images through its proxy: https://<index>/images-proxy/<signature>/<base64url original URL>
+// The search index may serve remote images through its proxy:
+// https://<index>/images-proxy/<signature>[/<base64url original host>]/<base64url original URL>
 function getProxiedImageUrl (url: string) {
-  const matches = url.match(/\/images-proxy\/[^/]+\/([^/?#]+)$/)
+  const matches = url.match(/\/images-proxy\/(?:[^/]+\/)+([^/?#]+)$/)
   if (!matches) return url
 
   return Buffer.from(matches[1], 'base64url').toString()
