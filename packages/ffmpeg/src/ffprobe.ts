@@ -109,27 +109,37 @@ export async function getAudioStream (videoPath: string, existingProbe?: Ffprobe
   return { absolutePath: data.format.filename }
 }
 
-export function getCopyInfoOrMaxAudioKBitrate (type: string, bitrate: number) {
-  const maxKBitrate = 384
+const MAX_AUDIO_KBITRATE = 384
+// Viewers of low resolutions are likely on slow connections
+const MAX_LOW_RESOLUTION_AUDIO_KBITRATE = 128
+
+export function getTargetAudioKBitrate (options: {
+  type: string
+  bitrate: number
+  // Target video resolution, 0 for audio only output
+  resolution: number
+}) {
+  const { type, bitrate, resolution } = options
+
+  const maxKBitrate = resolution && resolution < VideoResolution.H_480P
+    ? MAX_LOW_RESOLUTION_AUDIO_KBITRATE
+    : MAX_AUDIO_KBITRATE
 
   // If we did not manage to get the bitrate, use an average value
   if (!bitrate) {
     // We expect uploader wants a high quality audio if the input is in FLAC format
     if (type === 'flac') return maxKBitrate
 
-    return 256
+    return Math.min(maxKBitrate, 256)
   }
 
-  const kBitrate = Math.round(bitrate / 1000)
+  return Math.min(maxKBitrate, Math.round(bitrate / 1000))
+}
 
-  if (type === 'aac') {
-    if (kBitrate > maxKBitrate) return maxKBitrate
+export function isAudioBitrateCopyable (bitrate: number) {
+  if (!bitrate) return false
 
-    // We interpret it as a signal to copy the audio stream as is
-    return -1
-  }
-
-  return Math.min(maxKBitrate, kBitrate)
+  return Math.round(bitrate / 1000) <= MAX_AUDIO_KBITRATE
 }
 
 // ---------------------------------------------------------------------------

@@ -3,12 +3,13 @@ import {
   buildStreamSuffix,
   ffprobePromise,
   getAudioStream,
-  getCopyInfoOrMaxAudioKBitrate,
+  getTargetAudioKBitrate,
   getVideoStream,
   getVideoStreamBitrate,
   getVideoStreamDimensionsInfo,
   getVideoStreamFPS,
-  getVideoStreamStereo3D
+  getVideoStreamStereo3D,
+  isAudioBitrateCopyable
 } from '@peertube/peertube-ffmpeg'
 import { EncoderOptionsBuilder, EncoderOptionsBuilderParams, VideoStereo3D } from '@peertube/peertube-models'
 import { FfprobeData } from 'fluent-ffmpeg'
@@ -78,28 +79,30 @@ const defaultX264LiveOptionsBuilder: EncoderOptionsBuilder = (options: EncoderOp
   }
 }
 
-const defaultAACOptionsBuilder: EncoderOptionsBuilder = async ({ input, streamNum, canCopyAudio, inputProbe }) => {
+const defaultAACOptionsBuilder: EncoderOptionsBuilder = async ({ input, streamNum, canCopyAudio, inputProbe, resolution }) => {
   if (canCopyAudio && await canDoQuickAudioTranscode(input, inputProbe)) {
     return { copy: true, outputOptions: [] }
   }
 
   const parsedAudio = await getAudioStream(input, inputProbe)
 
-  // We try to reduce the ceiling bitrate by making rough matches of bitrates
-  // Of course this is far from perfect, but it might save some space in the end
+  // Keep the input bitrate (we can't do better than the input), capped depending on the output resolution
+  const bitrate = getTargetAudioKBitrate({
+    type: parsedAudio.audioStream['codec_name'],
+    bitrate: parsedAudio.bitrate,
+    resolution
+  })
 
-  const audioCodecName = parsedAudio.audioStream['codec_name']
+  return {
+    outputOptions: [
+      // Force stereo as it causes some issues with HLS playback in Chrome
+      '-channel_layout',
+      'stereo',
 
-  const bitrate = getCopyInfoOrMaxAudioKBitrate(audioCodecName, parsedAudio.bitrate)
-
-  // Force stereo as it causes some issues with HLS playback in Chrome
-  const base = [ '-channel_layout', 'stereo' ]
-
-  if (bitrate !== -1) {
-    return { outputOptions: base.concat([ buildStreamSuffix('-b:a', streamNum), bitrate + 'k' ]) }
+      buildStreamSuffix('-b:a', streamNum),
+      bitrate + 'k'
+    ]
   }
-
-  return { outputOptions: base }
 }
 
 const defaultLibFDKAACVODOptionsBuilder: EncoderOptionsBuilder = ({ streamNum }) => {
@@ -151,11 +154,7 @@ export async function canDoQuickAudioTranscode (path: string, probe?: FfprobeDat
 
   if (parsedAudio.audioStream['codec_name'] !== 'aac') return false
 
-  const audioBitrate = parsedAudio.bitrate
-  if (!audioBitrate) return false
-
-  const canCopy = getCopyInfoOrMaxAudioKBitrate('aac', audioBitrate) === -1
-  if (!canCopy) return false
+  if (!isAudioBitrateCopyable(parsedAudio.bitrate)) return false
 
   const channelLayout = parsedAudio.audioStream['channel_layout']
   // Causes playback issues with Chrome
