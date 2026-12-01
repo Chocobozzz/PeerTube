@@ -5662,7 +5662,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="8725224976466294458" datatype="html" xml:space="preserve">
         <source><x id="START_LINK" ctype="x-a" equiv-text="&lt;a href=&quot;https://docs.joinmastodon.org/user/profile/#verification&quot; target=&quot;_blank&quot; rel=&quot;noopener noreferrer&quot;&gt;"/>Mastodon verification link<x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a&gt;"/> is also supported. </source>
-        <target state="translated"><x id="START_LINK" ctype="x-a" equiv-text="&lt;a href=&quot;https://docs.joinmastodon.org/user/profile/#verification&quot; target=&quot;_blank&quot; rel=&quot;noopener noreferrer&quot;&gt;"/>L'enllaç de vdrificació de Mastodon<x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a&gt;"/> també està suportat. </target>
+        <target state="translated"><x id="START_LINK" ctype="x-a" equiv-text="&lt;a href=&quot;https://docs.joinmastodon.org/user/profile/#verification&quot; target=&quot;_blank&quot; rel=&quot;noopener noreferrer&quot;&gt;"/>L'enllaç de verificació de Mastodon<x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a&gt;"/> també s'admet. </target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-custom-markup/custom-markup-help.component.html</context>
           <context context-type="linenumber">9,10</context>
@@ -5686,7 +5686,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="283609029522452529" datatype="html" xml:space="preserve">
         <source>Error in channel miniature component: <x id="PH" equiv-text="err.message"/></source>
-        <target state="translated">Error al component de la miniatura del canal: <x id="PH" equiv-text="err.message"/></target>
+        <target state="translated">Error en el component de la miniatura del canal: <x id="PH" equiv-text="err.message"/></target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-custom-markup/peertube-custom-tags/channel-miniature-markup.component.ts</context>
           <context context-type="linenumber">86</context>
@@ -5694,7 +5694,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="3059355667050002541" datatype="html" xml:space="preserve">
         <source>Error in playlist miniature component: <x id="PH" equiv-text="err.message"/></source>
-        <target state="translated">Error al component de la miniatura de la llista de reproducció: <x id="PH" equiv-text="err.message"/></target>
+        <target state="translated">Error en el component de la miniatura de la llista de reproducció: <x id="PH" equiv-text="err.message"/></target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-custom-markup/peertube-custom-tags/playlist-miniature-markup.component.ts</context>
           <context context-type="linenumber">50</context>
@@ -5718,7 +5718,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="1247256698916587400" datatype="html" xml:space="preserve">
         <source>Error in videos list component: <x id="PH" equiv-text="err.message"/></source>
-        <target state="translated">Error al component de la llista de vídeos: <x id="PH" equiv-text="err.message"/></target>
+        <target state="translated">Error en el component de la llista de vídeos: <x id="PH" equiv-text="err.message"/></target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-custom-markup/peertube-custom-tags/videos-list-markup.component.ts</context>
           <context context-type="linenumber">100</context>
@@ -5878,7 +5878,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="8025853188527690631" datatype="html" xml:space="preserve">
         <source>Registration reason</source>
-        <target state="translated">Motiu de la inscripció</target>
+        <target state="translated">Motiu del registre</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/moderation/registration-list/registration-list.component.ts</context>
           <context context-type="linenumber">66</context>
@@ -5962,7 +5962,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="7009543831499017491" datatype="html" xml:space="preserve">
         <source>Registration reason:</source>
-        <target state="translated">Motiu de la inscripció:</target>
+        <target state="translated">Motiu del registre:</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/moderation/registration-list/registration-list.component.html</context>
           <context context-type="linenumber">88</context>
@@ -5978,7 +5978,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="7902116364830754147" datatype="html" xml:space="preserve">
         <source>No registrations found matching current filters.</source>
-        <target state="translated">No s'ha trobat cap registre coincident amb aquests filtres.</target>
+        <target state="translated">No s'ha trobat cap registre que coincideixi amb aquests filtres.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/moderation/registration-list/registration-list.component.html</context>
           <context context-type="linenumber">104</context>
@@ -5994,7 +5994,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="6096602245926393232" datatype="html" xml:space="preserve">
         <source>Do you really want to delete {count, plural, =1 {<x id="username"/> registration request?} other {<x id="count"/> registration requests?}}</source>
-        <target state="translated">Realment voleu esborrar {count, plural, =1 {<x id="username"/> sol·licitud} other {<x id="count"/> sol·licituds}} de registre?</target>
+        <target state="translated">Segur voleu esborrar {count, plural, =1 {la sol·licitud de registre de <x id="username"/>?} other {les sol·licituds de registre de<x id="count"/>?}}</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/moderation/registration-list/registration-list.component.ts</context>
           <context context-type="linenumber">171</context>
@@ -6002,7 +6002,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="9152096266184328708" datatype="html" xml:space="preserve">
         <source>Removed {count, plural, =1 {<x id="username"/> registration request} other {<x id="count"/> registration requests}}</source>
-        <target state="translated">S'ha{count, plural, =1 { eliminat la sol·licitud <x id="username"/>} other {n eliminat <x id="count"/> sol·licituds}} de registre</target>
+        <target state="translated">{count, plural, =1 {S'ha eliminat la sol·licitud de registre de <x id="username"/>} other {S'han eliminat les sol·licituds de registre de <x id="count"/>}}</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/moderation/registration-list/registration-list.component.ts</context>
           <context context-type="linenumber">182</context>
@@ -6010,7 +6010,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="9012879216268259096" xml:space="preserve">
         <source>Schedule publication (<x id="INTERPOLATION"/>)</source>
-        <target state="translated">Programar publicació (<x id="INTERPOLATION"/>)</target>
+        <target state="translated">Programa la publicació (<x id="INTERPOLATION"/>)</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+videos-publish-manage/shared-manage/main-info/video-main-info.component.html</context>
           <context context-type="linenumber">131</context>
@@ -6018,7 +6018,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="5762774516857408346" datatype="html" xml:space="preserve">
         <source>Publish video after transcoding</source>
-        <target state="translated">Publicar vídeo després de la transcodificació</target>
+        <target state="translated">Publica el vídeo després de la transcodificació</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+videos-publish-manage/shared-manage/main-info/video-main-info.component.html</context>
           <context context-type="linenumber">206</context>
@@ -6026,7 +6026,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="1922792486639674435" datatype="html" xml:space="preserve">
         <source>Describe what makes your content sensitive</source>
-        <target state="translated">Descriviu què fa que sensible el contingut</target>
+        <target state="translated">Descriviu què fa que sigui contingut sensible</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+videos-publish-manage/shared-manage/moderation/video-moderation.component.html</context>
           <context context-type="linenumber">17</context>
@@ -6034,7 +6034,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="6062065192661217089" datatype="html" xml:space="preserve">
         <source>Help viewers identify your sensitive content</source>
-        <target state="translated">Ajuda l'audiència a identificar el contingut sensible</target>
+        <target state="translated">Ajudeu els espectadors a identificar el vostre contingut sensible</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+videos-publish-manage/shared-manage/moderation/video-moderation.component.html</context>
           <context context-type="linenumber">25</context>
