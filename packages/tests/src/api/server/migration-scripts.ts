@@ -12,6 +12,9 @@ import {
 import { expectLogDoesNotContain } from '@tests/shared/checks.js'
 import { SQLCommand } from '@tests/shared/sql-command.js'
 import { expect } from 'chai'
+import { pathExists } from 'fs-extra/esm'
+import { writeFile } from 'fs/promises'
+import { join } from 'path'
 
 describe('Test automatic migration scripts', function () {
   let server: PeerTubeServer
@@ -19,6 +22,10 @@ describe('Test automatic migration scripts', function () {
 
   let videoUUID: string
   let magnetUri: string
+
+  let remoteVideoId: number
+  let remoteCaptionFilename: string
+  let remoteAvatarFilename: string
 
   async function getScriptsRun () {
     const rows = await sqlCommand.selectQuery<{ manualMigrationScriptsRun: string[] }>(
@@ -57,7 +64,7 @@ describe('Test automatic migration scripts', function () {
     // Let the scheduler do its first run (1 second after startup in tests)
     await wait(2000)
 
-    expect(await getScriptsRun()).to.include('peertube-8.3')
+    expect(await getScriptsRun()).to.include.members([ 'peertube-8.1', 'peertube-8.3' ])
 
     // Marked by the installer, not by the scheduler
     await expectLogDoesNotContain(server, 'Running migration script peertube-8.3')
@@ -100,6 +107,138 @@ describe('Test automatic migration scripts', function () {
 
     const video = await server.videos.get({ id: videoUUID })
     expect(video.files[0].magnetUri).to.equal(magnetUri)
+  })
+
+  it('Should run the peertube-8.1 migration script in the background on startup', async function () {
+    this.timeout(120000)
+
+    await sqlCommand.updateQuery(
+      `UPDATE "application" SET "manualMigrationScriptsRun" = array_remove("manualMigrationScriptsRun", 'peertube-8.1')`
+    )
+
+    // Local URLs that must be reset
+    await sqlCommand.updateQuery(`UPDATE "videoFile" SET "fileUrl" = 'https://example.com/file.mp4'`)
+    await sqlCommand.setStreamingPlaylistUrlOf(videoUUID, 'https://example.com/master.m3u8')
+    await sqlCommand.updateQuery(`UPDATE "videoStreamingPlaylist" SET "segmentsSha256Url" = 'https://example.com/segments-sha256.json'`)
+
+    await server.captions.add({ videoId: videoUUID, language: 'fr' })
+    await sqlCommand.updateQuery(
+      `UPDATE "videoCaption" SET "fileUrl" = 'https://example.com/caption.vtt', "m3u8Url" = 'https://example.com/caption.m3u8'`
+    )
+
+    // Remote caption without a file URL, with a cached copy, that must be removed
+    {
+      const { uuid } = await server.videos.quickUpload({ name: 'remote video' })
+      await waitJobs([ server ])
+
+      const video = await server.videos.get({ id: uuid })
+      remoteVideoId = video.id
+
+      await server.captions.add({ videoId: uuid, language: 'en' })
+
+      await sqlCommand.updateQuery(`UPDATE "video" SET "remote" = TRUE WHERE "id" = :id`, { id: remoteVideoId })
+      await sqlCommand.updateQuery(
+        `UPDATE "videoFile" SET "fileUrl" = 'https://example.com/remote-file.mp4' WHERE "videoId" = :id OR "videoStreamingPlaylistId" IN ` +
+          `(SELECT "id" FROM "videoStreamingPlaylist" WHERE "videoId" = :id)`,
+        { id: remoteVideoId }
+      )
+
+      const [ caption ] = await sqlCommand.selectQuery<{ filename: string }>(
+        `UPDATE "videoCaption" SET "fileUrl" = NULL, "cached" = TRUE, "storage" = 0 WHERE "videoId" = :id RETURNING "filename"`,
+        { id: remoteVideoId }
+      )
+      remoteCaptionFilename = caption.filename
+
+      await writeFile(server.servers.buildDirectory(join('cache', 'video-captions', remoteCaptionFilename)), 'caption')
+    }
+
+    // Remote actor image without a file URL, with a cached copy, that must be removed
+    {
+      const token = await server.users.generateUserAndToken('remote_user_migration')
+      await server.users.updateMyAvatar({ token, fixture: 'avatar.png' })
+
+      const [ remoteServer ] = await sqlCommand.selectQuery<{ id: number }>(
+        `INSERT INTO "server" ("host", "redundancyAllowed", "createdAt", "updatedAt") ` +
+          `VALUES ('remote-migration.example.com', FALSE, NOW(), NOW()) RETURNING "id"`
+      )
+      await sqlCommand.updateQuery(
+        `UPDATE "actor" SET "serverId" = :serverId WHERE "preferredUsername" = 'remote_user_migration'`,
+        { serverId: remoteServer.id }
+      )
+
+      const [ image ] = await sqlCommand.selectQuery<{ filename: string }>(
+        `UPDATE "actorImage" SET "fileUrl" = NULL, "cached" = TRUE, "storage" = 0 WHERE "actorId" IN ` +
+          `(SELECT "id" FROM "actor" WHERE "preferredUsername" = 'remote_user_migration') RETURNING "filename"`
+      )
+      remoteAvatarFilename = image.filename
+
+      await writeFile(server.servers.buildDirectory(join('cache', 'avatars', remoteAvatarFilename)), 'avatar')
+    }
+
+    await writeFile(server.servers.buildDirectory(join('previews', 'migration-preview.jpg')), 'preview')
+
+    await killallServers([ server ])
+    await server.run()
+
+    await server.servers.waitUntilLog('Migration script peertube-8.1 finished')
+
+    expect(await getScriptsRun()).to.include('peertube-8.1')
+  })
+
+  it('Should have reset local URLs and moved previews', async function () {
+    const files = await sqlCommand.selectQuery<{ fileUrl: string }>(
+      `SELECT "videoFile"."fileUrl" FROM "videoFile" ` +
+        `LEFT JOIN "videoStreamingPlaylist" ON "videoStreamingPlaylist"."id" = "videoFile"."videoStreamingPlaylistId" ` +
+        `INNER JOIN "video" ON "video"."id" = COALESCE("videoFile"."videoId", "videoStreamingPlaylist"."videoId") ` +
+        `WHERE "videoFile"."fileUrl" IS NOT NULL AND "video"."remote" IS FALSE`
+    )
+    expect(files).to.have.lengthOf(0)
+
+    const playlists = await sqlCommand.selectQuery<{ id: number }>(
+      `SELECT "id" FROM "videoStreamingPlaylist" WHERE "playlistUrl" IS NOT NULL OR "segmentsSha256Url" IS NOT NULL`
+    )
+    expect(playlists).to.have.lengthOf(0)
+
+    const captions = await sqlCommand.selectQuery<{ id: number }>(
+      `SELECT "id" FROM "videoCaption" WHERE "fileUrl" IS NOT NULL OR "m3u8Url" IS NOT NULL`
+    )
+    expect(captions).to.have.lengthOf(0)
+
+    expect(await pathExists(server.servers.buildDirectory(join('previews', 'migration-preview.jpg')))).to.be.false
+    expect(await pathExists(server.servers.buildDirectory(join('thumbnails', 'migration-preview.jpg')))).to.be.true
+
+    const video = await server.videos.get({ id: videoUUID })
+    expect(video.files[0].magnetUri).to.equal(magnetUri)
+  })
+
+  it('Should not have reset remote URLs', async function () {
+    const files = await sqlCommand.selectQuery<{ fileUrl: string }>(
+      `SELECT "fileUrl" FROM "videoFile" WHERE "videoId" = :id OR "videoStreamingPlaylistId" IN ` +
+        `(SELECT "id" FROM "videoStreamingPlaylist" WHERE "videoId" = :id)`,
+      { id: remoteVideoId }
+    )
+
+    expect(files).to.have.length.above(0)
+
+    for (const file of files) {
+      expect(file.fileUrl).to.equal('https://example.com/remote-file.mp4')
+    }
+  })
+
+  it('Should have removed invalid remote captions and actor images, with their cached files', async function () {
+    const captions = await sqlCommand.selectQuery<{ id: number }>(`SELECT "id" FROM "videoCaption" WHERE "videoId" = :id`, {
+      id: remoteVideoId
+    })
+    expect(captions).to.have.lengthOf(0)
+
+    const images = await sqlCommand.selectQuery<{ id: number }>(
+      `SELECT "id" FROM "actorImage" WHERE "filename" = :filename`,
+      { filename: remoteAvatarFilename }
+    )
+    expect(images).to.have.lengthOf(0)
+
+    expect(await pathExists(server.servers.buildDirectory(join('cache', 'video-captions', remoteCaptionFilename)))).to.be.false
+    expect(await pathExists(server.servers.buildDirectory(join('cache', 'avatars', remoteAvatarFilename)))).to.be.false
   })
 
   after(async function () {

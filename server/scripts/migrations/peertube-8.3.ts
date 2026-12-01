@@ -13,7 +13,9 @@ run()
 async function run () {
   await initDatabaseModels(true)
 
-  const result = await runAutomaticMigrationScript('peertube-8.3', { info: message => console.log(message) }, { waitForLock: true })
+  const logger = { info: (message: string) => console.log(message), warn: (message: string) => console.warn(message) }
+
+  const result = await runAutomaticMigrationScript('peertube-8.3', logger, { waitForLock: true })
 
   if (result === 'already-run') console.log('Migration script peertube-8.3 has already been run.')
   else console.log('Done!')

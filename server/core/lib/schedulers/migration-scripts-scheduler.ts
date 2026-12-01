@@ -29,8 +29,10 @@ export class MigrationScriptsScheduler extends AbstractScheduler {
       // Scripts must be run in order: an automatic script may depend on a previous manual one
       if (!isAutomaticMigrationScript(script)) break
 
-      const success = await this.runScript(script)
-      if (!success) return
+      const result = await this.runScript(script)
+      if (result === 'locked') return
+
+      // Automatic scripts are independent: a script that fails must not prevent the next ones from running (retried on the next run)
     }
 
     const manual = missing.filter(s => !isAutomaticMigrationScript(s))
@@ -44,7 +46,7 @@ export class MigrationScriptsScheduler extends AbstractScheduler {
     )
   }
 
-  private async runScript (script: string) {
+  private async runScript (script: string): Promise<'done' | 'failed' | 'locked'> {
     logger.info(`Running migration script ${script} in the background. It may take a while.`)
 
     const start = Date.now()
@@ -54,14 +56,14 @@ export class MigrationScriptsScheduler extends AbstractScheduler {
 
       if (result === 'locked') {
         logger.info(`Migration scripts are being run by another process, skipping ${script}. It will be checked again in a few hours.`)
-        return false
+        return 'locked'
       }
 
       if (result === 'run') {
         logger.info(`Migration script ${script} finished in ${Math.round((Date.now() - start) / 1000)}s.`)
       }
 
-      return true
+      return 'done'
     } catch (err) {
       logger.error(
         `Error in migration script ${script}. ` +
@@ -69,7 +71,7 @@ export class MigrationScriptsScheduler extends AbstractScheduler {
         { err }
       )
 
-      return false
+      return 'failed'
     }
   }
 

@@ -1,11 +1,7 @@
 import { wait } from '@peertube/peertube-core-utils'
 import { runTransaction } from '@server/helpers/database-utils.js'
 import { sequelizeTypescript } from '@server/initializers/database.js'
-import { QueryTypes } from 'sequelize'
-import { MigrationScriptLogger } from './shared.js'
-
-// The script runs while PeerTube serves requests: process rows in chunks to not hold locks for too long
-const CHUNK_SIZE = 1000
+import { MigrationScriptLogger, processInChunks } from './shared.js'
 
 export async function runPeerTube83MigrationScript (logger: MigrationScriptLogger) {
   await fillVideoSearchTable(logger)
@@ -79,40 +75,6 @@ async function migrateVideoInfohashes (logger: MigrationScriptLogger) {
 }
 
 // ---------------------------------------------------------------------------
-
-/**
- * Run the write query built by `buildQuery` on rows of `table`, in chunks ordered by id
- * `buildQuery` receives the name of the CTE containing the `id` and `columns` of the rows of the chunk
- */
-async function processInChunks (options: {
-  table: string
-  columns: string[]
-  buildQuery: (batch: string) => string
-}) {
-  const { table, columns, buildQuery } = options
-
-  const select = [ 'id', ...columns ].map(c => `"${c}"`).join(', ')
-
-  let lastId = 0
-  let total = 0
-
-  while (true) {
-    // Not a QueryTypes.SELECT, so it is never sent to a read replica
-    const [ rows ] = await sequelizeTypescript.query(
-      `WITH "batch" AS (SELECT ${select} FROM "${table}" WHERE "id" > :lastId ORDER BY "id" ASC LIMIT :limit), ` +
-        `"written" AS (${buildQuery('"batch"')}) ` +
-        `SELECT MAX("id") AS "lastId", COUNT(*) AS "count" FROM "batch"`,
-      { type: QueryTypes.RAW, replacements: { lastId, limit: CHUNK_SIZE } }
-    ) as [{ lastId: number, count: string }[], unknown]
-
-    const count = parseInt(rows[0].count, 10)
-    total += count
-
-    if (count < CHUNK_SIZE) return total
-
-    lastId = rows[0].lastId
-  }
-}
 
 /**
  * Dropping a column needs an exclusive lock on the table, and requests of the running server queue behind the waiting ALTER
