@@ -2,8 +2,17 @@
 @use "_mixins" as *;
 @use "_miniature" as *;
 
+:host {
+  display: block;
+}
+
 .root {
   @include grid-videos-miniature-layout();
+
+  // Keep some space while videos are loading, so the page doesn't move too much
+  &.loading {
+    min-height: 250px;
+  }
 }
 
 .more {

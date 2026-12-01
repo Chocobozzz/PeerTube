@@ -1,4 +1,4 @@
-<div class="root">
+<div class="root" [class.loading]="!videos">
   <div class="videos" [ngStyle]="limitRowsStyle()">
 
     @for (video of videos; track video) {
