@@ -15,7 +15,7 @@ import { testHelloWorldRegisteredSettings } from '@tests/shared/plugins.js'
 import { SQLCommand } from '@tests/shared/sql-command.js'
 import { expect } from 'chai'
 import { copy, pathExists, remove } from 'fs-extra/esm'
-import { writeFile } from 'fs/promises'
+import { mkdir, readFile, writeFile } from 'fs/promises'
 import { join } from 'path'
 
 describe('Test plugins', function () {
@@ -446,13 +446,30 @@ describe('Test plugins', function () {
     }
   })
 
-  it('Should update a plugin installed from disk with its new content', async function () {
-    this.timeout(60000)
+  describe('Update a plugin installed from disk', function () {
+    const npmName = 'peertube-plugin-test-unloading'
 
-    const pluginPath = server.servers.buildDirectory(join('plugin-sources', 'peertube-plugin-test-unloading'))
-    await copy(PluginsCommand.getPluginTestPath('-unloading'), pluginPath)
+    async function prepareUnloadingPlugin (unregisterBody?: string) {
+      const pluginPath = server.servers.buildDirectory(join('plugin-sources', npmName))
+      await remove(pluginPath)
+      await copy(PluginsCommand.getPluginTestPath('-unloading'), pluginPath)
 
-    const getValue = async () => {
+      if (unregisterBody) {
+        const mainPath = join(pluginPath, 'main.js')
+        const mainContent = await readFile(mainPath, 'utf-8')
+        const newContent = mainContent.replace(
+          /async function unregister \(\) \{\s*\}/,
+          `async function unregister () {\n${unregisterBody}\n}`
+        )
+
+        expect(newContent).to.not.equal(mainContent)
+        await writeFile(mainPath, newContent)
+      }
+
+      return pluginPath
+    }
+
+    async function getValue () {
       const res = await makeGetRequest({
         url: server.url,
         path: '/plugins/test-unloading/router/get',
@@ -462,18 +479,68 @@ describe('Test plugins', function () {
       return res.body.message
     }
 
-    try {
-      await command.install({ path: pluginPath })
-      expect(await getValue()).to.be.a('number')
+    it('Should update a plugin with its new content', async function () {
+      this.timeout(60000)
 
-      await remove(join(pluginPath, 'lib.js'))
-      await writeFile(join(pluginPath, 'lib.js'), `exports.value = 'updated'\n`)
+      const pluginPath = await prepareUnloadingPlugin()
 
-      await command.update({ path: pluginPath })
-      expect(await getValue()).to.equal('updated')
-    } finally {
-      await command.uninstall({ npmName: 'peertube-plugin-test-unloading' })
-    }
+      try {
+        await command.install({ path: pluginPath })
+        expect(await getValue()).to.be.a('number')
+
+        await remove(join(pluginPath, 'lib.js'))
+        await writeFile(join(pluginPath, 'lib.js'), `exports.value = 'updated'\n`)
+
+        await command.update({ path: pluginPath })
+        expect(await getValue()).to.equal('updated')
+      } finally {
+        await command.uninstall({ npmName })
+      }
+    })
+
+    it('Should update a plugin that decaches only its main module', async function () {
+      this.timeout(60000)
+
+      const pluginPath = await prepareUnloadingPlugin(`  delete require.cache[require.resolve('./main.js')]`)
+
+      try {
+        await command.install({ path: pluginPath })
+        expect(await getValue()).to.be.a('number')
+
+        await writeFile(join(pluginPath, 'lib.js'), `exports.value = 'updated'\n`)
+
+        await command.update({ path: pluginPath })
+        expect(await getValue()).to.equal('updated')
+      } finally {
+        await command.uninstall({ npmName })
+      }
+    })
+
+    it('Should update a plugin that decaches itself and whose files moved', async function () {
+      this.timeout(60000)
+
+      // Like the decache module used by some plugins: remove its own modules from require.cache, but keep Node resolution cache
+      const pluginPath = await prepareUnloadingPlugin(
+        '  for (const id of Object.keys(require.cache)) {\n' +
+          '    if (id.startsWith(__dirname)) delete require.cache[id]\n' +
+          '  }'
+      )
+
+      try {
+        await command.install({ path: pluginPath })
+        expect(await getValue()).to.be.a('number')
+
+        // ./lib now resolves to lib/index.js
+        await remove(join(pluginPath, 'lib.js'))
+        await mkdir(join(pluginPath, 'lib'))
+        await writeFile(join(pluginPath, 'lib', 'index.js'), `exports.value = 'moved'\n`)
+
+        await command.update({ path: pluginPath })
+        expect(await getValue()).to.equal('moved')
+      } finally {
+        await command.uninstall({ npmName })
+      }
+    })
   })
 
   after(async function () {
