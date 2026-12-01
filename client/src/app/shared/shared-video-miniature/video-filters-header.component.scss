@@ -149,8 +149,10 @@ my-select-categories {
 
   .filters-toggle {
     margin-top: 0.5rem;
+    align-self: flex-start;
 
     @include margin-left(0);
+    @include padding-left(0);
   }
 
   .filters-summary {

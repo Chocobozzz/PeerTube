@@ -62,7 +62,8 @@ my-date-group-label.date-displayed,
     @include margin-right(1rem);
   }
 
-  my-date-group-label.date-displayed {
+  my-date-group-label.date-displayed,
+  .videos-section-title {
     text-align: center;
     display: block;
   }
