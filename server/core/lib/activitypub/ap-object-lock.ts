@@ -34,6 +34,10 @@ export function buildAPFollowLockKey (followerUrl: string, followingUrl: string)
   return 'follow-' + followerUrl + '-' + followingUrl
 }
 
+export function isAPObjectLockHeld (key: string) {
+  return isLockHeld(key)
+}
+
 // ---------------------------------------------------------------------------
 // Private
 // ---------------------------------------------------------------------------

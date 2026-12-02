@@ -1,5 +1,5 @@
-import { arrayify, uniqify } from '@peertube/peertube-core-utils'
-import { ActivityPubActor, APObjectId } from '@peertube/peertube-models'
+import { arrayify } from '@peertube/peertube-core-utils'
+import { ActivityPubActor, ActivityPubActorType, APObjectId } from '@peertube/peertube-models'
 import { retryTransactionWrapper } from '@server/helpers/database-utils.js'
 import { createLogger } from '@server/helpers/logger.js'
 import { ACTIVITY_PUB } from '@server/initializers/constants.js'
@@ -15,8 +15,8 @@ import {
 import { fetchAPObjectIfNeeded, getAPId } from '../activity.js'
 import { runWithAPObjectLock } from '../ap-object-lock.js'
 import { checkUrlsSameHost } from '../url.js'
-import { refreshActorIfNeeded } from './refresh.js'
-import { APActorCreator, fetchRemoteActor } from './shared/index.js'
+import { isAccountOrChannelTypeChanged, refreshActorIfNeeded, refreshActorOfOtherType } from './refresh.js'
+import { ActorTypeConflictError, APActorCreator, fetchRemoteActor } from './shared/index.js'
 
 const logger = createLogger()
 
@@ -41,7 +41,14 @@ function getOrCreateAPActor (
   recurseIfNeeded = true,
   updateCollections = false
 ): Promise<MActorFullActor | MActorAccountChannelId> {
-  return getOrCreateAPActorInternal({ activityActor, fetchType, recurseIfNeeded, updateCollections, idRedirected: false })
+  return getOrCreateAPActorInternal({
+    activityActor,
+    fetchType,
+    recurseIfNeeded,
+    updateCollections,
+    idRedirected: false,
+    otherTypeRetried: false
+  })
 }
 
 async function getOrCreateAPActorInternal (options: {
@@ -50,8 +57,11 @@ async function getOrCreateAPActorInternal (options: {
   recurseIfNeeded: boolean
   updateCollections: boolean
   idRedirected: boolean
+
+  // Retried once after the deletion of a known actor of the other kind (account <-> channel)
+  otherTypeRetried: boolean
 }): Promise<MActorFullActor | MActorAccountChannelId> {
-  const { activityActor, fetchType, recurseIfNeeded, updateCollections, idRedirected } = options
+  const { activityActor, fetchType, recurseIfNeeded, updateCollections, idRedirected, otherTypeRetried } = options
 
   const actorUrl = getAPId(activityActor)
   let actor = await loadActorByUrl(actorUrl, fetchType)
@@ -71,28 +81,50 @@ async function getOrCreateAPActorInternal (options: {
       return getOrCreateAPActorInternal({ ...options, activityActor: actorObject, fetchType: 'all', idRedirected: true })
     }
 
-    await runWithAPObjectLock(actorUrl, async () => {
-      // Created by another activity while we were fetching the actor or waiting for the lock
-      actor = await loadActorByUrl(actorUrl, fetchType)
-      if (actor) return
+    try {
+      await runWithAPObjectLock(actorUrl, async () => {
+        // Created by another activity while we were fetching the actor or waiting for the lock
+        actor = await loadActorByUrl(actorUrl, fetchType)
+        if (actor) return
 
-      // Create the attributed to actor
-      // In PeerTube a video channel is owned by an account
-      let ownerActor: MActorFullActor
-      if (recurseIfNeeded === true && actorObject.type === 'Group') {
-        ownerActor = await getOrCreateAPOwner(actorObject, actorUrl)
+        // Create the attributed to actor
+        // In PeerTube a video channel is owned by an account
+        let ownerActor: MActorFullActor
+        if (recurseIfNeeded === true && actorObject.type === 'Group') {
+          ownerActor = await getOrCreateAPOwner(actorObject, actorUrl)
+        }
+
+        const creator = new APActorCreator(actorObject, ownerActor)
+        actor = await retryTransactionWrapper(() => creator.create(), { retryUniqueConstraintViolation: true })
+        created = true
+        accountPlaylistsUrl = actorObject.playlists
+      })
+    } catch (err) {
+      if (err instanceof ActorTypeConflictError && !otherTypeRetried) {
+        const { deleted, refreshed } = await refreshActorOfOtherType(err.existingActorUrl)
+
+        // The refresh may have deleted the conflicting actor, or updated its name/URL so it does not conflict anymore
+        if (deleted || refreshed) {
+          logger.info(`Retrying to create actor ${actorUrl} after the refresh of conflicting actor ${err.existingActorUrl}`)
+
+          return getOrCreateAPActorInternal({ ...options, otherTypeRetried: true })
+        }
       }
 
-      const creator = new APActorCreator(actorObject, ownerActor)
-      actor = await retryTransactionWrapper(() => creator.create(), { retryUniqueConstraintViolation: true })
-      created = true
-      accountPlaylistsUrl = actorObject.playlists
-    })
+      throw err
+    }
   }
 
-  const { actor: actorRefreshed, refreshed } = await refreshActorIfNeeded({ actor })
+  const { actor: actorRefreshed, refreshed, otherTypeObject } = await refreshActorIfNeeded({ actor })
 
-  if (!actorRefreshed) throw new Error(`Actor ${actor.url} does not exist anymore.`)
+  if (!actorRefreshed) {
+    // The refresh deleted the actor because its URL now serves an actor of the other type: create the new one
+    if (otherTypeObject && !otherTypeRetried) {
+      return getOrCreateAPActorInternal({ ...options, otherTypeRetried: true })
+    }
+
+    throw new Error(`Actor ${actor.url} does not exist anymore.`)
+  }
 
   // After the refresh, that may have reloaded the actor
   if (actorRefreshed.Account) (actorRefreshed as MActorAccountChannelIdActor).Account.Actor = actorRefreshed
@@ -113,12 +145,11 @@ async function getOrCreateAPOwner (actorObject: ActivityPubActor, actorId: strin
   try {
     // Don't recurse another time
     const recurseIfNeeded = false
-    return getOrCreateAPActor(accountAttributedTo, 'all', recurseIfNeeded)
+    return await getOrCreateAPActor(accountAttributedTo, 'all', recurseIfNeeded)
   } catch (err) {
-    logger.error(`Cannot get or create account attributed to video channel ${actorId}`)
+    logger.error(`Cannot get or create account attributed to video channel ${actorId}`, { err })
 
-    // oxlint-disable-next-line preserve-caught-error
-    throw new Error(err)
+    throw err
   }
 }
 
@@ -130,23 +161,45 @@ async function findOwnerUrl (options: {
 }) {
   const { rootUrl, attributedTo, audience, type } = options
 
-  // Priority to audience (fep-1b12)
-  const candidateUrls = [ audience, ...arrayify(attributedTo) ]
-    .filter(a => !!a)
-    .map(a => getAPId(a))
+  // Candidate URL -> true if the object references it as an actor of the expected type
+  const candidates = new Map<string, boolean>()
+  let candidatesCount = 0
 
-  // Fetch actors owned by the root URL host
-  const actorUrlsToCheck = uniqify(candidateUrls.filter(url => isOnSameHost(url, rootUrl)))
-    .slice(0, ACTIVITY_PUB.MAX_OWNER_CANDIDATES)
+  const addCandidate = (object: APObjectId, referencedAsType: boolean) => {
+    if (!object) return
 
-  if (actorUrlsToCheck.length !== candidateUrls.length) {
-    logger.debug(`Ignoring some attributed to actors of ${rootUrl}`, { candidateUrls, actorUrlsToCheck })
+    candidatesCount++
+
+    // Fetch actors owned by the root URL host
+    const url = getAPId(object)
+    if (!isOnSameHost(url, rootUrl)) return
+
+    candidates.set(url, candidates.get(url) === true || referencedAsType)
   }
 
-  for (const actorToCheck of actorUrlsToCheck) {
+  // Priority to audience (fep-1b12), that references the group
+  addCandidate(audience, type === 'Group')
+
+  for (const object of arrayify(attributedTo)) {
+    addCandidate(object, isAttributedToOfType(object, type))
+  }
+
+  const actorUrlsToCheck = Array.from(candidates.entries()).slice(0, ACTIVITY_PUB.MAX_OWNER_CANDIDATES)
+
+  if (actorUrlsToCheck.length !== candidatesCount) {
+    logger.debug(`Ignoring some attributed to actors of ${rootUrl}`, { audience, attributedTo, actorUrlsToCheck })
+  }
+
+  const knownActorUrlsOfOtherType: string[] = []
+
+  for (const [ actorToCheck, referencedAsType ] of actorUrlsToCheck) {
     const knownActor = await loadActorByUrl(actorToCheck, 'association-ids')
     if (knownActor) {
       if (knownActor.type === type) return knownActor.url
+
+      if (referencedAsType && knownActor.url !== rootUrl && isAccountOrChannelTypeChanged(knownActor.type, type)) {
+        knownActorUrlsOfOtherType.push(knownActor.url)
+      }
 
       continue
     }
@@ -166,7 +219,24 @@ async function findOwnerUrl (options: {
     if (actorObject.type === type) return actorObject.id
   }
 
+  for (const knownActorUrl of knownActorUrlsOfOtherType) {
+    const { otherTypeObject } = await refreshActorOfOtherType(knownActorUrl)
+
+    if (otherTypeObject && !isAccountOrChannelTypeChanged(otherTypeObject.type, type)) return otherTypeObject.id
+  }
+
   return undefined
+}
+
+function isAttributedToOfType (object: APObjectId, type: 'Person' | 'Group') {
+  const objectType = typeof object === 'object'
+    ? (object as { type?: unknown }).type
+    : undefined
+
+  // Without explicit type, an attributed to actor is the author of the object: an account
+  if (typeof objectType !== 'string') return type === 'Person'
+
+  return !isAccountOrChannelTypeChanged(objectType as ActivityPubActorType, type)
 }
 
 function isOnSameHost (url: string, rootUrl: string) {

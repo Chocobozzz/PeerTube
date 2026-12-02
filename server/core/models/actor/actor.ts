@@ -51,7 +51,7 @@ import { AccountModel } from '../account/account.js'
 import { getServerActor } from '../application/application.js'
 import { UploadImageModel } from '../application/upload-image.js'
 import { ServerModel } from '../server/server.js'
-import { SequelizeModel, buildSQLAttributes, isOutdated, throwIfNotValid } from '../shared/index.js'
+import { SequelizeModel, buildSQLAttributes, isOutdated, setAsUpdated, throwIfNotValid } from '../shared/index.js'
 import { VideoChannelModel } from '../video/video-channel.js'
 import { VideoModel } from '../video/video.js'
 import { ActorFollowModel } from './actor-follow.js'
@@ -857,10 +857,14 @@ export class ActorModel extends SequelizeModel<ActorModel> {
     return findAppropriateImage(images, width)
   }
 
-  isOutdated (this: MActorOutdated) {
+  isOutdated (this: MActorOutdated, refreshInterval = ACTIVITY_PUB.ACTOR_REFRESH_INTERVAL) {
     if (this.isLocal()) return false
 
-    return isOutdated(this, ACTIVITY_PUB.ACTOR_REFRESH_INTERVAL)
+    return isOutdated(this, refreshInterval)
+  }
+
+  setAsRefreshed (transaction?: Transaction) {
+    return setAsUpdated({ sequelize: this.sequelize, table: 'actor', id: this.id, transaction })
   }
 
   getCreatedAt (this: MActorAPChannel | MActorAPAccount | MActorFormattable) {

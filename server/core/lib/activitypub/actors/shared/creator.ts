@@ -1,7 +1,7 @@
 import { ActivityPubActor, ActorImageType, ActorImageType_Type } from '@peertube/peertube-models'
 import { isAccountActor, isChannelActor } from '@server/helpers/actors.js'
-import { createLogger } from '@server/helpers/logger.js'
 import { runTransaction } from '@server/helpers/database-utils.js'
+import { createLogger } from '@server/helpers/logger.js'
 import { AccountModel } from '@server/models/account/account.js'
 import { ActorModel } from '@server/models/actor/actor.js'
 import { ServerModel } from '@server/models/server/server.js'
@@ -15,6 +15,14 @@ import { getActorAttributesFromObject, getActorDisplayNameFromObject, getImagesI
 import { fetchActorFollowsCount } from './url-to-object.js'
 
 const logger = createLogger('ap', 'actor', 'create')
+
+export class ActorTypeConflictError extends Error {
+  constructor (message: string, readonly existingActorUrl: string) {
+    super(message)
+
+    this.name = 'ActorTypeConflictError'
+  }
+}
 
 export class APActorCreator {
   constructor (
@@ -52,9 +60,10 @@ export class APActorCreator {
       if (existingActor) {
         // Never rebind an account to a channel (or the opposite): the existing actor would not have the expected association
         if (isChannelActor(existingActor.type) !== isChannelActor(this.actorObject.type)) {
-          throw new Error(
+          throw new ActorTypeConflictError(
             `Cannot create remote actor ${this.actorObject.id} of type ${this.actorObject.type}: ` +
-              `it conflicts with existing actor ${existingActor.url} of type ${existingActor.type}`
+              `it conflicts with existing actor ${existingActor.url} of type ${existingActor.type}`,
+            existingActor.url
           )
         }
 

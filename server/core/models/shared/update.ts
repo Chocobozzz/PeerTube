@@ -1,12 +1,12 @@
 import { QueryTypes, Sequelize, Transaction } from 'sequelize'
 
 const updating = new Set<string>()
-const tableWhitelist = new Set([ 'runnerJob', 'actorFollow', 'videoPlaylist', 'video', 'videoChannel' ])
+const tableWhitelist = new Set([ 'runnerJob', 'actor', 'actorFollow', 'videoPlaylist', 'video', 'videoChannel' ])
 
 // Sequelize always skip the update if we only update updatedAt field
 export async function setAsUpdated (options: {
   sequelize: Sequelize
-  table: 'runnerJob' | 'actorFollow' | 'videoPlaylist' | 'video' | 'videoChannel'
+  table: 'runnerJob' | 'actor' | 'actorFollow' | 'videoPlaylist' | 'video' | 'videoChannel'
   id: number
   transaction?: Transaction
 }) {
