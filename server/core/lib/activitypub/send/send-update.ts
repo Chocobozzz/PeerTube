@@ -1,4 +1,5 @@
 import { ActivityAudience, ActivityUpdate, ActivityUpdateObject, VideoPlaylistPrivacy } from '@peertube/peertube-models'
+import { InternalEventEmitter } from '@server/lib/internal-event-emitter.js'
 import { getServerActor } from '@server/models/application/application.js'
 import { PlayerSettingModel } from '@server/models/video/player-setting.js'
 import { MPlayerSetting } from '@server/types/models/video/player-setting.js'
@@ -127,6 +128,8 @@ export async function sendUpdateVideoPlaylist (videoPlaylist: MVideoPlaylistFull
 }
 
 export async function sendUpdateVideoPlayerSettings (video: MVideoFull, settings: MPlayerSetting, transaction: Transaction) {
+  InternalEventEmitter.Instance.emit('local-video-federated', { video })
+
   if (!canVideoBeFederated(video)) return
 
   const byActor = video.VideoChannel.Account.Actor

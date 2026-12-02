@@ -23,7 +23,8 @@ import {
   setAccessTokensToServers,
   setDefaultAccountAvatar,
   setDefaultChannelAvatar,
-  setDefaultVideoChannel
+  setDefaultVideoChannel,
+  waitJobs
 } from '@peertube/peertube-server-commands'
 import { SQLCommand } from '@tests/shared/sql-command.js'
 import { processViewersStats } from '@tests/shared/views.js'
@@ -304,6 +305,42 @@ describe('Test ActivityPub', function () {
 
     await makeActivityPubGetRequest(servers[0].url, '/accounts/root/likes/' + privateVideo.id, HttpStatusCode.NOT_FOUND_404)
     await makeActivityPubGetRequest(servers[0].url, '/accounts/root/likes/' + unlistedVideo.id, HttpStatusCode.NOT_FOUND_404)
+  })
+
+  it('Should cache video sub-resources fetched by remote servers', async function () {
+    await waitJobs(servers)
+
+    for (const suffix of [ '/likes', '/dislikes', '/player-settings', '/chapters' ]) {
+      for (const id of [ video.uuid, video.shortUUID ]) {
+        const path = '/videos/watch/' + id + suffix
+
+        await makeActivityPubGetRequest(servers[0].url, path)
+
+        const res = await makeActivityPubGetRequest(servers[0].url, path)
+        expect(res.headers['x-api-cache-cached'], path).to.equal('true')
+      }
+    }
+  })
+
+  it('Should not serve outdated rates after a rate change', async function () {
+    const path = '/videos/watch/' + video.uuid + '/likes'
+
+    {
+      const { body } = await makeActivityPubGetRequest(servers[0].url, path)
+      expect(body.totalItems).to.equal(1)
+    }
+
+    await servers[1].videos.rate({ id: video.uuid, rating: 'like' })
+    await waitJobs(servers)
+
+    {
+      const { body } = await makeActivityPubGetRequest(servers[0].url, path)
+      expect(body.totalItems).to.equal(2)
+    }
+
+    // Server 2 synced the rates of the video when receiving its update
+    const remoteVideo = await servers[1].videos.get({ id: video.uuid })
+    expect(remoteVideo.likes).to.equal(2)
   })
 
   it('Should not expose announces and comments of a non public video by its numeric id', async function () {

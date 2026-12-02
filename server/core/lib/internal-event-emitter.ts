@@ -19,6 +19,9 @@ export interface PeerTubeInternalEvents {
   'playlist-element-deleted': (options: { playlistElement: MVideoPlaylistElement }) => void
 
   'chapters-updated': (options: { video: MVideo }) => void
+
+  // Remote servers are about to be notified of a change of the local video or of one of its ActivityPub sub-resources
+  'local-video-federated': (options: { video: MVideo }) => void
 }
 
 class InternalEventEmitter extends TypedEventEmitter<PeerTubeInternalEvents> {
