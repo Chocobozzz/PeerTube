@@ -2,6 +2,7 @@ import type { S3Client, S3ClientConfig } from '@aws-sdk/client-s3'
 import { isProxyEnabled } from '@server/helpers/proxy.js'
 import { getProxyAgent } from '@server/helpers/requests.js'
 import { CONFIG } from '@server/initializers/config.js'
+import { OBJECT_STORAGE_MAX_SOCKETS } from '@server/initializers/constants.js'
 import type { NodeHttpHandler } from '@smithy/node-http-handler'
 import { objectStorageLogger as logger } from './logger.js'
 
@@ -44,7 +45,7 @@ export function buildS3ClientConfig (options: {
         secretAccessKey: OBJECT_STORAGE.CREDENTIALS.SECRET_ACCESS_KEY
       }
       : undefined,
-    requestHandler: buildProxyRequestHandler(options.NodeHttpHandlerClass),
+    requestHandler: buildRequestHandler(options.NodeHttpHandlerClass),
     maxAttempts: OBJECT_STORAGE.MAX_REQUEST_ATTEMPTS,
     forcePathStyle: OBJECT_STORAGE.FORCE_PATH_STYLE,
 
@@ -70,10 +71,18 @@ export function getEndpoint () {
 // Private
 // ---------------------------------------------------------------------------
 
-function buildProxyRequestHandler (NodeHttpHandlerClass: typeof NodeHttpHandler | undefined) {
-  if (!isProxyEnabled()) return undefined
+function buildRequestHandler (NodeHttpHandlerClass: typeof NodeHttpHandler | undefined) {
+  if (!isProxyEnabled()) {
+    // The default limit (50) is too low: proxified object storage files hold a socket for the whole client transfer
+    return {
+      httpAgent: { maxSockets: OBJECT_STORAGE_MAX_SOCKETS },
+      httpsAgent: { maxSockets: OBJECT_STORAGE_MAX_SOCKETS }
+    }
+  }
+
   if (!NodeHttpHandlerClass) throw new Error('NodeHttpHandler class is required to build the S3 client when a proxy is enabled')
 
+  // The proxy agent sets its own socket limit
   const { agent } = getProxyAgent()
 
   return new NodeHttpHandlerClass({

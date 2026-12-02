@@ -1367,6 +1367,10 @@ export const VIDEO_FILE_TOKEN_LIFETIME = parseDurationToMs('8 hours')
 
 export const RESUMABLE_UPLOAD_SESSION_LIFETIME = SCHEDULER_INTERVALS_MS.REMOVE_DANGLING_RESUMABLE_UPLOADS
 
+// Sockets per process to the object storage
+// Proxified files (private files, /object-storage-proxy/) hold a socket until the client has downloaded the file
+export const OBJECT_STORAGE_MAX_SOCKETS = 256
+
 export const OBJECT_STORAGE_STAGING = {
   // The size of a streamed file is unknown: each part is buffered in memory, so keep them small
   // Must be at least `MIN_PART_SIZE`

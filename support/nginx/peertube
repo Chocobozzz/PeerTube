@@ -355,9 +355,12 @@ server {
 
   # Proxied without `try_files`, to rate limit the proxied response
   location ~ ^(/static/(webseed|web-videos|streaming-playlists/hls)/private/)|^/object-storage-proxy/|^/download {
-    # Prevent too much proxying, which results in high disk write IO
-    proxy_max_temp_file_size 50M;
+    # Don't write responses to /var/lib/nginx: big files would cause high disk write IO
+    proxy_max_temp_file_size 0;
     proxy_limit_rate 5M;
+
+    # Close the upstream connection when the client cancels the download or seeks in the video
+    proxy_ignore_client_abort off;
 
     # Private static files are only served by the primary, private object storage files and downloads by any process
     proxy_pass http://$peertube_pool;
