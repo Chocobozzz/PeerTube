@@ -132,8 +132,7 @@ async function tryToResolveThreadFromVideo (params: ResolveThreadParams) {
 
   // Maybe it's a reply to a video?
   // If yes, it's done: we resolved all the thread
-  const syncParam = { rates: true, shares: true, comments: false, refreshVideo: false }
-  const { video } = await getOrCreateAPVideo({ videoObject: url, syncParam })
+  const { video } = await getOrCreateAPVideo({ videoObject: url })
 
   if (video.isLocal() && !canVideoBeFederated(video)) {
     throw new Error('Cannot resolve thread of video that is not compatible with federation')

@@ -1,4 +1,4 @@
-import { ActivityPubOrderedCollection, ActivitypubHttpFetcherPayload, VideoObject } from '@peertube/peertube-models'
+import { ActivitypubHttpFetcherPayload, VideoObject } from '@peertube/peertube-models'
 import { runInReadCommittedTransaction } from '@server/helpers/database-utils.js'
 import { createLogger } from '@server/helpers/logger.js'
 import { getRemoteErrorLogLevel } from '@server/helpers/remote-errors.js'
@@ -7,25 +7,25 @@ import { VideoCommentModel } from '@server/models/video/video-comment.js'
 import { VideoShareModel } from '@server/models/video/video-share.js'
 import { VideoModel } from '@server/models/video/video.js'
 import { MVideo } from '@server/types/models/index.js'
-import validator from 'validator'
-import { fetchAP } from '../../activity.js'
-import { crawlCollectionPage } from '../../crawl.js'
+import { crawlCollectionPage, fetchCollectionTotalItems } from '../../crawl.js'
 import { addVideoShares } from '../../share.js'
 import { addVideoComments } from '../../video-comments.js'
 
 const logger = createLogger('ap', 'video')
 
 export type SyncParam = {
-  rates: boolean
+  // true to crawl them inline, false to crawl them in a job
   shares: boolean
   comments: boolean
+
+  // Refresh an outdated video inline instead of in a job
   refreshVideo?: boolean
 }
 
 export function syncVideoExternalAttributes (
   video: MVideo,
   fetchedVideo: VideoObject,
-  syncParam: Pick<SyncParam, 'rates' | 'shares' | 'comments'>,
+  syncParam: Pick<SyncParam, 'shares' | 'comments'>,
   options: {
     skipRates?: boolean
   } = {}
@@ -33,10 +33,8 @@ export function syncVideoExternalAttributes (
   return logger.withContext([ video.uuid, video.url ], async () => {
     logger.info('Adding likes/dislikes/shares/comments of video %s.', video.uuid)
 
-    if (options.skipRates !== true) {
-      const ratePromise = updateVideoRates(video, fetchedVideo)
-      if (syncParam.rates) await ratePromise
-    }
+    // Only 2 requests in parallel to get the counts: no need for a job
+    if (options.skipRates !== true) await updateVideoRates(video, fetchedVideo)
 
     await syncShares(video, fetchedVideo, syncParam.shares)
 
@@ -77,14 +75,7 @@ async function getRatesCount (type: 'like' | 'dislike', video: MVideo, fetchedVi
 
   logger.info('Sync %s of video %s', type, video.url)
 
-  const { body } = await fetchAP<ActivityPubOrderedCollection<any>>(uri, { preventCrossHostRedirect: false })
-
-  if (!validator.default.isInt(body?.totalItems + '', { min: 0 })) {
-    logger.warn('Cannot sync %s of video %s, totalItems is not a positive integer', type, video.url, { body })
-    return
-  }
-
-  return parseInt(body.totalItems + '', 10)
+  return fetchCollectionTotalItems(uri)
 }
 
 function syncShares (video: MVideo, fetchedVideo: VideoObject, isSync: boolean) {

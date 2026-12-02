@@ -114,8 +114,7 @@ export {
 // ---------------------------------------------------------------------------
 
 async function processCreateVideo (videoToCreateData: VideoObject | string, notify: boolean) {
-  const syncParam = { rates: false, shares: false, comments: false, refreshVideo: false }
-  const { video, created } = await getOrCreateAPVideo({ videoObject: videoToCreateData, syncParam })
+  const { video, created } = await getOrCreateAPVideo({ videoObject: videoToCreateData })
 
   if (created && notify) Notifier.Instance.notifyOnNewVideoOrLiveIfNeeded(video)
 

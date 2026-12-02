@@ -253,6 +253,26 @@ export class ActorFollowModel extends SequelizeModel<ActorFollowModel> {
     return doesExist({ sequelize: this.sequelize, query, bind: { actorId, followerActorId } })
   }
 
+  static isFollowedByLocalActor (actorId: number) {
+    const query = `SELECT 1 FROM "actorFollow" ` +
+      `INNER JOIN "actor" "follower" ON "follower"."id" = "actorFollow"."actorId" AND "follower"."serverId" IS NULL ` +
+      `WHERE "actorFollow"."targetActorId" = $actorId AND "actorFollow"."state" = 'accepted' ` +
+      `LIMIT 1`
+
+    return doesExist({ sequelize: this.sequelize, query, bind: { actorId } })
+  }
+
+  static isHostFollowedByLocalActor (host: string) {
+    const query = `SELECT 1 FROM "actorFollow" ` +
+      `INNER JOIN "actor" "follower" ON "follower"."id" = "actorFollow"."actorId" AND "follower"."serverId" IS NULL ` +
+      `INNER JOIN "actor" "following" ON "following"."id" = "actorFollow"."targetActorId" ` +
+      `INNER JOIN "server" ON "server"."id" = "following"."serverId" ` +
+      `WHERE "server"."host" = $host AND "actorFollow"."state" = 'accepted' ` +
+      `LIMIT 1`
+
+    return doesExist({ sequelize: this.sequelize, query, bind: { host } })
+  }
+
   static loadByActorAndTarget (actorId: number, targetActorId: number, t?: Transaction): Promise<MActorFollowActorsDefault> {
     const query = {
       where: {

@@ -38,7 +38,8 @@ async function processActivityPubFollow (job: Job) {
       if (!payload.name) actorUrl = await getApplicationActorOfHost(sanitizedHost)
       if (!actorUrl) actorUrl = await loadActorUrlOrGetFromWebfinger((payload.name || SERVER_ACTOR_NAME) + '@' + sanitizedHost)
 
-      targetActor = await getOrCreateAPActor(actorUrl, 'all')
+      // We want the content of the actors we follow
+      targetActor = await getOrCreateAPActor(actorUrl, 'all', { fetchPlaylists: 'always' })
     } catch (err) {
       logger.warn(`Do not follow ${identifier} because we could not find the actor URL (in database or using webfinger)`, { err })
       return

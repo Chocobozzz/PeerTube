@@ -154,7 +154,7 @@ async function searchVideoChannelURI (search: string, res: express.Response) {
       const latestUri = await findLatestAPRedirection(uri)
       if (await isSearchHostBlocked({ url: latestUri }, res)) return res.json({ total: 0, data: [] })
 
-      const actor = await getOrCreateAPActor(latestUri, 'all', true, true)
+      const actor = await getOrCreateAPActor(latestUri, 'all', { updateCollections: true, fetchPlaylists: 'if-created-or-refreshed' })
       videoChannel = actor.VideoChannel
     } catch (err) {
       logger.info('Cannot search remote video channel %s.', uri, { err })

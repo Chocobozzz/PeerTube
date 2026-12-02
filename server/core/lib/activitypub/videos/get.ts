@@ -6,6 +6,7 @@ import { loadVideoByUrl } from '@server/lib/model-loaders/index.js'
 import { AutoBlacklistStatus } from '@server/lib/video-blacklist.js'
 import { MVideoAccountLightBlacklistAllFiles, MVideoImmutable, MVideoThumbnails, MVideoWithBlacklist } from '@server/types/models/index.js'
 import { getAPId } from '../activity.js'
+import { FetchActorPlaylists } from '../actors/index.js'
 import { runWithAPObjectLock } from '../ap-object-lock.js'
 import { refreshVideoIfNeeded, scheduleVideoRefreshIfNeeded } from './refresh.js'
 import { APVideoCreator, fetchRemoteVideo, SyncParam, syncVideoExternalAttributes } from './shared/index.js'
@@ -18,23 +19,28 @@ type GetVideoResult<T> = Promise<{
   autoBlacklistStatus?: AutoBlacklistStatus
 }>
 
-type GetVideoParamAll = {
+type GetVideoParamCommon = {
   videoObject: APObjectId
+
+  // Default to crawling shares and comments in jobs
   syncParam?: SyncParam
+
+  // Crawl the playlists of the video channel (default to 'if-created')
+  // Use 'never' to not crawl playlists of playlists of...
+  fetchChannelPlaylists?: FetchActorPlaylists
+}
+
+type GetVideoParamAll = GetVideoParamCommon & {
   fetchType?: 'full'
   allowRefresh?: boolean
 }
 
-type GetVideoParamImmutable = {
-  videoObject: APObjectId
-  syncParam?: SyncParam
+type GetVideoParamImmutable = GetVideoParamCommon & {
   fetchType: 'unsafe-immutable-only'
   allowRefresh: false
 }
 
-type GetVideoParamOther = {
-  videoObject: APObjectId
-  syncParam?: SyncParam
+type GetVideoParamOther = GetVideoParamCommon & {
   fetchType?: 'full' | 'with-blacklist'
   allowRefresh?: boolean
 }
@@ -60,7 +66,7 @@ async function getOrCreateAPVideoInternal (
   context: GetVideoContext
 ): GetVideoResult<MVideoAccountLightBlacklistAllFiles | MVideoWithBlacklist | MVideoImmutable> {
   // Default params
-  const syncParam = options.syncParam || { rates: true, shares: true, comments: true, refreshVideo: false }
+  const syncParam = options.syncParam || { shares: false, comments: false, refreshVideo: false }
   const fetchType = options.fetchType || 'full'
   const allowRefresh = options.allowRefresh !== false
 
@@ -106,7 +112,7 @@ async function getOrCreateAPVideoInternal (
         const alreadyCreatedVideo = await loadVideoByUrl(videoUrl, fetchType)
         if (alreadyCreatedVideo) return { video: alreadyCreatedVideo, created: false as const }
 
-        const creator = new APVideoCreator(videoObject)
+        const creator = new APVideoCreator(videoObject, { fetchChannelPlaylists: options.fetchChannelPlaylists })
         const { autoBlacklistStatus, videoCreated } = await retryTransactionWrapper(() => creator.create())
 
         return { video: videoCreated, created: true as const, autoBlacklistStatus }

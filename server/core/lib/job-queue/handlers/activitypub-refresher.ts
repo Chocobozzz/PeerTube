@@ -29,7 +29,7 @@ export {
 // ---------------------------------------------------------------------------
 
 async function refreshVideo (videoUrl: string) {
-  const syncParam = { rates: true, shares: true, comments: true }
+  const syncParam = { shares: true, comments: true }
 
   const videoFromDatabase = await loadVideoByUrl(videoUrl, 'full')
   if (videoFromDatabase) {

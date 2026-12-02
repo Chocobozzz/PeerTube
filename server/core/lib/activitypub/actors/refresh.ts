@@ -21,6 +21,9 @@ type RefreshResult<T> = Promise<{
 
   // Set when the actor was deleted because its URL now serves an actor of another type
   otherTypeObject?: ActivityPubActor
+
+  // Set when the actor has been refreshed
+  actorObject?: ActivityPubActor
 }>
 
 type RefreshOptions<T> = {
@@ -131,7 +134,7 @@ async function refreshInLock (actorArg: MActorFull | MActorOutdated, refreshInte
     const updater = new APActorUpdater(actorObject, actor)
     await updater.update()
 
-    return { refreshed: true, actor }
+    return { refreshed: true, actor, actorObject }
   } catch (err) {
     if (isNotFoundError(err)) {
       logger.info('Deleting actor %s because there is a 404/410 in refresh actor.', actor.url)

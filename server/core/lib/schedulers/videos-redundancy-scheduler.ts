@@ -429,7 +429,7 @@ export class VideosRedundancyScheduler extends AbstractScheduler {
     // We need more attributes and check if the video still exists
     const getVideoOptions = {
       videoObject: videoUrl,
-      syncParam: { rates: false, shares: false, comments: false, refreshVideo: true },
+      syncParam: { shares: false, comments: false, refreshVideo: true },
       fetchType: 'full' as const
     }
     const { video } = await getOrCreateAPVideo(getVideoOptions)

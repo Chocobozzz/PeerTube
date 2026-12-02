@@ -7,6 +7,7 @@ import {
   ActivityUndoObject,
   CacheFileObject
 } from '@peertube/peertube-models'
+import { loadVideoByUrl } from '@server/lib/model-loaders/index.js'
 import { VideoModel } from '@server/models/video/video.js'
 import { Transaction } from 'sequelize'
 import { retryTransactionWrapper, runTransaction } from '../../../helpers/database-utils.js'
@@ -22,7 +23,7 @@ import { buildAPFollowLockKey, runWithAPObjectLock } from '../ap-object-lock.js'
 import { forwardVideoRelatedActivity } from '../send/shared/send-utils.js'
 import { checkUrlsSameHost } from '../url.js'
 import { loadRateOfActivity } from '../video-rates.js'
-import { getOrCreateAPVideo, maybeGetOrCreateAPVideo, scheduleVideoFederation } from '../videos/index.js'
+import { getOrCreateAPVideo, scheduleVideoFederation } from '../videos/index.js'
 
 const logger = createLogger()
 
@@ -80,7 +81,8 @@ export {
 async function processUndoLike (byActor: MActorSignature, activity: ActivityUndo<ActivityLike>) {
   const likeActivity = activity.object
 
-  const { video: onlyVideo } = await maybeGetOrCreateAPVideo({ videoObject: likeActivity.object })
+  // Rates are only processed on local videos: don't fetch unknown remote videos
+  const onlyVideo = await loadVideoByUrl(getAPId(likeActivity.object), 'with-blacklist')
   if (!onlyVideo?.isLocal()) return
 
   return runTransaction(async t => {
@@ -100,7 +102,8 @@ async function processUndoLike (byActor: MActorSignature, activity: ActivityUndo
 async function processUndoDislike (byActor: MActorSignature, activity: ActivityUndo<ActivityDislike>) {
   const dislikeActivity = activity.object
 
-  const { video: onlyVideo } = await maybeGetOrCreateAPVideo({ videoObject: dislikeActivity.object })
+  // Rates are only processed on local videos: don't fetch unknown remote videos
+  const onlyVideo = await loadVideoByUrl(getAPId(dislikeActivity.object), 'with-blacklist')
   if (!onlyVideo?.isLocal()) return
 
   return runTransaction(async t => {

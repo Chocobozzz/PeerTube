@@ -203,6 +203,21 @@ export class VideoShareModel extends SequelizeModel<VideoShareModel> {
     }).then(rows => rows.map(r => r.url))
   }
 
+  // Bump updatedAt so the share is not removed by cleanOldSharesOf
+  // Returns false if the share does not exist for this video
+  static async touchOfVideo (options: {
+    url: string
+    videoId: number
+  }) {
+    // Use the date of our process, like the crawl start date given to cleanOldSharesOf
+    const [ , affectedCount ] = await VideoShareModel.sequelize.query(
+      `UPDATE "videoShare" SET "updatedAt" = $now WHERE "url" = $url AND "videoId" = $videoId`,
+      { type: QueryTypes.UPDATE, bind: { ...options, now: new Date() } }
+    )
+
+    return affectedCount !== 0
+  }
+
   static cleanOldSharesOf (videoId: number, beforeUpdatedAt: Date) {
     const query = {
       where: {

@@ -1,8 +1,9 @@
-import { ActivityPubActor, ActivityPubOrderedCollection } from '@peertube/peertube-models'
+import { ActivityPubActor } from '@peertube/peertube-models'
 import { sanitizeAndCheckActorObject } from '@server/helpers/custom-validators/activitypub/actor.js'
 import { isUrlValid } from '@server/helpers/custom-validators/urls.js'
 import { createLogger } from '@server/helpers/logger.js'
 import { fetchAP } from '../../activity.js'
+import { fetchCollectionTotalItems } from '../../crawl.js'
 import { checkUrlsSameHost } from '../../url.js'
 
 const logger = createLogger()
@@ -41,11 +42,15 @@ export async function fetchRemoteActor (
 }
 
 export async function fetchActorFollowsCount (actorObject: ActivityPubActor) {
-  let followersCount = 0
-  let followingCount = 0
+  const [ followersCount, followingCount ] = await Promise.all([
+    actorObject.followers
+      ? fetchActorTotalItems(actorObject.followers)
+      : 0,
 
-  if (actorObject.followers) followersCount = await fetchActorTotalItems(actorObject.followers)
-  if (actorObject.following) followingCount = await fetchActorTotalItems(actorObject.following)
+    actorObject.following
+      ? fetchActorTotalItems(actorObject.following)
+      : 0
+  ])
 
   return { followersCount, followingCount }
 }
@@ -66,9 +71,7 @@ async function fetchActorTotalItems (url: string) {
 
 async function tryToFetchActorTotalItems (url: string) {
   try {
-    const { body } = await fetchAP<ActivityPubOrderedCollection<unknown>>(url, { preventCrossHostRedirect: false })
-
-    return body.totalItems || 0
+    return await fetchCollectionTotalItems(url)
   } catch (err) {
     logger.info('Cannot fetch remote actor count %s.', url, { err })
     return undefined

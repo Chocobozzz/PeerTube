@@ -6,13 +6,20 @@ import { Hooks } from '@server/lib/plugins/hooks.js'
 import { autoBlacklistVideoIfNeeded } from '@server/lib/video-blacklist.js'
 import { VideoModel } from '@server/models/video/video.js'
 import { MVideoFull, MVideoThumbnails } from '@server/types/models/index.js'
+import { FetchActorPlaylists } from '../../actors/index.js'
 import { APVideoAbstractBuilder } from './abstract-builder.js'
 import { getVideoAttributesFromObject } from './object-to-model-attributes.js'
 
 const logger = createLogger('ap', 'video', 'create')
 
 export class APVideoCreator extends APVideoAbstractBuilder {
-  constructor (protected readonly videoObject: VideoObject) {
+  constructor (
+    protected readonly videoObject: VideoObject,
+    private readonly options: {
+      // Crawl the playlists of the video channel (default to 'if-created')
+      fetchChannelPlaylists?: FetchActorPlaylists
+    } = {}
+  ) {
     super()
   }
 
@@ -23,7 +30,7 @@ export class APVideoCreator extends APVideoAbstractBuilder {
   private async runCreate () {
     logger.debug('Adding remote video %s.', this.videoObject.id, { ...this.videoObject })
 
-    const channelActor = await this.getOrCreateVideoChannelFromVideoObject()
+    const channelActor = await this.getOrCreateVideoChannelFromVideoObject({ fetchPlaylists: this.options.fetchChannelPlaylists })
     const channel = channelActor.VideoChannel
     channel.Actor = channelActor
 

@@ -105,7 +105,6 @@ async function processUpdateVideo (byActor: MActorSignature, activity: ActivityU
     return undefined
   }
 
-  // Outside the lock: creating the video crawls its comments, shares and rates
   // Only check the video exists: the full video is loaded in the lock
   const { created } = await getOrCreateAPVideo({
     videoObject: videoObject.id,

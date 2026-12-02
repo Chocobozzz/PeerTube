@@ -158,7 +158,6 @@ async function searchVideoURI (url: string, req: express.Request, res: express.R
   if (isUserAbleToSearchRemoteURI(res) && !isLocalUrl(url)) {
     try {
       const syncParam = {
-        rates: false,
         shares: false,
         comments: false,
         refreshVideo: false

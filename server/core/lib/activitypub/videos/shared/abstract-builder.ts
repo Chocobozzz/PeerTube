@@ -26,7 +26,7 @@ import {
 } from '@server/types/models/index.js'
 import { CreationAttributes, Transaction } from 'sequelize'
 import { fetchAP } from '../../activity.js'
-import { findOwnerUrl, getOrCreateAPActor } from '../../actors/index.js'
+import { FetchActorPlaylists, findOwner, getOrCreateAPActor } from '../../actors/index.js'
 import { upsertAPPlayerSettings } from '../../player-settings.js'
 import {
   getCaptionAttributesFromObject,
@@ -44,17 +44,22 @@ const logger = createLogger()
 export abstract class APVideoAbstractBuilder {
   protected abstract videoObject: VideoObject
 
-  protected async getOrCreateVideoChannelFromVideoObject () {
-    const channelUrl = await findOwnerUrl({
+  protected async getOrCreateVideoChannelFromVideoObject (options: {
+    fetchPlaylists?: FetchActorPlaylists
+  } = {}) {
+    const channel = await findOwner({
       rootUrl: this.videoObject.id,
       attributedTo: this.videoObject.attributedTo,
       audience: this.videoObject.audience,
       type: 'Group'
     })
 
-    if (!channelUrl) throw new Error('Cannot find associated video channel to video ' + this.videoObject.id)
+    if (!channel) throw new Error('Cannot find associated video channel to video ' + this.videoObject.id)
 
-    const actor = await getOrCreateAPActor(channelUrl, 'all')
+    const actor = await getOrCreateAPActor(channel.url, 'all', {
+      fetchPlaylists: options.fetchPlaylists,
+      fetchedActorObject: channel.actorObject
+    })
     if (!actor.VideoChannel) throw new Error(`Actor ${actor.url} associated to video ${this.videoObject.id} is not a video channel`)
 
     return actor

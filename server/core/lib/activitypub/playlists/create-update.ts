@@ -175,7 +175,8 @@ async function getRemotePlaylistChannel (playlistObject: PlaylistObject) {
     throw new Error(`Playlist ${getAPId(playlistObject)} and "audience" or "attributedTo" channel ${channelUrl} are not on the same host`)
   }
 
-  const actor = await getOrCreateAPActor(channelUrl, 'all')
+  // Prevent a chain of crawl
+  const actor = await getOrCreateAPActor(channelUrl, 'all', { fetchPlaylists: 'never' })
 
   if (!actor.VideoChannel) {
     throw new Error(`Playlist ${getAPId(playlistObject)} "audience" or "attributedTo" is not a video channel`)
@@ -260,7 +261,12 @@ async function fetchElements (playlistObject: PlaylistObject) {
     try {
       const { elementObject } = await fetchRemotePlaylistElement(elementUrl)
 
-      const { video } = await getOrCreateAPVideo({ videoObject: { id: elementObject.url }, fetchType: 'with-blacklist' })
+      const { video } = await getOrCreateAPVideo({
+        videoObject: { id: elementObject.url },
+        fetchType: 'with-blacklist',
+        // Don't chain playlist crawls
+        fetchChannelPlaylists: 'never'
+      })
 
       elements.push({ elementObject, video })
     } catch (err) {
