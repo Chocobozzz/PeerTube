@@ -10716,7 +10716,10 @@ components:
         type: string
     videoPasswordHeader:
       name: x-peertube-video-password
-      description: Required on password protected video
+      description: |
+        Required on password protected video.
+        The password must be percent-encoded (like JavaScript `encodeURIComponent`) so non-ASCII characters can be sent in the header.
+        For backward compatibility, the raw password is also accepted.
       in: header
       required: false
       schema:

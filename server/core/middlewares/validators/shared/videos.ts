@@ -1,3 +1,4 @@
+import { getVideoPasswordHeaderCandidates } from '@peertube/peertube-core-utils'
 import { HttpStatusCode, ServerErrorCode, UserRight, UserRightType, VideoPrivacy } from '@peertube/peertube-models'
 import { exists } from '@server/helpers/custom-validators/misc.js'
 import { BlocklistTargetAccount, getCachedMuteOfServer } from '@server/lib/blocklist.js'
@@ -236,7 +237,8 @@ async function checkCanSeePasswordProtectedVideo (options: {
     return false
   }
 
-  if (await VideoPasswordModel.isACorrectPassword({ videoId: video.id, password: videoPassword })) return true
+  const passwords = getVideoPasswordHeaderCandidates(videoPassword)
+  if (await VideoPasswordModel.isACorrectPassword({ videoId: video.id, passwords })) return true
 
   res.fail({
     status: HttpStatusCode.FORBIDDEN_403,

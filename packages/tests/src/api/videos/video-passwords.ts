@@ -4,13 +4,14 @@ import { expect } from 'chai'
 import {
   cleanupTests,
   createSingleServer,
+  makeGetRequest,
   VideoPasswordsCommand,
   PeerTubeServer,
   setAccessTokensToServers,
   setDefaultAccountAvatar,
   setDefaultChannelAvatar
 } from '@peertube/peertube-server-commands'
-import { VideoPrivacy } from '@peertube/peertube-models'
+import { HttpStatusCode, VideoPrivacy } from '@peertube/peertube-models'
 
 describe('Test video passwords', function () {
   let server: PeerTubeServer
@@ -103,6 +104,50 @@ describe('Test video passwords', function () {
     expect(body.data).to.have.lengthOf(2)
     expect(body.data[0].password).to.equal('my super new password 1')
     expect(body.data[1].password).to.equal('the last password')
+  })
+
+  describe('Non ASCII passwords', function () {
+    const unicodePassword = 'пароль 🔑 100% 密码'
+    const latin1Password = 'pässwörd'
+    const percentPassword = 'raw%41pass'
+
+    before(async function () {
+      for (const password of [ unicodePassword, latin1Password, percentPassword ]) {
+        await command.addOne({ password, videoId: videoUUID })
+      }
+    })
+
+    it('Should access the video with a percent-encoded unicode password', async function () {
+      const video = await server.videos.getWithPassword({ id: videoUUID, password: unicodePassword })
+      expect(video.uuid).to.equal(videoUUID)
+
+      await server.videos.getWithPassword({ id: videoUUID, password: percentPassword })
+      await server.videos.getWithPassword({ id: videoUUID, password: latin1Password })
+    })
+
+    it('Should still accept raw passwords sent by old clients', async function () {
+      for (const password of [ latin1Password, percentPassword, 'the last password' ]) {
+        await makeGetRequest({
+          url: server.url,
+          path: '/api/v1/videos/' + videoUUID,
+          headers: { 'x-peertube-video-password': password },
+          expectedStatus: HttpStatusCode.OK_200
+        })
+      }
+    })
+
+    it('Should refuse incorrect passwords', async function () {
+      for (const password of [ unicodePassword + 'x', 'raw%2541pass', '%E0%A4%A', 'rawApass' ]) {
+        await server.videos.getWithPassword({ id: videoUUID, password, expectedStatus: HttpStatusCode.FORBIDDEN_403 })
+      }
+
+      await makeGetRequest({
+        url: server.url,
+        path: '/api/v1/videos/' + videoUUID,
+        headers: { 'x-peertube-video-password': '%E0%A4%A' },
+        expectedStatus: HttpStatusCode.FORBIDDEN_403
+      })
+    })
   })
 
   after(async function () {

@@ -1,4 +1,4 @@
-import { removeQueryParams } from '@peertube/peertube-core-utils'
+import { encodeVideoPasswordHeader, removeQueryParams } from '@peertube/peertube-core-utils'
 import { logger } from '@root-helpers/logger'
 import { isSameOrigin } from '@root-helpers/url'
 import { wait } from '@root-helpers/utils'
@@ -100,7 +100,7 @@ export class SegmentValidator {
     let headers: { [id: string]: string } = {}
 
     if (isSameOrigin(this.options.serverUrl, this.options.segmentsSha256Url)) {
-      if (this.options.requiresPassword) headers = { 'x-peertube-video-password': this.options.videoPassword() }
+      if (this.options.requiresPassword) headers = { 'x-peertube-video-password': encodeVideoPasswordHeader(this.options.videoPassword()) }
       else if (this.options.requiresUserAuth) headers = { Authorization: this.options.authorizationHeader() }
     }
 

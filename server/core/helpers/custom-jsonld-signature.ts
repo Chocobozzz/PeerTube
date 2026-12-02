@@ -92,4 +92,8 @@ const remoteContextCache = new LRUCache<string, any>({
   return remoteDoc
 }
 
+export function getStaticJsonldContext (url: string): Record<string, any> | undefined {
+  return STATIC_CACHE[url]?.['@context']
+}
+
 export { jsonld }

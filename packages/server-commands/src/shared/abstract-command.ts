@@ -1,6 +1,6 @@
 /* oxlint-disable @typescript-eslint/no-unused-expressions,@typescript-eslint/no-floating-promises */
 
-import { getResumableUploadChunkSize, pick } from '@peertube/peertube-core-utils'
+import { encodeVideoPasswordHeader, getResumableUploadChunkSize, pick } from '@peertube/peertube-core-utils'
 import { HttpStatusCode, HttpStatusCodeType } from '@peertube/peertube-models'
 import { buildAbsoluteFixturePath, getFileSize } from '@peertube/peertube-node-utils'
 import { expect } from 'chai'
@@ -221,7 +221,7 @@ export abstract class AbstractCommand {
 
   protected buildVideoPasswordHeader (videoPassword: string) {
     return videoPassword !== undefined && videoPassword !== null
-      ? { 'x-peertube-video-password': videoPassword }
+      ? { 'x-peertube-video-password': encodeVideoPasswordHeader(videoPassword) }
       : undefined
   }
 

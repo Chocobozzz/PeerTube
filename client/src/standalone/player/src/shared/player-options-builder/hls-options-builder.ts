@@ -1,4 +1,11 @@
-import { exists, generateSwarmId, getResolutionAndFPSLabel, getResolutionLabel, timeToInt } from '@peertube/peertube-core-utils'
+import {
+  encodeVideoPasswordHeader,
+  exists,
+  generateSwarmId,
+  getResolutionAndFPSLabel,
+  getResolutionLabel,
+  timeToInt
+} from '@peertube/peertube-core-utils'
 import { LiveVideoLatencyMode } from '@peertube/peertube-models'
 import { logger } from '@root-helpers/logger'
 import { peertubeLocalStorage } from '@root-helpers/peertube-web-storage'
@@ -175,7 +182,7 @@ export class HLSOptionsBuilder {
 
         if (isSameOrigin(this.options.serverUrl, segmentUrl)) {
           if (requiresPassword) {
-            headers.set('x-peertube-video-password', this.options.videoPassword())
+            headers.set('x-peertube-video-password', encodeVideoPasswordHeader(this.options.videoPassword()))
           } else if (requiresUserAuth) {
             headers.set('Authorization', this.options.authorizationHeader())
           }
@@ -247,7 +254,7 @@ export class HLSOptionsBuilder {
 
         if (isSameOrigin(this.options.serverUrl, url)) {
           if (requiresPassword) {
-            xhr.setRequestHeader('x-peertube-video-password', this.options.videoPassword())
+            xhr.setRequestHeader('x-peertube-video-password', encodeVideoPasswordHeader(this.options.videoPassword()))
           } else if (requiresUserAuth) {
             xhr.setRequestHeader('Authorization', this.options.authorizationHeader())
           }

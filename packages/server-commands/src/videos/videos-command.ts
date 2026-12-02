@@ -167,9 +167,7 @@ export class VideosCommand extends AbstractCommand {
 
     return this.getRequestBody<VideoDetails>({
       ...options,
-      headers: {
-        'x-peertube-video-password': options.password
-      },
+      headers: this.buildVideoPasswordHeader(options.password),
       path,
       implicitToken: false,
       defaultExpectedStatus: HttpStatusCode.OK_200

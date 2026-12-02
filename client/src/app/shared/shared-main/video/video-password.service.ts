@@ -1,6 +1,7 @@
 import { HttpClient, HttpHeaders } from '@angular/common/http'
 import { Injectable, inject } from '@angular/core'
 import { RestExtractor } from '@app/core'
+import { encodeVideoPasswordHeader } from '@peertube/peertube-core-utils'
 import { ResultList, VideoPassword } from '@peertube/peertube-models'
 import { catchError, map } from 'rxjs'
 import { VideoService } from './video.service'
@@ -12,7 +13,7 @@ export class VideoPasswordService {
 
   static buildVideoPasswordHeader (videoPassword: string) {
     return videoPassword
-      ? new HttpHeaders().set('x-peertube-video-password', videoPassword)
+      ? new HttpHeaders().set('x-peertube-video-password', encodeVideoPasswordHeader(videoPassword))
       : undefined
   }
 
