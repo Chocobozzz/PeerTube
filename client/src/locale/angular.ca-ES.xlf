@@ -7471,7 +7471,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="3455474330346212563" datatype="html" xml:space="preserve">
         <source>Select the torrent to import</source>
-        <target state="translated">Triar el torrent per importar</target>
+        <target state="translated">Trieu el torrent per importar</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+videos-publish-manage/+video-publish/import/video-import-torrent.component.html</context>
           <context context-type="linenumber">7</context>
@@ -7491,7 +7491,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="6173286379208830044" datatype="html" xml:space="preserve">
         <source>Paste magnet URI</source>
-        <target state="translated">Apegar l'URI magnet</target>
+        <target state="translated">Enganxa l'URI magnet</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+videos-publish-manage/+video-publish/import/video-import-torrent.component.html</context>
           <context context-type="linenumber">17</context>
@@ -7507,7 +7507,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="1278564497286613571" datatype="html" xml:space="preserve">
         <source>Cannot create live because you created too many lives</source>
-        <target state="translated">No es pot crear el directe perquè ja en tens massa</target>
+        <target state="translated">No es pot crear el directe perquè ja n'heu creat massa</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+videos-publish-manage/+video-publish/live/video-go-live.component.ts</context>
           <context context-type="linenumber">143</context>
@@ -7547,7 +7547,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="8218579597782287078" datatype="html" xml:space="preserve">
         <source>Go Live</source>
-        <target state="translated">Emetre en directe</target>
+        <target state="translated">Emet en directe</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+videos-publish-manage/+video-publish/live/video-go-live.component.html</context>
           <context context-type="linenumber">30</context>
@@ -7555,7 +7555,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="3183528558317228851" datatype="html" xml:space="preserve">
         <source>Your live is waiting in your library. But there are unsaved changes: are you sure you want to leave this page?</source>
-        <target state="translated">El vostre directe us està esperant a la biblioteca. Però hi ha canvis no desats: confirmeu la sortida d'aquesta pàgina?</target>
+        <target state="translated">El directe us està esperant a la biblioteca, però hi ha canvis no desats. Segur que voleu sortir d'aquesta pàgina?</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+videos-publish-manage/+video-publish/live/video-go-live.component.ts</context>
           <context context-type="linenumber">74</context>
@@ -7563,7 +7563,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="3327538490069601336" datatype="html" xml:space="preserve">
         <source>Cannot create live because this platform has too many created lives</source>
-        <target state="translated">No es pot crear el directe perquè aquesta plataforma en té massa</target>
+        <target state="translated">No es pot crear el directe perquè aquesta plataforma ja n'ha creat massa</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+videos-publish-manage/+video-publish/live/video-go-live.component.ts</context>
           <context context-type="linenumber">141</context>
@@ -7571,7 +7571,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="7003826819757856838" datatype="html" xml:space="preserve">
         <source>Upload a file</source>
-        <target state="translated">Pujar un fitxer</target>
+        <target state="translated">Puja un fitxer</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+videos-publish-manage/+video-publish/video-publish.component.html</context>
           <context context-type="linenumber">66</context>
@@ -7579,7 +7579,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="2061223017941329156" datatype="html">
         <source>Import with URL</source>
-        <target state="translated">Importar amb URL</target>
+        <target state="translated">Importa amb l'URL</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+videos-publish-manage/+video-publish/video-publish.component.html</context>
           <context context-type="linenumber">80</context>
@@ -7631,7 +7631,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="8740142697043012403" datatype="html">
         <source>Import with torrent</source>
-        <target state="translated">Importar amb torrent</target>
+        <target state="translated">Importa amb torrent</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+videos-publish-manage/+video-publish/video-publish.component.html</context>
           <context context-type="linenumber">105</context>
@@ -7643,7 +7643,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="6066940329544282265" datatype="html" xml:space="preserve">
         <source>Go live</source>
-        <target state="translated">Emetre en directe</target>
+        <target state="translated">Emet en directe</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+videos-publish-manage/+video-publish/video-publish.component.html</context>
           <context context-type="linenumber">130</context>
@@ -7663,7 +7663,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="1274250938669222125" datatype="html" xml:space="preserve">
         <source>Toggle autoplay next video</source>
-        <target state="translated">Commutar la reproducció automàtica del següent vídeo</target>
+        <target state="translated">Activa la reproducció automàtica del següent vídeo</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+video-watch/shared/recommendations/recommended-videos.component.html</context>
           <context context-type="linenumber">13</context>
@@ -7671,7 +7671,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="2738123251363312498" datatype="html" xml:space="preserve">
         <source>Next video to be played</source>
-        <target state="translated">Següent vídeo a reproduir</target>
+        <target state="translated">Següent vídeo que es reproduirà</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+video-watch/shared/recommendations/recommended-videos.component.html</context>
           <context context-type="linenumber">23</context>
@@ -7679,7 +7679,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="4619111912751495491" datatype="html" xml:space="preserve">
         <source>Report this comment</source>
-        <target state="translated">Denunciar aquest comentari</target>
+        <target state="translated">Denuncia aquest comentari</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+video-watch/shared/comment/video-comment.component.ts</context>
           <context context-type="linenumber">416</context>
@@ -7707,7 +7707,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="937533808893845780" datatype="html" xml:space="preserve">
         <source>This playlist is private so you won't be able to share it with external users</source>
-        <target state="translated">Aquesta llista de reproducció és privada, de manera que no la podreu compartir externament</target>
+        <target state="translated">Aquesta llista de reproducció és privada, de manera que no la podreu compartir amb usuaris externs</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-share-modal/share-playlist.component.html</context>
           <context context-type="linenumber">8</context>
@@ -7715,7 +7715,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="7454328576686585849" datatype="html" xml:space="preserve">
         <source>Update playlist privacy</source>
-        <target state="translated">Actualitzar la privadesa de la llista de reproducció</target>
+        <target state="translated">Actualitza la privadesa de la llista de reproducció</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-share-modal/share-playlist.component.html</context>
           <context context-type="linenumber">16</context>
@@ -7739,7 +7739,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="8920371331444717794" datatype="html" xml:space="preserve">
         <source>Only display embed URL</source>
-        <target state="translated">Mostrar només URL incrustat</target>
+        <target state="translated">Mostra només l'URL incrustat</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-share-modal/share-playlist.component.html</context>
           <context context-type="linenumber">100</context>
@@ -7771,7 +7771,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="5254843797242866315" datatype="html" xml:space="preserve">
         <source>This video is private so you won't be able to share it with external users</source>
-        <target state="translated">Aquest vídeo és privat, no el podreu compartir externament</target>
+        <target state="translated">Aquest vídeo és privat, no el podreu compartir amb usuaris externs</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-share-modal/share-video.component.html</context>
           <context context-type="linenumber">8</context>
@@ -7779,7 +7779,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="6953723357444764949" datatype="html" xml:space="preserve">
         <source>Update video privacy</source>
-        <target state="translated">Actualitzar la privadesa dels vídeos</target>
+        <target state="translated">Actualitza la privadesa dels vídeos</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-share-modal/share-video.component.html</context>
           <context context-type="linenumber">16</context>
@@ -7787,7 +7787,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="1097129970287496588" datatype="html" xml:space="preserve">
         <source>This video is password protected, please note that recipients will require the corresponding password to access the content.</source>
-        <target state="translated">Aquest vídeo està protegit amb contrasenya. Tingueu en compte que es necessita la contrasenya per accedir al contingut.</target>
+        <target state="translated">Aquest vídeo està protegit amb contrasenya. Tingueu en compte els destinataris necessitaran aquesta contrasenya per accedir al contingut.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-share-modal/share-video.component.html</context>
           <context context-type="linenumber">20</context>
@@ -7795,7 +7795,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="6669227017523476557" datatype="html">
         <source>Embedding of this video is disabled, so it can only be shared via the direct link or QR code.</source>
-        <target state="translated">La incrustació d'aquest vídeo està desactivada, per tant, només es pot compartir mitjançant l'enllaç directe o el codi QR .</target>
+        <target state="translated">La incrustació d'aquest vídeo està desactivada, per tant, només es pot compartir mitjançant l'enllaç directe o el codi QR.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-share-modal/share-video.component.html</context>
           <context context-type="linenumber">24,25</context>
@@ -7839,7 +7839,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="1122876732223594710" datatype="html" xml:space="preserve">
         <source>The url is not secured (no HTTPS), so the embed video won't work on HTTPS websites (web browsers block non secured HTTP requests on HTTPS websites).</source>
-        <target state="translated">L'URL no és segur (no és HTTPS), aleshores el vídeo incrustat no funcionarà en les pàgines HTTPS (els navegadors bloquen sol·licituds HTTP no segures en pàgines HTTPS).</target>
+        <target state="translated">L'URL no és segur (no és HTTPS), aleshores el vídeo incrustat no funcionarà en les pàgines HTTPS (els navegadors bloquejen les sol·licituds HTTP no segures en pàgines HTTPS).</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-share-modal/share-playlist.component.html</context>
           <context context-type="linenumber">69</context>
@@ -7851,7 +7851,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="8151017381798767627" xml:space="preserve">
         <source>Embed</source>
-        <target state="translated">Incrustar</target>
+        <target state="translated">Incrusta</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+videos-publish-manage/shared-manage/moderation/video-moderation.component.html</context>
           <context context-type="linenumber">51</context>
@@ -7875,7 +7875,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="6375858514817734542" datatype="html" xml:space="preserve">
         <source>Auto select subtitle</source>
-        <target state="translated">Seleccionar subtítols automàticament</target>
+        <target state="translated">Selecciona els subtítols automàticament</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-share-modal/share-video.component.html</context>
           <context context-type="linenumber">118</context>
@@ -7883,7 +7883,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="1290987288288099212" datatype="html" xml:space="preserve">
         <source>Support <x id="INTERPOLATION" equiv-text="{{ displayName }}"/></source>
-        <target state="translated">Dóna suport a <x id="INTERPOLATION" equiv-text="{{ displayName }}"/></target>
+        <target state="translated">Dona suport a <x id="INTERPOLATION" equiv-text="{{ displayName }}"/></target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-support-modal/support-modal.component.html</context>
           <context context-type="linenumber">3</context>
@@ -7891,7 +7891,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="8108544668313057377" datatype="html" xml:space="preserve">
         <source>Go to the channel page of <x id="PH" equiv-text="this.actor().displayName"/></source>
-        <target state="translated">Anar a la pàgina del canal de <x id="PH" equiv-text="this.actor().displayName"/></target>
+        <target state="translated">Ves a la pàgina del canal de <x id="PH" equiv-text="this.actor().displayName"/></target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-tables/actor-cell.component.ts</context>
           <context context-type="linenumber">35</context>
@@ -7903,7 +7903,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="8559482759792171399" datatype="html" xml:space="preserve">
         <source>Go to the account page of <x id="PH" equiv-text="this.actor().displayName"/></source>
-        <target state="translated">Anar a la pàgina del compte de <x id="PH" equiv-text="this.actor().displayName"/></target>
+        <target state="translated">Ves a la pàgina del compte de <x id="PH" equiv-text="this.actor().displayName"/></target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-tables/actor-cell.component.ts</context>
           <context context-type="linenumber">38</context>
@@ -7911,7 +7911,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="2454050363478003966" datatype="html" xml:space="preserve">
         <source>Login</source>
-        <target state="translated">Iniciar sessió</target>
+        <target state="translated">Inicia la sessió</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+login/login.component.html</context>
           <context context-type="linenumber">92</context>
@@ -7971,7 +7971,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="5908032061347078472" datatype="html">
         <source>Use origin instance URL</source>
-        <target state="translated">Utilitzar URL de la instància d'origen</target>
+        <target state="translated">Utilitza l'URL de la instància d'origen</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-share-modal/share-video.component.html</context>
           <context context-type="linenumber">187</context>
@@ -7979,7 +7979,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="6212841954039032241" datatype="html" xml:space="preserve">
         <source>Display video title</source>
-        <target state="translated">Mostrar el títol del vídeo</target>
+        <target state="translated">Mostra el títol del vídeo</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-share-modal/share-video.component.html</context>
           <context context-type="linenumber">194</context>
@@ -7999,7 +7999,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="7681087549288778264" datatype="html" xml:space="preserve">
         <source>Helps your platform to distribute video content, but <x id="START_LINK" ctype="x-a" equiv-text="&lt;a href=&quot;https://docs.joinpeertube.org/admin/privacy-guide#player-p2p&quot; target=&quot;_blank&quot;&gt;"/>decreases privacy <x id="START_TAG_MY_GLOBAL_ICON" ctype="x-my_global_icon" equiv-text="&lt;my-global-icon iconName=&quot;external-link&quot;&gt;"/><x id="CLOSE_TAG_MY_GLOBAL_ICON" ctype="x-my_global_icon" equiv-text="&lt;/my-global-icon&gt;"/><x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a&gt;"/> of your users </source>
-        <target state="translated">Ajuda a la vostra plataforma a distribuir contingut de vídeo, però <x id="START_LINK" ctype="x-a" equiv-text="&lt;a href=&quot;https://docs.joinpeertube.org/admin/privacy-guide#player-p2p&quot; target=&quot;_blank&quot;&gt;"/>redueix la privadesa <x id="START_TAG_MY_GLOBAL_ICON" ctype="x-my_global_icon" equiv-text="&lt;my-global-icon iconName=&quot;external-link&quot;&gt;"/><x id="CLOSE_TAG_MY_GLOBAL_ICON" ctype="x-my_global_icon" equiv-text="&lt;/my-global-icon&gt;"/><x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a&gt;"/> dels(les) vostres usuari(e)s </target>
+        <target state="translated">Ajuda la vostra plataforma a distribuir contingut de vídeo, però <x id="START_LINK" ctype="x-a" equiv-text="&lt;a href=&quot;https://docs.joinpeertube.org/admin/privacy-guide#player-p2p&quot; target=&quot;_blank&quot;&gt;"/>redueix la privadesa <x id="START_TAG_MY_GLOBAL_ICON" ctype="x-my_global_icon" equiv-text="&lt;my-global-icon iconName=&quot;external-link&quot;&gt;"/><x id="CLOSE_TAG_MY_GLOBAL_ICON" ctype="x-my_global_icon" equiv-text="&lt;/my-global-icon&gt;"/><x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a&gt;"/> dels usuaris </target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/modal/admin-config-wizard/steps/usage-type/institutional-config.component.html</context>
           <context context-type="linenumber">11,14</context>
@@ -8007,7 +8007,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="1026007885641869192" datatype="html" xml:space="preserve">
         <source>Video transcription</source>
-        <target state="translated">Transcripció de vídeo</target>
+        <target state="translated">Transcripció del vídeo</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/system/audit-logs/audit-log-list.component.ts</context>
           <context context-type="linenumber">44</context>
@@ -8051,7 +8051,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="8957518618758248715" datatype="html" xml:space="preserve">
         <source>Enable P2P streaming by default for anonymous and new users</source>
-        <target state="translated">Activar la transmissió P2P per defecte per a comptes nous i anònims</target>
+        <target state="translated">Activa la transmissió P2P per defecte per a comptes nous i anònims</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/modal/admin-config-wizard/steps/usage-type/institutional-config.component.ts</context>
           <context context-type="linenumber">51</context>
@@ -8059,7 +8059,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="5752446567652282010" datatype="html" xml:space="preserve">
         <source>Disable P2P streaming</source>
-        <target state="translated">Desactivar la transmissió en temps real P2P</target>
+        <target state="translated">Desactiva la transmissió P2P</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/modal/admin-config-wizard/steps/usage-type/institutional-config.component.ts</context>
           <context context-type="linenumber">56</context>
@@ -8067,7 +8067,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="7226802129401776886" datatype="html" xml:space="preserve">
         <source>Enable automatic transcription of videos to automatically generate subtitles</source>
-        <target state="translated">Activar la transcripció automàtica de vídeos per generar subtítols automàticament</target>
+        <target state="translated">Activa la transcripció automàtica dels vídeos per generar subtítols automàticament</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/modal/admin-config-wizard/steps/usage-type/institutional-config.component.ts</context>
           <context context-type="linenumber">64</context>
@@ -8075,7 +8075,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="8032065084506853091" datatype="html" xml:space="preserve">
         <source>Disable automatic transcription of videos</source>
-        <target state="translated">Desactivar la transcripció automàtica de vídeos</target>
+        <target state="translated">Desactiva la transcripció automàtica dels vídeos</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/modal/admin-config-wizard/steps/usage-type/institutional-config.component.ts</context>
           <context context-type="linenumber">69</context>
@@ -8083,7 +8083,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="2670441785851471375" datatype="html" xml:space="preserve">
         <source>Keep the original video file on the server</source>
-        <target state="translated">Mantindre el fitxer de vídeo original al servidor</target>
+        <target state="translated">Conserva el fitxer de vídeo original al servidor</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/modal/admin-config-wizard/steps/usage-type/institutional-config.component.ts</context>
           <context context-type="linenumber">77</context>
@@ -8095,7 +8095,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="223200561643857771" datatype="html" xml:space="preserve">
         <source>Delete the original video file after processing</source>
-        <target state="translated">Suprimir el fitxer de vídeo original després del processament</target>
+        <target state="translated">Suprimieix el fitxer de vídeo original després de processar-lo</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/modal/admin-config-wizard/steps/usage-type/institutional-config.component.ts</context>
           <context context-type="linenumber">82</context>
@@ -8107,7 +8107,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="7520555213647127837" datatype="html" xml:space="preserve">
         <source>Your platform will manage user registration and login internally</source>
-        <target state="translated">La hostra plataforma gestionarà el registre de comptes i l'inici de sessió internament</target>
+        <target state="translated">La vostra plataforma gestionarà internament el registre i l'accés dels usuaris</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/modal/admin-config-wizard/steps/usage-type/institutional-config.component.ts</context>
           <context context-type="linenumber">90</context>
@@ -8123,7 +8123,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="2949181755376921921" datatype="html" xml:space="preserve">
         <source>Use LDAP for user authentication</source>
-        <target state="translated">Fer servir LDAP per a l'autenticació de comptes</target>
+        <target state="translated">Utilitza LDAP per a l'autenticació dels usuaris</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/modal/admin-config-wizard/steps/usage-type/institutional-config.component.ts</context>
           <context context-type="linenumber">95</context>
@@ -8139,7 +8139,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="3878179588051422018" datatype="html" xml:space="preserve">
         <source>Use OpenID Connect for user authentication</source>
-        <target state="translated">Fer servir OpenID Connect per a l'autenticació de comptes</target>
+        <target state="translated">Utilitza OpenID Connect per a l'autenticació dels usuaris</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/modal/admin-config-wizard/steps/usage-type/institutional-config.component.ts</context>
           <context context-type="linenumber">100</context>
@@ -8155,7 +8155,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="8689905109127955928" datatype="html" xml:space="preserve">
         <source>Use SAML 2.0 for user authentication</source>
-        <target state="translated">Fer servir SAML 2.0 per a l'autenticació de comptes</target>
+        <target state="translated">Utilitza SAML 2.0 per a l'autenticació dels usuaris</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/modal/admin-config-wizard/steps/usage-type/institutional-config.component.ts</context>
           <context context-type="linenumber">105</context>
@@ -8163,7 +8163,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="6707674956431605440" datatype="html" xml:space="preserve">
         <source>Users can stream lives</source>
-        <target state="translated">Els i les usuari(e)s poden emetre directes</target>
+        <target state="translated">Els usuaris poden emetre directes</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/modal/admin-config-wizard/steps/usage-type/private-instance-config.component.html</context>
           <context context-type="linenumber">9,11</context>
@@ -8171,7 +8171,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="7890140515099242444" datatype="html" xml:space="preserve">
         <source>Users can import videos from remote platforms (YouTube, Vimeo...) and automatically synchronize remote channels</source>
-        <target state="translated">Es poden importar vídeos des de plataformes remotes (YouTube, Vimeo...) i sincronitzar automàticament els canals remots</target>
+        <target state="translated">Els usuaris poden importar vídeos des de plataformes remotes (YouTube, Vimeo...) i sincronitzar automàticament els canals remots</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/modal/admin-config-wizard/steps/usage-type/private-instance-config.component.ts</context>
           <context context-type="linenumber">49</context>
@@ -8179,7 +8179,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="3818007889408286818" datatype="html" xml:space="preserve">
         <source>Disable video import and channel synchronization</source>
-        <target state="translated">Desactivar la importació de vídeo i la sincronització de canals</target>
+        <target state="translated">Desactiva la importació de vídeos i la sincronització de canals</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/modal/admin-config-wizard/steps/usage-type/private-instance-config.component.ts</context>
           <context context-type="linenumber">54</context>
@@ -8187,7 +8187,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="8597081746599886768" datatype="html" xml:space="preserve">
         <source>&lt;strong&gt;Allow&lt;/strong&gt; any user &lt;strong&gt;to register&lt;/strong&gt;</source>
-        <target state="translated">&lt;strong&gt;Permetre&lt;/strong&gt; registrar-se &lt;strong&gt;a qualsevol&lt;/strong&gt;</target>
+        <target state="translated">&lt;strong&gt;Permet&lt;/strong&gt; que qualsevol usuari &lt;strong&gt;es registri&lt;/strong&gt;</target>
         <note from="description" priority="1">bullet point of "PeerTube will:"</note>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/modal/admin-config-wizard/steps/usage-type/usage-type.model.ts</context>
@@ -8196,7 +8196,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="801162573289021003" datatype="html" xml:space="preserve">
         <source>Allow users to &lt;strong&gt;apply for registration&lt;/strong&gt; on your platform</source>
-        <target state="translated">Permetre a qualsevol &lt;strong&gt;sol·licitar el registre&lt;/strong&gt; a la vostra plataforma</target>
+        <target state="translated">Permet que els usuaris &lt;strong&gt;sol·licitin el registre&lt;/strong&gt; a la vostra plataforma</target>
         <note from="description" priority="1">bullet point of "PeerTube will:"</note>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/modal/admin-config-wizard/steps/usage-type/usage-type.model.ts</context>
@@ -8205,7 +8205,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="7806027071187877900" datatype="html" xml:space="preserve">
         <source>&lt;strong&gt;Disable&lt;/strong&gt; user &lt;strong&gt;registration&lt;/strong&gt;</source>
-        <target state="translated">&lt;strong&gt;Deshabilitar&lt;/strong&gt; els &lt;strong&gt;registres&lt;/strong&gt;</target>
+        <target state="translated">&lt;strong&gt;Deshabilita&lt;/strong&gt; el registre &lt;strong&gt;dels usuaris&lt;/strong&gt;</target>
         <note from="description" priority="1">bullet point of "PeerTube will:"</note>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/modal/admin-config-wizard/steps/usage-type/usage-type.model.ts</context>
@@ -8214,7 +8214,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="3048784583227512257" datatype="html" xml:space="preserve">
         <source>Require &lt;strong&gt;moderator approval&lt;/strong&gt; for videos published by your community</source>
-        <target state="translated">Requerir &lt;strong&gt;l'aprovació de la moderació &lt;/strong&gt; per a vídeos publicats per la vostra comunitat</target>
+        <target state="translated">Requereix &lt;strong&gt;l'aprovació d'un moderador&lt;/strong&gt; per als vídeos publicats per la vostra comunitat</target>
         <note from="description" priority="1">bullet point of "PeerTube will:"</note>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/modal/admin-config-wizard/steps/usage-type/usage-type.model.ts</context>
@@ -8223,7 +8223,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="5342918468732313132" datatype="html" xml:space="preserve">
         <source>&lt;strong&gt;Prevent&lt;/strong&gt; new users &lt;strong&gt;from uploading videos&lt;/strong&gt; (can be changed by moderators)</source>
-        <target state="translated">&lt;strong&gt;Impedir&lt;/strong&gt; que els nous comptes &lt;strong&gt;pengin vídeos&lt;/strong&gt; (pot ser canviat per la moderació)</target>
+        <target state="translated">&lt;strong&gt;Impedeix&lt;/strong&gt; que els nous usuaris &lt;strong&gt;pengin vídeos&lt;/strong&gt; (els moderadors ho poden modificar)</target>
         <note from="description" priority="1">bullet point of "PeerTube will:"</note>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/modal/admin-config-wizard/steps/usage-type/usage-type.model.ts</context>
@@ -8232,7 +8232,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="8937536900458817451" datatype="html" xml:space="preserve">
         <source>&lt;strong&gt;Not limit the amount of videos&lt;/strong&gt; new users can upload</source>
-        <target state="translated">&lt;strong&gt;No limitar la quantitat de vídeos&lt;/strong&gt; que els nous comptes poden penjar</target>
+        <target state="translated">&lt;strong&gt;No limita la quantitat de vídeos&lt;/strong&gt; que els nous usuaris poden penjar</target>
         <note priority="1" from="description">bullet point of "PeerTube will:"</note>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/modal/admin-config-wizard/steps/usage-type/usage-type.model.ts</context>
@@ -8241,7 +8241,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="6750683208657917557" datatype="html" xml:space="preserve">
         <source>Set &lt;strong&gt;video quota to <x id="PH" equiv-text="getBytes(this.videoQuota, 0)"/>&lt;/strong&gt; for new users (can be changed by moderators)</source>
-        <target state="translated">Establir &lt;strong&gt;la quota de vídeo a <x id="PH" equiv-text="getBytes(this.videoQuota, 0)"/>&lt;/strong&gt; per a nous comptes (la moderació ho pot canviar)</target>
+        <target state="translated">Estableix &lt;strong&gt;la quota de vídeo a <x id="PH" equiv-text="getBytes(this.videoQuota, 0)"/>&lt;/strong&gt; per als nous usuaris (els moderadors ho poden modificar)</target>
         <note from="description" priority="1">bullet point of "PeerTube will:"</note>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/modal/admin-config-wizard/steps/usage-type/usage-type.model.ts</context>
@@ -8250,7 +8250,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="5663976721315204489" datatype="html" xml:space="preserve">
         <source>&lt;strong&gt;Allow&lt;/strong&gt; your users &lt;strong&gt;to import and synchronize&lt;/strong&gt; videos from remote platforms (YouTube, Vimeo...)</source>
-        <target state="translated">&lt;strong&gt;Permetre&lt;/strong&gt; que els comptes &lt;strong&gt;importin i sincronitzin&lt;/strong&gt; vídeos des de plataformes remotes (YouTube, Vimeo...)</target>
+        <target state="translated">&lt;strong&gt;Permet&lt;/strong&gt; que els usuaris &lt;strong&gt;importin i sincronitzin&lt;/strong&gt; vídeos des de plataformes remotes (YouTube, Vimeo...)</target>
         <note from="description" priority="1">bullet point of "PeerTube will:"</note>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/modal/admin-config-wizard/steps/usage-type/usage-type.model.ts</context>
@@ -8259,7 +8259,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="4936759942517379026" datatype="html" xml:space="preserve">
         <source>&lt;strong&gt;Prevent&lt;/strong&gt; your users &lt;strong&gt;from importing videos&lt;/strong&gt; from remote platforms</source>
-        <target state="translated">&lt;strong&gt;Impedir&lt;/strong&gt; que els comptes &lt;strong&gt;importin vídeos&lt;/strong&gt; des de plataformes remotes</target>
+        <target state="translated">&lt;strong&gt;Impedeix&lt;/strong&gt; que els usuaris &lt;strong&gt;importin vídeos&lt;/strong&gt; des de plataformes remotes</target>
         <note from="description" priority="1">bullet point of "PeerTube will:"</note>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/modal/admin-config-wizard/steps/usage-type/usage-type.model.ts</context>
@@ -8268,7 +8268,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="7110073515390971316" datatype="html" xml:space="preserve">
         <source>&lt;strong&gt;Allow&lt;/strong&gt; your users &lt;strong&gt;to stream lives&lt;/strong&gt; and chat with their viewers using the &lt;strong&gt;Livechat&lt;/strong&gt; plugin</source>
-        <target state="translated">&lt;strong&gt;Permetre&lt;/strong&gt; que els comptes &lt;strong&gt;facin directes&lt;/strong&gt; i xategen amb llurs espectadors mitjançant el connector &lt;strong&gt;Livechat&lt;/strong&gt;</target>
+        <target state="translated">&lt;strong&gt;Permet&lt;/strong&gt; que els usuaris &lt;strong&gt;facin directes&lt;/strong&gt; i xategin amb els seus espectadors mitjançant el connector &lt;strong&gt;Livechat&lt;/strong&gt;</target>
         <note from="description" priority="1">bullet point of "PeerTube will:"</note>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/modal/admin-config-wizard/steps/usage-type/usage-type.model.ts</context>
@@ -8277,7 +8277,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="3769529336397241157" datatype="html" xml:space="preserve">
         <source>&lt;strong&gt;Prevent&lt;/strong&gt; your users from running &lt;strong&gt;live streams&lt;/strong&gt;</source>
-        <target state="translated">&lt;strong&gt;Impedir&lt;/strong&gt; que els comptes facin &lt;strong&gt;emissions en directe&lt;/strong&gt;</target>
+        <target state="translated">&lt;strong&gt;Impedeix&lt;/strong&gt; que els usuaris facin &lt;strong&gt;emissions en directe&lt;/strong&gt;</target>
         <note from="description" priority="1">bullet point of "PeerTube will:"</note>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/modal/admin-config-wizard/steps/usage-type/usage-type.model.ts</context>
@@ -8286,7 +8286,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="3112814596265051794" datatype="html" xml:space="preserve">
         <source>Set the &lt;strong&gt;default video privacy&lt;/strong&gt; to &lt;strong&gt;Internal&lt;/strong&gt;</source>
-        <target state="translated">Establir la &lt;strong&gt;privacitat per defecte dels vídeos&lt;/strong&gt; a &lt;strong&gt;Interna&lt;/strong&gt;</target>
+        <target state="translated">Estableix la &lt;strong&gt;privacitat per defecte dels vídeos&lt;/strong&gt; a &lt;strong&gt;Interna&lt;/strong&gt;</target>
         <note from="description" priority="1">bullet point of "PeerTube will:"</note>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/modal/admin-config-wizard/steps/usage-type/usage-type.model.ts</context>
@@ -8295,7 +8295,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="4274451041982561878" datatype="html" xml:space="preserve">
         <source>Set the &lt;strong&gt;default video privacy&lt;/strong&gt; to &lt;strong&gt;Public&lt;/strong&gt;</source>
-        <target state="translated">Establir la &lt;strong&gt;privacitat per defecte dels vídeos&lt;/strong&gt; a &lt;strong&gt;Pública&lt;/strong&gt;</target>
+        <target state="translated">Estableix la &lt;strong&gt;privacitat per defecte dels vídeos&lt;/strong&gt; a &lt;strong&gt;Pública&lt;/strong&gt;</target>
         <note from="description" priority="1">bullet point of "PeerTube will:"</note>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/modal/admin-config-wizard/steps/usage-type/usage-type.model.ts</context>
@@ -8304,7 +8304,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="8003967585929454038" datatype="html" xml:space="preserve">
         <source>&lt;strong&gt;Require approval&lt;/strong&gt; by default of new video comment</source>
-        <target state="translated">&lt;strong&gt;Requerir aprovació&lt;/strong&gt; per defecte per a nous comentaris dels vídeos</target>
+        <target state="translated">&lt;strong&gt;Requereix l'aprovació&lt;/strong&gt; per defecte dels comentaris nous en un vídeo</target>
         <note from="description" priority="1">bullet point of "PeerTube will:"</note>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/modal/admin-config-wizard/steps/usage-type/usage-type.model.ts</context>
@@ -8313,7 +8313,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="7441473480860312458" datatype="html">
         <source>&lt;strong&gt;Only recommend videos of your platform&lt;/strong&gt; by default next to new videos</source>
-        <target state="new">&lt;strong&gt;Only recommend videos of your platform&lt;/strong&gt; by default next to new videos</target>
+        <target state="translated">&lt;strong&gt;Només recomana vídeos de la vostra plataforma&lt;/strong&gt; per defecte al costat de nous vídeos</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/modal/admin-config-wizard/steps/usage-type/usage-type.model.ts</context>
           <context context-type="linenumber">341</context>
@@ -8322,7 +8322,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="4418462159149044975" datatype="html" xml:space="preserve">
         <source>&lt;strong&gt;Enable P2P streaming&lt;/strong&gt; by default for anonymous and new users</source>
-        <target state="translated">&lt;strong&gt;Activar la transmissió P2P&lt;/strong&gt; per defecte per a comptes i nous</target>
+        <target state="translated">&lt;strong&gt;Activa la transmissió P2P&lt;/strong&gt; per defecte per a usuaris nous i anònims</target>
         <note from="description" priority="1">bullet point of "PeerTube will:"</note>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/modal/admin-config-wizard/steps/usage-type/usage-type.model.ts</context>
@@ -8331,7 +8331,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="168249800849144901" datatype="html" xml:space="preserve">
         <source>&lt;strong&gt;Disable P2P streaming&lt;/strong&gt; by default for anonymous and new users</source>
-        <target state="translated">&lt;strong&gt;Desactivar la transmissió P2P&lt;/strong&gt; per defecte per a comptes anònims i nous</target>
+        <target state="translated">&lt;strong&gt;Desactiva la transmissió P2P&lt;/strong&gt; per defecte per a usuris nous i anònims</target>
         <note from="description" priority="1">bullet point of "PeerTube will:"</note>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/modal/admin-config-wizard/steps/usage-type/usage-type.model.ts</context>
@@ -8340,7 +8340,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="3562838477245844067" datatype="html" xml:space="preserve">
         <source>&lt;strong&gt;Allow&lt;/strong&gt; external platforms/users to &lt;strong&gt;subscribe&lt;/strong&gt; to your content</source>
-        <target state="translated">&lt;strong&gt;Permetre&lt;/strong&gt; que plataformes/comptes externs &lt;strong&gt;se subscriguin&lt;/strong&gt; al vostre contingut</target>
+        <target state="translated">&lt;strong&gt;Permet&lt;/strong&gt; que les plataformes/usuaris externs &lt;strong&gt;se subscriguin&lt;/strong&gt; al vostre contingut</target>
         <note from="description" priority="1">bullet point of "PeerTube will:"</note>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/modal/admin-config-wizard/steps/usage-type/usage-type.model.ts</context>
@@ -8349,7 +8349,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="3834301287198491897" datatype="html" xml:space="preserve">
         <source>&lt;strong&gt;Prevent&lt;/strong&gt; external platforms/users to &lt;strong&gt;subscribe to your content&lt;/strong&gt;</source>
-        <target state="translated">&lt;strong&gt;Impedir&lt;/strong&gt; que plataformes/comptes externs &lt;strong&gt;se subscriguin&lt;/strong&gt; al vostre contingut</target>
+        <target state="translated">&lt;strong&gt;Impedeix&lt;/strong&gt; que les plataformes/comptes externs &lt;strong&gt;se subscriguin&lt;/strong&gt; al vostre contingut</target>
         <note from="description" priority="1">bullet point of "PeerTube will:"</note>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/modal/admin-config-wizard/steps/usage-type/usage-type.model.ts</context>
@@ -8358,7 +8358,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="2421351872465897229" datatype="html" xml:space="preserve">
         <source>&lt;strong&gt;Save a copy&lt;/strong&gt; of the uploaded video file</source>
-        <target state="translated">&lt;strong&gt;Desar una còpia&lt;/strong&gt; del fitxer de vídeo penjat</target>
+        <target state="translated">&lt;strong&gt;Desa una còpia&lt;/strong&gt; del fitxer de vídeo penjat</target>
         <note priority="1" from="description">bullet point of "PeerTube will:"</note>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/modal/admin-config-wizard/steps/usage-type/usage-type.model.ts</context>
@@ -8367,7 +8367,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="3196732949948954586" datatype="html" xml:space="preserve">
         <source>&lt;strong&gt;Allow&lt;/strong&gt; your users &lt;strong&gt;to replace a video&lt;/strong&gt; that has already been published</source>
-        <target state="translated">&lt;strong&gt;Permetre&lt;/strong&gt; el &lt;strong&gt;reemplaçament d'un vídeo&lt;/strong&gt; que ja s'ha publicat</target>
+        <target state="translated">&lt;strong&gt;Permet que &lt;/strong&gt; els vostres usuaris &lt;strong&gt;reemplacin un vídeo&lt;/strong&gt; que ja s'ha publicat</target>
         <note priority="1" from="description">bullet point of "PeerTube will:"</note>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/modal/admin-config-wizard/steps/usage-type/usage-type.model.ts</context>
@@ -8376,7 +8376,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="1216660260185422329" datatype="html" xml:space="preserve">
         <source>Set &lt;a href="https://sepiasearch.org" target="_blank"&gt;SepiaSearch&lt;/a&gt; as &lt;strong&gt;default search engine&lt;/strong&gt;</source>
-        <target state="translated">Establir &lt;a href="https://sepiasearch.org" target="_blank"&gt;SepiaSearch&lt;/a&gt; com a &lt;strong&gt;motor de cerca predeterminat&lt;/strong&gt;</target>
+        <target state="translated">Estableix &lt;a href="https://sepiasearch.org" target="_blank"&gt;SepiaSearch&lt;/a&gt; com a &lt;strong&gt;motor de cerca predeterminat&lt;/strong&gt;</target>
         <note from="description" priority="1">bullet point of "PeerTube will:"</note>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/modal/admin-config-wizard/steps/usage-type/usage-type.model.ts</context>
@@ -8385,7 +8385,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="7258464719094694611" datatype="html" xml:space="preserve">
         <source>&lt;strong&gt;Enable automatic transcription&lt;/strong&gt; of videos to create subtitles and improve accessibility</source>
-        <target state="translated">&lt;strong&gt;Activar la transcripció automàtica&lt;/strong&gt; de vídeos per crear subtítols i millorar-ne l'accessibilitat</target>
+        <target state="translated">&lt;strong&gt;Activa la transcripció automàtica&lt;/strong&gt; dels vídeos per crear subtítols i millorar-ne l'accessibilitat</target>
         <note from="description" priority="1">bullet point of "PeerTube will:"</note>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/modal/admin-config-wizard/steps/usage-type/usage-type.model.ts</context>
@@ -8403,7 +8403,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="7555586666437103751" datatype="html" xml:space="preserve">
         <source>Install the &lt;strong&gt;LDAP&lt;/strong&gt; authentication plugin.</source>
-        <target state="translated">Instal·lar el connector d'autenticació &lt;strong&gt;LDAP&lt;/strong&gt;.</target>
+        <target state="translated">Instal·la el connector d'autenticació &lt;strong&gt;LDAP&lt;/strong&gt;.</target>
         <note from="description" priority="1">bullet point of "PeerTube will:"</note>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/modal/admin-config-wizard/steps/usage-type/usage-type.model.ts</context>
@@ -8412,7 +8412,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="6740504336459164358" datatype="html" xml:space="preserve">
         <source>Install the &lt;strong&gt;SAML 2.0&lt;/strong&gt; authentication plugin.</source>
-        <target state="translated">Instal·lar el connector d'autenticació &lt;strong&gt;SAML 2.0&lt;/strong&gt;.</target>
+        <target state="translated">Instal·la el connector d'autenticació &lt;strong&gt;SAML 2.0&lt;/strong&gt;.</target>
         <note from="description" priority="1">bullet point of "PeerTube will:"</note>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/modal/admin-config-wizard/steps/usage-type/usage-type.model.ts</context>
@@ -8421,7 +8421,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="5853661417734866559" datatype="html" xml:space="preserve">
         <source>Install the &lt;strong&gt;OpenID Connect&lt;/strong&gt; authentication plugin.</source>
-        <target state="translated">Instal·lar el connector d'autenticació &lt;strong&gt;OpenID Connect&lt;/strong&gt;.</target>
+        <target state="translated">Instal·la el connector d'autenticació &lt;strong&gt;OpenID Connect&lt;/strong&gt;.</target>
         <note from="description" priority="1">bullet point of "PeerTube will:"</note>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/modal/admin-config-wizard/steps/usage-type/usage-type.model.ts</context>
@@ -8430,7 +8430,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="1068153312491986796" datatype="html" xml:space="preserve">
         <source>Display privacy warning</source>
-        <target state="translated">Mostrar advertència de privadesa</target>
+        <target state="translated">Mostra l'advertència de privadesa</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-share-modal/share-video.component.html</context>
           <context context-type="linenumber">206</context>
@@ -8438,7 +8438,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="4583515246777381165" datatype="html" xml:space="preserve">
         <source>Display player control bar</source>
-        <target state="translated">Mostrar la barra de control del reproductor</target>
+        <target state="translated">Mostra la barra de control del reproductor</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-share-modal/share-video.component.html</context>
           <context context-type="linenumber">216</context>
@@ -8446,7 +8446,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="805456636864344681" datatype="html">
         <source>Display PeerTube button link</source>
-        <target state="translated">Mostrar enllaç del botó PeerTube</target>
+        <target state="translated">Mostra l'enllaç del botó PeerTube</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-share-modal/share-video.component.html</context>
           <context context-type="linenumber">225</context>
@@ -8478,7 +8478,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="2482137713226830428" datatype="html">
         <source>Published <x id="START_TAG_MY_DATE_TOGGLE"/><x id="CLOSE_TAG_MY_DATE_TOGGLE"/></source>
-        <target state="translated">Publicat <x id="START_TAG_MY_DATE_TOGGLE"/><x id="CLOSE_TAG_MY_DATE_TOGGLE"/></target>
+        <target state="translated">Publicat fa <x id="START_TAG_MY_DATE_TOGGLE"/><x id="CLOSE_TAG_MY_DATE_TOGGLE"/></target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+video-watch/video-watch.component.html</context>
           <context context-type="linenumber">49</context>
@@ -8486,7 +8486,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="5256472549326274222" datatype="html" xml:space="preserve">
         <source>Go to the channel page</source>
-        <target state="translated">Anar a la pàgina del canal</target>
+        <target state="translated">Ves a la pàgina del canal</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+video-watch/video-watch.component.html</context>
           <context context-type="linenumber">79</context>
@@ -8494,7 +8494,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="7883181802464579797" datatype="html" xml:space="preserve">
         <source>Go to the account page</source>
-        <target state="translated">Anar a la pàgina del compte</target>
+        <target state="translated">Ves a la pàgina del compte</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+video-watch/video-watch.component.html</context>
           <context context-type="linenumber">80</context>
@@ -8502,7 +8502,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="1813238393038053050" datatype="html" xml:space="preserve">
         <source>SUPPORT</source>
-        <target state="translated">DONAR SUPORT</target>
+        <target state="translated">DONA SUPORT</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+video-watch/shared/action-buttons/action-buttons.component.html</context>
           <context context-type="linenumber">14</context>
@@ -8518,7 +8518,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="6671956963490165282" datatype="html" xml:space="preserve">
         <source>SAVE</source>
-        <target state="translated">DESAR</target>
+        <target state="translated">DESA</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+video-watch/shared/action-buttons/action-buttons.component.html</context>
           <context context-type="linenumber">30</context>
@@ -8526,7 +8526,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="647016352598204238" datatype="html" xml:space="preserve">
         <source>DOWNLOAD</source>
-        <target state="translated">DESCARREGA</target>
+        <target state="translated">BAIXA</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+video-watch/shared/action-buttons/action-buttons.component.html</context>
           <context context-type="linenumber">45</context>
