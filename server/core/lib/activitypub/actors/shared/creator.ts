@@ -50,6 +50,14 @@ export class APActorCreator {
       })
 
       if (existingActor) {
+        // Never rebind an account to a channel (or the opposite): the existing actor would not have the expected association
+        if (isChannelActor(existingActor.type) !== isChannelActor(this.actorObject.type)) {
+          throw new Error(
+            `Cannot create remote actor ${this.actorObject.id} of type ${this.actorObject.type}: ` +
+              `it conflicts with existing actor ${existingActor.url} of type ${existingActor.type}`
+          )
+        }
+
         logger.debug(`Actor ${existingActor.id} already exists, updating existing one`)
 
         // Re-init unique keys

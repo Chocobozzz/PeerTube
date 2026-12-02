@@ -54,7 +54,10 @@ export abstract class APVideoAbstractBuilder {
 
     if (!channelUrl) throw new Error('Cannot find associated video channel to video ' + this.videoObject.id)
 
-    return getOrCreateAPActor(channelUrl, 'all')
+    const actor = await getOrCreateAPActor(channelUrl, 'all')
+    if (!actor.VideoChannel) throw new Error(`Actor ${actor.url} associated to video ${this.videoObject.id} is not a video channel`)
+
+    return actor
   }
 
   protected async setThumbnails (video: MVideoThumbnails, t?: Transaction) {
