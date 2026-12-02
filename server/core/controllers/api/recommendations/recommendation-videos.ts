@@ -37,6 +37,7 @@ async function listRecommendationVideos (req: express.Request, res: express.Resp
 
       count: req.query.count ?? VIDEO_RECOMMENDATIONS.COUNT.DEFAULT,
       excludeVideoIds: req.query.excludeVideoIds ?? [],
+      languageOneOf: req.query.languageOneOf,
 
       user: res.locals.oauth ? res.locals.oauth.token.User : undefined
     },

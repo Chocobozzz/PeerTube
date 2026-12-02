@@ -2,9 +2,9 @@ import { HttpStatusCode, VideoRecommendationScope, VideoRecommendationScopeType 
 import express from 'express'
 import { query } from 'express-validator'
 import { isIdOrUUIDValid, toArray, toCompleteUUID, toIntArray, toIntOrNull } from '../../helpers/custom-validators/misc.js'
-import { isBooleanBothQueryValid, isNumberArray } from '../../helpers/custom-validators/search.js'
+import { isBooleanBothQueryValid, isNumberArray, isStringArray } from '../../helpers/custom-validators/search.js'
 import { isNSFWFlagsValid, isVideoAIUsageArrayValid, isVideoRecommendationScopeValid } from '../../helpers/custom-validators/videos.js'
-import { VIDEO_RECOMMENDATIONS } from '../../initializers/constants.js'
+import { CONSTRAINTS_FIELDS, VIDEO_RECOMMENDATIONS } from '../../initializers/constants.js'
 import { areValidationErrors, checkCanSeeVideo, doesVideoExist } from './shared/index.js'
 
 export const videoRecommendationsValidator = [
@@ -49,6 +49,13 @@ export const videoRecommendationsValidator = [
     .optional()
     .customSanitizer(toIntArray)
     .custom(isVideoAIUsageArrayValid).withMessage('Should have a valid aiUsageOneOf array'),
+
+  query('languageOneOf')
+    .optional()
+    .customSanitizer(toArray)
+    .custom(isStringArray).withMessage('Should have a valid languageOneOf array')
+    .isArray({ max: CONSTRAINTS_FIELDS.USERS.VIDEO_LANGUAGES.max })
+    .withMessage(`Should have at most ${CONSTRAINTS_FIELDS.USERS.VIDEO_LANGUAGES.max} languageOneOf`),
 
   async (req: express.Request, res: express.Response, next: express.NextFunction) => {
     if (areValidationErrors(req, res)) return

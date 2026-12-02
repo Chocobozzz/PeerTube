@@ -19,6 +19,9 @@ export type ListRecommendedVideosOptions = {
 
   aiUsageOneOf?: VideoAIUsageType[]
 
+  // Use `_unknown` to include videos without a language
+  languageOneOf?: string[]
+
   user?: MUserAccountId
 }
 
@@ -35,6 +38,7 @@ export async function listRecommendedVideos (options: ListRecommendedVideosOptio
     nsfwFlagsExcluded: options.nsfwFlagsExcluded,
 
     aiUsageOneOf: options.aiUsageOneOf,
+    languageOneOf: options.languageOneOf,
 
     displayOnlyForFollower: {
       actorId: serverActor.id,

@@ -3929,6 +3929,7 @@ paths:
         - $ref: '#/components/parameters/nsfwFlagsIncluded'
         - $ref: '#/components/parameters/nsfwFlagsExcluded'
         - $ref: '#/components/parameters/aiUsageOneOf'
+        - $ref: '#/components/parameters/languageOneOf'
       responses:
         '200':
           description: successful operation

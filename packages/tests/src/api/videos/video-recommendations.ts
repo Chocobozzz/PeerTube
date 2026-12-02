@@ -22,6 +22,7 @@ describe('Test video recommendations', function () {
     videoId?: string
     count?: number
     excludeVideoIds?: number[]
+    languageOneOf?: string[]
     token?: string
   }) {
     const { data } = await server.videos.listRecommendations(options)
@@ -207,6 +208,26 @@ describe('Test video recommendations', function () {
 
         const names = await listNames(server, { scope: VideoRecommendationScope.CHANNEL, videoId: videoA.uuid })
         expect(names).to.deep.equal([ 'video B' ])
+      }
+    })
+
+    it('Should filter on languages', async function () {
+      await servers[0].videos.upload({ attributes: { name: 'video F', tags: [ 'tag1' ], language: 'fr' } })
+      await servers[0].videos.upload({ attributes: { name: 'video H', tags: [ 'tag1' ], language: undefined } })
+      await waitJobs(servers)
+
+      for (const server of servers) {
+        const options = { scope: VideoRecommendationScope.ALL, videoId: videoA.uuid }
+
+        expect(await listNames(server, { ...options, languageOneOf: [ 'fr' ] })).to.deep.equal([ 'video F' ])
+        expect(await listNames(server, { ...options, languageOneOf: [ 'fr', '_unknown' ] })).to.deep.equal([ 'video H', 'video F' ])
+        expect(await listNames(server, { ...options, languageOneOf: [ 'en' ] })).to.deep.equal([])
+
+        // Default upload language
+        const names = await listNames(server, { ...options, languageOneOf: [ 'zh' ] })
+        expect(names).to.not.include('video F')
+        expect(names).to.not.include('video H')
+        expect(names).to.include('video E')
       }
     })
   })

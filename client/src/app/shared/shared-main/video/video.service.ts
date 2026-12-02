@@ -174,8 +174,9 @@ export class VideoService {
     videoPassword?: string
     count: number
     excludeVideoIds?: number[]
+    languageOneOf?: string[]
   }): Observable<ResultList<Video>> {
-    const { scope, videoId, videoPassword, count, excludeVideoIds = [] } = options
+    const { scope, videoId, videoPassword, count, excludeVideoIds = [], languageOneOf = [] } = options
 
     const headers = VideoPasswordService.buildVideoPasswordHeader(videoPassword)
 
@@ -186,6 +187,7 @@ export class VideoService {
     params = params.set('count', count)
     if (videoId) params = params.set('videoId', videoId)
     params = this.restService.addArrayParams(params, 'excludeVideoIds', excludeVideoIds)
+    params = this.restService.addArrayParams(params, 'languageOneOf', languageOneOf)
 
     return this.authHttp
       .get<ResultList<Video>>(VideoService.BASE_RECOMMENDATIONS_URL + '/videos', { params, headers })

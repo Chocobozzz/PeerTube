@@ -1,4 +1,5 @@
 import { Injectable, inject } from '@angular/core'
+import { UserService } from '@app/core'
 import { VideoDetails } from '@app/shared/shared-main/video/video-details.model'
 import { Video } from '@app/shared/shared-main/video/video.model'
 import { VideoService } from '@app/shared/shared-main/video/video.service'
@@ -8,6 +9,7 @@ import { map, switchMap } from 'rxjs/operators'
 @Injectable()
 export class VideoRecommendationService {
   private videos = inject(VideoService)
+  private userService = inject(UserService)
 
   // Must not exceed the server limit
   private static readonly MAX_EXCLUDED_VIDEOS = 50
@@ -28,23 +30,31 @@ export class VideoRecommendationService {
       .filter(id => id !== currentVideo.id)
       .slice(-VideoRecommendationService.MAX_EXCLUDED_VIDEOS)
 
-    const fetch = (excludeVideoIds: number[]) => {
+    const fetch = (excludeVideoIds: number[], languageOneOf: string[]) => {
       // The server applies the recommendation scope of the video
       return this.videos.listRecommendationVideos({
         videoId: currentVideo.uuid,
         videoPassword,
         count: 5,
-        excludeVideoIds
+        excludeVideoIds,
+        languageOneOf
       }).pipe(map(v => v.data))
     }
 
-    return fetch(excludeVideoIds)
+    return this.userService.getAnonymousOrLoggedUser()
       .pipe(
-        switchMap(videos => {
-          // Stop using exclude list if we excluded all videos
-          if (videos.length === 0 && excludeVideoIds.length !== 0) return fetch([])
+        switchMap(user => {
+          const languageOneOf = user.videoLanguages ?? []
 
-          return of(videos)
+          return fetch(excludeVideoIds, languageOneOf)
+            .pipe(
+              switchMap(videos => {
+                // Stop using exclude list if we excluded all videos
+                if (videos.length === 0 && excludeVideoIds.length !== 0) return fetch([], languageOneOf)
+
+                return of(videos)
+              })
+            )
         })
       )
   }

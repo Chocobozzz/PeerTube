@@ -76,6 +76,22 @@ describe('Test recommendations API validator', function () {
       })
     })
 
+    it('Should fail with invalid languageOneOf', async function () {
+      await makeGetRequest({
+        url: server.url,
+        path,
+        query: { ...query, languageOneOf: { foo: 'bar' } },
+        expectedStatus: HttpStatusCode.BAD_REQUEST_400
+      })
+
+      await makeGetRequest({
+        url: server.url,
+        path,
+        query: { ...query, languageOneOf: Array.from({ length: 501 }, () => 'fr') },
+        expectedStatus: HttpStatusCode.BAD_REQUEST_400
+      })
+    })
+
     it('Should fail with the same NSFW flags included and excluded', async function () {
       await makeGetRequest({
         url: server.url,
@@ -136,6 +152,10 @@ describe('Test recommendations API validator', function () {
         query: { scope: VideoRecommendationScope.CHANNEL, videoId: videoUUID, count: 30, excludeVideoIds: [ 1, 2 ] },
         expectedStatus: HttpStatusCode.OK_200
       })
+
+      for (const languageOneOf of [ 'fr', [ 'fr', '_unknown' ] ]) {
+        await makeGetRequest({ url: server.url, path, query: { ...query, languageOneOf }, expectedStatus: HttpStatusCode.OK_200 })
+      }
 
       await server.videos.listRecommendations({
         scope: VideoRecommendationScope.CHANNEL,

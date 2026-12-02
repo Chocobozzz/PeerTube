@@ -279,16 +279,17 @@ export class VideosCommand extends AbstractCommand {
       excludeVideoIds?: number[]
       nsfw?: boolean
       aiUsageOneOf?: VideoAIUsageType[]
+      languageOneOf?: string[]
     }
   ) {
-    const { scope, videoId, videoPassword, count, excludeVideoIds, nsfw, aiUsageOneOf } = options
+    const { scope, videoId, videoPassword, count, excludeVideoIds, nsfw, aiUsageOneOf, languageOneOf } = options
     const path = '/api/v1/recommendations/videos'
 
     return this.getRequestBody<ResultList<Video>>({
       ...options,
 
       path,
-      query: { scope, videoId, count, excludeVideoIds, nsfw, aiUsageOneOf },
+      query: { scope, videoId, count, excludeVideoIds, nsfw, aiUsageOneOf, languageOneOf },
       headers: this.buildVideoPasswordHeader(videoPassword),
       implicitToken: false,
       defaultExpectedStatus: HttpStatusCode.OK_200

@@ -1,5 +1,5 @@
 import { NgClass } from '@angular/common'
-import { Component, OnChanges, OnDestroy, OnInit, SimpleChanges, inject, input, output, ChangeDetectionStrategy } from '@angular/core'
+import { ChangeDetectionStrategy, Component, OnChanges, OnDestroy, OnInit, SimpleChanges, inject, input, output } from '@angular/core'
 import { FormsModule } from '@angular/forms'
 import { AuthService, Notifier, User, UserService } from '@app/core'
 import { InputSwitchComponent } from '@app/shared/shared-forms/input-switch.component'
@@ -46,6 +46,7 @@ export class RecommendedVideosComponent implements OnInit, OnChanges, OnDestroy 
   user: User
 
   private userSub: Subscription
+  private recommendationsSub: Subscription
 
   constructor () {
     this.autoPlayNextVideoTooltip = $localize`When active, the next video is automatically played after the current one.`
@@ -71,6 +72,7 @@ export class RecommendedVideosComponent implements OnInit, OnChanges, OnDestroy 
 
   ngOnDestroy () {
     if (this.userSub) this.userSub.unsubscribe()
+    if (this.recommendationsSub) this.recommendationsSub.unsubscribe()
   }
 
   onVideoRemoved () {
@@ -95,7 +97,9 @@ export class RecommendedVideosComponent implements OnInit, OnChanges, OnDestroy 
   }
 
   private loadRecommendations () {
-    this.videoRecommendation.getRecommendations(
+    if (this.recommendationsSub) this.recommendationsSub.unsubscribe()
+
+    this.recommendationsSub = this.videoRecommendation.getRecommendations(
       this.currentVideo(),
       this.videoPassword(),
       this.videoRecommendation.getRecommendationHistory()
