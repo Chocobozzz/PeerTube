@@ -26,7 +26,11 @@ class UpNextPlugin extends Plugin {
     const component = new EndCard(player, settings)
 
     player.addChild(component)
-    this.on('dispose', () => component.dispose())
+    this.on('dispose', () => {
+      // Component.dispose() doesn't remove the component from its parent
+      player.removeChild(component)
+      component.dispose()
+    })
   }
 }
 

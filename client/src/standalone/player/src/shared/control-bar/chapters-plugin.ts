@@ -42,7 +42,13 @@ class ChaptersPlugin extends Plugin {
   dispose () {
     for (const marker of this.markers) {
       this.getSeekBar().removeChild(marker)
+      // Dispose to remove the listener the marker registered on the player
+      marker.dispose()
     }
+
+    this.markers = []
+    this.player.removeClass('vjs-chapters')
+    this.player.removeClass('has-chapter')
 
     super.dispose()
   }

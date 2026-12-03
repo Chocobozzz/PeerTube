@@ -39,6 +39,8 @@ const PAUSED_INACTIVE_TIMEOUT_FULLSCREEN = 5000
 
 const Plugin = videojs.getPlugin('plugin') as typeof VideojsPlugin
 
+let menuEscapeKeyPatched = false
+
 class PeerTubePlugin extends Plugin {
   declare private readonly videoViewUrl: () => string
   declare private readonly authorizationHeader: () => string
@@ -66,6 +68,7 @@ class PeerTubePlugin extends Plugin {
   declare private videoViewOnEndedHandler: (...args: any[]) => void
   declare private adaptPosterForAudioOnlyPlayHandler: (...args: any[]) => void
 
+  declare private startTimeHandler: (...args: any[]) => void
   declare private stopTimeHandler: (...args: any[]) => void
 
   declare private resizeObserver: ResizeObserver
@@ -740,8 +743,15 @@ class PeerTubePlugin extends Plugin {
       this.stopTimeHandler = undefined
     }
 
-    // Prefer canplaythrough instead of canplay because Chrome has issues with the second one
-    this.player.one('canplaythrough', () => {
+    // The previous video may not have reached canplaythrough (video changed before playback)
+    if (this.startTimeHandler) {
+      this.player.off('canplaythrough', this.startTimeHandler)
+      this.startTimeHandler = undefined
+    }
+
+    this.startTimeHandler = () => {
+      this.startTimeHandler = undefined
+
       const startTime = this.options.startTime()
 
       if (startTime !== null && startTime !== undefined) {
@@ -769,10 +779,17 @@ class PeerTubePlugin extends Plugin {
 
         this.player.on('timeupdate', this.stopTimeHandler)
       }
-    })
+    }
+
+    // Prefer canplaythrough instead of canplay because Chrome has issues with the second one
+    this.player.one('canplaythrough', this.startTimeHandler)
   }
 
   private patchMenuEscapeKey () {
+    // The prototype is global: patch it once, not once per player instance
+    if (menuEscapeKeyPatched) return
+    menuEscapeKeyPatched = true
+
     const Menu = videojs.getComponent('Menu') as any
 
     const fn = Menu.prototype.handleKeyDown

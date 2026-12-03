@@ -16,7 +16,8 @@ class BezelsPlugin extends Plugin {
     player.addChild(component)
 
     this.on('dispose', () => {
-      // Component will remove itself from the player
+      // Component.dispose() doesn't remove the component from its parent
+      player.removeChild(component)
       component.dispose()
     })
   }

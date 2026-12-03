@@ -26,6 +26,7 @@ class MetricsPlugin extends Plugin {
   declare private lastPlayerNetworkInfo: PlayerNetworkInfo
 
   declare private metricsInterval: any
+  declare private onPlayHandler: () => void
 
   constructor (player: VideojsPlayer, options: MetricsPluginOptions) {
     super(player)
@@ -80,11 +81,18 @@ class MetricsPlugin extends Plugin {
 
     debugLogger('Will track metrics on next play')
 
-    this.player.one('play', () => {
+    // The video may change several times before the user plays it
+    if (this.onPlayHandler) this.player.off('play', this.onPlayHandler)
+
+    this.onPlayHandler = () => {
+      this.onPlayHandler = undefined
+
       debugLogger('Tracking metrics')
 
       this.runMetricsInterval()
-    })
+    }
+
+    this.player.one('play', this.onPlayHandler)
   }
 
   private runMetricsInterval () {
