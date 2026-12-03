@@ -1,4 +1,4 @@
-import { browserSleep, go, isAndroid } from '../utils'
+import { browserSleep, FIXTURE_INSTANCE_URL, go, isAndroid } from '../utils'
 
 export class LoginPage {
   async login (options: {
@@ -76,7 +76,7 @@ export class LoginPage {
       throw new Error('PEERTUBE2_E2E_PASSWORD env is missing for user e2e on peertube2.cpy.re')
     }
 
-    return this.login({ username: 'e2e', password: process.env.PEERTUBE2_E2E_PASSWORD, url: 'https://peertube2.cpy.re/login' })
+    return this.login({ username: 'e2e', password: process.env.PEERTUBE2_E2E_PASSWORD, url: FIXTURE_INSTANCE_URL + '/login' })
   }
 
   async logout () {

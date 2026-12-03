@@ -1,3 +1,6 @@
+import { getValue, setValue } from '@wdio/shared-store-service'
+import { FIXTURE_INSTANCE_URL } from './urls'
+
 export async function browserSleep (amount: number) {
   await browser.pause(amount)
 }
@@ -25,6 +28,8 @@ export function isIOS () {
 }
 
 export async function go (url: string) {
+  await throttleFixtureInstance(url)
+
   await browser.url(url)
 
   await browser.execute(() => {
@@ -32,6 +37,29 @@ export async function go (url: string) {
     style.innerHTML = 'p-toast { display: none }'
     document.head.appendChild(style)
   })
+}
+
+// The fixture instance rate limits API requests by IP (50 requests in 10 seconds) and a watch page does ~20 of them.
+// Browsers run in parallel from the same IP, so space out page loads on this instance across all workers
+const FIXTURE_INSTANCE_LOAD_INTERVAL = 6000
+
+async function throttleFixtureInstance (url: string) {
+  if (!url.startsWith(FIXTURE_INSTANCE_URL)) return
+
+  const key = 'fixture-instance-next-page-load'
+
+  let next: number
+  try {
+    next = Math.max(Date.now(), (await getValue(key) as number) || 0)
+
+    await setValue(key, next + FIXTURE_INSTANCE_LOAD_INTERVAL)
+  } catch {
+    // Shared store service is not enabled (BrowserStack)
+    return
+  }
+
+  const wait = next - Date.now()
+  if (wait > 0) await browserSleep(wait)
 }
 
 // ---------------------------------------------------------------------------

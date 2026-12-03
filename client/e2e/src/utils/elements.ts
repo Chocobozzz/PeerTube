@@ -37,6 +37,9 @@ export async function clickOnRadio (name: string) {
 // ---------------------------------------------------------------------------
 
 export async function selectCustomSelect (id: string, valueLabel: string) {
+  // If we just selected a value in this dropdown, wait for the end of its closing animation
+  await $(`[formcontrolname=${id}] li[role=option]`).waitForExist({ reverse: true })
+
   const wrapper = $(`[formcontrolname=${id}] span[role=combobox]`)
 
   await wrapper.waitForExist()
