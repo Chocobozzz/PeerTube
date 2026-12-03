@@ -21,7 +21,8 @@ export class PlayerPage {
       }
 
       // Use textContent because the control bar is hidden when the user is inactive
-      const playlistInfo = await $('.video-js .vjs-playlist-info').getProperty('textContent') as string
+      // Read it using a script: getProperty() is not implemented on iOS
+      const playlistInfo = await browser.execute(() => document.querySelector('.video-js .vjs-playlist-info')?.textContent || '')
 
       return playlistInfo.includes(text)
     }, { timeout: maxTime, interval: 1000 })
