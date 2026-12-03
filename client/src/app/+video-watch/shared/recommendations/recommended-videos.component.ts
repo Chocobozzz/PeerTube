@@ -1,5 +1,5 @@
 import { NgClass } from '@angular/common'
-import { Component, OnChanges, OnDestroy, OnInit, inject, input, output, ChangeDetectionStrategy } from '@angular/core'
+import { ChangeDetectionStrategy, Component, OnChanges, OnDestroy, OnInit, SimpleChanges, inject, input, output } from '@angular/core'
 import { FormsModule } from '@angular/forms'
 import { AuthService, Notifier, User, UserService } from '@app/core'
 import { InputSwitchComponent } from '@app/shared/shared-forms/input-switch.component'
@@ -25,6 +25,7 @@ export class RecommendedVideosComponent implements OnInit, OnChanges, OnDestroy 
   private videoRecommendation = inject(VideoRecommendationService)
 
   readonly currentVideo = input<VideoDetails>(undefined)
+  readonly videoPassword = input<string>(undefined)
   readonly playlist = input<VideoPlaylist>(undefined)
   readonly displayAsRow = input<boolean>(undefined)
 
@@ -45,6 +46,7 @@ export class RecommendedVideosComponent implements OnInit, OnChanges, OnDestroy 
   user: User
 
   private userSub: Subscription
+  private recommendationsSub: Subscription
 
   constructor () {
     this.autoPlayNextVideoTooltip = $localize`When active, the next video is automatically played after the current one.`
@@ -62,14 +64,15 @@ export class RecommendedVideosComponent implements OnInit, OnChanges, OnDestroy 
       })
   }
 
-  ngOnChanges () {
-    if (this.currentVideo()) {
+  ngOnChanges (changes: SimpleChanges) {
+    if (changes['currentVideo'] && this.currentVideo()) {
       this.loadRecommendations()
     }
   }
 
   ngOnDestroy () {
     if (this.userSub) this.userSub.unsubscribe()
+    if (this.recommendationsSub) this.recommendationsSub.unsubscribe()
   }
 
   onVideoRemoved () {
@@ -94,15 +97,20 @@ export class RecommendedVideosComponent implements OnInit, OnChanges, OnDestroy 
   }
 
   private loadRecommendations () {
-    this.videoRecommendation.getRecommendations(this.currentVideo(), this.videoRecommendation.getRecommendationHistory())
-      .subscribe({
-        next: videos => {
-          this.videos = videos
+    if (this.recommendationsSub) this.recommendationsSub.unsubscribe()
 
-          this.gotRecommendations.emit(this.videos)
-        },
+    this.recommendationsSub = this.videoRecommendation.getRecommendations(
+      this.currentVideo(),
+      this.videoPassword(),
+      this.videoRecommendation.getRecommendationHistory()
+    ).subscribe({
+      next: videos => {
+        this.videos = videos
 
-        error: err => this.notifier.handleError(err)
-      })
+        this.gotRecommendations.emit(this.videos)
+      },
+
+      error: err => this.notifier.handleError(err)
+    })
   }
 }

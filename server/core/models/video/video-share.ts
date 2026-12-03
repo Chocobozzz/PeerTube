@@ -195,12 +195,27 @@ export class VideoShareModel extends SequelizeModel<VideoShareModel> {
   static listRemoteShareUrlsOfLocalVideos () {
     const query = `SELECT "videoShare".url FROM "videoShare" ` +
       `INNER JOIN actor ON actor.id = "videoShare"."actorId" AND actor."serverId" IS NOT NULL ` +
-      `INNER JOIN video ON video.id = "videoShare"."videoId" AND video.remote IS FALSE`
+      `INNER JOIN video ON video.id = "videoShare"."videoId" AND video.remote = false`
 
     return VideoShareModel.sequelize.query<{ url: string }>(query, {
       type: QueryTypes.SELECT,
       raw: true
     }).then(rows => rows.map(r => r.url))
+  }
+
+  // Bump updatedAt so the share is not removed by cleanOldSharesOf
+  // Returns false if the share does not exist for this video
+  static async touchOfVideo (options: {
+    url: string
+    videoId: number
+  }) {
+    // Use the date of our process, like the crawl start date given to cleanOldSharesOf
+    const [ , affectedCount ] = await VideoShareModel.sequelize.query(
+      `UPDATE "videoShare" SET "updatedAt" = $now WHERE "url" = $url AND "videoId" = $videoId`,
+      { type: QueryTypes.UPDATE, bind: { ...options, now: new Date() } }
+    )
+
+    return affectedCount !== 0
   }
 
   static cleanOldSharesOf (videoId: number, beforeUpdatedAt: Date) {

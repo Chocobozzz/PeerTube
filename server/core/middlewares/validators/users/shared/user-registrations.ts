@@ -1,9 +1,9 @@
-import express from 'express'
+import { forceNumber, pick } from '@peertube/peertube-core-utils'
+import { HttpStatusCode, UserRegistrationState } from '@peertube/peertube-models'
+import { getByEmailPermissive } from '@server/lib/user.js'
 import { UserRegistrationModel } from '@server/models/user/user-registration.js'
 import { MRegistration } from '@server/types/models/index.js'
-import { forceNumber, pick } from '@peertube/peertube-core-utils'
-import { HttpStatusCode } from '@peertube/peertube-models'
-import { getByEmailPermissive } from '@server/lib/user.js'
+import express from 'express'
 
 export function checkRegistrationIdExist (idArg: number | string, res: express.Response) {
   const id = forceNumber(idArg)
@@ -34,7 +34,8 @@ export async function checkRegistrationHandlesDoNotAlreadyExist (options: {
     pick(options, [ 'username', 'email', 'channelHandle' ])
   )
 
-  if (registrations.length !== 0) {
+  // Don't prevent rejected request to block username/channel name/email
+  if (registrations.some(r => r.state !== UserRegistrationState.REJECTED)) {
     res.fail({
       status: HttpStatusCode.CONFLICT_409,
       message: 'Registration with this username, channel name or email already exists.'

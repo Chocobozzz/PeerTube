@@ -1,8 +1,16 @@
-import { exists, generateSwarmId, getResolutionAndFPSLabel, getResolutionLabel, timeToInt } from '@peertube/peertube-core-utils'
+import {
+  encodeVideoPasswordHeader,
+  exists,
+  generateSwarmId,
+  getResolutionAndFPSLabel,
+  getResolutionLabel,
+  timeToInt
+} from '@peertube/peertube-core-utils'
 import { LiveVideoLatencyMode } from '@peertube/peertube-models'
 import { logger } from '@root-helpers/logger'
 import { peertubeLocalStorage } from '@root-helpers/peertube-web-storage'
 import { isSameOrigin } from '@root-helpers/url'
+import { isMobile } from '@root-helpers/web-browser'
 import debug from 'debug'
 import { Level } from 'hls.js'
 import type { CoreConfig } from 'p2p-media-loader-core'
@@ -175,7 +183,7 @@ export class HLSOptionsBuilder {
 
         if (isSameOrigin(this.options.serverUrl, segmentUrl)) {
           if (requiresPassword) {
-            headers.set('x-peertube-video-password', this.options.videoPassword())
+            headers.set('x-peertube-video-password', encodeVideoPasswordHeader(this.options.videoPassword()))
           } else if (requiresUserAuth) {
             headers.set('Authorization', this.options.authorizationHeader())
           }
@@ -200,6 +208,10 @@ export class HLSOptionsBuilder {
       isP2PDisabled: !p2pEnabled,
       isP2PUploadDisabled,
 
+      segmentMemoryStorageLimit: isMobile()
+        ? 128
+        : 256,
+
       swarmId: this.options.hls.playlistUrl,
 
       ...specificLiveOrVODOptions
@@ -216,9 +228,7 @@ export class HLSOptionsBuilder {
 
   private getP2PMediaLoaderVODOptions (): Partial<CoreConfig> {
     return {
-      highDemandTimeWindow: 15,
-
-      segmentMemoryStorageLimit: 1024
+      highDemandTimeWindow: 15
     }
   }
 
@@ -239,6 +249,10 @@ export class HLSOptionsBuilder {
 
       durationPlaceholder: this.options.duration,
 
+      backBufferLength: 90,
+
+      enableWorker: false,
+
       p2pMediaLoaderOptions: p2pMediaLoaderConfig.loader,
 
       // p2p-media-loader uses hls.js loader to fetch m3u8 playlists
@@ -247,7 +261,7 @@ export class HLSOptionsBuilder {
 
         if (isSameOrigin(this.options.serverUrl, url)) {
           if (requiresPassword) {
-            xhr.setRequestHeader('x-peertube-video-password', this.options.videoPassword())
+            xhr.setRequestHeader('x-peertube-video-password', encodeVideoPasswordHeader(this.options.videoPassword()))
           } else if (requiresUserAuth) {
             xhr.setRequestHeader('Authorization', this.options.authorizationHeader())
           }
@@ -257,18 +271,14 @@ export class HLSOptionsBuilder {
       ...specificLiveOrVODOptions
     }
 
+    // Without a stored estimate, hls.js picks the start level using its default estimate (500 kbps)
     const averageBandwidth = getAverageBandwidthInStore()
     if (!averageBandwidth) return base
 
     return {
       ...base,
 
-      abrEwmaDefaultEstimate: averageBandwidth * 8, // We want bit/s
-      backBufferLength: 90,
-      startLevel: -1,
-      testBandwidth: false,
-      debug: false,
-      enableWorker: false
+      abrEwmaDefaultEstimate: averageBandwidth * 8 // We want bit/s
     }
   }
 

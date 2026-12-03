@@ -1,7 +1,12 @@
+import { getCompleteLocale } from '@peertube/peertube-core-utils'
 import { About, ActorImageType, ActorImageType_Type, CustomConfig, HttpStatusCode, LogoType, UserRight } from '@peertube/peertube-models'
 import { createReqFiles } from '@server/helpers/express-utils.js'
-import { MIMETYPES } from '@server/initializers/constants.js'
+import { guessLanguageFromReq } from '@server/helpers/i18n.js'
+import { ConfigDistribution } from '@server/initializers/config/config-distribution.js'
+import { LANGUAGE_HEADER, MIMETYPES } from '@server/initializers/constants.js'
+import { getInstanceInformation } from '@server/lib/instance-translation.js'
 import { deleteLocalActorImageFile, updateLocalActorImageFiles } from '@server/lib/local-actor.js'
+import { Hooks } from '@server/lib/plugins/hooks.js'
 import { ServerConfigManager } from '@server/lib/server-config-manager.js'
 import { deleteUploadImages, logoTypeToUploadImageEnum, replaceUploadImage } from '@server/lib/upload-image.js'
 import { ActorImageModel } from '@server/models/actor/actor-image.js'
@@ -9,11 +14,8 @@ import { getServerActor } from '@server/models/application/application.js'
 import { ModelCache } from '@server/models/shared/model-cache.js'
 import express from 'express'
 import { remove, writeJSON } from 'fs-extra/esm'
-import snakeCase from 'lodash-es/snakeCase.js'
-import validator from 'validator'
-import { CustomConfigAuditView, auditLoggerFactory, getAuditIdFromRes } from '../../helpers/audit-logger.js'
-import { objectConverter } from '../../helpers/core-utils.js'
 import { CONFIG, reloadConfig } from '../../initializers/config.js'
+import { auditLog, buildConfigAuditEntity, buildInstanceImageAuditEntity, getAuditActorFromRes } from '../../lib/audit-log/index.js'
 import { ClientHtml } from '../../lib/html/client-html.js'
 import {
   apiRateLimiter,
@@ -21,6 +23,7 @@ import {
   authenticate,
   ensureUserHasRight,
   openapiOperationDoc,
+  primaryOnly,
   updateAvatarValidator,
   updateBannerValidator
 } from '../../middlewares/index.js'
@@ -35,8 +38,6 @@ const configRouter = express.Router()
 
 configRouter.use(apiRateLimiter)
 
-const auditLogger = auditLoggerFactory('config')
-
 configRouter.get('/', openapiOperationDoc({ operationId: 'getConfig' }), asyncMiddleware(getConfig))
 
 configRouter.get('/about', openapiOperationDoc({ operationId: 'getAbout' }), asyncMiddleware(getAbout))
@@ -49,19 +50,25 @@ configRouter.get(
   getCustomConfig
 )
 
+// ---------------------------------------------------------------------------
+// The primary writes the custom configuration file and publishes it to the secondaries
+// ---------------------------------------------------------------------------
+
 configRouter.put(
   '/custom',
   openapiOperationDoc({ operationId: 'putCustomConfig' }),
+  primaryOnly,
   authenticate,
   ensureUserHasRight(UserRight.MANAGE_CONFIGURATION),
   ensureConfigIsEditable,
-  customConfigUpdateValidator,
+  asyncMiddleware(customConfigUpdateValidator),
   asyncMiddleware(updateCustomConfig)
 )
 
 configRouter.delete(
   '/custom',
   openapiOperationDoc({ operationId: 'delCustomConfig' }),
+  primaryOnly,
   authenticate,
   ensureUserHasRight(UserRight.MANAGE_CONFIGURATION),
   ensureConfigIsEditable,
@@ -127,7 +134,10 @@ configRouter.delete(
 // ---------------------------------------------------------------------------
 
 async function getConfig (req: express.Request, res: express.Response) {
-  const json = await ServerConfigManager.Instance.getServerConfig(req.ip)
+  const language = getCompleteLocale(guessLanguageFromReq(req, res))
+  const json = await ServerConfigManager.Instance.getServerConfig(req.ip, language)
+
+  setTranslatedResponseVary(res)
 
   return res.json(json)
 }
@@ -135,21 +145,28 @@ async function getConfig (req: express.Request, res: express.Response) {
 async function getAbout (req: express.Request, res: express.Response) {
   const serverActor = await getServerActor()
 
+  const language = getCompleteLocale(guessLanguageFromReq(req, res))
+  const information = getInstanceInformation(language)
+
   const about: About = {
     instance: {
       name: CONFIG.INSTANCE.NAME,
-      shortDescription: CONFIG.INSTANCE.SHORT_DESCRIPTION,
-      description: CONFIG.INSTANCE.DESCRIPTION,
-      terms: CONFIG.INSTANCE.TERMS,
-      codeOfConduct: CONFIG.INSTANCE.CODE_OF_CONDUCT,
+      shortDescription: information.shortDescription,
+      description: information.description,
+      terms: information.terms,
+      codeOfConduct: information.codeOfConduct,
 
-      hardwareInformation: CONFIG.INSTANCE.HARDWARE_INFORMATION,
+      hardwareInformation: information.hardwareInformation,
 
-      creationReason: CONFIG.INSTANCE.CREATION_REASON,
-      moderationInformation: CONFIG.INSTANCE.MODERATION_INFORMATION,
-      administrator: CONFIG.INSTANCE.ADMINISTRATOR,
-      maintenanceLifetime: CONFIG.INSTANCE.MAINTENANCE_LIFETIME,
-      businessModel: CONFIG.INSTANCE.BUSINESS_MODEL,
+      creationReason: information.creationReason,
+      moderationInformation: information.moderationInformation,
+      administrator: information.administrator,
+      maintenanceLifetime: information.maintenanceLifetime,
+      businessModel: information.businessModel,
+
+      support: {
+        text: information.supportText
+      },
 
       languages: CONFIG.INSTANCE.LANGUAGES,
       categories: CONFIG.INSTANCE.CATEGORIES,
@@ -159,7 +176,16 @@ async function getAbout (req: express.Request, res: express.Response) {
     }
   }
 
-  return res.json(about)
+  const result = await Hooks.wrapObject(about, 'filter:api.config.about.get.result', { language })
+
+  setTranslatedResponseVary(res)
+
+  return res.json(result)
+}
+
+function setTranslatedResponseVary (res: express.Response) {
+  res.vary(LANGUAGE_HEADER)
+  res.vary('Accept-Language')
 }
 
 function getCustomConfig (req: express.Request, res: express.Response) {
@@ -169,36 +195,38 @@ function getCustomConfig (req: express.Request, res: express.Response) {
 }
 
 async function deleteCustomConfig (req: express.Request, res: express.Response) {
-  await remove(CONFIG.CUSTOM_FILE)
+  const oldConfigAuditEntity = auditLog.snapshot(() => buildConfigAuditEntity(customConfig()))
 
-  auditLogger.delete(getAuditIdFromRes(res), new CustomConfigAuditView(customConfig()))
+  await remove(CONFIG.CUSTOM_FILE)
 
   await reloadConfig()
   ClientHtml.invalidateCache()
 
+  // Let the other processes drop their copy too
+  await ConfigDistribution.Instance.publish()
+
   const data = customConfig()
+
+  // Resetting the custom config is an update to the default values
+  auditLog.update(getAuditActorFromRes(res), () => buildConfigAuditEntity(data), oldConfigAuditEntity)
 
   return res.json(data)
 }
 
 async function updateCustomConfig (req: express.Request, res: express.Response) {
-  const oldCustomConfigAuditKeys = new CustomConfigAuditView(customConfig())
+  const oldConfigAuditEntity = auditLog.snapshot(() => buildConfigAuditEntity(customConfig()))
 
-  // camelCase to snake_case key + Force number conversion
-  const toUpdateJSON = convertCustomConfigBody(req.body)
-
-  await writeJSON(CONFIG.CUSTOM_FILE, toUpdateJSON, { spaces: 2 })
+  await writeJSON(CONFIG.CUSTOM_FILE, res.locals.customConfigFile, { spaces: 2 })
 
   await reloadConfig()
   ClientHtml.invalidateCache()
 
+  // Propagate to the other processes of the instance
+  await ConfigDistribution.Instance.publish()
+
   const data = customConfig()
 
-  auditLogger.update(
-    getAuditIdFromRes(res),
-    new CustomConfigAuditView(data),
-    oldCustomConfigAuditKeys
-  )
+  auditLog.update(getAuditActorFromRes(res), () => buildConfigAuditEntity(data), oldConfigAuditEntity)
 
   return res.json(data)
 }
@@ -227,6 +255,8 @@ function updateInstanceImageFactory (imageType: ActorImageType_Type) {
     ClientHtml.invalidateCache()
     ModelCache.Instance.clearCache('server-account')
 
+    auditLog.create(getAuditActorFromRes(res), () => buildInstanceImageAuditEntity(getInstanceImageAuditType(imageType)))
+
     return res.sendStatus(HttpStatusCode.NO_CONTENT_204)
   }
 }
@@ -241,6 +271,8 @@ function deleteInstanceImageFactory (imageType: ActorImageType_Type) {
 
     ClientHtml.invalidateCache()
     ModelCache.Instance.clearCache('server-account')
+
+    auditLog.delete(getAuditActorFromRes(res), () => buildInstanceImageAuditEntity(getInstanceImageAuditType(imageType)))
 
     return res.sendStatus(HttpStatusCode.NO_CONTENT_204)
   }
@@ -270,6 +302,8 @@ async function updateInstanceLogo (req: express.Request, res: express.Response) 
   ClientHtml.invalidateCache()
   ModelCache.Instance.clearCache('server-account')
 
+  auditLog.create(getAuditActorFromRes(res), () => buildInstanceImageAuditEntity('logo-' + req.params.logoType))
+
   return res.sendStatus(HttpStatusCode.NO_CONTENT_204)
 }
 
@@ -282,7 +316,15 @@ async function deleteInstanceLogo (req: express.Request, res: express.Response) 
   ClientHtml.invalidateCache()
   ModelCache.Instance.clearCache('server-account')
 
+  auditLog.delete(getAuditActorFromRes(res), () => buildInstanceImageAuditEntity('logo-' + req.params.logoType))
+
   return res.sendStatus(HttpStatusCode.NO_CONTENT_204)
+}
+
+function getInstanceImageAuditType (imageType: ActorImageType_Type) {
+  return imageType === ActorImageType.BANNER
+    ? 'banner'
+    : 'avatar'
 }
 
 // ---------------------------------------------------------------------------
@@ -308,6 +350,8 @@ function customConfig (): CustomConfig {
       maintenanceLifetime: CONFIG.INSTANCE.MAINTENANCE_LIFETIME,
       businessModel: CONFIG.INSTANCE.BUSINESS_MODEL,
       hardwareInformation: CONFIG.INSTANCE.HARDWARE_INFORMATION,
+
+      translations: CONFIG.INSTANCE.TRANSLATIONS,
 
       defaultLanguage: CONFIG.INSTANCE.DEFAULT_LANGUAGE,
 
@@ -370,7 +414,8 @@ function customConfig (): CustomConfig {
       },
       browseVideos: {
         defaultSort: CONFIG.CLIENT.BROWSE_VIDEOS.DEFAULT_SORT,
-        defaultScope: CONFIG.CLIENT.BROWSE_VIDEOS.DEFAULT_SCOPE
+        defaultScope: CONFIG.CLIENT.BROWSE_VIDEOS.DEFAULT_SCOPE,
+        includeScheduledLive: CONFIG.CLIENT.BROWSE_VIDEOS.INCLUDE_SCHEDULED_LIVE
       },
       menu: {
         login: {
@@ -588,6 +633,7 @@ function customConfig (): CustomConfig {
       publish: {
         downloadEnabled: CONFIG.DEFAULTS.PUBLISH.DOWNLOAD_ENABLED,
         commentsPolicy: CONFIG.DEFAULTS.PUBLISH.COMMENTS_POLICY,
+        recommendationScope: CONFIG.DEFAULTS.PUBLISH.RECOMMENDATION_SCOPE,
         privacy: CONFIG.DEFAULTS.PUBLISH.PRIVACY,
         licence: CONFIG.DEFAULTS.PUBLISH.LICENCE
       },
@@ -622,23 +668,4 @@ function customConfig (): CustomConfig {
       acceptRemoteComments: CONFIG.VIDEO_COMMENTS.ACCEPT_REMOTE_COMMENTS
     }
   }
-}
-
-function convertCustomConfigBody (body: CustomConfig) {
-  function keyConverter (k: string) {
-    // Transcoding resolutions exception
-    if (/^\d{3,4}p$/.exec(k)) return k
-    if (k === '0p') return k
-    if (k === 'p2p') return k
-
-    return snakeCase(k)
-  }
-
-  function valueConverter (v: any) {
-    if (validator.isNumeric(v + '')) return parseInt('' + v, 10)
-
-    return v
-  }
-
-  return objectConverter(body, keyConverter, valueConverter)
 }

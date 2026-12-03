@@ -1,11 +1,11 @@
-import { canVideoFileBeEdited } from '@peertube/peertube-core-utils'
-import { HttpStatusCode, ServerErrorCode, ServerFilterHookName, VideoState, VideoStateType } from '@peertube/peertube-models'
+import { canVideoFileBeEdited, omit } from '@peertube/peertube-core-utils'
+import { HttpStatusCode, ServerErrorCode, ServerFilterHookName, UserRight, VideoState, VideoStateType } from '@peertube/peertube-models'
 import { isVideoFileMimeTypeValid, isVideoFileSizeValid } from '@server/helpers/custom-validators/videos.js'
 import { createLogger } from '@server/helpers/logger.js'
 import { CONSTRAINTS_FIELDS, VIDEO_STATES } from '@server/initializers/constants.js'
 import { isLocalVideoFileAccepted } from '@server/lib/moderation.js'
 import { Hooks } from '@server/lib/plugins/hooks.js'
-import { MUserId, MVideo } from '@server/types/models/index.js'
+import { MUser, MUserId, MVideo, MVideoWithBlacklistLight, MVideoWithFile } from '@server/types/models/index.js'
 import express from 'express'
 import { checkUserQuota } from '../../shared/index.js'
 
@@ -49,21 +49,26 @@ export async function isVideoFileAccepted (options: {
   req: express.Request
   res: express.Response
   videoBody: Record<string, any>
-  videoFile: express.VideoLegacyUploadFile
+  uploadFile: express.VideoLegacyUploadFile
   hook: Extract<ServerFilterHookName, 'filter:api.video.upload.accept.result' | 'filter:api.video.update-file.accept.result'>
 }) {
-  const { req, res, videoBody, videoFile, hook } = options
+  const { req, res, videoBody, uploadFile, hook } = options
 
   // Check we accept this video
   const acceptParameters = {
     videoBody,
-    videoFile,
+    videoFile: uploadFile, // Keep `videoFile` name to not break plugin API
     user: res.locals.oauth.token.User
   }
   const acceptedResult = await Hooks.wrapFun(isLocalVideoFileAccepted, acceptParameters, hook)
 
   if (acceptedResult?.accepted !== true) {
-    logger.info('Refused local video file.', { acceptedResult, acceptParameters })
+    logger.info('Refused local video file.', {
+      acceptedResult,
+      videoBody,
+      // Don't log presigned URLs of staged uploads
+      videoFile: omit(uploadFile, [ 'url', 'ffmpegInput' ])
+    })
 
     res.fail({
       status: HttpStatusCode.FORBIDDEN_403,
@@ -86,7 +91,11 @@ export function checkVideoFileCanBeEdited (video: MVideo, req: express.Request, 
     return false
   }
 
-  if (video.state === VideoState.TO_TRANSCODE || video.state === VideoState.TO_EDIT) {
+  if (
+    video.state === VideoState.TO_TRANSCODE ||
+    video.state === VideoState.TO_EDIT ||
+    video.state === VideoState.TO_DUPLICATE
+  ) {
     res.fail({
       status: HttpStatusCode.CONFLICT_409,
       message: req.t('Cannot edit video that is already waiting for transcoding/edition')
@@ -99,6 +108,35 @@ export function checkVideoFileCanBeEdited (video: MVideo, req: express.Request, 
     res.fail({
       status: HttpStatusCode.BAD_REQUEST_400,
       message: req.t('Video state is not compatible with edition')
+    })
+
+    return false
+  }
+
+  return true
+}
+
+export function checkVideoCanBeDuplicated (options: {
+  video: MVideoWithBlacklistLight & MVideoWithFile
+  user: MUser
+  req: express.Request
+  res: express.Response
+}) {
+  const { video, user, req, res } = options
+
+  if (!video.getMaxQualityAudioAndVideoFiles().videoFile) {
+    res.fail({
+      status: HttpStatusCode.BAD_REQUEST_400,
+      message: req.t('Cannot duplicate a video without files')
+    })
+
+    return false
+  }
+
+  if (video.VideoBlacklist && user.hasRight(UserRight.MANAGE_VIDEO_BLACKLIST) !== true) {
+    res.fail({
+      status: HttpStatusCode.FORBIDDEN_403,
+      message: req.t('Cannot duplicate a blocked video')
     })
 
     return false
@@ -138,6 +176,9 @@ export function checkVideoCanBeTranscribedOrTranscoded (options: {
   const incompatibleStates = new Set<VideoStateType>([
     VideoState.TO_IMPORT,
     VideoState.TO_EDIT,
+    VideoState.TO_DUPLICATE,
+    VideoState.TO_DUPLICATE_FAILED,
+    VideoState.TO_EDIT_FAILED,
     VideoState.TO_MOVE_TO_EXTERNAL_STORAGE,
     VideoState.TO_MOVE_TO_FILE_SYSTEM,
     VideoState.TO_IMPORT_FAILED

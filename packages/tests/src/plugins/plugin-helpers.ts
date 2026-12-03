@@ -1,6 +1,6 @@
 /* oxlint-disable @typescript-eslint/no-unused-expressions,@typescript-eslint/require-await */
 
-import { HttpStatusCode, VideoPrivacy } from '@peertube/peertube-models'
+import { HttpStatusCode, LiveVideoError, VideoPrivacy } from '@peertube/peertube-models'
 import { areMockObjectStorageTestsDisabled } from '@peertube/peertube-node-utils'
 import {
   cleanupTests,
@@ -8,6 +8,7 @@ import {
   createMultipleServers,
   createSingleServer,
   doubleFollow,
+  makeDeleteRequest,
   makeGetRequest,
   makePostBodyRequest,
   makeRawRequest,
@@ -15,6 +16,8 @@ import {
   PeerTubeServer,
   PluginsCommand,
   setAccessTokensToServers,
+  setDefaultVideoChannel,
+  testFfmpegStreamError,
   waitJobs
 } from '@peertube/peertube-server-commands'
 import { MockSmtpServer } from '@tests/shared/mock-servers/mock-email.js'
@@ -97,6 +100,10 @@ describe('Test plugin helpers', function () {
   describe('Server', function () {
     it('Should get the server actor', async function () {
       await servers[0].servers.waitUntilLog('server actor name is peertube')
+    })
+
+    it('Should get the process role', async function () {
+      await servers[0].servers.waitUntilLog('process role is primary')
     })
   })
 
@@ -250,6 +257,35 @@ describe('Test plugin helpers', function () {
         })
       }
     })
+
+    it('Should not remove the root user', async function () {
+      await makeDeleteRequest({
+        url: servers[0].url,
+        path: '/plugins/test-four/router/user/' + rootId,
+        expectedStatus: HttpStatusCode.BAD_REQUEST_400
+      })
+    })
+
+    it('Should remove a user', async function () {
+      const { id } = await servers[0].users.create({ username: 'user_to_remove', password: 'secret1234?' })
+
+      await makeDeleteRequest({
+        url: servers[0].url,
+        path: '/plugins/test-four/router/user/' + id,
+        expectedStatus: HttpStatusCode.NO_CONTENT_204
+      })
+
+      await servers[0].users.get({ userId: id, expectedStatus: HttpStatusCode.NOT_FOUND_404 })
+      await servers[0].accounts.get({ accountName: 'user_to_remove', expectedStatus: HttpStatusCode.NOT_FOUND_404 })
+    })
+
+    it('Should ignore removal of an unknown user', async function () {
+      await makeDeleteRequest({
+        url: servers[0].url,
+        path: '/plugins/test-four/router/user/42000',
+        expectedStatus: HttpStatusCode.NO_CONTENT_204
+      })
+    })
   })
 
   describe('Moderation', function () {
@@ -330,6 +366,15 @@ describe('Test plugin helpers', function () {
         const { data } = await server.videos.list()
 
         expect(data).to.have.lengthOf(2)
+      }
+    })
+
+    it('Should have recorded moderation actions of the plugin in the audit log', async function () {
+      for (const entityType of [ 'server-block', 'account-block', 'video-block' ] as const) {
+        const logs = await servers[0].logs.waitAuditLogs({ search: 'plugin:peertube-plugin-test-four', entityType, total: 2 })
+
+        // Entries are inserted asynchronously, so their order is not guaranteed
+        expect(logs.map(l => l.action), entityType).to.have.members([ 'create', 'delete' ])
       }
     })
   })
@@ -502,8 +547,44 @@ describe('Test plugin helpers', function () {
       await checkVideoFilesWereRemoved({ server: servers[0], video })
     })
 
+    it('Should have recorded video actions of the plugin in the audit log', async function () {
+      const logs = await servers[0].logs.waitAuditLogs({ search: 'plugin:peertube-plugin-test-four', entityType: 'video', total: 2 })
+
+      // Entries are inserted asynchronously, so their order is not guaranteed
+      expect(logs.map(l => l.action)).to.have.members([ 'update', 'delete' ])
+    })
+
     it('Should have fetched the video by URL', async function () {
       await servers[0].servers.waitUntilLog(`video from DB uuid is ${videoUUID}`)
+    })
+  })
+
+  describe('Live', function () {
+    before(async function () {
+      await setDefaultVideoChannel([ servers[0] ])
+      await servers[0].config.enableLive({ allowReplay: false, transcoding: false })
+    })
+
+    it('Should provide live segments to a plugin, that can blacklist the live', async function () {
+      this.timeout(120000)
+
+      const { video } = await servers[0].live.quickCreate({ name: 'live to blacklist by plugin', permanentLive: false, saveReplay: false })
+      const ffmpegCommand = await servers[0].live.sendRTMPStreamInVideo({ videoId: video.uuid })
+
+      await testFfmpegStreamError(ffmpegCommand, true)
+
+      await servers[0].servers.waitUntilLog(`of ${video.uuid} has a `)
+      await waitJobs(servers)
+
+      const { data } = await servers[0].blacklist.list()
+      const blacklist = data.find(b => b.video.uuid === video.uuid)
+
+      expect(blacklist).to.exist
+      expect(blacklist.reason).to.equal('forbidden live content')
+      expect(blacklist.unfederated).to.be.true
+
+      const session = await servers[0].live.findLatestSession({ videoId: video.uuid })
+      expect(session.error).to.equal(LiveVideoError.BLACKLISTED)
     })
   })
 

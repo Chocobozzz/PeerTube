@@ -27,6 +27,10 @@ export const serverFilterHookObject = {
   'filter:api.overviews.videos.list.params': true,
   'filter:api.overviews.videos.list.result': true,
 
+  // Filter params/result used to list recommended videos for the REST API
+  'filter:api.recommendations.videos.list.params': true,
+  'filter:api.recommendations.videos.list.result': true,
+
   // Filter params/result used to list subscription videos for the REST API
   'filter:api.user.me.subscription-videos.list.params': true,
   'filter:api.user.me.subscription-videos.list.result': true,
@@ -79,6 +83,8 @@ export const serverFilterHookObject = {
   'filter:api.video.live.video-attribute.result': true,
   // PeerTube >= 6.1
   'filter:api.video.user-import.video-attribute.result': true,
+  // PeerTube >= 9.0
+  'filter:api.video.duplicate.video-attribute.result': true,
 
   // Filter params/result used to list threads of a specific video
   // (used by the video watch page)
@@ -98,9 +104,18 @@ export const serverFilterHookObject = {
   // Filter get stats result
   'filter:api.server.stats.get.result': true,
 
+  // Filter the instance about information (with values translated in the requested language)
+  // PeerTube >= 9.0
+  'filter:api.config.about.get.result': true,
+
   // Filter result used to check if we need to auto blacklist a video
   // (fired when a local or remote video is created or updated)
   'filter:video.auto-blacklist.result': true,
+
+  // Filter result used to check if we need to release a video blocked by the instance auto blacklist policy
+  // when its ownership (or the ownership of its channel) changes
+  // PeerTube >= 9.0
+  'filter:video.ownership-change.release-auto-blacklist.result': true,
 
   // Filter result used to check if a user can register on the instance
   'filter:api.user.signup.allowed.result': true,
@@ -130,6 +145,12 @@ export const serverFilterHookObject = {
 
   'filter:transcoding.manual.resolutions-to-transcode.result': true,
   'filter:transcoding.auto.resolutions-to-transcode.result': true,
+
+  // Filter the transcriber used to generate the video subtitles (automatic or on demand transcription)
+  // A plugin can return its own transcriber (to use an external or self-hosted ASR service)
+  // Not used when transcription is processed by remote runners
+  // PeerTube >= 9.0
+  'filter:transcription.transcriber.result': true,
 
   'filter:activity-pub.remote-video-comment.create.accept.result': true,
 
@@ -167,7 +188,13 @@ export const serverFilterHookObject = {
   'filter:notifier.notification.enabled.result': true,
 
   // PeerTube >= 8.1
-  'filter:feed.videos.list.result': true
+  'filter:feed.videos.list.result': true,
+
+  // Peertube >= 9.0
+  'filter:api.account.get.result': true,
+
+  // Peertube >= 9.0
+  'filter:sitemap.pages.list.result': true
 }
 
 export type ServerFilterHookName = keyof typeof serverFilterHookObject
@@ -187,6 +214,9 @@ export const serverActionHookObject = {
   'action:api.video.deleted': true,
   // Fired when a local video is uploaded
   'action:api.video.uploaded': true,
+  // Fired when a local video is duplicated (PeerTube >= 9.0)
+  // The duplicate is created without files: they are copied by a job
+  'action:api.video.duplicated': true,
   // Fired when a local video is viewed
   'action:api.video.viewed': true,
 
@@ -205,6 +235,10 @@ export const serverActionHookObject = {
   // Fired when a live video starts or ends
   // Peertube >= 5.2
   'action:live.video.state.updated': true,
+  // Fired when a local live segment (`.ts` file) is complete and stored on the local filesystem, for each live playlist
+  // The segment file is removed by PeerTube when it leaves the live playlist window, so process it (or copy it) quickly
+  // Peertube >= 9.0
+  'action:live.video.segment.created': true,
 
   // Fired when a thread is created
   'action:api.video-thread.created': true,

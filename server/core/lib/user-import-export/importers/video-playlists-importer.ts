@@ -2,8 +2,8 @@ import { pick } from '@peertube/peertube-core-utils'
 import { VideoPlaylistPrivacy, VideoPlaylistType, VideoPlaylistsExportJSON } from '@peertube/peertube-models'
 import { buildUUID } from '@peertube/peertube-node-utils'
 import { isActorPreferredUsernameValid } from '@server/helpers/custom-validators/activitypub/actor.js'
-import { isUrlValid } from '@server/helpers/custom-validators/activitypub/misc.js'
 import { isArray } from '@server/helpers/custom-validators/misc.js'
+import { isUrlValid } from '@server/helpers/custom-validators/urls.js'
 import {
   isVideoPlaylistDescriptionValid,
   isVideoPlaylistNameValid,
@@ -11,13 +11,11 @@ import {
   isVideoPlaylistTimestampValid,
   isVideoPlaylistTypeValid
 } from '@server/helpers/custom-validators/video-playlists.js'
-import { saveInTransactionWithRetries } from '@server/helpers/database-utils.js'
+import { runTransaction, saveInTransactionWithRetries } from '@server/helpers/database-utils.js'
 import { createLogger } from '@server/helpers/logger.js'
 import { CONSTRAINTS_FIELDS, USER_IMPORT } from '@server/initializers/constants.js'
-import { sequelizeTypescript } from '@server/initializers/database.js'
 import { sendCreateVideoPlaylist } from '@server/lib/activitypub/send/send-create.js'
 import { getLocalVideoPlaylistActivityPubUrl, getLocalVideoPlaylistElementActivityPubUrl } from '@server/lib/activitypub/url.js'
-import { loadOrCreateVideoIfAllowedForUser } from '@server/lib/model-loaders/video.js'
 import { createLocalPlaylistThumbnailsFromImage } from '@server/lib/thumbnail.js'
 import { generateThumbnailForPlaylistIfNeeded } from '@server/lib/video-playlist.js'
 import { VideoChannelModel } from '@server/models/video/video-channel.js'
@@ -135,7 +133,7 @@ export class VideoPlaylistsImporter extends AbstractUserImporter<VideoPlaylistsE
     const elementsToCreate: { videoId: number, startTimestamp: number, stopTimestamp: number }[] = []
 
     for (const element of playlistImportData.elements.slice(0, USER_IMPORT.MAX_PLAYLIST_ELEMENTS)) {
-      const video = await loadOrCreateVideoIfAllowedForUser(element.videoUrl)
+      const video = await this.loadOrCreateVideoIfAllowed(element.videoUrl)
 
       if (!video) {
         logger.debug(`Cannot get or create video ${element.videoUrl} to create playlist element in user import`)
@@ -149,7 +147,7 @@ export class VideoPlaylistsImporter extends AbstractUserImporter<VideoPlaylistsE
       })
     }
 
-    const createdElements = await sequelizeTypescript.transaction(async t => {
+    const createdElements = await runTransaction(async t => {
       let position = await VideoPlaylistElementModel.getNextPositionOf(playlist.id, t)
       const createdElements: VideoPlaylistElementModel[] = []
 

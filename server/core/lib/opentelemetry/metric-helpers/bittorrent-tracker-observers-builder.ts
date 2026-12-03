@@ -23,8 +23,7 @@ export class BittorrentTrackerObserversBuilder {
       const counters = {
         activeInfohashes: 0,
         inactiveInfohashes: 0,
-        peers: 0,
-        uncompletedPeers: 0
+        peers: 0
       }
 
       for (const infohash of infohashes) {
@@ -36,7 +35,7 @@ export class BittorrentTrackerObserversBuilder {
 
         for (const peerId of peers.keys) {
           const peer = peers.peek(peerId)
-          if (peer == null) return
+          if (peer == null) continue
 
           counters.peers++
         }

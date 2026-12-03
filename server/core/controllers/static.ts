@@ -1,3 +1,4 @@
+import { FileStorage, HttpStatusCode } from '@peertube/peertube-models'
 import { injectQueryToPlaylistUrls } from '@server/lib/hls.js'
 import {
   asyncMiddleware,
@@ -8,11 +9,12 @@ import {
   optionalAuthenticate,
   privateM3U8PlaylistValidator
 } from '@server/middlewares/index.js'
+import { UploadImageModel } from '@server/models/application/upload-image.js'
 import cors from 'cors'
 import express from 'express'
 import { readJSON } from 'fs-extra/esm'
 import { readFile } from 'fs/promises'
-import { join } from 'path'
+import { basename, join, normalize, sep } from 'path'
 import { CONFIG } from '../initializers/config.js'
 import { DIRECTORIES, STATIC_PATHS } from '../initializers/constants.js'
 import { buildReinjectVideoFileTokenQuery, doReinjectVideoFileToken } from './shared/m3u8-playlist.js'
@@ -38,6 +40,7 @@ staticRouter.use(
 )
 staticRouter.use(
   [ STATIC_PATHS.WEB_VIDEOS, STATIC_PATHS.LEGACY_WEB_VIDEOS ],
+  refusePrivateDirectory,
   express.static(DIRECTORIES.WEB_VIDEOS.PUBLIC, { fallthrough: false }),
   handleStaticError
 )
@@ -95,6 +98,7 @@ staticRouter.use(
 
 staticRouter.use(
   STATIC_PATHS.STREAMING_PLAYLISTS.HLS,
+  refusePrivateDirectory,
   express.static(DIRECTORIES.HLS_STREAMING_PLAYLIST.PUBLIC, { fallthrough: false }),
   handleStaticError
 )
@@ -106,7 +110,8 @@ staticRouter.use(
 staticRouter.use(
   STATIC_PATHS.UPLOAD_IMAGES,
   express.static(DIRECTORIES.UPLOAD_IMAGES, {
-    fallthrough: false,
+    // Files not on the file system may have been moved to object storage
+    fallthrough: true,
     setHeaders: (res, filePath) => {
       // Force a download instead of inline rendering to prevent XSS if the svg is opened directly
       if (filePath.endsWith('.svg')) {
@@ -114,6 +119,7 @@ staticRouter.use(
       }
     }
   }),
+  asyncMiddleware(redirectUploadImageToObjectStorage),
   handleStaticError
 )
 
@@ -122,6 +128,33 @@ export {
 }
 
 // ---------------------------------------------------------------------------
+
+function refusePrivateDirectory (req: express.Request, res: express.Response, next: express.NextFunction) {
+  let path: string
+
+  try {
+    path = decodeURIComponent(req.path)
+  } catch {
+    return next() // express.static refuses malformed URLs
+  }
+
+  // Forbid /%70rivate/, //private/, /x/../private/), etc.: resolve the path the same way express.static does
+  if (normalize('.' + sep + path).split(sep)[0] !== 'private') return next()
+
+  return res.sendStatus(HttpStatusCode.NOT_FOUND_404)
+}
+
+// Our instance doesn't serve upload images stored in object storage,
+// but URLs published before they were moved there must keep working
+async function redirectUploadImageToObjectStorage (req: express.Request, res: express.Response) {
+  const image = await UploadImageModel.loadByFilename(basename(req.path))
+
+  if (!image?.isLocal() || image.storage !== FileStorage.OBJECT_STORAGE) {
+    return res.sendStatus(HttpStatusCode.NOT_FOUND_404)
+  }
+
+  return res.redirect(HttpStatusCode.FOUND_302, image.getLocalFileUrl())
+}
 
 function servePrivateHLSFile (req: express.Request, res: express.Response) {
   const path = join(DIRECTORIES.HLS_STREAMING_PLAYLIST.PRIVATE, req.params.videoUUID, req.params.filename)

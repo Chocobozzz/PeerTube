@@ -40,7 +40,7 @@ info:
 
     {
       "detail": "Video not found",
-      "docs": "https://docs.joinpeertube.org/api-rest-reference.html#operation/getVideo",
+      "docs": "https://docs.joinpeertube.org/api-rest-reference/api/operations/getvideo.html",
       "status": 404,
       "title": "Not Found",
       "type": "about:blank"
@@ -57,20 +57,18 @@ info:
 
     {
       "detail": "Cannot get this video regarding follow constraints",
-      "docs": "https://docs.joinpeertube.org/api-rest-reference.html#operation/getVideo",
+      "docs": "https://docs.joinpeertube.org/api-rest-reference/api/operations/getvideo.html",
       "status": 403,
       "title": "Forbidden",
-      "type": "https://docs.joinpeertube.org/api-rest-reference.html#section/Errors/does_not_respect_follow_constraints"
+      "type": "https://docs.joinpeertube.org/api-rest-reference/api.html#does-not-respect-follow-constraints"
     }
     ```
 
     Here a 403 error could otherwise mean that the video is private or blocklisted.
 
-    ### Validation errors
+    ## Validation errors
 
-    Each parameter is evaluated on its own against a set of rules before the route validator
-    proceeds with potential testing involving parameter combinations. Errors coming from validation
-    errors appear earlier and benefit from a more detailed error description:
+    Example:
 
     ```
     HTTP 1.1 400 Bad Request
@@ -78,7 +76,7 @@ info:
 
     {
       "detail": "Incorrect request parameters: id",
-      "docs": "https://docs.joinpeertube.org/api-rest-reference.html#operation/getVideo",
+      "docs": "https://docs.joinpeertube.org/api-rest-reference/api/operations/getvideo.html",
       "instance": "/api/v1/videos/9c9de5e8-0a1e-484a-b099-e80766180",
       "invalid-params": {
         "id": {
@@ -95,14 +93,158 @@ info:
     ```
 
     Where `id` is the name of the field concerned by the error, within the route definition.
-    `invalid-params.<field>.location` can be either 'params', 'body', 'header', 'query' or 'cookies', and
-    `invalid-params.<field>.value` reports the value that didn't pass validation whose `invalid-params.<field>.msg`
-    is about.
+    `invalid-params.<field>.location` can be either 'params', 'body', 'header', 'query' or 'cookies'.
+    `invalid-params.<field>.value` reports the value that didn't pass validation whose `invalid-params.<field>.msg` is about.
 
-    ### Deprecated error fields
+    ## max_file_size_reached
 
-    Some fields could be included with previous versions. They are still included but their use is deprecated:
-    - `error`: superseded by `detail`
+    The uploaded file exceeds the instance-wide file size limit.
+
+    ## quota_reached
+
+    The uploaded file exceeds the user's storage quota.
+
+    ## does_not_respect_follow_constraints
+
+    The requested remote resource cannot be accessed because the instance does not follow its origin.
+
+    ## live_not_enabled
+
+    Live streaming is not enabled on the instance.
+
+    ## live_not_allowing_replay
+
+    Saving live replays is disabled on this instance, so a live cannot be created or updated with `saveReplay` enabled.
+
+    ## live_conflicting_permanent_and_save_replay
+
+    Not returned by PeerTube anymore: permanent lives can save replays.
+
+    ## max_instance_lives_limit_reached
+
+    The instance has reached its maximum number of simultaneous live streams.
+
+    ## max_user_lives_limit_reached
+
+    The user has reached the maximum number of simultaneous live streams.
+
+    ## incorrect_files_in_torrent
+
+    The torrent does not contain exactly one usable video file.
+
+    ## comment_not_associated_to_video
+
+    The comment is not associated with the requested video.
+
+    ## invalid_grant
+
+    The OAuth grant or refresh token is invalid.
+
+    ## invalid_client
+
+    Client authentication failed.
+
+    ## invalid_token
+
+    The access token is expired, revoked, malformed, or otherwise invalid.
+
+    ## unauthorized_request
+
+    The endpoint requires authentication but no access token was provided.
+
+    ## invalid_request
+
+    The authentication or token request is malformed: missing `grant_type`, malformed `Authorization` header,
+    access token sent using more than one method, or sent in the query string.
+
+    ## unsupported_grant_type
+
+    The `grant_type` is not supported. PeerTube supports `password` and `refresh_token`.
+
+    ## unauthorized_client
+
+    The OAuth client is not allowed to use the requested `grant_type`.
+
+    ## server_error
+
+    An unexpected error occurred while checking the access token.
+
+    ## missing_two_factor
+
+    The required two-factor authentication header is missing.
+
+    ## too_long_password
+
+    The password exceeds the maximum allowed length.
+
+    ## invalid_two_factor
+
+    The two-factor authentication code is invalid.
+
+    ## account_blocked
+
+    The account is blocked.
+
+    ## email_not_verified
+
+    The account email address has not been verified.
+
+    ## account_waiting_for_approval
+
+    The account is waiting for administrator approval.
+
+    ## account_approval_rejected
+
+    The account approval request was rejected.
+
+    ## runner_job_not_in_processing_state
+
+    The runner job is not in the processing state.
+
+    ## runner_job_not_in_pending_state
+
+    The runner job is not in the pending state.
+
+    ## unknown_runner_token
+
+    The runner token is unknown.
+
+    ## video_requires_password
+
+    A password is required to access the video.
+
+    ## incorrect_video_password
+
+    The password provided for the video is incorrect.
+
+    ## video_already_being_transcoded
+
+    The video is already being transcoded.
+
+    ## video_already_being_transcribed
+
+    The video is already being transcribed.
+
+    ## video_already_has_captions
+
+    The video already has captions.
+
+    ## max_user_video_quota_exceeded_for_user_export
+
+    The user requested an export including video files, but the total size of their videos is above the maximum allowed by the instance for such exports.
+    Request an export without video files instead.
+
+    ## current_password_is_invalid
+
+    The current password is invalid.
+
+    ## current_password_is_missing
+
+    The action requires a [password confirmation](https://docs.joinpeertube.org/api-rest-reference/api.html#password-confirmation) but `currentPassword` is missing.
+
+    ## password_confirmation_unavailable
+
+    The action requires a [password confirmation](https://docs.joinpeertube.org/api-rest-reference/api.html#password-confirmation) but the user authenticates with an external auth plugin (OpenID Connect, SAML...), so PeerTube cannot check their password.
 
     # Rate limits
 
@@ -116,7 +258,8 @@ info:
     | `POST /users/ask-send-verify-email` | 3      | 5 minutes    |
 
     Depending on the endpoint, <sup>*</sup>failed requests are not taken into account. A service
-    limit is announced by a `429 Too Many Requests` status code.
+    limit is announced by a `429 Too Many Requests` status code, with a JSON
+    [problem details](https://datatracker.ietf.org/doc/html/rfc7807) body.
 
     You can get details about the current state of your rate limit by reading the
     following headers:
@@ -127,6 +270,19 @@ info:
     | `X-RateLimit-Remaining` | Number of remaining requests in the current time period    |
     | `X-RateLimit-Reset`     | Timestamp of end of current time period as UNIX timestamp  |
     | `Retry-After`           | Seconds to delay after the first `429` is received         |
+
+    # Password confirmation
+
+    If the `security.password_confirmation.enabled` setting is enabled (default), sensitive administrator actions require
+    the user password in the `currentPassword` field of the request body:
+
+      - Install or update a plugin/theme
+      - Change the custom JavaScript or CSS of the instance (`instance.customizations` of the custom configuration)
+      - Create an administrator, or give the administrator role to a user
+      - Change the password, email or auth plugin (`pluginAuth`) of an administrator
+
+    After 10 failed password confirmations in 10 minutes (configurable), the user receives a `429 Too Many Requests` status code
+    until the end of the time frame, even with the correct password.
 
     # CORS
 
@@ -142,13 +298,13 @@ info:
 
     In addition, all routes serving ActivityPub are CORS-enabled for all origins.
 externalDocs:
-  url: https://docs.joinpeertube.org/api-rest-reference.html
+  url: https://docs.joinpeertube.org/api-rest-reference/api.html
 tags:
   - name: Register
     description: |
       As a visitor, you can use this API to open an account (if registrations are open on
       that PeerTube instance). As an admin, you should use the dedicated [User creation
-      API](#operation/addUser) instead.
+      API](https://docs.joinpeertube.org/api-rest-reference/api/operations/adduser.html) instead.
   - name: Session
     x-displayName: Login/Logout
     description: |
@@ -209,7 +365,7 @@ tags:
       Redundancy is part of the inter-server solidarity that PeerTube fosters.
       Manage the list of instances you wish to help by seeding their videos according
       to the policy of video selection of your choice. Note that you have a similar functionality
-      to mirror individual videos, see [video mirroring](#tag/Video-Mirroring).
+      to mirror individual videos, see [video mirroring](https://docs.joinpeertube.org/api-rest-reference/api/video-mirroring.html).
     externalDocs:
       url: https://docs.joinpeertube.org/admin/following-instances#instances-redundancy
   - name: Plugins
@@ -229,8 +385,8 @@ tags:
 
       ### Upload
 
-      - [_legacy_](#operation/uploadLegacy), where the video file is sent in a single request
-      - [_resumable_](#operation/uploadResumableInit), where the video file is sent in chunks
+      - [_legacy_](https://docs.joinpeertube.org/api-rest-reference/api/operations/uploadlegacy.html), where the video file is sent in a single request
+      - [_resumable_](https://docs.joinpeertube.org/api-rest-reference/api/operations/uploadresumableinit.html), where the video file is sent in chunks
 
       You can upload videos more reliably by using the resumable variant. Its protocol lets
       you resume an upload operation after a network interruption or other transmission failure,
@@ -303,7 +459,7 @@ tags:
     description: |
       PeerTube instances can mirror videos from one another, and help distribute some videos.
 
-      For importing videos as your own, refer to [video imports](#operation/importVideo).
+      For importing videos as your own, refer to [video imports](https://docs.joinpeertube.org/api-rest-reference/api/operations/importvideo.html).
   - name: Stats
     description: |
       Statistics
@@ -398,6 +554,7 @@ x-tagGroups:
 paths:
   '/static/web-videos/{filename}':
     get:
+      operationId: getStaticWebVideoFile
       tags:
         - Static Video Files
       summary: Get public Web Video file
@@ -411,6 +568,7 @@ paths:
           description: not found
   '/static/web-videos/private/{filename}':
     get:
+      operationId: getStaticPrivateWebVideoFile
       tags:
         - Static Video Files
       summary: Get private Web Video file
@@ -430,6 +588,7 @@ paths:
 
   '/static/streaming-playlists/hls/{filename}':
     get:
+      operationId: getStaticHLSFile
       tags:
         - Static Video Files
       summary: Get public HLS video file
@@ -446,6 +605,7 @@ paths:
           description: not found
   '/static/streaming-playlists/hls/private/{filename}':
     get:
+      operationId: getStaticPrivateHLSFile
       tags:
         - Static Video Files
       summary: Get private HLS video file
@@ -465,6 +625,7 @@ paths:
 
   '/download/videos/generate/{videoIdOrUUID}':
     get:
+      operationId: downloadVideoFile
       tags:
         - Video Download
       summary: Download video file
@@ -484,6 +645,8 @@ paths:
       responses:
         '200':
           description: successful operation
+        '403':
+          description: '**PeerTube >= 9.0** remote video that does not respect follow constraints (see `does_not_respect_follow_constraints` error code)'
 
   '/feeds/video-comments.{format}':
     get:
@@ -531,6 +694,18 @@ paths:
           description: 'limit listing comments to videos of a specific video channel'
           schema:
             type: string
+        - name: isLocal
+          in: query
+          required: false
+          description: '**PeerTube >= 9.0** Display only comments of local or remote accounts'
+          schema:
+            type: boolean
+        - name: onLocalVideo
+          in: query
+          required: false
+          description: '**PeerTube >= 9.0** Display only comments of local or remote videos'
+          schema:
+            type: boolean
       responses:
         '200':
           description: successful operation
@@ -779,6 +954,37 @@ paths:
         '404':
           description: video channel or playlist not found
 
+  '/feeds/podcast/video-chapters.json':
+    get:
+      tags:
+        - Video Feeds
+      summary: Video chapters of podcast feeds
+      description: |
+        **PeerTube >= 9.0** Chapters of a video in the Podcasting 2.0 JSON format, referenced by the `podcast:chapters` tag of podcast feed items.
+        See https://podcasting2.org/docs/podcast-namespace/tags/chapters
+      operationId: getVideoPodcastChapters
+      parameters:
+        - name: videoId
+          in: query
+          description: 'The video id, uuid or short uuid'
+          required: true
+          schema:
+            type: string
+      responses:
+        '200':
+          description: successful operation
+          content:
+            application/json+chapters:
+              schema:
+                $ref: '#/components/schemas/PodcastChapters'
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PodcastChapters'
+        '404':
+          description: video not found
+        '406':
+          description: accept header unsupported
+
   '/api/v1/accounts/{name}':
     get:
       tags:
@@ -814,6 +1020,7 @@ paths:
         - $ref: '#/components/parameters/nsfw'
         - $ref: '#/components/parameters/nsfwFlagsIncluded'
         - $ref: '#/components/parameters/nsfwFlagsExcluded'
+        - $ref: '#/components/parameters/aiUsageOneOf'
         - $ref: '#/components/parameters/isLive'
         - $ref: '#/components/parameters/includeScheduledLive'
         - $ref: '#/components/parameters/categoryOneOf'
@@ -949,9 +1156,19 @@ paths:
   /api/v1/config/about:
     get:
       summary: Get instance "About" information
+      description: |
+        Translatable information is returned in the language of the request, using the `x-peertube-language` header
+        or the `Accept-Language` header. If the instance has no translation for this language, the default information is returned.
       operationId: getAbout
       tags:
         - Config
+      parameters:
+        - name: x-peertube-language
+          in: header
+          required: false
+          description: Locale of the web interface (`fr-FR`, `pt-BR`...) used to translate the instance information
+          schema:
+            type: string
       responses:
         '200':
           description: successful operation
@@ -981,6 +1198,9 @@ paths:
                 $ref: '#/components/schemas/ServerConfigCustom'
     put:
       summary: Set instance runtime configuration
+      description: >
+        Changing `instance.customizations.javascript` or `instance.customizations.css` requires a
+        [password confirmation](https://docs.joinpeertube.org/api-rest-reference/api.html#password-confirmation): set `currentPassword` at the root of the request body.
       operationId: putCustomConfig
       tags:
         - Config
@@ -996,6 +1216,11 @@ paths:
             Arises when:
               - the emailer is disabled and the instance is open to registrations
               - web videos and hls are disabled with transcoding enabled - you need at least one enabled
+              - the custom JavaScript or CSS changed and `currentPassword` is missing
+        '403':
+          description: invalid `currentPassword`, or password confirmation unavailable for this user
+        '429':
+          description: too many failed password confirmations
     delete:
       summary: Delete instance runtime configuration
       operationId: delCustomConfig
@@ -1011,6 +1236,7 @@ paths:
   /api/v1/config/instance-banner/pick:
     post:
       summary: Update instance banner
+      operationId: updateInstanceBanner
       security:
         - OAuth2:
           - admin
@@ -1044,6 +1270,7 @@ paths:
   '/api/v1/config/instance-banner':
     delete:
       summary: Delete instance banner
+      operationId: deleteInstanceBanner
       security:
         - OAuth2:
           - admin
@@ -1056,6 +1283,7 @@ paths:
   /api/v1/config/instance-avatar/pick:
     post:
       summary: Update instance avatar
+      operationId: updateInstanceAvatar
       security:
         - OAuth2:
           - admin
@@ -1089,6 +1317,7 @@ paths:
   '/api/v1/config/instance-avatar':
     delete:
       summary: Delete instance avatar
+      operationId: deleteInstanceAvatar
       security:
         - OAuth2:
           - admin
@@ -1101,6 +1330,7 @@ paths:
   '/api/v1/config/instance-logo/{logoType}/pick':
     post:
       summary: Update instance logo
+      operationId: updateInstanceLogo
       security:
         - OAuth2:
           - admin
@@ -1136,6 +1366,7 @@ paths:
   '/api/v1/config/instance-logo/{logoType}':
     delete:
       summary: Delete instance logo
+      operationId: deleteInstanceLogo
       security:
         - OAuth2:
           - admin
@@ -1150,6 +1381,7 @@ paths:
   /api/v1/custom-pages/homepage/instance:
     get:
       summary: Get instance custom homepage
+      operationId: getInstanceHomepage
       tags:
         - Homepage
       responses:
@@ -1163,6 +1395,7 @@ paths:
                 $ref: '#/components/schemas/CustomHomepage'
     put:
       summary: Set instance custom homepage
+      operationId: updateInstanceHomepage
       tags:
         - Homepage
       security:
@@ -1184,11 +1417,30 @@ paths:
   /api/v1/jobs/pause:
     post:
       summary: Pause job queue
+      operationId: pauseJobQueue
       security:
         - OAuth2:
           - admin
       tags:
         - Job
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                processRoles:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: string
+                    enum:
+                      - primary
+                      - secondary
+                  description: >-
+                    Roles of the PeerTube processes that must pause their job queue.
+                    Defaults to all the roles.
+                    Other processes are notified asynchronously.
       responses:
         '204':
           description: successful operation
@@ -1196,11 +1448,30 @@ paths:
   /api/v1/jobs/resume:
     post:
       summary: Resume job queue
+      operationId: resumeJobQueue
       security:
         - OAuth2:
           - admin
       tags:
         - Job
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                processRoles:
+                  type: array
+                  minItems: 1
+                  items:
+                    type: string
+                    enum:
+                      - primary
+                      - secondary
+                  description: >-
+                    Roles of the PeerTube processes that must resume their job queue.
+                    Defaults to all the roles.
+                    Other processes are notified asynchronously.
       responses:
         '204':
           description: successful operation
@@ -1282,6 +1553,7 @@ paths:
 
   /api/v1/server/followers:
     get:
+      operationId: listInstanceFollowers
       tags:
         - Instance Follows
       summary: List instances following the server
@@ -1310,6 +1582,7 @@ paths:
   '/api/v1/server/followers/{handle}':
     delete:
       summary: Remove or reject a follower to your server
+      operationId: removeInstanceFollower
       security:
         - OAuth2:
           - admin
@@ -1332,6 +1605,7 @@ paths:
   '/api/v1/server/followers/{handle}/reject':
     post:
       summary: Reject a pending follower to your server
+      operationId: rejectInstanceFollower
       security:
         - OAuth2:
           - admin
@@ -1354,6 +1628,7 @@ paths:
   '/api/v1/server/followers/{handle}/accept':
     post:
       summary: Accept a pending follower to your server
+      operationId: acceptInstanceFollower
       security:
         - OAuth2:
           - admin
@@ -1375,6 +1650,7 @@ paths:
 
   /api/v1/server/following:
     get:
+      operationId: listInstanceFollowing
       tags:
         - Instance Follows
       summary: List instances followed by the server
@@ -1400,6 +1676,7 @@ paths:
                     items:
                       $ref: '#/components/schemas/Follow'
     post:
+      operationId: followActors
       security:
         - OAuth2:
           - admin
@@ -1432,6 +1709,7 @@ paths:
   '/api/v1/server/following/{hostOrHandle}':
     delete:
       summary: Unfollow an actor (PeerTube instance, channel or account)
+      operationId: unfollowActor
       security:
         - OAuth2:
           - admin
@@ -1577,6 +1855,7 @@ paths:
   /api/v1/users/{id}/block:
     post:
       summary: Block a user
+      operationId: blockUser
       description: Prevent a user from logging in and interacting with the instance
       security:
         - OAuth2:
@@ -1609,6 +1888,7 @@ paths:
   /api/v1/users/{id}/unblock:
     post:
       summary: Unblock a user
+      operationId: unblockUser
       description: Allow a previously blocked user to login and interact with the instance
       security:
         - OAuth2:
@@ -1630,7 +1910,7 @@ paths:
   /api/v1/oauth-clients/local:
     get:
       summary: Login prerequisite
-      description: You need to retrieve a client id and secret before [logging in](#operation/getOAuthToken).
+      description: You need to retrieve a client id and secret before [logging in](https://docs.joinpeertube.org/api-rest-reference/api/operations/getoauthtoken.html).
       operationId: getOAuthClient
       tags:
         - Session
@@ -1659,7 +1939,7 @@ paths:
     post:
       summary: Login
       operationId: getOAuthToken
-      description: With your [client id and secret](#operation/getOAuthClient), you can retrieve an access and refresh tokens.
+      description: With your [client id and secret](https://docs.joinpeertube.org/api-rest-reference/api/operations/getoauthclient.html), you can retrieve an access and refresh tokens.
       tags:
         - Session
       parameters:
@@ -1756,6 +2036,7 @@ paths:
   /api/v1/users/{id}/token-sessions:
     get:
       summary: List token sessions
+      operationId: listUserTokenSessions
       parameters:
         - $ref: '#/components/parameters/id'
       tags:
@@ -1779,8 +2060,9 @@ paths:
                       $ref: '#/components/schemas/TokenSession'
 
   /api/v1/users/{id}/token-sessions/{tokenSessionId}/revoke:
-    get:
-      summary: List token sessions
+    post:
+      summary: Revoke a token session
+      operationId: revokeUserTokenSession
       parameters:
         - $ref: '#/components/parameters/id'
         - $ref: '#/components/parameters/tokenSessionId'
@@ -1902,6 +2184,7 @@ paths:
   /api/v1/users/ask-reset-password:
     post:
       summary: Ask to reset password
+      operationId: askResetPassword
       description: An email containing a reset password link
       tags:
         - Users
@@ -1923,6 +2206,7 @@ paths:
   /api/v1/users/{id}/reset-password:
     post:
       summary: Reset password
+      operationId: resetPassword
       tags:
         - Users
       parameters:
@@ -1982,6 +2266,8 @@ paths:
           description: invalid password
         '404':
           description: user not found
+        '429':
+          description: too many password checks for this user
 
   /api/v1/users/{id}/two-factor/confirm-request:
     post:
@@ -2036,7 +2322,7 @@ paths:
               properties:
                 currentPassword:
                   type: string
-                  description: Password of the currently authenticated user
+                  description: Password of the currently authenticated user. Users of an id and pass auth plugin must use the password they log in with
       responses:
         '204':
           description: successful operation
@@ -2044,6 +2330,8 @@ paths:
           description: invalid password
         '404':
           description: user not found
+        '429':
+          description: too many password checks for this user
 
   /api/v1/users/{userId}/imports/import-resumable:
     post:
@@ -2108,6 +2396,15 @@ paths:
               schema:
                 type: number
                 example: 0
+        '400':
+          description: chunk is smaller than `import.users.resumableUpload.minChunkSize` of the server config or 1/10,000 of the file size (and is not the last one)
+        '503':
+          description: upload is already being processed
+          headers:
+            'Retry-After':
+              schema:
+                type: number
+                example: 300
     delete:
       summary: Cancel the resumable user import
       description: "**PeerTube >= 6.1** Uses [a resumable protocol](https://github.com/kukhariev/node-uploadx/blob/master/proto.md) to cancel the resumable user import"
@@ -2311,6 +2608,7 @@ paths:
   '/api/v1/users/me/videos/comments':
     get:
       summary: List comments on user's videos
+      operationId: listMyVideosComments
       description: "**PeerTube >= 6.2**"
       security:
         - OAuth2: []
@@ -2344,6 +2642,7 @@ paths:
   /api/v1/users/me/videos/imports:
     get:
       summary: Get video imports of my user
+      operationId: getMyVideoImports
       security:
         - OAuth2:
           - user
@@ -2403,6 +2702,7 @@ paths:
   /api/v1/users/me/video-quota-used:
     get:
       summary: Get my user used quota
+      operationId: getMyVideoQuotaUsed
       security:
         - OAuth2:
           - user
@@ -2428,6 +2728,7 @@ paths:
   '/api/v1/users/me/videos/{videoIdOrUUID}/rating':
     get:
       summary: Get rate of my user for a video
+      operationId: getMyVideoRating
       security:
         - OAuth2: []
       tags:
@@ -2446,6 +2747,7 @@ paths:
   /api/v1/users/me/videos:
     get:
       summary: List videos of my user
+      operationId: listMyVideos
       security:
         - OAuth2:
           - user
@@ -2462,6 +2764,7 @@ paths:
         - $ref: '#/components/parameters/nsfw'
         - $ref: '#/components/parameters/nsfwFlagsIncluded'
         - $ref: '#/components/parameters/nsfwFlagsExcluded'
+        - $ref: '#/components/parameters/aiUsageOneOf'
         - $ref: '#/components/parameters/isLive'
         - $ref: '#/components/parameters/includeScheduledLive'
         - $ref: '#/components/parameters/categoryOneOf'
@@ -2491,6 +2794,7 @@ paths:
   /api/v1/users/me/subscriptions:
     get:
       summary: List my user subscriptions
+      operationId: listMySubscriptions
       security:
         - OAuth2:
           - user
@@ -2508,6 +2812,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/VideoChannelList'
     post:
+      operationId: addMySubscription
       tags:
         - My Subscriptions
       summary: Add subscription to my user
@@ -2537,6 +2842,7 @@ paths:
   /api/v1/users/me/subscriptions/exist:
     get:
       summary: Get if subscriptions exist for my user
+      operationId: getMySubscriptionsExist
       security:
         - OAuth2:
           - user
@@ -2555,6 +2861,7 @@ paths:
   /api/v1/users/me/subscriptions/videos:
     get:
       summary: List videos of subscriptions of my user
+      operationId: listMySubscriptionsVideos
       security:
         - OAuth2:
           - user
@@ -2570,6 +2877,7 @@ paths:
         - $ref: '#/components/parameters/nsfw'
         - $ref: '#/components/parameters/nsfwFlagsIncluded'
         - $ref: '#/components/parameters/nsfwFlagsExcluded'
+        - $ref: '#/components/parameters/aiUsageOneOf'
         - $ref: '#/components/parameters/isLive'
         - $ref: '#/components/parameters/includeScheduledLive'
         - $ref: '#/components/parameters/categoryOneOf'
@@ -2598,6 +2906,7 @@ paths:
   '/api/v1/users/me/subscriptions/{subscriptionHandle}':
     get:
       summary: Get subscription of my user
+      operationId: getMySubscription
       security:
         - OAuth2:
           - user
@@ -2614,6 +2923,7 @@ paths:
                 $ref: '#/components/schemas/VideoChannel'
     delete:
       summary: Delete subscription of my user
+      operationId: deleteMySubscription
       security:
         - OAuth2:
           - user
@@ -2628,6 +2938,7 @@ paths:
   /api/v1/users/me/notifications:
     get:
       summary: List my notifications
+      operationId: listMyNotifications
       security:
         - OAuth2: []
       tags:
@@ -2659,6 +2970,7 @@ paths:
   /api/v1/users/me/notifications/read:
     post:
       summary: Mark notifications as read by their id
+      operationId: markMyNotificationsAsRead
       security:
         - OAuth2: []
       tags:
@@ -2683,6 +2995,7 @@ paths:
   /api/v1/users/me/notifications/read-all:
     post:
       summary: Mark all my notification as read
+      operationId: markAllMyNotificationsAsRead
       security:
         - OAuth2: []
       tags:
@@ -2694,6 +3007,7 @@ paths:
   /api/v1/users/me/notification-settings:
     put:
       summary: Update my notification settings
+      operationId: updateMyNotificationSettings
       security:
         - OAuth2: []
       tags:
@@ -2710,6 +3024,7 @@ paths:
 
   /api/v1/users/me/new-feature-info/read:
     post:
+      operationId: markMyNewFeatureInfoAsRead
       tags:
         - My User
       summary: Mark feature info as read
@@ -2734,6 +3049,7 @@ paths:
   /api/v1/users/me/history/videos:
     get:
       summary: List watched videos history
+      operationId: listMyVideoHistory
       security:
         - OAuth2: []
       tags:
@@ -2753,6 +3069,7 @@ paths:
   /api/v1/users/me/history/videos/{videoIdOrUUID}:
     delete:
       summary: Delete history element
+      operationId: deleteMyVideoHistoryElement
       security:
         - OAuth2: []
       tags:
@@ -2766,6 +3083,7 @@ paths:
   /api/v1/users/me/history/videos/remove:
     post:
       summary: Clear video history
+      operationId: clearMyVideoHistory
       security:
         - OAuth2: []
       tags:
@@ -2787,6 +3105,7 @@ paths:
   /api/v1/users/me/avatar/pick:
     post:
       summary: Update my user avatar
+      operationId: updateMyAvatar
       security:
         - OAuth2: []
       tags:
@@ -2828,6 +3147,7 @@ paths:
   /api/v1/users/me/avatar:
     delete:
       summary: Delete my avatar
+      operationId: deleteMyAvatar
       security:
         - OAuth2: []
       tags:
@@ -2840,7 +3160,11 @@ paths:
     post:
       summary: Register a user
       operationId: registerUser
-      description: Signup has to be enabled and signup approval is not required
+      description: |
+        Signup has to be enabled and signup approval is not required.
+
+        A plugin can still require approval for this registration: the user is not created, a registration request is created instead
+        and returned with a `pending` state. If no `registrationReason` is provided, a default one is used.
       tags:
         - Register
       responses:
@@ -2868,7 +3192,13 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/RegisterUser'
+              allOf:
+                - $ref: '#/components/schemas/RegisterUser'
+                - type: object
+                  properties:
+                    registrationReason:
+                      type: string
+                      description: reason for the user to register on the instance, stored if a plugin requires approval of this registration
         required: true
 
   /api/v1/users/registrations/request:
@@ -3018,6 +3348,7 @@ paths:
   /api/v1/videos/ownership:
     get:
       summary: List video ownership changes
+      operationId: listVideoOwnershipChanges
       description: List ownership change requests received by the authenticated user and requests sent by a channel managed by the authenticated user
       tags:
         - Ownership Change
@@ -3055,6 +3386,7 @@ paths:
   '/api/v1/videos/ownership/{id}/accept':
     post:
       summary: Accept ownership change request
+      operationId: acceptVideoOwnershipChange
       tags:
         - Ownership Change
       security:
@@ -3088,6 +3420,7 @@ paths:
   '/api/v1/videos/ownership/{id}/refuse':
     post:
       summary: Refuse ownership change request
+      operationId: refuseVideoOwnershipChange
       tags:
         - Ownership Change
       security:
@@ -3107,6 +3440,7 @@ paths:
   '/api/v1/videos/ownership/{id}':
     delete:
       summary: Delete ownership change request
+      operationId: deleteVideoOwnershipChange
       description: Delete an ownership change request. Only users who can manage the video can delete the request.
       tags:
         - Ownership Change
@@ -3127,6 +3461,7 @@ paths:
   '/api/v1/videos/{videoIdOrUUID}/ownership':
     get:
       summary: List ownership change requests for a video
+      operationId: listOwnershipChangesOfVideo
       description: List all ownership change requests for a specific video. The authenticated user must be able to manage the video.
       tags:
         - Ownership Change
@@ -3173,6 +3508,7 @@ paths:
   '/api/v1/videos/{videoIdOrUUID}/give-ownership':
     post:
       summary: Request ownership change
+      operationId: requestVideoOwnershipChange
       tags:
         - Ownership Change
       security:
@@ -3203,6 +3539,7 @@ paths:
   /api/v1/video-channels/ownership:
     get:
       summary: List channel ownership changes
+      operationId: listChannelOwnershipChanges
       description: List ownership change requests received by the authenticated user and requests sent by channels managed by the authenticated user
       tags:
         - Ownership Change
@@ -3240,6 +3577,7 @@ paths:
   '/api/v1/video-channels/ownership/{id}/accept':
     post:
       summary: Accept channel ownership change request
+      operationId: acceptChannelOwnershipChange
       tags:
         - Ownership Change
       security:
@@ -3263,6 +3601,7 @@ paths:
   '/api/v1/video-channels/ownership/{id}/refuse':
     post:
       summary: Refuse channel ownership change request
+      operationId: refuseChannelOwnershipChange
       tags:
         - Ownership Change
       security:
@@ -3282,6 +3621,7 @@ paths:
   '/api/v1/video-channels/ownership/{id}':
     delete:
       summary: Delete channel ownership change request
+      operationId: deleteChannelOwnershipChange
       description: Delete a channel ownership change request. Only channel owners can delete the request.
       tags:
         - Ownership Change
@@ -3302,6 +3642,7 @@ paths:
   '/api/v1/video-channels/{channelHandle}/ownership':
     get:
       summary: List ownership change requests for a channel
+      operationId: listOwnershipChangesOfChannel
       description: List all ownership change requests for a specific channel. The authenticated user must be able to manage the channel.
       tags:
         - Ownership Change
@@ -3350,6 +3691,7 @@ paths:
   '/api/v1/video-channels/{channelHandle}/give-ownership':
     post:
       summary: Request channel ownership change
+      operationId: requestChannelOwnershipChange
       tags:
         - Ownership Change
       security:
@@ -3404,10 +3746,11 @@ paths:
   /api/v1/videos/{id}/studio/edit:
     post:
       summary: Create a studio task
+      operationId: createVideoStudioTask
       tags:
         - Video Transcoding
         - Video
-      description: Create a task to edit a video  (cut, add intro/outro etc)
+      description: Create a task to edit a video (cut, add intro/outro etc). By default the video is edited in place. Set `saveAsNewVideo` to keep it untouched and save the result in a new video.
       security:
         - OAuth2: []
       parameters:
@@ -3417,14 +3760,79 @@ paths:
         content:
           multipart/form-data:
             schema:
-              $ref: '#/components/schemas/VideoStudioCreateTask'
+              type: object
+              required:
+                - tasks
+              properties:
+                tasks:
+                  $ref: '#/components/schemas/VideoStudioCreateTask'
+                saveAsNewVideo:
+                  type: boolean
+                  default: false
+                  description: >
+                    Keep the source video untouched: duplicate it, and edit the duplicate.
+                    The duplicate is created private, in the same channel as the source video, with the source video metadata.
+                    The size of the source video counts towards the user quota.
       responses:
+        '200':
+          description: successful operation, when `saveAsNewVideo` is `true`. Returns the identifiers of the new video
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VideoUploadResponse'
         '204':
-          description: successful operation
+          description: successful operation, when the source video is edited in place
         '400':
           description: incorrect parameters
+        '403':
+          description: the user cannot manage this video, or `saveAsNewVideo` is `true` on a blocked video and the user cannot manage blocks
+        '409':
+          description: video is already being processed
         '404':
           description: video not found
+
+  /api/v1/videos/{id}/duplicate:
+    post:
+      summary: Duplicate a video
+      operationId: duplicateVideo
+      tags:
+        - Video
+      description: |
+        Create a copy of a local video, in the same channel.
+
+        The copy of a blocked video (that only moderators can duplicate) is blocked for the same reason.
+      security:
+        - OAuth2: []
+      parameters:
+        - $ref: '#/components/parameters/idOrUUID'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  minLength: 3
+                  maxLength: 120
+                  description: Name of the copy. Defaults to the name of the source video followed by "(Copy)"
+      responses:
+        '200':
+          description: successful operation. Returns the identifiers of the new video
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VideoUploadResponse'
+        '400':
+          description: incorrect parameters
+        '403':
+          description: the user cannot manage this video, the video is not local, or the video is blocked and the user cannot manage blocks
+        '404':
+          description: video not found
+        '409':
+          description: video is already being processed
+        '413':
+          description: the user video quota is exceeded
 
   /api/v1/videos:
     get:
@@ -3441,6 +3849,7 @@ paths:
         - $ref: '#/components/parameters/nsfw'
         - $ref: '#/components/parameters/nsfwFlagsIncluded'
         - $ref: '#/components/parameters/nsfwFlagsExcluded'
+        - $ref: '#/components/parameters/aiUsageOneOf'
         - $ref: '#/components/parameters/isLive'
         - $ref: '#/components/parameters/includeScheduledLive'
         - $ref: '#/components/parameters/categoryOneOf'
@@ -3465,6 +3874,77 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/VideoListResponse'
+
+  /api/v1/recommendations/videos:
+    get:
+      summary: List recommended videos
+      description: |
+        Return videos recommended next to a reference video (or general recommendations if no reference video is given).
+
+        PeerTube decides the recommendation algorithm: it currently lists videos sharing tags with the reference video
+        (excluding videos already watched by the authenticated user), then the latest videos.
+        All returned videos are restricted to the `scope`, which defaults to the `recommendationScope` of the reference video.
+      operationId: getRecommendationVideos
+      tags:
+        - Video
+      parameters:
+        - name: scope
+          in: query
+          required: false
+          description: |
+            Restrict recommended videos. Defaults to the `recommendationScope` of the reference video, or to `1` (all videos) if no reference video is given
+          schema:
+            $ref: '#/components/schemas/VideoRecommendationScopeSet'
+        - name: videoId
+          in: query
+          required: false
+          description: Reference video. Required if `scope` is `3` or `4`
+          schema:
+            oneOf:
+              - $ref: '#/components/schemas/id'
+              - $ref: '#/components/schemas/UUIDv4'
+              - $ref: '#/components/schemas/shortUUID'
+        - name: count
+          in: query
+          required: false
+          description: Number of videos to return
+          schema:
+            type: integer
+            minimum: 1
+            maximum: 30
+            default: 10
+        - name: excludeVideoIds
+          in: query
+          required: false
+          description: Videos that must not be recommended (the reference video is always excluded)
+          style: form
+          explode: true
+          schema:
+            type: array
+            maxItems: 50
+            items:
+              $ref: '#/components/schemas/id'
+        - $ref: '#/components/parameters/videoPasswordHeader'
+        - $ref: '#/components/parameters/nsfw'
+        - $ref: '#/components/parameters/nsfwFlagsIncluded'
+        - $ref: '#/components/parameters/nsfwFlagsExcluded'
+        - $ref: '#/components/parameters/aiUsageOneOf'
+        - $ref: '#/components/parameters/languageOneOf'
+      responses:
+        '200':
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VideoListResponse'
+        '400':
+          description: invalid parameters or missing `videoId`
+        '401':
+          description: reference video requires authentication or a password
+        '403':
+          description: reference video is not visible by the user or the password is invalid
+        '404':
+          description: reference video not found
 
   /api/v1/videos/categories:
     get:
@@ -3602,6 +4082,9 @@ paths:
                   description: A text tell the audience how to support the video creator
                   example: Please support our work on https://soutenir.framasoft.org/en/ <3
                   type: string
+                  nullable: true
+                  minLength: 3
+                  maxLength: 1000
                 nsfw:
                   description: Whether or not this video contains sensitive content
                   type: boolean
@@ -3625,6 +4108,12 @@ paths:
                     maxLength: 30
                 commentsPolicy:
                   $ref: '#/components/schemas/VideoCommentsPolicySet'
+                recommendationScope:
+                  $ref: '#/components/schemas/VideoRecommendationScopeSet'
+                aiUsage:
+                  $ref: '#/components/schemas/VideoAIUsageSet'
+                commercialContent:
+                  $ref: '#/components/schemas/VideoCommercialContentSet'
                 downloadEnabled:
                   description: Enable or disable downloading for this video
                   type: boolean
@@ -3707,6 +4196,7 @@ paths:
   '/api/v1/videos/{id}/stats/overall':
     get:
       summary: Get overall stats of a video
+      operationId: getVideoOverallStats
       tags:
         - Video Stats
       security:
@@ -3736,6 +4226,7 @@ paths:
   '/api/v1/videos/{id}/stats/user-agent':
     get:
       summary: Get user agent stats of a video
+      operationId: getVideoUserAgentStats
       tags:
         - Video Stats
       security:
@@ -3765,6 +4256,7 @@ paths:
   '/api/v1/videos/{id}/stats/retention':
     get:
       summary: Get retention stats of a video
+      operationId: getVideoRetentionStats
       tags:
         - Video Stats
       security:
@@ -3782,6 +4274,7 @@ paths:
   '/api/v1/videos/{id}/stats/timeseries/{metric}':
     get:
       summary: Get timeserie stats of a video
+      operationId: getVideoTimeserieStats
       tags:
         - Video Stats
       security:
@@ -3978,6 +4471,8 @@ paths:
               schema:
                 type: number
                 example: 0
+        '400':
+          description: chunk is smaller than `client.videos.resumableUpload.minChunkSize` of the server config or 1/10,000 of the file size (and is not the last one)
         '403':
           description: video didn't pass upload filter
         '404':
@@ -4062,6 +4557,7 @@ paths:
   /api/v1/videos/imports/{id}/cancel:
     post:
       summary: Cancel video import
+      operationId: cancelVideoImport
       description: Cancel a pending video import
       security:
         - OAuth2: []
@@ -4076,7 +4572,9 @@ paths:
   /api/v1/videos/imports/{id}/retry:
     post:
       summary: Retry video import
-      description: "**PeerTube >= 8.0** Retry a failed or cancelled (**PeerTube >= 8.3**) video import"
+      operationId: retryVideoImport
+      description: |
+        **PeerTube >= 8.0** Retry a failed or cancelled (**PeerTube >= 8.3**) video import.
       security:
         - OAuth2: []
       tags:
@@ -4087,9 +4585,32 @@ paths:
         '204':
           description: successful operation
 
+  '/api/v1/videos/{id}/import/retry':
+    post:
+      summary: Retry the import of a video
+      operationId: retryImportOfVideo
+      description: |
+        **PeerTube >= 9.0** Retry the failed or cancelled import of a video, without having to know the video import id.
+      security:
+        - OAuth2: []
+      tags:
+        - Video Imports
+      parameters:
+        - $ref: '#/components/parameters/idOrUUID'
+      responses:
+        '204':
+          description: successful operation
+        '400':
+          description: the import is not failed or cancelled, or has reached the maximum number of attempts
+        '403':
+          description: the user cannot manage this video import
+        '404':
+          description: the video does not exist or has not been imported
+
   /api/v1/videos/imports/{id}:
     delete:
       summary: Delete video import
+      operationId: deleteVideoImport
       description: Delete ended video import
       security:
         - OAuth2: []
@@ -4118,10 +4639,10 @@ paths:
               schema:
                 $ref: '#/components/schemas/VideoUploadResponse'
         '400':
-          x-summary: validation error, or conflicting `saveReplay` and `permanentLive` parameter set
+          x-summary: validation error (including a `dvrWindow` higher than the max DVR window of the instance), or conflicting `saveReplay` and `permanentLive` parameter set
           description: |
             Disambiguate via `code`:
-            - default type for a validation error
+            - default type for a validation error, including a `dvrWindow` higher than the max DVR window of the instance
             - `live_conflicting_permanent_and_save_replay` for conflicting parameters set
         '403':
           x-summary: live is not enabled, allow replay is not enabled, or max instance/user live videos limit is exceeded
@@ -4151,6 +4672,10 @@ paths:
                   description: User can select live latency mode if enabled by the instance
                   allOf:
                     - $ref: '#/components/schemas/LiveVideoLatencyMode'
+                dvrWindow:
+                  description: Defaults to the max DVR window of the instance (`live.dvr.maxWindow` in `GET /api/v1/config`), so DVR is enabled by default if the instance allows it
+                  allOf:
+                    - $ref: '#/components/schemas/LiveVideoDVRWindow'
                 thumbnailfile:
                   description: Live video/replay thumbnail file
                   type: string
@@ -4175,6 +4700,9 @@ paths:
                   description: A text tell the audience how to support the creator
                   example: Please support our work on https://soutenir.framasoft.org/en/ <3
                   type: string
+                  nullable: true
+                  minLength: 3
+                  maxLength: 1000
                 nsfw:
                   description: Whether or not this live video/replay contains sensitive content
                   type: boolean
@@ -4198,11 +4726,18 @@ paths:
                     maxLength: 30
                 commentsPolicy:
                   $ref: '#/components/schemas/VideoCommentsPolicySet'
+                recommendationScope:
+                  $ref: '#/components/schemas/VideoRecommendationScopeSet'
+                aiUsage:
+                  $ref: '#/components/schemas/VideoAIUsageSet'
+                commercialContent:
+                  $ref: '#/components/schemas/VideoCommercialContentSet'
                 downloadEnabled:
                   description: Enable or disable downloading for the replay of this live video
                   type: boolean
                 schedules:
                   type: array
+                  maxItems: 10
                   items:
                     $ref: '#/components/schemas/LiveSchedule'
               required:
@@ -4251,12 +4786,14 @@ paths:
         '204':
           description: successful operation
         '400':
-          description: bad parameters or trying to update a live that has already started
+          description: >
+            bad parameters (including a `dvrWindow` higher than the max DVR window of the instance) or trying to update a live that has already started
         '403':
           description: trying to save replay of the live but saving replay is not enabled on the instance
   /api/v1/videos/live/{id}/sessions:
     get:
       summary: List live sessions
+      operationId: listLiveSessions
       description: List all sessions created in a particular live
       security:
         - OAuth2: []
@@ -4283,6 +4820,7 @@ paths:
   /api/v1/videos/{id}/live-session:
     get:
       summary: Get live session of a replay
+      operationId: getReplayLiveSession
       description: If the video is a replay of a live, you can find the associated live session using this endpoint
       security:
         - OAuth2: []
@@ -4411,6 +4949,8 @@ paths:
               schema:
                 type: number
                 example: 0
+        '400':
+          description: chunk is smaller than `client.videos.resumableUpload.minChunkSize` of the server config or 1/10,000 of the file size (and is not the last one)
         '403':
           description: video didn't pass file replacement filter
         '404':
@@ -4582,12 +5122,15 @@ paths:
                       $ref: '#/components/schemas/Abuse'
     post:
       summary: Report an abuse
+      operationId: reportAbuse
       description: >
         You cannot report a video that you own or on which you are a collaborator (video channel editor).
       security:
         - OAuth2: []
       tags:
         - Abuses
+      parameters:
+        - $ref: '#/components/parameters/videoPasswordHeader'
       requestBody:
         required: true
         content:
@@ -4626,6 +5169,10 @@ paths:
                       description: Comment id to report
                       allOf:
                         - $ref: '#/components/schemas/VideoComment/properties/id'
+                    videoUUID:
+                      description: UUID of the video of the comment, required to report a comment of an unlisted video
+                      type: string
+                      format: uuid
                 account:
                   type: object
                   properties:
@@ -4655,6 +5202,7 @@ paths:
   '/api/v1/abuses/{abuseId}':
     put:
       summary: Update an abuse
+      operationId: updateAbuse
       security:
         - OAuth2:
           - admin
@@ -4682,6 +5230,7 @@ paths:
         '404':
           description: abuse not found
     delete:
+      operationId: deleteAbuse
       tags:
         - Abuses
       summary: Delete an abuse
@@ -4700,6 +5249,7 @@ paths:
   '/api/v1/abuses/{abuseId}/messages':
     get:
       summary: List messages of an abuse
+      operationId: listAbuseMessages
       security:
         - OAuth2: []
       tags:
@@ -4723,6 +5273,7 @@ paths:
                       $ref: '#/components/schemas/AbuseMessage'
     post:
       summary: Add message to an abuse
+      operationId: addAbuseMessage
       security:
         - OAuth2: []
       tags:
@@ -4752,6 +5303,7 @@ paths:
   '/api/v1/abuses/{abuseId}/messages/{abuseMessageId}':
     delete:
       summary: Delete an abuse message
+      operationId: deleteAbuseMessage
       security:
         - OAuth2: []
       tags:
@@ -5027,6 +5579,7 @@ paths:
               properties:
                 chapters:
                   type: array
+                  maxItems: 500
                   items:
                     type: object
                     properties:
@@ -5037,6 +5590,8 @@ paths:
       responses:
         '204':
           description: successful operation
+        '400':
+          description: invalid chapters (invalid title or timecode, duplicate timecode or more than 500 chapters)
         '404':
           description: video not found
 
@@ -5096,6 +5651,7 @@ paths:
                   $ref: '#/components/schemas/VideoEmbedPrivacy'
                 domains:
                   type: array
+                  maxItems: 500
                   items:
                     type: string
                     example: 'example.com'
@@ -5339,6 +5895,7 @@ paths:
         - $ref: '#/components/parameters/nsfw'
         - $ref: '#/components/parameters/nsfwFlagsIncluded'
         - $ref: '#/components/parameters/nsfwFlagsExcluded'
+        - $ref: '#/components/parameters/aiUsageOneOf'
         - $ref: '#/components/parameters/isLive'
         - $ref: '#/components/parameters/includeScheduledLive'
         - $ref: '#/components/parameters/categoryOneOf'
@@ -5387,6 +5944,7 @@ paths:
   '/api/v1/video-channels/{channelHandle}/video-playlists':
     get:
       summary: List playlists of a channel
+      operationId: getVideoChannelPlaylists
       tags:
         - Video Playlists
         - Video Channels
@@ -5481,6 +6039,7 @@ paths:
   '/api/v1/video-channels/{channelHandle}/avatar/pick':
     post:
       summary: Update channel avatar
+      operationId: updateVideoChannelAvatar
       security:
         - OAuth2: []
       tags:
@@ -5524,6 +6083,7 @@ paths:
   '/api/v1/video-channels/{channelHandle}/avatar':
     delete:
       summary: Delete channel avatar
+      operationId: deleteVideoChannelAvatar
       security:
         - OAuth2: []
       tags:
@@ -5537,6 +6097,7 @@ paths:
   '/api/v1/video-channels/{channelHandle}/banner/pick':
     post:
       summary: Update channel banner
+      operationId: updateVideoChannelBanner
       security:
         - OAuth2: []
       tags:
@@ -5580,6 +6141,7 @@ paths:
   '/api/v1/video-channels/{channelHandle}/banner':
     delete:
       summary: Delete channel banner
+      operationId: deleteVideoChannelBanner
       security:
         - OAuth2: []
       tags:
@@ -5593,6 +6155,7 @@ paths:
   '/api/v1/video-channels/{channelHandle}/import-videos':
     post:
       summary: Import videos in channel
+      operationId: importVideosInChannel
       description: Import a remote channel/playlist videos into a channel
       security:
         - OAuth2: []
@@ -5869,6 +6432,7 @@ paths:
   /api/v1/video-playlists/{playlistId}:
     get:
       summary: Get a video playlist
+      operationId: getVideoPlaylist
       tags:
         - Video Playlists
       parameters:
@@ -5882,6 +6446,7 @@ paths:
                 $ref: '#/components/schemas/VideoPlaylist'
     put:
       summary: Update a video playlist
+      operationId: updateVideoPlaylist
       description: 'If the video playlist is set as public, the playlist must have a assigned channel.'
       security:
         - OAuth2: []
@@ -5921,6 +6486,7 @@ paths:
                 contentType: image/jpeg
     delete:
       summary: Delete a video playlist
+      operationId: deleteVideoPlaylist
       security:
         - OAuth2: []
       tags:
@@ -6104,6 +6670,7 @@ paths:
   '/api/v1/users/me/video-playlists/videos-exist':
     get:
       summary: Check video exists in my playlists
+      operationId: getMyPlaylistsVideosExist
       security:
         - OAuth2: []
       tags:
@@ -6146,6 +6713,7 @@ paths:
   '/api/v1/accounts/{name}/video-playlists':
     get:
       summary: List playlists of an account
+      operationId: getAccountPlaylists
       tags:
         - Video Playlists
         - Accounts
@@ -6188,6 +6756,7 @@ paths:
   '/api/v1/accounts/{name}/video-channels':
     get:
       summary: List video channels of an account
+      operationId: getAccountVideoChannels
       tags:
         - Video Channels
         - Accounts
@@ -6229,6 +6798,7 @@ paths:
   '/api/v1/accounts/{name}/video-channel-syncs':
     get:
       summary: List the synchronizations of video channels of an account
+      operationId: getAccountVideoChannelSyncs
       tags:
         - Video Channels
         - Channels Sync
@@ -6250,6 +6820,7 @@ paths:
   '/api/v1/accounts/{name}/ratings':
     get:
       summary: List ratings of an account
+      operationId: getAccountRatings
       security:
         - OAuth2: []
       tags:
@@ -6281,6 +6852,7 @@ paths:
   '/api/v1/videos/{id}/comment-threads':
     get:
       summary: List threads of a video
+      operationId: listVideoCommentThreads
       tags:
         - Video Comments
       parameters:
@@ -6298,6 +6870,7 @@ paths:
                 $ref: '#/components/schemas/CommentThreadResponse'
     post:
       summary: Create a thread
+      operationId: addVideoCommentThread
       security:
         - OAuth2: []
       tags:
@@ -6330,6 +6903,7 @@ paths:
   '/api/v1/videos/{id}/comment-threads/{threadId}':
     get:
       summary: Get a thread
+      operationId: getVideoCommentThread
       description: >
         Since PeerTube 8.3 the returned tree is truncated: only the first replies of each comment are included, and only
         down to `maxDepth` nesting levels. Use `GET /api/v1/videos/{id}/comments/{commentId}/replies` to fetch the
@@ -6353,6 +6927,7 @@ paths:
   '/api/v1/videos/{id}/comments/{commentId}/replies':
     get:
       summary: List replies of a comment
+      operationId: listVideoCommentReplies
       description: >
         **PeerTube >= 8.3** List the direct replies of a comment, each of them nested up to `maxDepth` levels. Used to unfold the parts of a
         thread that `GET /api/v1/videos/{id}/comment-threads/{threadId}` truncated.
@@ -6387,6 +6962,7 @@ paths:
   '/api/v1/videos/comments':
     get:
       summary: List instance comments
+      operationId: listInstanceComments
       security:
         - OAuth2:
           - admin
@@ -6423,6 +6999,7 @@ paths:
   '/api/v1/videos/{id}/comments/{commentId}':
     post:
       summary: Reply to a thread of a video
+      operationId: replyVideoComment
       security:
         - OAuth2: []
       tags:
@@ -6455,6 +7032,7 @@ paths:
                 - text
     delete:
       summary: Delete a comment or a reply
+      operationId: deleteVideoComment
       security:
         - OAuth2: []
       tags:
@@ -6475,6 +7053,7 @@ paths:
   '/api/v1/videos/{id}/comments/{commentId}/approve':
     post:
       summary: Approve a comment
+      operationId: approveVideoComment
       description: "**PeerTube >= 6.2** Approve a comment that requires a review"
       security:
         - OAuth2: []
@@ -6490,6 +7069,7 @@ paths:
   '/api/v1/videos/{id}/rate':
     put:
       summary: Like/dislike a video
+      operationId: rateVideo
       security:
         - OAuth2: []
       tags:
@@ -6612,6 +7192,7 @@ paths:
         - $ref: '#/components/parameters/nsfw'
         - $ref: '#/components/parameters/nsfwFlagsIncluded'
         - $ref: '#/components/parameters/nsfwFlagsExcluded'
+        - $ref: '#/components/parameters/aiUsageOneOf'
         - $ref: '#/components/parameters/isLive'
         - $ref: '#/components/parameters/includeScheduledLive'
         - $ref: '#/components/parameters/categoryOneOf'
@@ -6748,6 +7329,7 @@ paths:
 
   /api/v1/blocklist/status:
     get:
+      operationId: getBlocklistStatus
       tags:
         - Account Blocklist
         - Server Blocklist
@@ -6975,6 +7557,7 @@ paths:
 
   /api/v1/server/blocklist/accounts:
     get:
+      operationId: getServerBlockedAccounts
       tags:
         - Server Blocklist
       summary: List blocked accounts by server
@@ -7007,6 +7590,7 @@ paths:
                     items:
                       $ref: '#/components/schemas/AccountBlock'
     post:
+      operationId: blockAccountByServer
       tags:
         - Server Blocklist
       summary: Block an account by server
@@ -7033,6 +7617,7 @@ paths:
 
   '/api/v1/server/blocklist/accounts/{accountName}':
     delete:
+      operationId: unblockAccountByServer
       tags:
         - Server Blocklist
       summary: Unblock an account by server
@@ -7054,6 +7639,7 @@ paths:
 
   /api/v1/server/blocklist/servers:
     get:
+      operationId: getServerBlockedServers
       tags:
         - Server Blocklist
       summary: List blocked servers by server
@@ -7086,6 +7672,7 @@ paths:
                     items:
                       $ref: '#/components/schemas/ServerBlock'
     post:
+      operationId: blockServerByServer
       tags:
         - Server Blocklist
       summary: Block a server by server
@@ -7112,6 +7699,7 @@ paths:
 
   '/api/v1/server/blocklist/servers/{host}':
     delete:
+      operationId: unblockServerByServer
       tags:
         - Server Blocklist
       summary: Unblock a server by server
@@ -7134,6 +7722,7 @@ paths:
 
   /api/v1/server/blocklist/subscriptions:
     get:
+      operationId: listServerBlocklistSubscriptions
       tags:
         - Server Blocklist
       summary: List server blocklist subscriptions
@@ -7161,6 +7750,7 @@ paths:
                     items:
                       $ref: '#/components/schemas/BlocklistSubscription'
     post:
+      operationId: addServerBlocklistSubscription
       tags:
         - Server Blocklist
       summary: Add a server blocklist subscription
@@ -7190,6 +7780,7 @@ paths:
 
   '/api/v1/server/blocklist/subscriptions/{id}':
     delete:
+      operationId: deleteServerBlocklistSubscription
       tags:
         - Server Blocklist
       summary: Delete a server blocklist subscription
@@ -7210,6 +7801,7 @@ paths:
 
   /api/v1/server/blocklist/public-log:
     get:
+      operationId: listServerBlocklistPublicLog
       tags:
         - Server Blocklist
       summary: List publicly shared server blocklist log entries
@@ -7232,6 +7824,7 @@ paths:
 
   /api/v1/server/redundancy/{host}:
     put:
+      operationId: updateServerRedundancy
       tags:
         - Instance Redundancy
       summary: Update a server redundancy policy
@@ -7419,6 +8012,35 @@ paths:
                     type: string
                   activityPubMessagesWaiting:
                     type: integer
+                  secondariesUp:
+                    type: integer
+                    description: Number of secondary processes that recently sent a heartbeat
+                  processes:
+                    type: array
+                    description: Processes of the platform that recently sent a heartbeat, the primary first
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                        role:
+                          type: string
+                          enum:
+                            - primary
+                            - secondary
+                        hostname:
+                          type: string
+                        pid:
+                          type: integer
+                        version:
+                          type: string
+                        startedAt:
+                          type: string
+                          format: date-time
+                          description: When the process started to serve requests
+                        lastSeenAt:
+                          type: string
+                          format: date-time
 
   /api/v1/server/debug/run-command:
     post:
@@ -7448,6 +8070,7 @@ paths:
                         - process-update-videos-scheduler
                         - process-video-channel-sync-latest
                         - process-remove-old-stats
+                        - process-video-files-lifecycle
                   required:
                     - command
                 - type: object
@@ -7507,19 +8130,94 @@ paths:
       tags:
         - Logs
       summary: Get instance audit logs
+      description: |
+        User, administration and moderation actions recorded by all the PeerTube processes of the instance.
+
+        By default (`format=array`), returns an array of at most the 10,000 most recent entries of the requested date range, oldest first.
+        `startDate` is then required and pagination parameters are ignored.
+
+        With `format=list`, returns a paginated list.
       operationId: getInstanceAuditLogs
       security:
         - OAuth2:
           - admin
+      parameters:
+        - name: format
+          in: query
+          required: false
+          schema:
+            type: string
+            default: array
+            enum:
+            - array
+            - list
+        - $ref: '#/components/parameters/start'
+        - $ref: '#/components/parameters/count'
+        - name: sort
+          in: query
+          required: false
+          schema:
+            type: string
+            enum:
+            - -createdAt
+            - createdAt
+        - name: search
+          in: query
+          required: false
+          description: Search in usernames, IP addresses and audited entities
+          schema:
+            type: string
+        - name: entityType
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/AuditLogEntityType'
+        - name: entityId
+          in: query
+          required: false
+          schema:
+            type: integer
+        - name: action
+          in: query
+          required: false
+          schema:
+            $ref: '#/components/schemas/AuditLogAction'
+        - name: startDate
+          in: query
+          required: false
+          description: Required with the default `array` format
+          schema:
+            type: string
+            format: date-time
+        - name: endDate
+          in: query
+          required: false
+          schema:
+            type: string
+            format: date-time
       responses:
         '200':
           description: successful operation
           content:
             application/json:
               schema:
-                type: array
-                items:
-                  type: string
+                oneOf:
+                  - type: array
+                    description: Default `array` format
+                    items:
+                      $ref: '#/components/schemas/AuditLog'
+                  - type: object
+                    description: '`list` format'
+                    properties:
+                      total:
+                        type: integer
+                        example: 1
+                      data:
+                        type: array
+                        items:
+                          $ref: '#/components/schemas/AuditLog'
+        '403':
+          description: audit log is disabled
 
   /api/v1/plugins:
     get:
@@ -7604,6 +8302,8 @@ paths:
                     npmName:
                       type: string
                       example: peertube-plugin-auth-ldap
+                    currentPassword:
+                      $ref: '#/components/schemas/currentPassword'
                   required:
                     - npmName
                   additionalProperties: false
@@ -7611,6 +8311,8 @@ paths:
                   properties:
                     path:
                       type: string
+                    currentPassword:
+                      $ref: '#/components/schemas/currentPassword'
                   required:
                     - path
                   additionalProperties: false
@@ -7618,7 +8320,11 @@ paths:
         '204':
           description: successful operation
         '400':
-          description: should have either `npmName` or `path` set
+          description: should have either `npmName` or `path` set, or `currentPassword` is missing
+        '403':
+          description: invalid `currentPassword`, or password confirmation unavailable for this user
+        '429':
+          description: too many failed password confirmations
 
   /api/v1/plugins/update:
     post:
@@ -7639,6 +8345,8 @@ paths:
                     npmName:
                       type: string
                       example: peertube-plugin-auth-ldap
+                    currentPassword:
+                      $ref: '#/components/schemas/currentPassword'
                   required:
                     - npmName
                   additionalProperties: false
@@ -7646,6 +8354,8 @@ paths:
                   properties:
                     path:
                       type: string
+                    currentPassword:
+                      $ref: '#/components/schemas/currentPassword'
                   required:
                     - path
                   additionalProperties: false
@@ -7653,7 +8363,11 @@ paths:
         '204':
           description: successful operation
         '400':
-          description: should have either `npmName` or `path` set
+          description: should have either `npmName` or `path` set, or `currentPassword` is missing
+        '403':
+          description: invalid `currentPassword`, or password confirmation unavailable for this user
+        '429':
+          description: too many failed password confirmations
         '404':
           description: existing plugin not found
 
@@ -7707,6 +8421,7 @@ paths:
 
   /api/v1/plugins/{npmName}/settings:
     put:
+      operationId: updatePluginSettings
       tags:
         - Plugins
       summary: Set a plugin's settings
@@ -7732,6 +8447,7 @@ paths:
 
   /api/v1/plugins/{npmName}/public-settings:
     get:
+      operationId: getPluginPublicSettings
       tags:
         - Plugins
       summary: Get a plugin's public settings
@@ -7750,6 +8466,7 @@ paths:
 
   /api/v1/plugins/{npmName}/registered-settings:
     get:
+      operationId: getPluginRegisteredSettings
       tags:
         - Plugins
       summary: Get a plugin's registered settings
@@ -7772,6 +8489,7 @@ paths:
   /api/v1/metrics/playback:
     post:
       summary: Create playback metrics
+      operationId: createPlaybackMetrics
       description: These metrics are exposed by OpenTelemetry metrics exporter if enabled.
       tags:
         - Stats
@@ -7787,6 +8505,7 @@ paths:
   /api/v1/runners/registration-tokens/generate:
     post:
       summary: Generate registration token
+      operationId: generateRunnerRegistrationToken
       description: Generate a new runner registration token
       security:
         - OAuth2:
@@ -7800,6 +8519,7 @@ paths:
   /api/v1/runners/registration-tokens/{registrationTokenId}:
     delete:
       summary: Remove registration token
+      operationId: deleteRunnerRegistrationToken
       description: Remove a registration token. Runners that used this token for their registration are automatically removed.
       security:
         - OAuth2:
@@ -7815,6 +8535,7 @@ paths:
   /api/v1/runners/registration-tokens:
     get:
       summary: List registration tokens
+      operationId: listRunnerRegistrationTokens
       security:
         - OAuth2:
           - admin
@@ -7843,6 +8564,7 @@ paths:
   /api/v1/runners/register:
     post:
       summary: Register a new runner
+      operationId: registerRunner
       description: API used by PeerTube runners
       tags:
         - Runners
@@ -7858,6 +8580,8 @@ paths:
                   type: string
                 description:
                   type: string
+                version:
+                  $ref: '#/components/schemas/RunnerVersion'
               required:
                 - registrationToken
                 - name
@@ -7878,6 +8602,7 @@ paths:
   /api/v1/runners/unregister:
     post:
       summary: Unregister a runner
+      operationId: unregisterRunner
       description: API used by PeerTube runners
       tags:
         - Runners
@@ -7898,6 +8623,7 @@ paths:
   /api/v1/runners/{runnerId}:
     delete:
       summary: Delete a runner
+      operationId: deleteRunner
       security:
         - OAuth2:
           - admin
@@ -7922,6 +8648,7 @@ paths:
   /api/v1/runners:
     get:
       summary: List runners
+      operationId: listRunners
       security:
         - OAuth2:
           - admin
@@ -7951,6 +8678,7 @@ paths:
   /api/v1/runners/jobs/request:
     post:
       summary: Request a new job
+      operationId: requestRunnerJob
       description: API used by PeerTube runners
       tags:
         - Runner Jobs
@@ -7967,6 +8695,8 @@ paths:
                   description: Filter jobs depending on their types
                   items:
                     type: string
+                version:
+                  $ref: '#/components/schemas/RunnerVersion'
               required:
                 - runnerToken
       responses:
@@ -7992,6 +8722,7 @@ paths:
   /api/v1/runners/jobs/{jobUUID}/accept:
     post:
       summary: Accept job
+      operationId: acceptRunnerJob
       description: API used by PeerTube runners
       tags:
         - Runner Jobs
@@ -8026,6 +8757,7 @@ paths:
   /api/v1/runners/jobs/{jobUUID}/abort:
     post:
       summary: Abort job
+      operationId: abortRunnerJob
       description: API used by PeerTube runners
       tags:
         - Runner Jobs
@@ -8055,6 +8787,7 @@ paths:
   /api/v1/runners/jobs/{jobUUID}/update:
     post:
       summary: Update job
+      operationId: updateRunnerJob
       description: API used by PeerTube runners
       tags:
         - Runner Jobs
@@ -8106,6 +8839,7 @@ paths:
   /api/v1/runners/jobs/{jobUUID}/error:
     post:
       summary: Post job error
+      operationId: errorRunnerJob
       description: API used by PeerTube runners
       tags:
         - Runner Jobs
@@ -8135,6 +8869,7 @@ paths:
   /api/v1/runners/jobs/{jobUUID}/success:
     post:
       summary: Post job success
+      operationId: successRunnerJob
       description: API used by PeerTube runners
       tags:
         - Runner Jobs
@@ -8186,6 +8921,7 @@ paths:
   /api/v1/runners/jobs/{jobUUID}/files/videos/{videoIdOrUUID}/max-quality/audio:
     post:
       summary: Download the max-quality audio file for a job video
+      operationId: downloadRunnerJobMaxQualityAudio
       description: API used by PeerTube runners.
       tags:
         - Runner Jobs
@@ -8220,6 +8956,7 @@ paths:
   /api/v1/runners/jobs/{jobUUID}/files/videos/{videoIdOrUUID}/max-quality:
     post:
       summary: Download the max-quality video file for a job video
+      operationId: downloadRunnerJobMaxQualityVideo
       description: API used by PeerTube runners.
       tags:
         - Runner Jobs
@@ -8254,6 +8991,7 @@ paths:
   /api/v1/runners/jobs/{jobUUID}/files/videos/{videoIdOrUUID}/thumbnails/max-quality:
     post:
       summary: Download the max-quality thumbnail for a job video
+      operationId: downloadRunnerJobMaxQualityThumbnail
       description: API used by PeerTube runners.
       tags:
         - Runner Jobs
@@ -8288,6 +9026,7 @@ paths:
   /api/v1/runners/jobs/{jobUUID}/files/videos/{videoIdOrUUID}/previews/max-quality:
     post:
       summary: Download the max-quality preview for a job video
+      operationId: downloadRunnerJobMaxQualityPreview
       description: API used by PeerTube runners.
       tags:
         - Runner Jobs
@@ -8322,6 +9061,7 @@ paths:
   /api/v1/runners/jobs/{jobUUID}/files/videos/{videoIdOrUUID}/studio/task-files/{filename}:
     post:
       summary: Download a video studio task file for a job video
+      operationId: downloadRunnerJobStudioTaskFile
       description: API used by PeerTube runners.
       tags:
         - Runner Jobs
@@ -8364,6 +9104,7 @@ paths:
   /api/v1/runners/jobs/{jobUUID}/cancel:
     post:
       summary: Cancel a job
+      operationId: cancelRunnerJob
       security:
         - OAuth2:
           - admin
@@ -8378,6 +9119,7 @@ paths:
   /api/v1/runners/jobs/{jobUUID}:
     delete:
       summary: Delete a job
+      operationId: deleteRunnerJob
       description: The endpoint will first cancel the job if needed, and then remove it from the database. Children jobs will also be removed
       security:
         - OAuth2:
@@ -8393,6 +9135,7 @@ paths:
   /api/v1/runners/jobs:
     get:
       summary: List jobs
+      operationId: listRunnerJobs
       security:
         - OAuth2:
           - admin
@@ -8435,6 +9178,7 @@ paths:
 
   /api/v1/automatic-tags/policies/accounts/{accountName}/comments:
     get:
+      operationId: getAccountCommentAutoTagPolicies
       tags:
         - Automatic Tags
       summary: Get account auto tag policies on comments
@@ -8456,6 +9200,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/CommentAutoTagPolicies'
     put:
+      operationId: updateAccountCommentAutoTagPolicies
       tags:
         - Automatic Tags
       summary: Update account auto tag policies on comments
@@ -8486,6 +9231,7 @@ paths:
 
   /api/v1/automatic-tags/accounts/{accountName}/available:
     get:
+      operationId: getAccountAvailableAutoTags
       tags:
         - Automatic Tags
       summary: Get account available auto tags
@@ -8508,6 +9254,7 @@ paths:
                 $ref: '#/components/schemas/AutomaticTagAvailable'
   /api/v1/automatic-tags/server/available:
     get:
+      operationId: getServerAvailableAutoTags
       tags:
         - Automatic Tags
       summary: Get server available auto tags
@@ -8526,6 +9273,7 @@ paths:
 
   /api/v1/automatic-tags/policies/server/videos:
     get:
+      operationId: getServerVideoAutoTagPolicies
       tags:
         - Automatic Tags
       summary: Get server auto tag policies for videos
@@ -8542,6 +9290,7 @@ paths:
               schema:
                 $ref: '#/components/schemas/VideoAutoTagPolicies'
     put:
+      operationId: updateServerVideoAutoTagPolicies
       tags:
         - Automatic Tags
       summary: Update server auto tag policies for videos
@@ -8567,6 +9316,7 @@ paths:
 
   /api/v1/watched-words/accounts/{accountName}/lists:
     get:
+      operationId: listAccountWatchedWords
       tags:
         - Watched Words
       summary: List account watched words
@@ -8595,6 +9345,7 @@ paths:
                     items:
                       $ref: '#/components/schemas/WatchedWordsLists'
     post:
+      operationId: addAccountWatchedWords
       tags:
         - Watched Words
       summary: Add account watched words
@@ -8635,6 +9386,7 @@ paths:
 
   /api/v1/watched-words/accounts/{accountName}/lists/{listId}:
     put:
+      operationId: updateAccountWatchedWords
       tags:
         - Watched Words
       summary: Update account watched words
@@ -8669,6 +9421,7 @@ paths:
         '204':
           description: successful operation
     delete:
+      operationId: deleteAccountWatchedWords
       tags:
         - Watched Words
       summary: Delete account watched words
@@ -8693,6 +9446,7 @@ paths:
 
   /api/v1/watched-words/server/lists:
     get:
+      operationId: listServerWatchedWords
       tags:
         - Watched Words
       summary: List server watched words
@@ -8716,6 +9470,7 @@ paths:
                     items:
                       $ref: '#/components/schemas/WatchedWordsLists'
     post:
+      operationId: addServerWatchedWords
       tags:
         - Watched Words
       summary: Add server watched words
@@ -8752,6 +9507,7 @@ paths:
 
   /api/v1/watched-words/server/lists/{listId}:
     put:
+      operationId: updateServerWatchedWords
       tags:
         - Watched Words
       summary: Update server watched words
@@ -8783,6 +9539,7 @@ paths:
         '204':
           description: successful operation
     delete:
+      operationId: deleteServerWatchedWords
       tags:
         - Watched Words
       summary: Delete server watched words
@@ -8804,6 +9561,7 @@ paths:
 
   /api/v1/watched-words/accounts/{accountName}/subscriptions:
     get:
+      operationId: listAccountWatchedWordsSubscriptions
       tags:
         - Watched Words
       summary: List account watched words subscriptions
@@ -8836,6 +9594,7 @@ paths:
                     items:
                       $ref: '#/components/schemas/WatchedWordsSubscription'
     post:
+      operationId: addAccountWatchedWordsSubscription
       tags:
         - Watched Words
       summary: Add account watched words subscription
@@ -8872,6 +9631,7 @@ paths:
 
   /api/v1/watched-words/accounts/{accountName}/subscriptions/{id}:
     delete:
+      operationId: deleteAccountWatchedWordsSubscription
       tags:
         - Watched Words
       summary: Delete account watched words subscription
@@ -8896,6 +9656,7 @@ paths:
 
   /api/v1/watched-words/server/subscriptions:
     get:
+      operationId: listServerWatchedWordsSubscriptions
       tags:
         - Watched Words
       summary: List server watched words subscriptions
@@ -8924,6 +9685,7 @@ paths:
                     items:
                       $ref: '#/components/schemas/WatchedWordsSubscription'
     post:
+      operationId: addServerWatchedWordsSubscription
       tags:
         - Watched Words
       summary: Add server watched words subscription
@@ -8956,6 +9718,7 @@ paths:
 
   /api/v1/watched-words/server/subscriptions/{id}:
     delete:
+      operationId: deleteServerWatchedWordsSubscription
       tags:
         - Watched Words
       summary: Delete server watched words subscription
@@ -9554,7 +10317,7 @@ components:
       name: categoryOneOf
       in: query
       required: false
-      description: category id of the video (see [/videos/categories](#operation/getCategories))
+      description: category id of the video (see [/videos/categories](https://docs.joinpeertube.org/api-rest-reference/api/operations/getcategories.html))
       schema:
         oneOf:
         - $ref: '#/components/schemas/VideoCategorySet'
@@ -9594,7 +10357,7 @@ components:
       name: languageOneOf
       in: query
       required: false
-      description: language id of the video (see [/videos/languages](#operation/getLanguages)). Use `_unknown` to filter on videos that don't have a video language
+      description: language id of the video (see [/videos/languages](https://docs.joinpeertube.org/api-rest-reference/api/operations/getlanguages.html)). Use `_unknown` to filter on videos that don't have a video language
       schema:
         oneOf:
         - $ref: '#/components/schemas/VideoLanguageSet'
@@ -9666,7 +10429,7 @@ components:
       name: licenceOneOf
       in: query
       required: false
-      description: licence id of the video (see [/videos/licences](#operation/getLicences))
+      description: licence id of the video (see [/videos/licences](https://docs.joinpeertube.org/api-rest-reference/api/operations/getlicences.html))
       schema:
         oneOf:
         - $ref: '#/components/schemas/VideoLicenceSet'
@@ -9708,6 +10471,21 @@ components:
       required: false
       schema:
         $ref: '#/components/schemas/NSFWFlag'
+    aiUsageOneOf:
+      name: aiUsageOneOf
+      in: query
+      required: false
+      description: |
+        **PeerTube >= 9.0** Only list videos with one of these AI usages, declared by video creators.
+        If not provided, the preference of the authenticated user (`aiUsagesHidden`) is used
+      schema:
+        oneOf:
+        - $ref: '#/components/schemas/VideoAIUsageSet'
+        - type: array
+          items:
+            $ref: '#/components/schemas/VideoAIUsageSet'
+      style: form
+      explode: true
     isLocal:
       name: isLocal
       in: query
@@ -9853,7 +10631,7 @@ components:
       name: videoFileToken
       in: query
       required: false
-      description: Video file token [generated](#operation/requestVideoToken) by PeerTube so you don't need to provide an OAuth token in the request header.
+      description: Video file token [generated](https://docs.joinpeertube.org/api-rest-reference/api/operations/requestvideotoken.html) by PeerTube so you don't need to provide an OAuth token in the request header.
       schema:
         type: string
     reinjectVideoFileToken:
@@ -9938,7 +10716,10 @@ components:
         type: string
     videoPasswordHeader:
       name: x-peertube-video-password
-      description: Required on password protected video
+      description: |
+        Required on password protected video.
+        The password must be percent-encoded (like JavaScript `encodeURIComponent`) so non-ASCII characters can be sent in the header.
+        For backward compatibility, the raw password is also accepted.
       in: header
       required: false
       schema:
@@ -9972,6 +10753,11 @@ components:
 
         For example, a value of `bytes 0-262143/1000000` shows that the request is sending the first
         262144 bytes (256 x 1024) in a 2,469,036 byte file.
+
+        When the server config `client.videos.resumableUpload.minChunkSize` (video uploads) or
+        `import.users.resumableUpload.minChunkSize` (user archive imports) is not `0`,
+        every chunk except the last one must be at least that big. It must also be at least 1/10,000 of the file size
+        (the maximum number of object storage multipart upload parts).
     resumableUploadChunkContentLengthHeader:
       name: Content-Length
       in: header
@@ -10076,10 +10862,14 @@ components:
       format: password
       minLength: 6
       maxLength: 50
+    currentPassword:
+      type: string
+      format: password
+      description: Password of the authenticated user, required if [password confirmation](https://docs.joinpeertube.org/api-rest-reference/api.html#password-confirmation) is enabled
 
     VideoCategorySet:
       type: integer
-      description: category id of the video (see [/videos/categories](#operation/getCategories))
+      description: category id of the video (see [/videos/categories](https://docs.joinpeertube.org/api-rest-reference/api/operations/getcategories.html))
       example: 15
     VideoConstantNumber-Category:
       properties:
@@ -10091,7 +10881,7 @@ components:
 
     VideoLicenceSet:
       type: integer
-      description: licence id of the video (see [/videos/licences](#operation/getLicences))
+      description: licence id of the video (see [/videos/licences](https://docs.joinpeertube.org/api-rest-reference/api/operations/getlicences.html))
       example: 2
     VideoConstantNumber-Licence:
       properties:
@@ -10103,7 +10893,7 @@ components:
 
     VideoLanguageSet:
       type: string
-      description: language id of the video (see [/videos/languages](#operation/getLanguages))
+      description: language id of the video (see [/videos/languages](https://docs.joinpeertube.org/api-rest-reference/api/operations/getlanguages.html))
       example: en
     VideoConstantString-Language:
       properties:
@@ -10119,7 +10909,7 @@ components:
         - 1
         - 2
         - 3
-      description: Video playlist privacy policy (see [/video-playlists/privacies](#operation/getPlaylistPrivacyPolicies))
+      description: Video playlist privacy policy (see [/video-playlists/privacies](https://docs.joinpeertube.org/api-rest-reference/api/operations/getplaylistprivacypolicies.html))
     VideoPlaylistPrivacyConstant:
       properties:
         id:
@@ -10148,7 +10938,7 @@ components:
         - 3
         - 4
         - 5
-      description: privacy id of the video (see [/videos/privacies](#operation/getVideoPrivacyPolicies))
+      description: privacy id of the video (see [/videos/privacies](https://docs.joinpeertube.org/api-rest-reference/api/operations/getvideoprivacypolicies.html))
     VideoPrivacyConstant:
       properties:
         id:
@@ -10167,6 +10957,65 @@ components:
       properties:
         id:
           $ref: '#/components/schemas/VideoCommentsPolicySet'
+        label:
+          type: string
+
+    VideoRecommendationScopeSet:
+      type: integer
+      enum:
+        - 1
+        - 2
+        - 3
+        - 4
+      description: |
+        Videos that can be recommended next to a video:
+          - `1` All videos
+          - `2` Only videos of the platform that owns the reference video (or of the current platform if no video is given)
+          - `3` Only videos of the account that owns the reference video
+          - `4` Only videos of the channel of the reference video
+
+        This is a preference of the video owner: applications displaying recommendations may not apply it
+    VideoRecommendationScopeConstant:
+      properties:
+        id:
+          $ref: '#/components/schemas/VideoRecommendationScopeSet'
+        label:
+          type: string
+
+    VideoAIUsageSet:
+      type: integer
+      enum:
+        - 1
+        - 2
+        - 3
+        - 4
+      description: |
+        **PeerTube >= 9.0** Use of AI in the video, declared by the video creator:
+          - `1` Not specified
+          - `2` No AI-generated content: nothing seen or heard in the video has been generated by AI
+          - `3` Contains AI-generated content: some parts of the video have been generated by AI
+          - `4` AI-generated: the whole video, or most of it, has been generated by AI
+    VideoAIUsageConstant:
+      properties:
+        id:
+          $ref: '#/components/schemas/VideoAIUsageSet'
+        label:
+          type: string
+    VideoCommercialContentSet:
+      type: integer
+      enum:
+        - 1
+        - 2
+        - 3
+      description: |
+        **PeerTube >= 9.0** Commercial content in the video, declared by the video creator:
+          - `1` None
+          - `2` Promotional content: the creator promotes their own products, services or business
+          - `3` Paid partnership: a third party paid, or provided goods or services, in exchange for the promotion
+    VideoCommercialContentConstant:
+      properties:
+        id:
+          $ref: '#/components/schemas/VideoCommercialContentSet'
         label:
           type: string
 
@@ -10310,6 +11159,12 @@ components:
             - 7
             - 8
             - 9
+            - 10
+            - 11
+            - 12
+            - 13
+            - 14
+            - 15
           description: |
             The video state:
             - `1`: Published
@@ -10321,6 +11176,12 @@ components:
             - `7`: Transcoding failed
             - `8`: Moving to an external storage failed
             - `9`: To edit using studio edition feature
+            - `10`: To move to the file system
+            - `11`: Moving to the file system failed
+            - `12`: Import failed
+            - `13`: To duplicate, the files of another video are being copied
+            - `14`: Duplication failed, the files of the other video could not be copied
+            - `15`: The studio edition of a video saved as a new video failed
         label:
           type: string
 
@@ -10687,12 +11548,14 @@ components:
           minLength: 3
           maxLength: 120
         thumbnailPath:
-          description: Deprecated in PeerTube v8.1, use thumbnails instead
+          description: "Deprecated in PeerTube v8.1, use thumbnails instead. Null if the file is stored in object storage: use the non-deprecated field instead."
           deprecated: true
+          nullable: true
           type: string
         previewPath:
-          description: Deprecated in PeerTube v8.1, use thumbnails instead
+          description: "Deprecated in PeerTube v8.1, use thumbnails instead. Null if the file is stored in object storage: use the non-deprecated field instead."
           deprecated: true
+          nullable: true
           type: string
         thumbnails:
           description: "**PeerTube >= 8.1** Array of thumbnails for the video"
@@ -10722,6 +11585,12 @@ components:
         nsfwSummary:
           type: string
           description: "**PeerTube >= 7.2** More information about the sensitive content of the video"
+        aiUsage:
+          $ref: '#/components/schemas/VideoAIUsageConstant'
+        commercialContent:
+          $ref: '#/components/schemas/VideoCommercialContentConstant'
+        recommendationScope:
+          $ref: '#/components/schemas/VideoRecommendationScopeConstant'
         waitTranscoding:
           type: boolean
           nullable: true
@@ -10749,11 +11618,22 @@ components:
           properties:
             currentTime:
               type: integer
+        captionLanguages:
+          description: "**PeerTube >= 9.0** Languages of the video captions. Only returned by video lists"
+          type: array
+          items:
+            type: string
+            example: fr
     ServerError:
       properties:
         type:
           type: string
-          example: 'https://docs.joinpeertube.org/api-rest-reference.html#section/Errors/video_requires_password'
+          format: uri-reference
+          description: >
+            URI identifying the error type. `about:blank` when the error has no specific type.
+            Otherwise it links to the corresponding section of the [Errors](https://docs.joinpeertube.org/api-rest-reference/api.html#errors) documentation;
+            the type name itself is also available in `code`.
+          example: 'https://docs.joinpeertube.org/api-rest-reference/api.html#video-requires-password'
         detail:
           type: string
           example: 'Please provide a password to access this password protected video'
@@ -10816,6 +11696,8 @@ components:
               description: Latest input file update. Null if the file has never been replaced since the original upload
             trackerUrls:
               type: array
+              description: |
+                WebTorrent (`ws://` or `wss://`) and BitTorrent (`http://` or `https://`) trackers of the video
               items:
                 type: string
                 format: url
@@ -11136,8 +12018,9 @@ components:
             blacklisted:
               type: boolean
             thumbnailPath:
-              description: Deprecated in PeerTube v8.1, use thumbnails instead
+              description: "Deprecated in PeerTube v8.1, use thumbnails instead. Null if the file is stored in object storage: use the non-deprecated field instead."
               deprecated: true
+              nullable: true
               type: string
             thumbnails:
               description: "**PeerTube >= 8.1** Array of thumbnails for the video"
@@ -11260,12 +12143,13 @@ components:
           maxLength: 120
         isLocal:
           type: boolean
-        videoLength:
+        videosLength:
           type: integer
           minimum: 0
         thumbnailPath:
-          description: Deprecated in PeerTube v8.1, use thumbnails instead
+          description: "Deprecated in PeerTube v8.1, use thumbnails instead. Null if the file is stored in object storage: use the non-deprecated field instead."
           deprecated: true
+          nullable: true
           type: string
         thumbnails:
           description: "**PeerTube >= 8.1** Array of thumbnails for the playlist"
@@ -11375,8 +12259,9 @@ components:
     Storyboard:
       properties:
         storyboardPath:
-          description: Deprecated in PeerTube v8.0, use fileUrl instead
+          description: "Deprecated in PeerTube v8.0, use fileUrl instead. Null if the file is stored in object storage: use the non-deprecated field instead."
           deprecated: true
+          nullable: true
           type: string
         fileUrl:
           description: "**PeerTube >= 7.1**"
@@ -11401,7 +12286,8 @@ components:
         captionPath:
           type: string
           deprecated: true
-          description: Deprecated in PeerTube v8.0, use fileUrl instead
+          nullable: true
+          description: "Deprecated in PeerTube v8.0, use fileUrl instead. Null if the file is stored in object storage: use the non-deprecated field instead."
         fileUrl:
           description: "**PeerTube >= 7.1**"
           type: string
@@ -11420,6 +12306,24 @@ components:
               type: string
             timecode:
               type: integer
+    PodcastChapters:
+      type: object
+      description: Podcasting 2.0 JSON chapters, see https://github.com/Podcastindex-org/podcast-namespace/blob/main/docs/examples/chapters/jsonChapters.md
+      properties:
+        version:
+          type: string
+          example: '1.2.0'
+        chapters:
+          type: array
+          items:
+            type: object
+            properties:
+              startTime:
+                type: integer
+                description: Start of the chapter, in seconds
+              title:
+                type: string
+
     VideoSource:
       properties:
         inputFilename:
@@ -11450,8 +12354,9 @@ components:
     ActorImage:
       properties:
         path:
-          description: Deprecated in PeerTube v8.0, use fileUrl instead
+          description: "Deprecated in PeerTube v8.0, use fileUrl instead. Null if the file is stored in object storage: use the non-deprecated field instead."
           deprecated: true
+          nullable: true
           type: string
         fileUrl:
           description: "**PeerTube >= 7.1**"
@@ -11784,6 +12689,49 @@ components:
               type: array
               items:
                 $ref: '#/components/schemas/VideoResolutionSet'
+        live:
+          type: object
+          properties:
+            enabled:
+              type: boolean
+            allowReplay:
+              type: boolean
+            dvr:
+              type: object
+              properties:
+                maxWindow:
+                  type: integer
+                  minimum: 0
+                  description: >
+                    **PeerTube >= 8.2** Max DVR window of a live, in seconds. `0` means DVR is disabled on the instance
+            latencySetting:
+              type: object
+              properties:
+                enabled:
+                  type: boolean
+            maxDuration:
+              type: integer
+              description: Max duration of a live, in milliseconds. `-1` means no limit
+            maxInstanceLives:
+              type: integer
+              description: Max number of concurrent lives on the instance. `-1` means no limit
+            maxUserLives:
+              type: integer
+              description: Max number of concurrent lives per user. `-1` means no limit
+            transcoding:
+              type: object
+              properties:
+                enabled:
+                  type: boolean
+                enabledResolutions:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/VideoResolutionSet'
+            rtmp:
+              type: object
+              properties:
+                port:
+                  type: integer
         import:
           type: object
           properties:
@@ -11810,6 +12758,12 @@ components:
               properties:
                 enabled:
                   type: boolean
+                resumableUpload:
+                  type: object
+                  properties:
+                    minChunkSize:
+                      type: number
+                      description: In bytes. Minimum size of a user archive import chunk (except the last one), `0` if there is no minimum
         export:
           type: object
           properties:
@@ -11959,9 +12913,12 @@ components:
           type: object
           description: 'PeerTube >= 6.1'
           properties:
-            views:
+            videos:
               type: object
               properties:
+                countViewAfter:
+                  type: number
+                  description: 'Milliseconds'
                 watchingInterval:
                   type: object
                   properties:
@@ -12118,6 +13075,11 @@ components:
               type: string
             businessModel:
               type: string
+            support:
+              type: object
+              properties:
+                text:
+                  type: string
             languages:
               type: array
               items:
@@ -12134,6 +13096,34 @@ components:
               type: array
               items:
                 $ref: '#/components/schemas/ActorImage'
+    InstanceTranslation:
+      properties:
+        language:
+          type: string
+          description: Locale of the web interface
+          example: fr-FR
+        shortDescription:
+          type: string
+        description:
+          type: string
+        terms:
+          type: string
+        codeOfConduct:
+          type: string
+        moderationInformation:
+          type: string
+        administrator:
+          type: string
+        creationReason:
+          type: string
+        maintenanceLifetime:
+          type: string
+        businessModel:
+          type: string
+        hardwareInformation:
+          type: string
+        supportText:
+          type: string
     ServerConfigCustom:
       properties:
         instance:
@@ -12161,6 +13151,11 @@ components:
               type: string
             hardwareInformation:
               type: string
+            translations:
+              type: array
+              description: Translations of the instance information. Empty fields fall back to the default instance information
+              items:
+                $ref: '#/components/schemas/InstanceTranslation'
             languages:
               type: array
               items:
@@ -12386,6 +13381,8 @@ components:
                   type: boolean
                 commentsPolicy:
                   $ref: '#/components/schemas/VideoCommentsPolicySet'
+                recommendationScope:
+                  $ref: '#/components/schemas/VideoRecommendationScopeSet'
                 privacy:
                   $ref: '#/components/schemas/VideoPrivacySet'
                 licence:
@@ -12479,6 +13476,7 @@ components:
         - transcoding-job-builder
         - video-channel-import
         - video-file-import
+        - video-files-lifecycle
         - video-import
         - video-live-ending
         - video-redundancy
@@ -12568,6 +13566,9 @@ components:
           description: A text tell the audience how to support the video creator
           example: Please support our work on https://soutenir.framasoft.org/en/ <3
           type: string
+          nullable: true
+          minLength: 3
+          maxLength: 1000
         nsfw:
           description: Whether or not this video contains sensitive content
           type: boolean
@@ -12590,6 +13591,12 @@ components:
             maxLength: 30
         commentsPolicy:
           $ref: '#/components/schemas/VideoCommentsPolicySet'
+        recommendationScope:
+          $ref: '#/components/schemas/VideoRecommendationScopeSet'
+        aiUsage:
+          $ref: '#/components/schemas/VideoAIUsageSet'
+        commercialContent:
+          $ref: '#/components/schemas/VideoCommercialContentSet'
         downloadEnabled:
           description: Enable or disable downloading for this video
           type: boolean
@@ -12887,6 +13894,11 @@ components:
           $ref: '#/components/schemas/NSFWFlag'
         nsfwFlagsBlurred:
           $ref: '#/components/schemas/NSFWFlag'
+        aiUsagesHidden:
+          type: array
+          description: "**PeerTube >= 9.0** Videos with these AI usages are hidden from video lists"
+          items:
+            $ref: '#/components/schemas/VideoAIUsageSet'
 
         adminFlags:
           $ref: '#/components/schemas/UserAdminFlags'
@@ -12913,6 +13925,19 @@ components:
           items:
             type: string
           description: list of languages to filter videos down to
+        videoCategories:
+          type: array
+          items:
+            type: integer
+          nullable: true
+          description: list of categories to filter videos down to (`null` means all categories)
+        videoLive:
+          type: string
+          enum:
+            - 'true'
+            - 'false'
+            - both
+          description: filter videos down to lives (`true`), VODs (`false`) or display both
         language:
           type: string
           description: default language for this user
@@ -13028,6 +14053,10 @@ components:
           $ref: '#/components/schemas/UserRole'
         adminFlags:
           $ref: '#/components/schemas/UserAdminFlags'
+        currentPassword:
+          description: Required to create an administrator, see [password confirmation](https://docs.joinpeertube.org/api-rest-reference/api.html#password-confirmation)
+          allOf:
+            - $ref: '#/components/schemas/currentPassword'
       required:
         - username
         - password
@@ -13059,6 +14088,11 @@ components:
           $ref: '#/components/schemas/UserAdminFlags'
         password:
           $ref: '#/components/schemas/password'
+        currentPassword:
+          description: >
+            Required to give the administrator role, or to change the password, email or auth plugin of an administrator, see [password confirmation](https://docs.joinpeertube.org/api-rest-reference/api.html#password-confirmation)
+          allOf:
+            - $ref: '#/components/schemas/currentPassword'
     UpdateMe:
       properties:
         password:
@@ -13089,6 +14123,11 @@ components:
           $ref: '#/components/schemas/NSFWFlag'
         nsfwFlagsBlurred:
           $ref: '#/components/schemas/NSFWFlag'
+        aiUsagesHidden:
+          type: array
+          description: "**PeerTube >= 9.0** Videos with these AI usages are hidden from video lists"
+          items:
+            $ref: '#/components/schemas/VideoAIUsageSet'
         p2pEnabled:
           type: boolean
           description: whether to enable P2P in the player or not
@@ -13109,6 +14148,19 @@ components:
           items:
             type: string
           description: list of languages to filter videos down to
+        videoCategories:
+          type: array
+          items:
+            type: integer
+          nullable: true
+          description: list of categories to filter videos down to (`null` means all categories)
+        videoLive:
+          type: string
+          enum:
+            - 'true'
+            - 'false'
+            - both
+          description: filter videos down to lives (`true`), VODs (`false`) or display both
         language:
           type: string
           description: default language for this user
@@ -13174,6 +14226,13 @@ components:
               $ref: '#/components/schemas/usernameChannel'
             displayName:
               type: string
+        signupClient:
+          type: string
+          enum:
+            - peertube-app
+          description: |
+            **PeerTube >= 9.0** Client used to sign up. If set, links of the verification and registration accepted emails
+            make the web client propose to open this client
       required:
         - username
         - password
@@ -13201,6 +14260,133 @@ components:
           description: Set it to true if you don't want PeerTube to send an email to the user
       required:
         - moderationResponse
+
+    AuditLogAction:
+      type: string
+      enum:
+        - create
+        - update
+        - delete
+
+    AuditLogEntityType:
+      type: string
+      enum:
+        - video
+        - video-import
+        - video-live
+        - video-source
+        - video-file
+        - video-caption
+        - video-chapters
+        - video-password
+        - video-embed-privacy
+        - video-transcoding
+        - video-transcription
+        - video-studio-edition
+        - video-player-settings
+        - ownership-change
+        - comment
+        - channel
+        - channel-sync
+        - channel-videos-import
+        - channel-collaborator
+        - channel-player-settings
+        - channel-playlists-order
+        - playlist
+        - playlist-element
+        - playlist-elements-order
+        - user
+        - registration
+        - password-reset
+        - token-session
+        - failed-login
+        - scoped-token
+        - user-export
+        - user-import
+        - abuse
+        - abuse-message
+        - video-block
+        - account-block
+        - server-block
+        - blocklist-subscription
+        - watched-words-list
+        - watched-words-subscription
+        - automatic-tag-policy
+        - config
+        - instance-image
+        - instance-homepage
+        - instance-host
+        - plugin
+        - follow
+        - server-redundancy
+        - video-redundancy
+        - job-queue
+        - job
+        - runner
+        - runner-registration-token
+        - debug-command
+        - storage-prune
+
+    AuditLog:
+      type: object
+      properties:
+        id:
+          $ref: '#/components/schemas/id'
+        action:
+          $ref: '#/components/schemas/AuditLogAction'
+        entityType:
+          $ref: '#/components/schemas/AuditLogEntityType'
+        entityId:
+          type: integer
+          nullable: true
+          description: Id of the audited entity, `null` for the instance configuration
+        user:
+          type: object
+          properties:
+            id:
+              type: integer
+              nullable: true
+              description: '`null` if the user has been deleted, for remote actors or for entries imported from the legacy audit log files'
+            username:
+              type: string
+              description: Username at the time of the action, or the actor handle for remote actors
+        ip:
+          type: string
+          nullable: true
+          description: IP address of the request, anonymized if `log.anonymize_ip` is enabled
+        entity:
+          type: object
+          additionalProperties: true
+          description: Snapshot of the entity after the action (before the action for deletions)
+        changes:
+          type: object
+          nullable: true
+          description: Only for updates. Keys are dot-separated paths of the changed entity attributes
+          additionalProperties:
+            type: object
+            properties:
+              old: {}
+              new: {}
+        createdAt:
+          type: string
+          format: date-time
+        timestamp:
+          type: string
+          format: date-time
+          deprecated: true
+          description: Same as `createdAt`. Field of the format used before audit logs were stored in the database
+        level:
+          type: string
+          deprecated: true
+          enum:
+            - audit
+          description: Field of the format used before audit logs were stored in the database
+        message:
+          type: string
+          deprecated: true
+          description: |
+            JSON string containing the `user`, `domain` (entity type), `action`, `entityId`, `ip` and `changes` of the entry, and the properties of the audited entity.
+            Field of the format used before audit logs were stored in the database
 
     UserRegistrationState:
       type: integer
@@ -13384,11 +14570,22 @@ components:
     VideoChannelEdit:
       properties:
         displayName:
+          type: string
           description: Channel display name
+          minLength: 1
+          maxLength: 120
         description:
+          type: string
+          nullable: true
           description: Channel description
+          minLength: 3
+          maxLength: 1000
         support:
+          type: string
+          nullable: true
           description: How to support/fund the channel
+          minLength: 3
+          maxLength: 1000
         publicEmail:
           type: string
           format: email
@@ -13724,6 +14921,7 @@ components:
         - 31
         - 32
         - 33
+        - 34
       description: >
         Notification type. One of the following values:
 
@@ -13790,6 +14988,10 @@ components:
           - `31` CHANNEL_OWNERSHIP_CHANGED_REJECTED
 
           - `32` AUTOMATIC_BLOCKLIST_UPDATE
+
+          - `33` MY_VIDEO_STUDIO_EDITION_ERROR
+
+          - `34` MY_VIDEO_DUPLICATION_ERROR
 
     NewFeatureInfoType:
       type: integer
@@ -13982,8 +15184,11 @@ components:
           description: User can select live latency mode if enabled by the instance
           allOf:
             - $ref: '#/components/schemas/LiveVideoLatencyMode'
+        dvrWindow:
+          $ref: '#/components/schemas/LiveVideoDVRWindow'
         schedules:
           type: array
+          maxItems: 10
           items:
             $ref: '#/components/schemas/LiveSchedule'
 
@@ -14009,10 +15214,23 @@ components:
           description: User can select live latency mode if enabled by the instance
           allOf:
             - $ref: '#/components/schemas/LiveVideoLatencyMode'
+        dvrWindow:
+          type: integer
+          minimum: 0
+          description: >
+            **PeerTube >= 8.2** How far back viewers can rewind the live, in seconds. `0` means DVR is disabled.
         schedules:
           type: array
+          maxItems: 10
           items:
             $ref: '#/components/schemas/LiveSchedule'
+
+    LiveVideoDVRWindow:
+      type: integer
+      minimum: 0
+      description: >
+        **PeerTube >= 8.2** How far back viewers can rewind the live, in seconds. `0` disables DVR.
+        Cannot be higher than the max DVR window of the instance
 
     LiveSchedule:
       properties:
@@ -14281,6 +15499,17 @@ components:
         lastContact:
           type: string
           format: date-time
+        version:
+          type: string
+          nullable: true
+          example: 0.4.0
+          description: Version of the runner, sent when it registers or requests jobs. `null` if the runner never sent its version
+
+    RunnerVersion:
+      type: string
+      pattern: '^\d+\.\d+\.\d+(-(rc|alpha|beta)\.\d+)?$'
+      example: 0.4.0
+      description: Version of the runner, updated on the runner model if provided
 
     RunnerJobType:
       type: string
@@ -14517,6 +15746,7 @@ components:
               $ref: '#/components/schemas/VideoPassword'
     AddVideoPasswords:
       type: array
+      maxItems: 100
       items:
         $ref: "#/components/schemas/VideoPassword/properties/password"
       uniqueItems: true

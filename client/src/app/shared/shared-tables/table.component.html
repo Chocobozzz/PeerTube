@@ -151,7 +151,6 @@
                           <my-peertube-checkbox
                             [inputName]="'column-' + column.id"
                             [(ngModel)]="column.selected"
-                            i18n-labelText
                             [labelText]="column.label"
                             (ngModelChange)="saveSelectedColumns()"
                           ></my-peertube-checkbox>

@@ -1,4 +1,5 @@
 import { toSafeHtml } from '@server/helpers/markdown.js'
+import { allowReplicaReadsToController } from '@server/middlewares/replica-reads.js'
 import express from 'express'
 import { CONFIG } from '../../initializers/config.js'
 import { ROUTE_CACHE_LIFETIME, WEBSERVER } from '../../initializers/constants.js'
@@ -30,7 +31,7 @@ commentFeedsRouter.get(
   cacheRouteMiddleware(ROUTE_CACHE_LIFETIME.FEEDS),
   asyncMiddleware(feedsAccountOrChannelFiltersValidator),
   asyncMiddleware(videoCommentsFeedsValidator),
-  asyncMiddleware(generateVideoCommentsFeed)
+  asyncMiddleware(allowReplicaReadsToController(generateVideoCommentsFeed))
 )
 
 // ---------------------------------------------------------------------------
@@ -52,7 +53,9 @@ async function generateVideoCommentsFeed (req: express.Request, res: express.Res
     count: CONFIG.FEEDS.COMMENTS.COUNT,
     videoId: video?.id,
     videoAccountOwnerId: account?.id,
-    videoChannelOwnerId: videoChannel?.id
+    videoChannelOwnerId: videoChannel?.id,
+    isLocal: req.query.isLocal,
+    onLocalVideo: req.query.onLocalVideo
   })
 
   const { name, description, imageUrl, link } = await buildFeedMetadata({ video, account, videoChannel })

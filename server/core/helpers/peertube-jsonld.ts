@@ -1,8 +1,8 @@
-import { omit } from '@peertube/peertube-core-utils'
+import { omit, pick } from '@peertube/peertube-core-utils'
 import { sha256 } from '@peertube/peertube-node-utils'
+import { ACTIVITY_PUB } from '@server/initializers/constants.js'
 import { createSign, createVerify } from 'crypto'
 import cloneDeep from 'lodash-es/cloneDeep.js'
-import { ACTIVITY_PUB } from '@server/initializers/constants.js'
 import { MActor } from '../types/models/index.js'
 import { getAllContext } from './activity-pub-utils.js'
 import { jsonld } from './custom-jsonld-signature.js'
@@ -54,12 +54,21 @@ async function checkRSA2017Signature (publicKey: string, originalBody: any): Pro
 }> {
   const compacted = await jsonldCompact(omit(originalBody, [ 'signature' ]))
 
+  // Check the structure before fixCompacted, that rewrites some values depending on their position in the original body
+  const invalidKeys = containInvalidJsonldKeys(compacted)
+  const ambiguous = !invalidKeys && isAmbiguousJsonldStructure(compacted)
+
   fixCompacted(originalBody, compacted)
 
   const body = { ...compacted, signature: originalBody.signature }
 
-  if (containInvalidJsonldKeys(compacted)) {
-    logger.warn('JSON-LD @included, @graph or @reverse are not supported')
+  if (invalidKeys) {
+    logger.warn('JSON-LD @included, @graph, @reverse or @index are not supported')
+    return { verified: false, body }
+  }
+
+  if (ambiguous) {
+    logger.warn('Ambiguous JSON-LD structure is not supported')
     return { verified: false, body }
   }
 
@@ -104,18 +113,13 @@ function fixCompacted (original: any, compacted: any, depth = 1) {
       }
     }
 
+    // The public collection in the array is fixed by the recursion below
     if (isArray(v) && !isArray(cv)) {
       compacted[k] = [ cv ]
-
-      for (let i = 0; i < v.length; i++) {
-        if (v[i] === 'https://www.w3.org/ns/activitystreams#Public' && cv[i] === 'as:Public') {
-          compacted[k][i] = v[i]
-        }
-      }
     }
 
     if (typeof v === 'object') {
-      fixCompacted(original[k], compacted[k], depth += 1)
+      fixCompacted(original[k], compacted[k], depth + 1)
     }
   }
 }
@@ -124,15 +128,16 @@ export async function signJsonLDObject<T> (options: {
   byActor: { url: string, privateKey: string }
   data: T
   disableWorkerThreadAssertion?: boolean
+  created?: Date
 }) {
-  const { byActor, data, disableWorkerThreadAssertion = false } = options
+  const { byActor, data, disableWorkerThreadAssertion = false, created = new Date() } = options
 
   if (!disableWorkerThreadAssertion) assertIsInWorkerThread()
 
   const signature = {
     type: 'RsaSignature2017',
     creator: byActor.url,
-    created: new Date().toISOString()
+    created: created.toISOString()
   }
 
   const [ documentHash, optionsHash ] = await Promise.all([
@@ -181,6 +186,7 @@ function jsonldNormalize (obj: any) {
 
 // ---------------------------------------------------------------------------
 
+// Only hash known options: the signature must not be able to provide its own JSON-LD context or terms
 function createSignatureHash (signature: any) {
   return hashObject({
     '@context': [
@@ -188,7 +194,7 @@ function createSignatureHash (signature: any) {
       { RsaSignature2017: 'https://w3id.org/security#RsaSignature2017' }
     ],
 
-    ...omit(signature, [ 'type', 'id', 'signatureValue' ])
+    ...pick(signature, [ 'creator', 'created', 'domain', 'nonce' ])
   })
 }
 
@@ -208,7 +214,53 @@ function containInvalidJsonldKeys (obj: any, depth = 1) {
     return obj.some(item => containInvalidJsonldKeys(item, depth + 1))
   }
 
-  if ('@included' in obj || '@graph' in obj || '@reverse' in obj) return true
+  // @index is not part of the RDF dataset, so it is not covered by the signature
+  if ('@included' in obj || '@graph' in obj || '@reverse' in obj || '@index' in obj) return true
 
   return Object.values(obj).some(value => containInvalidJsonldKeys(value, depth + 1))
+}
+
+// Language maps of our context: their keys are language tags ("id" for Indonesian), and JSON-LD expansion only accepts strings as values
+const LANGUAGE_MAP_TERMS = new Set([ 'contentMap', 'nameMap', 'summaryMap' ])
+
+// Same check as Mastodon (GHSA-5j82-r5fw-73xp)
+// Run on the document compacted against our context, before fixCompacted
+function isAmbiguousJsonldStructure (obj: any, descriptions = new Map<string, string>(), knownTerm = false, depth = 1): boolean {
+  if (depth > 20) return true
+
+  if (typeof obj !== 'object' || obj === null) return false
+
+  if (Array.isArray(obj)) {
+    return obj.some(item => isAmbiguousJsonldStructure(item, descriptions, knownTerm, depth + 1))
+  }
+
+  if ('@value' in obj) {
+    // @direction is not allowed either: without rdfDirection, safe mode canonicalization refuses it
+    return knownTerm && Object.keys(obj).some(k => k !== '@value' && k !== '@language')
+  }
+
+  const id = obj['id'] ?? obj['@id']
+  const members = Object.keys(obj).filter(k => k !== 'id' && k !== '@id' && k !== '@context')
+
+  if (typeof id === 'string' && members.length !== 0) {
+    // Only the root has a @context
+    const description = JSON.stringify(omit(obj, [ '@context' ]))
+    const existingDescription = descriptions.get(id)
+
+    if (existingDescription !== undefined) return existingDescription !== description
+
+    descriptions.set(id, description)
+  }
+
+  // Keys of a document compacted against our context are either our terms, or contain a colon
+  // Values of a list or a set belong to the parent term
+  return members.some(key => {
+    if (LANGUAGE_MAP_TERMS.has(key)) return false
+
+    const isKnownTerm = key === '@list' || key === '@set'
+      ? knownTerm
+      : !key.startsWith('@') && !key.includes(':')
+
+    return isAmbiguousJsonldStructure(obj[key], descriptions, isKnownTerm, depth + 1)
+  })
 }

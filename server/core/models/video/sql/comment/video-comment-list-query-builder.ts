@@ -1,3 +1,4 @@
+import { buildLikeSearch } from '@server/models/shared/query.js'
 import { VideoChannelCollaboratorState, VideoPrivacy } from '@peertube/peertube-models'
 import { AbstractListQuery, AbstractListQueryOptions } from '@server/models/shared/abstract-list-query.js'
 import { buildSortDirectionAndField } from '@server/models/shared/sort.js'
@@ -170,11 +171,11 @@ export class VideoCommentListQueryBuilder extends AbstractListQuery {
     if (this.options.onLocalVideo === true) {
       this.buildVideoJoin()
 
-      where.push('"Video"."remote" IS FALSE')
+      where.push('"Video"."remote" = false')
     } else if (this.options.onLocalVideo === false) {
       this.buildVideoJoin()
 
-      where.push('"Video"."remote" IS TRUE')
+      where.push('"Video"."remote" = true')
     }
 
     if (this.options.onPublicVideo === true) {
@@ -234,7 +235,7 @@ export class VideoCommentListQueryBuilder extends AbstractListQuery {
       this.buildAccountJoin()
       this.buildAccountActorJoin()
 
-      const escapedLikeSearch = this.sequelize.escape('%' + this.options.search + '%')
+      const escapedLikeSearch = this.sequelize.escape(buildLikeSearch(this.options.search))
 
       where.push(
         `(` +
@@ -250,7 +251,7 @@ export class VideoCommentListQueryBuilder extends AbstractListQuery {
       this.buildAccountJoin()
       this.buildAccountActorJoin()
 
-      const escapedLikeSearch = this.sequelize.escape('%' + this.options.searchAccount + '%')
+      const escapedLikeSearch = this.sequelize.escape(buildLikeSearch(this.options.searchAccount))
 
       where.push(
         `(` +
@@ -263,7 +264,7 @@ export class VideoCommentListQueryBuilder extends AbstractListQuery {
     if (this.options.searchVideo) {
       this.buildVideoJoin()
 
-      const escapedLikeSearch = this.sequelize.escape('%' + this.options.searchVideo + '%')
+      const escapedLikeSearch = this.sequelize.escape(buildLikeSearch(this.options.searchVideo))
 
       where.push(`"Video"."name" ILIKE ${escapedLikeSearch}`)
     }
@@ -527,11 +528,11 @@ export class VideoCommentListQueryBuilder extends AbstractListQuery {
 
   private getHeldForReviewWhere (commentTableName: string) {
     if (this.options.heldForReview === true) {
-      return [ `"${commentTableName}"."heldForReview" IS TRUE` ]
+      return [ `"${commentTableName}"."heldForReview" = true` ]
     }
 
     if (this.options.heldForReview === false) {
-      const base = `"${commentTableName}"."heldForReview" IS FALSE`
+      const base = `"${commentTableName}"."heldForReview" = false`
 
       if (this.options.heldForReviewAccountIdException) {
         this.replacements.heldForReviewAccountIdException = this.options.heldForReviewAccountIdException

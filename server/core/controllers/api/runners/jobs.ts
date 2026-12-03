@@ -22,12 +22,12 @@ import {
   VODWebVideoTranscodingSuccess,
   VideoStudioTranscodingSuccess
 } from '@peertube/peertube-models'
-import { retryTransactionWrapper } from '@server/helpers/database-utils.js'
+import { retryTransactionWrapper, runTransaction } from '@server/helpers/database-utils.js'
 import { cleanUpReqFiles, createReqFiles } from '@server/helpers/express-utils.js'
+import { deleteFileAndCatch } from '@server/helpers/fs.js'
 import { createLogger } from '@server/helpers/logger.js'
 import { generateRunnerJobToken } from '@server/helpers/token-generator.js'
-import { MIMETYPES } from '@server/initializers/constants.js'
-import { sequelizeTypescript } from '@server/initializers/database.js'
+import { MIMETYPES, RUNNER_JOBS } from '@server/initializers/constants.js'
 import { getRunnerJobHandlerClass, runnerJobCanBeCancelled, updateLastRunnerContact } from '@server/lib/runners/index.js'
 import {
   apiRateLimiter,
@@ -35,6 +35,7 @@ import {
   authenticate,
   ensureUserHasRight,
   paginationValidator,
+  primaryOnly,
   runnerJobsSortValidator,
   setDefaultPagination,
   setDefaultSort
@@ -48,6 +49,8 @@ import {
   jobOfRunnerGetValidatorFactory,
   listRunnerJobsValidator,
   requestRunnerJobValidator,
+  runnerJobExistsValidator,
+  runnerJobFilesFilter,
   runnerJobGetValidator,
   successRunnerJobValidator,
   updateRunnerJobValidator
@@ -65,19 +68,21 @@ const postRunnerJobSuccessVideoFiles = createReqFiles(
     ...MIMETYPES.M3U8.MIMETYPE_EXT,
     ...MIMETYPES.VIDEO_CAPTIONS.MIMETYPE_EXT,
     ...MIMETYPES.IMAGE.MIMETYPE_EXT
-  }
+  },
+  undefined,
+  runnerJobFilesFilter,
+  { fileSize: RUNNER_JOBS.MAX_UPLOAD_FILE_SIZE, fields: RUNNER_JOBS.MAX_UPLOAD_FIELDS }
 )
 
 const runnerJobUpdateVideoFiles = createReqFiles(
   [ 'payload[videoChunkFile]', 'payload[resolutionPlaylistFile]', 'payload[masterPlaylistFile]' ],
-  { ...MIMETYPES.VIDEO.MIMETYPE_EXT, ...MIMETYPES.M3U8.MIMETYPE_EXT }
+  { ...MIMETYPES.VIDEO.MIMETYPE_EXT, ...MIMETYPES.M3U8.MIMETYPE_EXT },
+  undefined,
+  runnerJobFilesFilter,
+  { fileSize: RUNNER_JOBS.MAX_UPLOAD_FILE_SIZE, fields: RUNNER_JOBS.MAX_UPLOAD_FIELDS }
 )
 
 const runnerJobsRouter = express.Router()
-
-// ---------------------------------------------------------------------------
-// Controllers for runners
-// ---------------------------------------------------------------------------
 
 runnerJobsRouter.post(
   '/jobs/request',
@@ -96,6 +101,22 @@ runnerJobsRouter.post(
   asyncMiddleware(acceptRunnerJob)
 )
 
+runnerJobsRouter.get(
+  '/jobs',
+  authenticate,
+  ensureUserHasRight(UserRight.MANAGE_RUNNERS),
+  paginationValidator,
+  runnerJobsSortValidator,
+  setDefaultSort,
+  setDefaultPagination,
+  listRunnerJobsValidator,
+  asyncMiddleware(listRunnerJobs)
+)
+
+// ---------------------------------------------------------------------------
+// Controllers for runners
+// ---------------------------------------------------------------------------
+
 runnerJobsRouter.post(
   '/jobs/:jobUUID/abort',
   apiRateLimiter,
@@ -106,6 +127,8 @@ runnerJobsRouter.post(
 
 runnerJobsRouter.post(
   '/jobs/:jobUUID/update',
+  primaryOnly, // Live updates move the segments into the live directory of the primary, watched by its live session
+  asyncMiddleware(runnerJobExistsValidator), // Refuse unknown jobs before storing the files
   runnerJobUpdateVideoFiles,
   apiRateLimiter, // Has to be after multer middleware to parse runner token
   asyncMiddleware(jobOfRunnerGetValidatorFactory([ RunnerJobState.PROCESSING, RunnerJobState.COMPLETING, RunnerJobState.COMPLETED ])),
@@ -120,8 +143,10 @@ runnerJobsRouter.post(
   asyncMiddleware(errorRunnerJob)
 )
 
+// The process receiving the result files completes the job
 runnerJobsRouter.post(
   '/jobs/:jobUUID/success',
+  asyncMiddleware(runnerJobExistsValidator), // Refuse unknown jobs before storing the files
   postRunnerJobSuccessVideoFiles,
   apiRateLimiter, // Has to be after multer middleware to parse runner token
   asyncMiddleware(jobOfRunnerGetValidatorFactory([ RunnerJobState.PROCESSING ])),
@@ -140,18 +165,6 @@ runnerJobsRouter.post(
   asyncMiddleware(runnerJobGetValidator),
   cancelRunnerJobValidator,
   asyncMiddleware(cancelRunnerJob)
-)
-
-runnerJobsRouter.get(
-  '/jobs',
-  authenticate,
-  ensureUserHasRight(UserRight.MANAGE_RUNNERS),
-  paginationValidator,
-  runnerJobsSortValidator,
-  setDefaultSort,
-  setDefaultPagination,
-  listRunnerJobsValidator,
-  asyncMiddleware(listRunnerJobs)
 )
 
 runnerJobsRouter.delete(
@@ -208,7 +221,7 @@ async function acceptRunnerJob (req: express.Request, res: express.Response) {
 
   return logger.withContext([ runner.name, runnerJob.uuid, runnerJob.type ], async () => {
     const newRunnerJob = await retryTransactionWrapper(() => {
-      return sequelizeTypescript.transaction(async transaction => {
+      return runTransaction(async transaction => {
         await runnerJob.reload({ transaction })
 
         if (runnerJob.state !== RunnerJobState.PENDING) {
@@ -306,12 +319,34 @@ async function errorRunnerJob (req: express.Request, res: express.Response) {
 
 // ---------------------------------------------------------------------------
 
+const UPLOADED_FILE_PAYLOAD_KEYS = new Set<string>(RUNNER_JOBS.UPLOADED_FILE_PAYLOAD_KEYS)
+
+function withoutUploadedFileKeys<T> (payload: T): T {
+  if (!payload || typeof payload !== 'object') return {} as T
+
+  return Object.fromEntries(
+    Object.entries(payload).filter(([ key ]) => !UPLOADED_FILE_PAYLOAD_KEYS.has(key))
+  ) as T
+}
+
+function cleanUpUnusedReqFiles (req: express.Request, payload: object) {
+  const usedPaths = new Set(Object.values(payload ?? {}).filter(v => typeof v === 'string'))
+  const filesObject = req.files as UploadFiles
+  if (!filesObject) return
+
+  for (const files of Object.values(filesObject)) {
+    for (const file of files) {
+      if (!usedPaths.has(file.path)) deleteFileAndCatch(file.path)
+    }
+  }
+}
+
 const jobUpdateBuilders: {
   [id in RunnerJobType]?: (payload: RunnerJobUpdatePayload, files?: UploadFiles) => RunnerJobUpdatePayload
 } = {
   'live-rtmp-hls-transcoding': (payload: LiveRTMPHLSTranscodingUpdatePayload, files) => {
     return {
-      ...payload,
+      ...withoutUploadedFileKeys(payload),
 
       masterPlaylistFile: files['payload[masterPlaylistFile]']?.[0].path,
       resolutionPlaylistFile: files['payload[resolutionPlaylistFile]']?.[0].path,
@@ -337,6 +372,8 @@ async function updateRunnerJobController (req: express.Request, res: express.Res
     const updatePayload = payloadBuilder
       ? payloadBuilder(body.payload, req.files)
       : undefined
+
+    cleanUpUnusedReqFiles(req, updatePayload)
 
     logger.debug(
       'Remote runner %s is updating job %s (%s)',
@@ -366,7 +403,7 @@ const jobSuccessPayloadBuilders: {
 } = {
   'vod-web-video-transcoding': (payload: VODWebVideoTranscodingSuccess, files) => {
     return {
-      ...payload,
+      ...withoutUploadedFileKeys(payload),
 
       videoFile: files['payload[videoFile]'][0].path
     }
@@ -374,7 +411,7 @@ const jobSuccessPayloadBuilders: {
 
   'vod-hls-transcoding': (payload: VODHLSTranscodingSuccess, files) => {
     return {
-      ...payload,
+      ...withoutUploadedFileKeys(payload),
 
       videoFile: files['payload[videoFile]'][0].path,
       resolutionPlaylistFile: files['payload[resolutionPlaylistFile]'][0].path
@@ -383,7 +420,7 @@ const jobSuccessPayloadBuilders: {
 
   'vod-audio-merge-transcoding': (payload: VODAudioMergeTranscodingSuccess, files) => {
     return {
-      ...payload,
+      ...withoutUploadedFileKeys(payload),
 
       videoFile: files['payload[videoFile]'][0].path
     }
@@ -391,7 +428,7 @@ const jobSuccessPayloadBuilders: {
 
   'video-studio-transcoding': (payload: VideoStudioTranscodingSuccess, files) => {
     return {
-      ...payload,
+      ...withoutUploadedFileKeys(payload),
 
       videoFile: files['payload[videoFile]'][0].path
     }
@@ -401,7 +438,7 @@ const jobSuccessPayloadBuilders: {
 
   'video-transcription': (payload: TranscriptionSuccess, files) => {
     return {
-      ...payload,
+      ...withoutUploadedFileKeys(payload),
 
       vttFile: files['payload[vttFile]'][0].path
     }
@@ -409,7 +446,7 @@ const jobSuccessPayloadBuilders: {
 
   'generate-video-storyboard': (payload: GenerateStoryboardSuccess, files) => {
     return {
-      ...payload,
+      ...withoutUploadedFileKeys(payload),
 
       storyboardFile: files['payload[storyboardFile]'][0].path
     }
@@ -423,7 +460,18 @@ async function postRunnerJobSuccess (req: express.Request, res: express.Response
   return logger.withContext([ runner.name, runnerJob.uuid, runnerJob.type ], async () => {
     const body: RunnerJobSuccessBody = req.body
 
+    // Built before set processing state so it's retried if this throws
     const resultPayload = jobSuccessPayloadBuilders[runnerJob.type](body.payload, req.files)
+    cleanUpUnusedReqFiles(req, resultPayload)
+
+    if (await RunnerJobModel.setAsCompletingIfProcessing(runnerJob) !== true) {
+      cleanUpReqFiles(req)
+
+      return res.fail({
+        status: HttpStatusCode.CONFLICT_409,
+        message: 'This job is not in processing state anymore'
+      })
+    }
 
     logger.info(
       'Remote runner %s is sending success result for job %s (%s)',
@@ -433,8 +481,28 @@ async function postRunnerJobSuccess (req: express.Request, res: express.Response
       { resultPayload }
     )
 
+    // Completing a big result exceed request timeout, so the runner would retry it
+    // Result files are on this process's disk: the completion must stay in this process
+    // It is aborted if this process shuts down, and errored by the watchdog if this process dies
     const RunnerJobHandler = getRunnerJobHandlerClass(runnerJob)
-    await new RunnerJobHandler().complete({ runnerJob, resultPayload })
+    const completion = new RunnerJobHandler().complete({ runnerJob, resultPayload })
+      .then(() => true)
+      .catch(err => {
+        logger.error('Cannot complete runner job %s', runnerJob.uuid, { err })
+        return true
+      })
+
+    let timer: NodeJS.Timeout
+    const timeout = new Promise<boolean>(resolve => {
+      timer = setTimeout(() => resolve(false), RUNNER_JOBS.SUCCESS_REQUEST_MAX_COMPLETION_WAIT)
+    })
+
+    const completed = await Promise.race([ completion, timeout ])
+    clearTimeout(timer)
+
+    if (!completed) {
+      logger.info('Completion of runner job %s (%s) continues in the background', runnerJob.uuid, runnerJob.type)
+    }
 
     updateLastRunnerContact(req, runnerJob.Runner)
 

@@ -1,19 +1,26 @@
 import { pick } from '@peertube/peertube-core-utils'
 import { HttpStatusCode, UserCreate, UserRight, UserUpdate } from '@peertube/peertube-models'
 import { tokensRouter } from '@server/controllers/api/users/token.js'
-import { retryTransactionWrapper } from '@server/helpers/database-utils.js'
+import { retryTransactionWrapper, runTransaction } from '@server/helpers/database-utils.js'
 import { CONFIG } from '@server/initializers/config.js'
 import { getResetPasswordUrl } from '@server/lib/client-urls.js'
 import { Hooks } from '@server/lib/plugins/hooks.js'
 import { OAuthTokenModel } from '@server/models/oauth/oauth-token.js'
 import { MUserAccountDefault } from '@server/types/models/index.js'
 import express from 'express'
-import { auditLoggerFactory, getAuditIdFromRes, UserAuditView } from '../../../helpers/audit-logger.js'
 import { createLogger } from '../../../helpers/logger.js'
 import { generateRandomString, getFormattedObjects } from '../../../helpers/utils.js'
-import { sequelizeTypescript } from '../../../initializers/database.js'
+import {
+  auditLog,
+  buildPasswordResetAuditEntity,
+  buildUserAuditEntity,
+  getAuditActorFromRes,
+  getAuditActorFromUser,
+  getAuditAnonymousActor
+} from '../../../lib/audit-log/index.js'
 import { Emailer } from '../../../lib/emailer.js'
-import { Redis } from '../../../lib/redis.js'
+import { LiveManager } from '../../../lib/live/live-manager.js'
+import { Redis } from '../../../lib/redis/index.js'
 import { buildUser, createUserAccountAndChannelAndPlaylist } from '../../../lib/user.js'
 import {
   adminUsersSortValidator,
@@ -40,6 +47,7 @@ import {
   usersResetPasswordValidator
 } from '../../../middlewares/validators/index.js'
 import { UserModel } from '../../../models/user/user.js'
+import { VideoModel } from '../../../models/video/video.js'
 import { emailVerificationRouter } from './email-verification.js'
 import { meRouter } from './me.js'
 import { myAbusesRouter } from './my-abuses.js'
@@ -55,12 +63,13 @@ import { userImportRouter } from './user-imports.js'
 
 const logger = createLogger('api', 'users')
 
-const auditLogger = auditLoggerFactory('users')
-
 const askResetPasswordRateLimiter = buildRateLimiter({
   enabled: CONFIG.RATES_LIMIT.ASK_SEND_EMAIL.ENABLED,
+  name: 'ask-reset-password',
   windowMs: CONFIG.RATES_LIMIT.ASK_SEND_EMAIL.WINDOW_MS,
-  max: CONFIG.RATES_LIMIT.ASK_SEND_EMAIL.MAX
+  max: CONFIG.RATES_LIMIT.ASK_SEND_EMAIL.MAX,
+  failOnUnavailableRedis: true,
+  noBypass: true
 })
 
 const usersRouter = express.Router()
@@ -185,7 +194,7 @@ async function createUser (req: express.Request, res: express.Response) {
       channelNames: body.channelName && { name: body.channelName, displayName: body.channelName }
     })
 
-    auditLogger.create(getAuditIdFromRes(res), new UserAuditView(user.toFormattedJSON({ withAdminFlags: true })))
+    auditLog.create(getAuditActorFromRes(res), () => buildUserAuditEntity(user))
     logger.info('User %s with its channel and account created.', body.username)
 
     if (createPassword) {
@@ -274,10 +283,10 @@ async function removeUser (req: express.Request, res: express.Response) {
   const byUser = res.locals.oauth.token.User
 
   return logger.withContext([ user.username, byUser.username ], async () => {
-    auditLogger.delete(getAuditIdFromRes(res), new UserAuditView(user.toFormattedJSON()))
+    auditLog.delete(getAuditActorFromRes(res), () => buildUserAuditEntity(user))
 
     await retryTransactionWrapper(() => {
-      return sequelizeTypescript.transaction(t => {
+      return runTransaction(t => {
         // Use a transaction to avoid inconsistencies with hooks (account/channel deletion & federation)
         return user.destroy({ transaction: t })
       })
@@ -297,10 +306,10 @@ async function updateUser (req: express.Request, res: express.Response) {
 
   return logger.withContext([ userToUpdate.username, byUser.username ], async () => {
     const body: UserUpdate = req.body
-    const oldUserAuditView = new UserAuditView(userToUpdate.toFormattedJSON())
+    const oldUserAuditEntity = auditLog.snapshot(() => buildUserAuditEntity(userToUpdate))
     const roleChanged = body.role !== undefined && body.role !== userToUpdate.role
 
-    const keysToUpdate: (keyof UserUpdate)[] = [
+    const keysToUpdate: (keyof Omit<UserUpdate, 'currentPassword'>)[] = [
       'password',
       'email',
       'emailVerified',
@@ -315,6 +324,8 @@ async function updateUser (req: express.Request, res: express.Response) {
       if (body[key] !== undefined) userToUpdate.set(key, body[key])
     }
 
+    const emailChanged = userToUpdate.changed('email') === true
+
     const user = await userToUpdate.save()
 
     // Destroy user token to refresh rights
@@ -322,7 +333,15 @@ async function updateUser (req: express.Request, res: express.Response) {
       await OAuthTokenModel.deleteUserToken({ userId: userToUpdate.id })
     }
 
-    auditLogger.update(getAuditIdFromRes(res), new UserAuditView(user.toFormattedJSON({ withAdminFlags: true })), oldUserAuditView)
+    if (emailChanged || body.password !== undefined) {
+      await Redis.Instance.removePasswordVerificationString(user.id)
+    }
+
+    auditLog.update(getAuditActorFromRes(res), () => buildUserAuditEntity(user), oldUserAuditEntity, {
+      secretChanges: body.password !== undefined
+        ? [ 'password' ]
+        : []
+    })
 
     logger.info(`Updated user ${user.username} by moderator ${byUser.username}.`)
 
@@ -346,6 +365,8 @@ async function askResetUserPassword (req: express.Request, res: express.Response
       resetPasswordUrl: getResetPasswordUrl(user, verificationString)
     })
 
+    auditLog.create(getAuditAnonymousActor(req), () => buildPasswordResetAuditEntity(user))
+
     logger.info(`User ${user.username} asked password reset.`)
 
     return res.status(HttpStatusCode.NO_CONTENT_204).end()
@@ -356,9 +377,17 @@ async function resetUserPassword (req: express.Request, res: express.Response) {
   const user = res.locals.user
 
   return logger.withContext([ user.username ], async () => {
+    const oldUserAuditEntity = auditLog.snapshot(() => buildUserAuditEntity(user))
+
     user.password = req.body.password
 
     await user.save()
+
+    // The user is not authenticated, but proved they own the account with the reset link
+    auditLog.update(getAuditActorFromUser(user, req), () => buildUserAuditEntity(user), oldUserAuditEntity, {
+      secretChanges: [ 'password' ]
+    })
+
     await Redis.Instance.removePasswordVerificationString(user.id)
     await OAuthTokenModel.deleteUserToken({ userId: user.id })
 
@@ -369,18 +398,24 @@ async function resetUserPassword (req: express.Request, res: express.Response) {
 }
 
 async function changeUserBlock (res: express.Response, user: MUserAccountDefault, block: boolean, reason?: string) {
-  const oldUserAuditView = new UserAuditView(user.toFormattedJSON())
+  const oldUserAuditEntity = auditLog.snapshot(() => buildUserAuditEntity(user))
 
   user.blocked = block
   user.blockedReason = reason || null
 
-  await sequelizeTypescript.transaction(async transaction => {
+  await runTransaction(async transaction => {
     await OAuthTokenModel.deleteUserToken({ userId: user.id, transaction })
 
     await user.save({ transaction })
   })
 
+  if (block) {
+    for (const videoUUID of await VideoModel.listStreamableLiveUUIDsOfAccount(user.Account.id)) {
+      await LiveManager.Instance.stopSessionOfVideo({ videoUUID, error: null })
+    }
+  }
+
   Emailer.Instance.addUserBlockJob({ username: user.username, email: user.email, language: user.getLanguage(), blocked: block, reason })
 
-  auditLogger.update(getAuditIdFromRes(res), new UserAuditView(user.toFormattedJSON({ withAdminFlags: true })), oldUserAuditView)
+  auditLog.update(getAuditActorFromRes(res), () => buildUserAuditEntity(user), oldUserAuditEntity)
 }

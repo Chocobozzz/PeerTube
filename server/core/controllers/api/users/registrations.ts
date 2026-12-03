@@ -1,5 +1,4 @@
 import { pick } from '@peertube/peertube-core-utils'
-import { USER_REGISTRATION_STATES } from '@server/initializers/constants.js'
 import {
   HttpStatusCode,
   UserRegister,
@@ -8,13 +7,23 @@ import {
   UserRegistrationUpdateState,
   UserRight
 } from '@peertube/peertube-models'
+import { USER_REGISTRATION_STATES } from '@server/initializers/constants.js'
 import { Emailer } from '@server/lib/emailer.js'
 import { Hooks } from '@server/lib/plugins/hooks.js'
+import { Redis } from '@server/lib/redis/index.js'
 import { UserRegistrationModel } from '@server/models/user/user-registration.js'
 import express from 'express'
-import { auditLoggerFactory, UserAuditView } from '../../../helpers/audit-logger.js'
+import { runInReadCommittedTransaction } from '../../../helpers/database-utils.js'
 import { createLogger } from '../../../helpers/logger.js'
 import { CONFIG } from '../../../initializers/config.js'
+import {
+  auditLog,
+  buildRegistrationAuditEntity,
+  buildUserAuditEntity,
+  getAuditActorFromRes,
+  getAuditActorFromUser,
+  getAuditAnonymousActor
+} from '../../../lib/audit-log/index.js'
 import { Notifier } from '../../../lib/notifier/index.js'
 import {
   buildUser,
@@ -44,13 +53,25 @@ import {
 
 const logger = createLogger()
 
-const auditLogger = auditLoggerFactory('users')
-
 const registrationRateLimiter = buildRateLimiter({
   enabled: CONFIG.RATES_LIMIT.SIGNUP.ENABLED,
+  name: 'signup',
   windowMs: CONFIG.RATES_LIMIT.SIGNUP.WINDOW_MS,
   max: CONFIG.RATES_LIMIT.SIGNUP.MAX,
-  skipFailedRequests: true
+  skipFailedRequests: true,
+  failOnUnavailableRedis: true,
+  noBypass: true
+})
+
+// Higher rate limit for signup conflicts (username/email/channel name already taken) than `registrationRateLimiter`
+const registrationConflictRateLimiter = buildRateLimiter({
+  enabled: CONFIG.RATES_LIMIT.SIGNUP_CONFLICT.ENABLED,
+  name: 'signup-conflict',
+  windowMs: CONFIG.RATES_LIMIT.SIGNUP_CONFLICT.WINDOW_MS,
+  max: CONFIG.RATES_LIMIT.SIGNUP_CONFLICT.MAX,
+  countRequest: (_req, res) => res.statusCode === HttpStatusCode.CONFLICT_409,
+  failOnUnavailableRedis: true,
+  noBypass: true
 })
 
 const registrationsRouter = express.Router()
@@ -58,6 +79,7 @@ const registrationsRouter = express.Router()
 registrationsRouter.post(
   '/registrations/request',
   registrationRateLimiter,
+  registrationConflictRateLimiter,
   asyncMiddleware(ensureUserRegistrationAllowedFactory('request-registration')),
   ensureUserRegistrationAllowedForIP,
   asyncMiddleware(usersRequestRegistrationValidator),
@@ -102,6 +124,7 @@ registrationsRouter.get(
 registrationsRouter.post(
   '/register',
   registrationRateLimiter,
+  registrationConflictRateLimiter,
   asyncMiddleware(determineSignupMode),
   asyncMiddleware(ensureUserRegistrationAllowedFactory()),
   ensureUserRegistrationAllowedForIP,
@@ -132,7 +155,43 @@ async function requestRegistration (req: express.Request, res: express.Response)
     emailVerified: CONFIG.SIGNUP.REQUIRES_EMAIL_VERIFICATION ? false : null
   })
 
-  await registration.save()
+  const { conflict, deletedRegistrations } = await runInReadCommittedTransaction(async transaction => {
+    // Cleanup previous rejected registrations
+    const existing = await UserRegistrationModel.listByEmailCaseInsensitiveOrHandle({
+      ...pick(body, [ 'username', 'email' ]),
+      channelHandle: body.channel?.name,
+      transaction
+    })
+
+    // Another registration may have been created after the validator ran
+    if (existing.some(r => r.state !== UserRegistrationState.REJECTED)) {
+      return { conflict: true, deletedRegistrations: [] }
+    }
+
+    for (const r of existing) {
+      await r.destroy({ transaction })
+    }
+
+    await registration.save({ transaction })
+
+    return { conflict: false, deletedRegistrations: existing }
+  })
+
+  if (conflict) {
+    return res.fail({
+      status: HttpStatusCode.CONFLICT_409,
+      message: 'Registration with this username, channel name or email already exists.'
+    })
+  }
+
+  for (const deleted of deletedRegistrations) {
+    auditLog.delete(getAuditAnonymousActor(req), () => buildRegistrationAuditEntity(deleted))
+    logger.info('Rejected registration of %s deleted by a new registration request', deleted.username)
+  }
+
+  if (body.signupClient) await Redis.Instance.setRegistrationSignupClient(registration.id, body.signupClient)
+
+  auditLog.create(getAuditAnonymousActor(req), () => buildRegistrationAuditEntity(registration))
 
   if (CONFIG.SIGNUP.REQUIRES_EMAIL_VERIFICATION) {
     await sendVerifyRegistrationRequestEmail(registration)
@@ -150,6 +209,8 @@ async function requestRegistration (req: express.Request, res: express.Response)
 async function acceptRegistration (req: express.Request, res: express.Response) {
   const registration = res.locals.userRegistration
   const body: UserRegistrationUpdateState = req.body
+
+  const oldRegistrationAuditEntity = auditLog.snapshot(() => buildRegistrationAuditEntity(registration))
 
   const userToCreate = buildUser({
     username: registration.username,
@@ -181,10 +242,16 @@ async function acceptRegistration (req: express.Request, res: express.Response) 
 
   await registration.save()
 
+  const auditActor = getAuditActorFromRes(res)
+  auditLog.create(auditActor, () => buildUserAuditEntity(user))
+  auditLog.update(auditActor, () => buildRegistrationAuditEntity(registration), oldRegistrationAuditEntity)
+
   logger.info('Registration of %s accepted', registration.username)
 
   if (body.preventEmailDelivery !== true) {
-    Emailer.Instance.addUserRegistrationRequestProcessedJob(registration)
+    const signupClient = await Redis.Instance.getRegistrationSignupClient(registration.id)
+
+    Emailer.Instance.addUserRegistrationRequestProcessedJob(registration, signupClient)
   }
 
   return res.sendStatus(HttpStatusCode.NO_CONTENT_204)
@@ -194,12 +261,16 @@ async function rejectRegistration (req: express.Request, res: express.Response) 
   const registration = res.locals.userRegistration
   const body: UserRegistrationUpdateState = req.body
 
+  const oldRegistrationAuditEntity = auditLog.snapshot(() => buildRegistrationAuditEntity(registration))
+
   registration.state = UserRegistrationState.REJECTED
   registration.moderationResponse = body.moderationResponse
 
   if (!registration.processedAt) registration.processedAt = new Date()
 
   await registration.save()
+
+  auditLog.update(getAuditActorFromRes(res), () => buildRegistrationAuditEntity(registration), oldRegistrationAuditEntity)
 
   if (body.preventEmailDelivery !== true) {
     Emailer.Instance.addUserRegistrationRequestProcessedJob(registration)
@@ -216,6 +287,8 @@ async function deleteRegistration (req: express.Request, res: express.Response) 
   const registration = res.locals.userRegistration
 
   await registration.destroy()
+
+  auditLog.delete(getAuditActorFromRes(res), () => buildRegistrationAuditEntity(registration))
 
   logger.info('Registration of %s deleted', registration.username)
 
@@ -260,8 +333,10 @@ async function registerUser (req: express.Request, res: express.Response) {
     channelNames: body.channel
   })
 
-  auditLogger.create(body.username, new UserAuditView(user.toFormattedJSON()))
+  auditLog.create(getAuditActorFromUser(user, req), () => buildUserAuditEntity(user))
   logger.info('User %s with its channel and account registered.', body.username)
+
+  if (body.signupClient) await Redis.Instance.setUserSignupClient(user.id, body.signupClient)
 
   if (CONFIG.SIGNUP.REQUIRES_EMAIL_VERIFICATION) {
     await sendVerifyRegistrationEmail(user)

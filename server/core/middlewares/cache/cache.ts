@@ -1,9 +1,10 @@
-import express from 'express'
 import { HttpStatusCode } from '@peertube/peertube-models'
+import express from 'express'
 import { ApiCache, APICacheOptions } from './shared/index.js'
 
 const defaultOptions: APICacheOptions = {
   excludeStatus: [
+    HttpStatusCode.UNAUTHORIZED_401,
     HttpStatusCode.FORBIDDEN_403,
     HttpStatusCode.NOT_FOUND_404
   ]
@@ -35,10 +36,11 @@ export function buildPodcastPlaylistGroupsCache (options: {
   return 'podcast-feed-playlist-' + options.playlistId
 }
 
-export function buildAPVideoChaptersGroupsCache (options: {
-  videoId: number | string
+// ActivityPub sub-resources of a local video (rates, chapters, player settings...)
+export function buildAPVideoGroupsCache (options: {
+  videoUUID: string
 }) {
-  return 'ap-video-chapters-' + options.videoId
+  return 'ap-video-' + options.videoUUID
 }
 
 // ---------------------------------------------------------------------------
@@ -55,12 +57,14 @@ export const videoFeedsPodcastSetCacheKey = [
   }
 ]
 
-export const apVideoChaptersSetCacheKey = [
-  (req: express.Request, res: express.Response, next: express.NextFunction) => {
-    if (req.params.id) {
-      res.locals.apicacheGroups = [ buildAPVideoChaptersGroupsCache({ videoId: req.params.id }) ]
-    }
+// Must run after the validator that loads the video: the group is read when the response is cached
+// Group by the loaded video UUID (to also handle id, UUID, short UUID)
+export function apVideoSetCacheGroup (req: express.Request, res: express.Response, next: express.NextFunction) {
+  const video = res.locals.videoWithBlacklist
 
-    return next()
+  if (video) {
+    res.locals.apicacheGroups = [ buildAPVideoGroupsCache({ videoUUID: video.uuid }) ]
   }
-]
+
+  return next()
+}

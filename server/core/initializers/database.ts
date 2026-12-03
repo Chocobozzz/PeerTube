@@ -9,6 +9,7 @@ import { VideoAutomaticTagModel } from '@server/models/automatic-tag/video-autom
 import { RunnerJobModel } from '@server/models/runner/runner-job.js'
 import { RunnerRegistrationTokenModel } from '@server/models/runner/runner-registration-token.js'
 import { RunnerModel } from '@server/models/runner/runner.js'
+import { AuditLogModel } from '@server/models/server/audit-log.js'
 import { TrackerModel } from '@server/models/server/tracker.js'
 import { VideoTrackerModel } from '@server/models/server/video-tracker.js'
 import { LocalVideoViewerWatchSectionModel } from '@server/models/stat/local-video-viewer-watch-section.js'
@@ -38,6 +39,7 @@ import { readFileSync } from 'fs'
 import pg from 'pg'
 import { QueryTypes, Transaction } from 'sequelize'
 import { Sequelize as SequelizeTypescript } from 'sequelize-typescript'
+import { trackInstancesSavedInTransactions } from '../helpers/database-transaction.js'
 import { createLogger } from '../helpers/logger.js'
 import { AbuseMessageModel } from '../models/abuse/abuse-message.js'
 import { AbuseModel } from '../models/abuse/abuse.js'
@@ -142,6 +144,8 @@ export const sequelizeTypescript = new SequelizeTypescript({
   }
 })
 
+trackInstancesSavedInTransactions(sequelizeTypescript)
+
 export function checkDatabaseConnectionOrDie () {
   sequelizeTypescript.authenticate()
     .then(() => logger.debug('Connection to PostgreSQL has been established successfully.'))
@@ -192,6 +196,7 @@ export async function initDatabaseModels (silent: boolean) {
     ServerBlocklistModel,
     BlocklistSubscriptionModel,
     BlocklistLogModel,
+    AuditLogModel,
     UserNotificationModel,
     UserNotificationSettingModel,
     UserLoginDeviceModel,

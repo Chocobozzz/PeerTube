@@ -1,9 +1,15 @@
+import { VideoPrivacy, VideoPrivacyType } from '@peertube/peertube-models'
 import { getFileSize } from '@peertube/peertube-node-utils'
 import { Awaitable } from '@peertube/peertube-typescript-utils'
 import { createLogger } from '@server/helpers/logger.js'
+import { CONFIG } from '@server/initializers/config.js'
+import { USER_EXPORT_MAX_ITEMS, USER_IMPORT } from '@server/initializers/constants.js'
+import { getOrCreateAPVideo } from '@server/lib/activitypub/videos/get.js'
+import { VideoModel } from '@server/models/video/video.js'
+import { MVideoImmutable } from '@server/types/models/index.js'
 import { MUserDefault } from '@server/types/models/user/user.js'
 import { pathExists, readJSON, remove } from 'fs-extra/esm'
-import { dirname, resolve } from 'path'
+import { dirname, resolve, sep } from 'path'
 
 const logger = createLogger()
 
@@ -36,7 +42,7 @@ export abstract class AbstractUserImporter<
     if (!path) return undefined
 
     const resolved = resolve(dirname(this.jsonFilePath), path)
-    if (resolved.startsWith(this.extractedDirectory) !== true) {
+    if (resolved.startsWith(this.extractedDirectory + sep) !== true) {
       throw new Error(`Static file path ${resolved} is outside the archive directory ${this.extractedDirectory}`)
     }
 
@@ -80,7 +86,49 @@ export abstract class AbstractUserImporter<
     return true
   }
 
+  // Load a video referenced by the archive (rates, playlists, history...)
+  // The archive can contain any URL: only return videos the user is allowed to see
+  protected async loadOrCreateVideoIfAllowed (videoUrl: string): Promise<MVideoImmutable> {
+    const video = await this.loadOrCreateVideoWithRights(videoUrl)
+    if (!video) return undefined
+
+    // Owners can see their videos, whatever their privacy or blacklist state
+    if (video.VideoChannel?.Account?.id === this.user.Account.id) return video
+
+    if (video.isBlacklisted()) return undefined
+
+    const allowedPrivacies = new Set<VideoPrivacyType>([ VideoPrivacy.PUBLIC, VideoPrivacy.UNLISTED, VideoPrivacy.INTERNAL ])
+    if (!allowedPrivacies.has(video.privacy)) return undefined
+
+    return video
+  }
+
+  private async loadOrCreateVideoWithRights (videoUrl: string) {
+    // Most videos of the archive are already known: load them and their rights with a single query
+    const video = await VideoModel.loadByUrlWithRights(videoUrl)
+    if (video || !CONFIG.SEARCH.REMOTE_URI.USERS) return video
+
+    try {
+      const res = await getOrCreateAPVideo({
+        videoObject: videoUrl,
+        fetchType: 'unsafe-immutable-only',
+        allowRefresh: false
+      })
+      if (!res?.video) return undefined
+
+      return VideoModel.loadWithRights(res.video.id)
+    } catch {
+      return undefined
+    }
+  }
+
   async import () {
+    // The JSON file is entirely loaded in memory
+    const jsonFileSize = await getFileSize(this.jsonFilePath)
+    if (jsonFileSize > USER_IMPORT.MAX_JSON_FILE_SIZE) {
+      throw new Error(`JSON file ${this.jsonFilePath} is too big (${jsonFileSize} > ${USER_IMPORT.MAX_JSON_FILE_SIZE})`)
+    }
+
     const importData: ROOT_OBJECT = await readJSON(this.jsonFilePath)
     const summary = {
       duplicates: 0,
@@ -88,7 +136,18 @@ export abstract class AbstractUserImporter<
       errors: 0
     }
 
-    for (const importObject of this.getImportObjects(importData)) {
+    let importObjects = this.getImportObjects(importData)
+    if (!Array.isArray(importObjects)) throw new Error(`Invalid import objects in ${this.jsonFilePath}`)
+
+    const maxImportObjects = this.getMaxImportObjects()
+    if (importObjects.length > maxImportObjects) {
+      logger.warn(`Only import the first ${maxImportObjects} objects of ${this.jsonFilePath} (${importObjects.length} objects)`)
+
+      summary.errors += importObjects.length - maxImportObjects
+      importObjects = importObjects.slice(0, maxImportObjects)
+    }
+
+    for (const importObject of importObjects) {
       try {
         const sanitized = this.sanitize(importObject)
 
@@ -112,6 +171,12 @@ export abstract class AbstractUserImporter<
     }
 
     return summary
+  }
+
+  // Exports of these objects are limited to USER_EXPORT_MAX_ITEMS
+  // Override it for objects that are not limited in exports
+  protected getMaxImportObjects () {
+    return USER_EXPORT_MAX_ITEMS
   }
 
   protected abstract getImportObjects (object: ROOT_OBJECT): OBJECT[]

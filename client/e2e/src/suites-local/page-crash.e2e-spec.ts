@@ -4,7 +4,7 @@ import { AdminConfigPage } from '../po/admin-config.po'
 import { LoginPage } from '../po/login.po'
 import { VideoPublishPage } from '../po/video-publish.po'
 import { VideoWatchPage } from '../po/video-watch.po'
-import { getScreenshotPath, go, isSafari, prepareWebBrowser, selectCustomSelect, waitServerUp } from '../utils'
+import { browserSleep, getScreenshotPath, go, isSafari, prepareWebBrowser, selectCustomSelect, waitServerUp } from '../utils'
 
 // These tests help to notice crash with invalid translated strings
 describe('Page crash', () => {
@@ -75,15 +75,29 @@ describe('Page crash', () => {
         })
 
         it('Should change the language', async function () {
-          await go('/')
-
-          await $('.settings-button').waitForClickable()
-          await $('.settings-button').click()
+          await go('/my-account/settings')
 
           await selectCustomSelect('language', language)
 
+          // The client reloads the page to apply the new language: mark the current page to detect the reload
+          await browser.execute(() => {
+            ;(window as any).beforeLanguageChange = true
+          })
+
           await $('my-user-interface-settings .primary-button').waitForClickable()
           await $('my-user-interface-settings .primary-button').click()
+
+          // Taking a screenshot in the middle of the reload hangs the browser, so wait for the new page
+          await browser.waitUntil(async () => {
+            try {
+              const reloaded = await browser.execute(() => (window as any).beforeLanguageChange !== true)
+              if (!reloaded) return false
+
+              return await $('my-user-interface-settings').isDisplayed()
+            } catch {
+              return false
+            }
+          }, { timeout: 20000 })
         })
 
         it('Should upload and watch a video', async function () {
@@ -102,7 +116,10 @@ describe('Page crash', () => {
           // All tests
           await go('/home')
 
-          await $('*=My custom homepage content').waitForDisplayed()
+          // Don't use the "*=" text selector: Firefox doesn't find the element with it
+          const homepage = $('my-custom-markup-container')
+          await homepage.waitForDisplayed()
+          await expect(homepage).toHaveText(expect.stringContaining('My custom homepage content'))
         })
 
         it('Should go on overview page and not crash', async function () {
@@ -131,8 +148,17 @@ describe('Page crash', () => {
         })
 
         it('Should go on signup page', async function () {
-          await $('.create-account-button').waitForClickable()
-          await $('.create-account-button').click()
+          const button = $('.create-account-button')
+
+          // A pending redirection (home page) can override our navigation, so click again if needed
+          await browser.waitUntil(async () => {
+            await button.waitForClickable()
+            await button.click()
+
+            await browserSleep(500)
+
+            return (await browser.getUrl()).includes('/signup')
+          }, { timeout: 10000 })
 
           await $('.callout-content > h4').waitForExist()
         })

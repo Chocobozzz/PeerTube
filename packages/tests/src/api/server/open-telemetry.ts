@@ -8,8 +8,8 @@ import {
   PeerTubeServer,
   setAccessTokensToServers
 } from '@peertube/peertube-server-commands'
-import { expectLogContain, expectLogDoesNotContain } from '@tests/shared/checks.js'
-import { MockHTTP } from '@tests/shared/mock-servers/mock-http.js'
+import { expectLogContain, expectLogDoesNotContain, waitUntil } from '@tests/shared/checks.js'
+import { MockOTLPCollector } from '@tests/shared/mock-servers/mock-otlp-collector.js'
 import { expect } from 'chai'
 
 describe('Open Telemetry', function () {
@@ -55,6 +55,49 @@ describe('Open Telemetry', function () {
       const res = await makeRawRequest({ url: metricsUrl, expectedStatus: HttpStatusCode.OK_200 })
       expect(res.text).to.contain('peertube_job_queue_total{')
       expect(res.text).to.contain('http_request_duration_ms_bucket{')
+    })
+
+    it('Should label HTTP request durations with the route rather than the URL', async function () {
+      await setAccessTokensToServers([ server ])
+
+      const { uuid } = await server.videos.quickUpload({ name: 'metrics video' })
+      await server.videos.get({ id: uuid })
+      await makeRawRequest({ url: server.url + '/static/web-videos/unknown-file.mp4', expectedStatus: HttpStatusCode.NOT_FOUND_404 })
+      await makeRawRequest({
+        url: server.url + '/videos/watch/' + uuid,
+        headers: { Accept: 'application/activity+json' },
+        expectedStatus: HttpStatusCode.OK_200
+      })
+
+      const res = await makeRawRequest({ url: metricsUrl, expectedStatus: HttpStatusCode.OK_200 })
+
+      expect(res.text).to.contain('http_request_duration_ms_count{path="/api/v1/videos/:id",method="GET",statusCode="200"')
+      expect(res.text).to.contain('http_request_duration_ms_count{path="/static/*",method="GET",statusCode="404"')
+      expect(res.text).to.contain('http_request_duration_ms_count{path="/videos/*",method="GET",statusCode="200"')
+      expect(res.text).to.not.contain(uuid)
+    })
+
+    it('Should have cumulative CPU metrics', async function () {
+      const getCPU = async () => {
+        const res = await makeRawRequest({ url: metricsUrl, expectedStatus: HttpStatusCode.OK_200 })
+
+        return parseFloat(res.text.match(/^process_cpu_seconds_total(?:\{[^}]*\})? ([\d.e+-]+)$/m)[1])
+      }
+
+      const first = await getCPU()
+      await server.videos.list()
+      const second = await getCPU()
+
+      expect(first).to.be.above(1)
+      expect(second).to.be.at.least(first)
+    })
+
+    it('Should have event loop metrics', async function () {
+      const res = await makeRawRequest({ url: metricsUrl, expectedStatus: HttpStatusCode.OK_200 })
+
+      expect(res.text).to.match(/^nodejs_eventloop_utilization_ratio(\{[^}]*\})? [\d.e+-]+$/m)
+      expect(res.text).to.match(/^nodejs_eventloop_lag_p99_seconds(\{[^}]*\})? [\d.e+-]+$/m)
+      expect(res.text).to.match(/^nodejs_eventloop_lag_seconds(\{[^}]*\})? [\d.e+-]+$/m)
     })
 
     it('Should have runner observer metrics', async function () {
@@ -185,12 +228,12 @@ describe('Open Telemetry', function () {
   })
 
   describe('Tracing', function () {
-    let mockHTTP: MockHTTP
+    let mockCollector: MockOTLPCollector
     let mockPort: number
 
     before(async function () {
-      mockHTTP = new MockHTTP()
-      mockPort = await mockHTTP.initialize()
+      mockCollector = new MockOTLPCollector()
+      mockPort = await mockCollector.initialize()
     })
 
     it('Should enable open telemetry tracing', async function () {
@@ -206,8 +249,8 @@ describe('Open Telemetry', function () {
         open_telemetry: {
           tracing: {
             enabled: true,
-            jaeger_exporter: {
-              endpoint: 'http://127.0.0.1:' + mockPort
+            otlp_exporter: {
+              endpoint: 'http://127.0.0.1:' + mockPort + '/v1/traces'
             }
           }
         }
@@ -226,8 +269,17 @@ describe('Open Telemetry', function () {
       expect(video.name).to.equal('video')
     })
 
+    it('Should have exported traces to the OTLP endpoint', async function () {
+      this.timeout(60000)
+
+      await waitUntil(
+        () => mockCollector.getSpanNames().includes('peertube.VideoModel.toFormattedDetailsJSON'),
+        'The OTLP endpoint did not receive the peertube.VideoModel.toFormattedDetailsJSON span'
+      )
+    })
+
     after(async function () {
-      await mockHTTP.terminate()
+      await mockCollector.terminate()
     })
   })
 

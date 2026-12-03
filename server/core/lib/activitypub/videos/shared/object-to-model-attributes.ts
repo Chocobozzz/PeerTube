@@ -21,6 +21,7 @@ import {
 } from '@peertube/peertube-models'
 import { AttributesOnly } from '@peertube/peertube-typescript-utils'
 import { hasAPPublic } from '@server/helpers/activity-pub-utils.js'
+import { isActivityPubUrlValid } from '@server/helpers/custom-validators/activitypub/misc.js'
 import { isAPVideoFileUrlMetadataObject } from '@server/helpers/custom-validators/activitypub/videos.js'
 import { exists, isArray } from '@server/helpers/custom-validators/misc.js'
 import { isVideoFileInfoHashValid } from '@server/helpers/custom-validators/videos.js'
@@ -305,6 +306,10 @@ export function getVideoAttributesFromObject (videoChannel: MChannelId, videoObj
 
     commentsPolicy: videoObject.commentsPolicy,
 
+    recommendationScope: videoObject.recommendationScope,
+    aiUsage: videoObject.aiUsage,
+    commercialContent: videoObject.commercialContent,
+
     downloadEnabled: videoObject.downloadEnabled,
     waitTranscoding: videoObject.waitTranscoding,
     isLive: videoObject.isLiveBroadcast,
@@ -328,6 +333,7 @@ export function getVideoAttributesFromObject (videoChannel: MChannelId, videoObj
       : VideoEmbedPrivacyPolicy.REMOTE_RESTRICTIONS,
 
     updatedAt: new Date(videoObject.updated),
+    remoteUpdatedAt: new Date(videoObject.updated),
     views: videoObject.views,
     downloads: videoObject.downloads || 0,
     remote: true,
@@ -426,9 +432,13 @@ function getTorrentRelatedInfo (options: {
     throw new Error('Info hash is not valid in magnet URI ' + magnet.href)
   }
 
-  const torrentUrl = Array.isArray(magnetParsed.xs)
+  const xs = Array.isArray(magnetParsed.xs)
     ? magnetParsed.xs[0]
     : magnetParsed.xs
+
+  const torrentUrl = isActivityPubUrlValid(xs)
+    ? xs
+    : null
 
   return {
     torrentUrl,

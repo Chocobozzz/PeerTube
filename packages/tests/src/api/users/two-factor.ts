@@ -1,8 +1,6 @@
 /* oxlint-disable @typescript-eslint/no-unused-expressions,@typescript-eslint/require-await */
 
-import { expect } from 'chai'
-import { HttpStatusCode, HttpStatusCodeType } from '@peertube/peertube-models'
-import { expectStartWith } from '@tests/shared/checks.js'
+import { HttpStatusCode } from '@peertube/peertube-models'
 import {
   cleanupTests,
   createSingleServer,
@@ -10,31 +8,18 @@ import {
   setAccessTokensToServers,
   TwoFactorCommand
 } from '@peertube/peertube-server-commands'
+import { runTwoFactorTests, TwoFactorTestUser } from '@tests/shared/two-factor.js'
 
-async function login (options: {
-  server: PeerTubeServer
-  username: string
-  password: string
-  otpToken?: string
-  expectedStatus?: HttpStatusCodeType
-}) {
-  const { server, username, password, otpToken, expectedStatus } = options
-
-  const user = { username, password }
-  const { res, body: { access_token: token } } = await server.login.loginAndGetResponse({ user, otpToken, expectedStatus })
-
-  return { res, token }
-}
-
-describe('Test users', function () {
+describe('Test users two factor authentication', function () {
   let server: PeerTubeServer
-  let otpSecret: string
-  let requestToken: string
 
-  const userUsername = 'user1'
-  let userId: number
-  let userPassword: string
-  let userToken: string
+  const user = {} as TwoFactorTestUser
+
+  // Sync with rates_limit.password_confirmation.max
+  const maxPasswordChecks = 10
+
+  // Sync with rates_limit.login.max of test.yaml
+  const maxLogins = 20
 
   before(async function () {
     this.timeout(30000)
@@ -42,162 +27,99 @@ describe('Test users', function () {
     server = await createSingleServer(1)
 
     await setAccessTokensToServers([ server ])
-    const res = await server.users.generate(userUsername)
-    userId = res.userId
-    userPassword = res.password
-    userToken = res.token
+
+    const { userId, password, token } = await server.users.generate('user1')
+    Object.assign(user, { server, userId, token, username: 'user1', password })
   })
 
-  it('Should not add the header on login if two factor is not enabled', async function () {
-    const { res, token } = await login({ server, username: userUsername, password: userPassword })
+  runTwoFactorTests(user)
 
-    expect(res.header['x-peertube-otp']).to.not.exist
+  it('Should rate limit current password checks', async function () {
+    this.timeout(60000)
 
-    await server.users.getMyInfo({ token })
+    const { userId, token, password } = await server.users.generate('user2')
+
+    for (let i = 0; i < maxPasswordChecks; i++) {
+      await server.twoFactor.request({ userId, token, currentPassword: 'incorrect password', expectedStatus: HttpStatusCode.FORBIDDEN_403 })
+    }
+
+    await server.twoFactor.request({ userId, token, currentPassword: password, expectedStatus: HttpStatusCode.TOO_MANY_REQUESTS_429 })
   })
 
-  it('Should request two factor and get the secret and uri', async function () {
-    const { otpRequest } = await server.twoFactor.request({ userId, token: userToken, currentPassword: userPassword })
+  it('Should not count successful current password checks', async function () {
+    this.timeout(60000)
 
-    expect(otpRequest.requestToken).to.exist
+    const { userId, token, password } = await server.users.generate('user6')
 
-    expect(otpRequest.secret).to.exist
-    expect(otpRequest.secret).to.have.lengthOf(32)
-
-    expect(otpRequest.uri).to.exist
-    expectStartWith(otpRequest.uri, 'otpauth://')
-    expect(otpRequest.uri).to.include(otpRequest.secret)
-
-    requestToken = otpRequest.requestToken
-    otpSecret = otpRequest.secret
+    for (let i = 0; i < maxPasswordChecks + 2; i++) {
+      await server.twoFactor.request({ userId, token, currentPassword: 'incorrect password', expectedStatus: HttpStatusCode.FORBIDDEN_403 })
+      await server.twoFactor.request({ userId, token, currentPassword: password })
+    }
   })
 
-  it('Should not have two factor confirmed yet', async function () {
-    const { twoFactorEnabled } = await server.users.getMyInfo({ token: userToken })
-    expect(twoFactorEnabled).to.be.false
-  })
+  it('Should revoke the other sessions of the user when enabling two factor', async function () {
+    const { userId, token, password } = await server.users.generate('user3')
+    const otherToken = await server.login.getAccessToken({ username: 'user3', password })
 
-  it('Should confirm two factor', async function () {
+    const { otpRequest } = await server.twoFactor.request({ userId, token, currentPassword: password })
     await server.twoFactor.confirmRequest({
       userId,
-      token: userToken,
-      otpToken: TwoFactorCommand.buildOTP({ secret: otpSecret }).generate(),
-      requestToken
-    })
-  })
-
-  it('Should not add the header on login if two factor is enabled and password is incorrect', async function () {
-    const { res, token } = await login({ server, username: userUsername, password: 'fake', expectedStatus: HttpStatusCode.BAD_REQUEST_400 })
-
-    expect(res.header['x-peertube-otp']).to.not.exist
-    expect(token).to.not.exist
-  })
-
-  it('Should add the header on login if two factor is enabled and password is correct', async function () {
-    const { res, token } = await login({
-      server,
-      username: userUsername,
-      password: userPassword,
-      expectedStatus: HttpStatusCode.UNAUTHORIZED_401
-    })
-
-    expect(res.header['x-peertube-otp']).to.exist
-    expect(token).to.not.exist
-
-    await server.users.getMyInfo({ token })
-  })
-
-  it('Should not login with correct password and incorrect otp secret', async function () {
-    const otp = TwoFactorCommand.buildOTP({ secret: 'a'.repeat(32) })
-
-    const { res, token } = await login({
-      server,
-      username: userUsername,
-      password: userPassword,
-      otpToken: otp.generate(),
-      expectedStatus: HttpStatusCode.BAD_REQUEST_400
-    })
-
-    expect(res.header['x-peertube-otp']).to.not.exist
-    expect(token).to.not.exist
-  })
-
-  it('Should not login with correct password and incorrect otp code', async function () {
-    const { res, token } = await login({
-      server,
-      username: userUsername,
-      password: userPassword,
-      otpToken: '123456',
-      expectedStatus: HttpStatusCode.BAD_REQUEST_400
-    })
-
-    expect(res.header['x-peertube-otp']).to.not.exist
-    expect(token).to.not.exist
-  })
-
-  it('Should not login with incorrect password and correct otp code', async function () {
-    const otpToken = TwoFactorCommand.buildOTP({ secret: otpSecret }).generate()
-
-    const { res, token } = await login({
-      server,
-      username: userUsername,
-      password: 'fake',
-      otpToken,
-      expectedStatus: HttpStatusCode.BAD_REQUEST_400
-    })
-
-    expect(res.header['x-peertube-otp']).to.not.exist
-    expect(token).to.not.exist
-  })
-
-  it('Should correctly login with correct password and otp code', async function () {
-    const otpToken = TwoFactorCommand.buildOTP({ secret: otpSecret }).generate()
-
-    const { res, token } = await login({ server, username: userUsername, password: userPassword, otpToken })
-
-    expect(res.header['x-peertube-otp']).to.not.exist
-    expect(token).to.exist
-
-    await server.users.getMyInfo({ token })
-  })
-
-  it('Should have two factor enabled when getting my info', async function () {
-    const { twoFactorEnabled } = await server.users.getMyInfo({ token: userToken })
-    expect(twoFactorEnabled).to.be.true
-  })
-
-  it('Should disable two factor and be able to login without otp token', async function () {
-    await server.twoFactor.disable({ userId, token: userToken, currentPassword: userPassword })
-
-    const { res, token } = await login({ server, username: userUsername, password: userPassword })
-    expect(res.header['x-peertube-otp']).to.not.exist
-
-    await server.users.getMyInfo({ token })
-  })
-
-  it('Should have two factor disabled when getting my info', async function () {
-    const { twoFactorEnabled } = await server.users.getMyInfo({ token: userToken })
-    expect(twoFactorEnabled).to.be.false
-  })
-
-  it('Should enable two factor auth without password from an admin', async function () {
-    const { otpRequest } = await server.twoFactor.request({ userId })
-
-    await server.twoFactor.confirmRequest({
-      userId,
+      token,
       otpToken: TwoFactorCommand.buildOTP({ secret: otpRequest.secret }).generate(),
       requestToken: otpRequest.requestToken
     })
 
-    const { twoFactorEnabled } = await server.users.getMyInfo({ token: userToken })
-    expect(twoFactorEnabled).to.be.true
+    await server.users.getMyInfo({ token })
+    await server.users.getMyInfo({ token: otherToken, expectedStatus: HttpStatusCode.UNAUTHORIZED_401 })
   })
 
-  it('Should disable two factor auth without password from an admin', async function () {
-    await server.twoFactor.disable({ userId })
+  it('Should rate limit current password checks when updating my account', async function () {
+    this.timeout(60000)
 
-    const { twoFactorEnabled } = await server.users.getMyInfo({ token: userToken })
-    expect(twoFactorEnabled).to.be.false
+    const { token, password } = await server.users.generate('user4')
+
+    for (let i = 0; i < maxPasswordChecks; i++) {
+      await server.users.updateMe({
+        token,
+        currentPassword: 'incorrect password',
+        password: 'my new password',
+        expectedStatus: HttpStatusCode.UNAUTHORIZED_401
+      })
+    }
+
+    await server.users.updateMe({
+      token,
+      currentPassword: password,
+      password: 'my new password',
+      expectedStatus: HttpStatusCode.TOO_MANY_REQUESTS_429
+    })
+
+    await server.users.updateMe({ token, displayName: 'new display name' })
+  })
+
+  it('Should not bypass the login rate limit with an admin token', async function () {
+    this.timeout(60000)
+
+    const { password } = await server.users.generate('user5')
+
+    // Use another IP: the login limiter counts the logins of the previous tests
+    const xForwardedFor = '203.0.113.42'
+
+    for (let i = 0; i < maxLogins; i++) {
+      await server.login.login({
+        user: { username: 'user5', password: 'incorrect password' },
+        token: server.accessToken,
+        xForwardedFor,
+        expectedStatus: HttpStatusCode.BAD_REQUEST_400
+      })
+    }
+
+    await server.login.login({
+      user: { username: 'user5', password },
+      token: server.accessToken,
+      xForwardedFor,
+      expectedStatus: HttpStatusCode.TOO_MANY_REQUESTS_429
+    })
   })
 
   after(async function () {

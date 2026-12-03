@@ -1,15 +1,13 @@
 /* oxlint-disable @typescript-eslint/no-unused-expressions,@typescript-eslint/require-await */
 
-import { buildAbsoluteFixturePath } from '@peertube/peertube-node-utils'
 import { HttpStatusCode } from '@peertube/peertube-models'
 import { PeerTubeServer, cleanupTests, createSingleServer, setAccessTokensToServers, waitJobs } from '@peertube/peertube-server-commands'
 import { getAPPublicValue } from '@peertube/peertube-server/core/helpers/activity-pub-utils.js'
 import { getPort, randomListen, terminateServer } from '@tests/shared/mock-servers/shared.js'
-import { makeSignedPOSTAPRequest } from '@tests/shared/requests.js'
+import { buildPersonActor, loadAPKeys, trySignedPOSTAPRequest } from '@tests/shared/requests.js'
 import { SQLCommand } from '@tests/shared/sql-command.js'
 import { expect } from 'chai'
 import express from 'express'
-import { readJsonSync } from 'fs-extra/esm'
 import { Server } from 'http'
 
 describe('Test ActivityPub fetch redirections', function () {
@@ -20,21 +18,12 @@ describe('Test ActivityPub fetch redirections', function () {
   let attackerServer: Server
   let originUrl: string
   let attackerUrl: string
+  let idLoopRequests = 0
 
-  const keys = readJsonSync(buildAbsoluteFixturePath('./ap-json/peertube/keys.json'))
+  const keys = loadAPKeys()
 
   function buildActor (id: string) {
-    return {
-      type: 'Person',
-      id,
-      preferredUsername: 'redirected',
-      inbox: id + '/inbox',
-      publicKey: {
-        id: id + '#main-key',
-        owner: id,
-        publicKeyPem: keys.publicKey
-      }
-    }
+    return buildPersonActor({ id, preferredUsername: 'redirected', publicKey: keys.publicKey })
   }
 
   async function sendActorUpdate (options: {
@@ -51,19 +40,13 @@ describe('Test ActivityPub fetch redirections', function () {
       object: buildActor(actorUrl)
     }
 
-    try {
-      const { statusCode } = await makeSignedPOSTAPRequest({
-        url: server.url + '/inbox',
-        activity,
-        contextType: 'Actor',
-        keyId,
-        privateKey: keys.privateKey
-      })
-
-      return statusCode
-    } catch (err) {
-      return err.statusCode as number
-    }
+    return trySignedPOSTAPRequest({
+      url: server.url + '/inbox',
+      activity,
+      contextType: 'Actor',
+      keyId,
+      privateKey: keys.privateKey
+    })
   }
 
   before(async function () {
@@ -86,6 +69,20 @@ describe('Test ActivityPub fetch redirections', function () {
 
     app.get('/actors/alias', (req, res) => res.redirect(originUrl + '/actors/real'))
     app.get('/actors/real', (req, res) => res.type('application/activity+json').send(buildActor(originUrl + '/actors/real')))
+
+    app.get('/actors/id-alias', (req, res) => {
+      return res.type('application/activity+json').send(buildActor(originUrl + '/actors/id-target'))
+    })
+    app.get('/actors/id-target', (req, res) => {
+      return res.type('application/activity+json').send(buildActor(originUrl + '/actors/id-target'))
+    })
+
+    // Every fetched object has an id different from its URL
+    app.get('/actors/id-loop/:index', (req, res) => {
+      idLoopRequests++
+
+      return res.type('application/activity+json').send(buildActor(originUrl + '/actors/id-loop/' + (parseInt(req.params.index) + 1)))
+    })
 
     originServer = await randomListen(app)
     attackerServer = await randomListen(app)
@@ -118,6 +115,31 @@ describe('Test ActivityPub fetch redirections', function () {
     await waitJobs([ server ])
 
     expect(await sqlCommand.countActorsByUrl(actorUrl)).to.equal(1)
+  })
+
+  it('Should follow one id redirection', async function () {
+    this.timeout(30000)
+
+    const actorUrl = originUrl + '/actors/id-target'
+
+    const statusCode = await sendActorUpdate({ keyId: originUrl + '/actors/id-alias', actorUrl })
+    expect(statusCode).to.equal(HttpStatusCode.NO_CONTENT_204)
+
+    await waitJobs([ server ])
+
+    expect(await sqlCommand.countActorsByUrl(actorUrl)).to.equal(1)
+  })
+
+  it('Should not follow more than one id redirection', async function () {
+    this.timeout(30000)
+
+    const actorUrl = originUrl + '/actors/id-loop/1'
+
+    const statusCode = await sendActorUpdate({ keyId: actorUrl, actorUrl })
+    expect(statusCode).to.equal(HttpStatusCode.FORBIDDEN_403)
+
+    expect(idLoopRequests).to.equal(2)
+    expect(await sqlCommand.countActorsByUrl(actorUrl)).to.equal(0)
   })
 
   after(async function () {

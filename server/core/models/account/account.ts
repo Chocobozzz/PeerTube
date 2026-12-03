@@ -1,3 +1,4 @@
+import { forceNumber } from '@peertube/peertube-core-utils'
 import { Account, AccountSummary, ActivityPubActor, ActivityUrlObject, VideoPrivacy } from '@peertube/peertube-models'
 import { AttributesOnly } from '@peertube/peertube-typescript-utils'
 import { ModelCache } from '@server/models/shared/model-cache.js'
@@ -41,7 +42,7 @@ import { VideoAutomaticTagModel } from '../automatic-tag/video-automatic-tag.js'
 import { AccountBlocklistModel } from '../blocklist/account-blocklist.js'
 import { ServerBlocklistModel } from '../blocklist/server-blocklist.js'
 import { ServerModel, serverSummaryAttributes } from '../server/server.js'
-import { SequelizeModel, buildSQLAttributes, getSort, throwIfNotValid } from '../shared/index.js'
+import { SequelizeModel, buildSQLAttributes, buildTrigramSearchIndex, getSort, throwIfNotValid } from '../shared/index.js'
 import { UserModel } from '../user/user.js'
 import { VideoChannelCollaboratorModel } from '../video/video-channel-collaborator.js'
 import { VideoChannelModel } from '../video/video-channel.js'
@@ -139,6 +140,8 @@ export type SummaryOptions = {
 @Table({
   tableName: 'account',
   indexes: [
+    buildTrigramSearchIndex('account_name_trigram', 'name'),
+
     {
       fields: [ 'applicationId' ]
     },
@@ -328,7 +331,13 @@ export class AccountModel extends SequelizeModel<AccountModel> {
           {
             model: ActorModel,
             required: true,
-            where: ActorModel.wherePreferredUsername(name)
+            // serverId filter allows PostgreSQL to use the local lower(preferredUsername) index
+            where: {
+              [Op.and]: [
+                ActorModel.wherePreferredUsername(name),
+                { serverId: null }
+              ]
+            }
           }
         ]
       }
@@ -425,31 +434,61 @@ export class AccountModel extends SequelizeModel<AccountModel> {
     ]).then(([ total, data ]) => ({ total, data }))
   }
 
-  static listLocalsForSitemap (sort: string): Promise<MAccountHost[]> {
+  static listLocalsForSitemap (idRange: { min: number, max: number }): Promise<MAccountHost[]> {
     return AccountModel.unscoped().findAll({
+      ...this.buildLocalsForSitemapQuery({ actorAttributes: [ 'preferredUsername', 'serverId' ], idRange }),
+
       attributes: [ 'updatedAt' ],
-      offset: 0,
-      order: getSort(sort),
+      order: [ [ 'id', 'ASC' ] ]
+    })
+  }
+
+  static async listLocalSitemapPages (idsPerPage: number): Promise<{ page: number, lastUpdatedAt: Date }[]> {
+    const rows = await AccountModel.unscoped().findAll<any>({
+      ...this.buildLocalsForSitemapQuery({ actorAttributes: [] }),
+
+      attributes: [
+        [ literal(`("AccountModel"."id" - 1) / ${forceNumber(idsPerPage)} + 1`), 'page' ],
+        [ literal('MAX("AccountModel"."updatedAt")'), 'lastUpdatedAt' ]
+      ],
+      group: 'page',
+      order: [ literal('"page" ASC') ],
+      raw: true
+    })
+
+    return rows.map(r => ({ page: forceNumber(r.page), lastUpdatedAt: new Date(r.lastUpdatedAt) }))
+  }
+
+  private static buildLocalsForSitemapQuery (options: {
+    actorAttributes: string[]
+    idRange?: { min: number, max: number }
+  }) {
+    // Use a sub query instead of a channels include, so we don't join multiple rows per account
+    const hasPublicVideos = 'EXISTS (' +
+      'SELECT 1 FROM "videoChannel" INNER JOIN "video" ON "video"."channelId" = "videoChannel"."id" ' +
+      `WHERE "videoChannel"."accountId" = "AccountModel"."id" AND "video"."privacy" = ${VideoPrivacy.PUBLIC}` +
+      ')'
+
+    const and: WhereOptions[] = [ literal(hasPublicVideos) ]
+
+    if (options.idRange) {
+      and.push({ id: { [Op.between]: [ options.idRange.min, options.idRange.max ] } })
+    }
+
+    return {
       include: [
         {
-          attributes: [ 'preferredUsername', 'serverId' ],
+          attributes: options.actorAttributes,
           model: ActorModel.unscoped(),
           where: {
             serverId: null
           }
-        },
-        {
-          attributes: [ 'id' ],
-          model: VideoChannelModel.unscoped(),
-          required: true,
-          where: {
-            [Op.and]: [
-              literal(`EXISTS (SELECT 1 FROM "video" WHERE "privacy" = ${VideoPrivacy.PUBLIC} AND "channelId" = "VideoChannels"."id")`)
-            ]
-          }
         }
-      ]
-    })
+      ],
+      where: {
+        [Op.and]: and
+      }
+    }
   }
 
   // ---------------------------------------------------------------------------

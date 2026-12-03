@@ -1,4 +1,4 @@
-import { browserSleep, go, isAndroid } from '../utils'
+import { browserSleep, FIXTURE_INSTANCE_URL, go, isAndroid } from '../utils'
 
 export class LoginPage {
   async login (options: {
@@ -11,9 +11,7 @@ export class LoginPage {
 
     await go(url)
 
-    await browser.execute(`window.localStorage.setItem('no_account_setup_warning_modal', 'true')`)
-    await browser.execute(`window.localStorage.setItem('no_instance_config_warning_modal', 'true')`)
-    await browser.execute(`window.localStorage.setItem('no_welcome_modal', 'true')`)
+    await this.disableModals()
 
     await $('input#username').setValue(username)
     await $('input#password').setValue(password)
@@ -46,6 +44,25 @@ export class LoginPage {
     return $('.alert-danger').getText()
   }
 
+  async loginWithPrefilledUsername (options: {
+    password: string
+    displayName: string
+  }) {
+    await this.disableModals()
+
+    await $('input#password').setValue(options.password)
+
+    await browserSleep(1000)
+
+    await $('.login-form-and-externals > form input[type=submit]').click()
+
+    await this.ensureIsLoggedInAs(options.displayName)
+  }
+
+  getUsernameValue () {
+    return $('input#username').getValue()
+  }
+
   loginAsRootUser () {
     return this.login({ username: 'root', password: this.getRootPassword() })
   }
@@ -59,7 +76,7 @@ export class LoginPage {
       throw new Error('PEERTUBE2_E2E_PASSWORD env is missing for user e2e on peertube2.cpy.re')
     }
 
-    return this.login({ username: 'e2e', password: process.env.PEERTUBE2_E2E_PASSWORD, url: 'https://peertube2.cpy.re/login' })
+    return this.login({ username: 'e2e', password: process.env.PEERTUBE2_E2E_PASSWORD, url: FIXTURE_INSTANCE_URL + '/login' })
   }
 
   async logout () {
@@ -84,6 +101,12 @@ export class LoginPage {
 
   private getLoggedInInfoElem (displayName: string) {
     return $('.logged-in-info').$('.display-name*=' + displayName)
+  }
+
+  private async disableModals () {
+    await browser.execute(`window.localStorage.setItem('no_account_setup_warning_modal', 'true')`)
+    await browser.execute(`window.localStorage.setItem('no_instance_config_warning_modal', 'true')`)
+    await browser.execute(`window.localStorage.setItem('no_welcome_modal', 'true')`)
   }
 
   private getSuffix () {

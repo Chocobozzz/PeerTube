@@ -1,15 +1,23 @@
 import { HttpStatusCode, VideoCaptionGenerate, VideoChannelActivityAction } from '@peertube/peertube-models'
-import { retryTransactionWrapper } from '@server/helpers/database-utils.js'
+import {
+  auditLog,
+  buildVideoCaptionAuditEntity,
+  buildVideoTranscriptionAuditEntity,
+  getAuditActorFromRes
+} from '@server/lib/audit-log/index.js'
+import { retryTransactionWrapper, runTransaction } from '@server/helpers/database-utils.js'
 import { Hooks } from '@server/lib/plugins/hooks.js'
-import { createLocalCaption, createTranscriptionTaskIfNeeded, updateHLSMasterOnCaptionChangeIfNeeded } from '@server/lib/video-captions.js'
+import { createTranscriptionTaskIfNeeded } from '@server/lib/transcription/video-transcription.js'
+import { createLocalCaption, updateHLSMasterOnCaptionChangeIfNeeded } from '@server/lib/video-captions.js'
+import { VideoPathManager } from '@server/lib/video-path-manager.js'
 import { VideoChannelActivityModel } from '@server/models/video/video-channel-activity.js'
 import { VideoJobInfoModel } from '@server/models/video/video-job-info.js'
+import { MVideoCaption } from '@server/types/models/index.js'
 import express from 'express'
 import { createReqFiles } from '../../../helpers/express-utils.js'
 import { createLogger } from '../../../helpers/logger.js'
 import { getFormattedObjects } from '../../../helpers/utils.js'
 import { MIMETYPES } from '../../../initializers/constants.js'
-import { sequelizeTypescript } from '../../../initializers/database.js'
 import { scheduleVideoFederation } from '../../../lib/activitypub/videos/index.js'
 import { asyncMiddleware, asyncRetryTransactionMiddleware, authenticate } from '../../../middlewares/index.js'
 import {
@@ -56,8 +64,6 @@ export {
   videoCaptionsRouter
 }
 
-// ---------------------------------------------------------------------------
-
 function createGenerateVideoCaption (req: express.Request, res: express.Response) {
   const video = res.locals.videoWithRights
 
@@ -68,6 +74,11 @@ function createGenerateVideoCaption (req: express.Request, res: express.Response
     }
 
     await createTranscriptionTaskIfNeeded(video)
+
+    auditLog.create(
+      getAuditActorFromRes(res),
+      () => buildVideoTranscriptionAuditEntity({ video, forceTranscription: body.forceTranscription === true })
+    )
 
     return res.sendStatus(HttpStatusCode.NO_CONTENT_204)
   })
@@ -87,19 +98,28 @@ function createVideoCaption (req: express.Request, res: express.Response) {
   return logger.withContext([ video.uuid ], async () => {
     const captionLanguage = req.params.captionLanguage
 
-    const videoCaption = await createLocalCaption({
-      video,
-      language: captionLanguage,
-      path: captionPath,
-      automaticallyGenerated: false
-    })
+    // The HLS playlist files of the video are updated
+    const videoFileMutexReleaser = await VideoPathManager.Instance.lockFiles(video.uuid)
 
-    if (videoCaption.m3u8Filename) {
-      await updateHLSMasterOnCaptionChangeIfNeeded(video)
+    let videoCaption: MVideoCaption
+
+    try {
+      videoCaption = await createLocalCaption({
+        video,
+        language: captionLanguage,
+        path: captionPath,
+        automaticallyGenerated: false
+      })
+
+      if (videoCaption.m3u8Filename) {
+        await updateHLSMasterOnCaptionChangeIfNeeded(video)
+      }
+    } finally {
+      videoFileMutexReleaser()
     }
 
     await retryTransactionWrapper(() => {
-      return sequelizeTypescript.transaction(async t => {
+      return runTransaction(async t => {
         await VideoChannelActivityModel.addVideoActivity({
           action: VideoChannelActivityAction.UPDATE_CAPTIONS,
           user: res.locals.oauth.token.User,
@@ -111,6 +131,8 @@ function createVideoCaption (req: express.Request, res: express.Response) {
         scheduleVideoFederation({ video, transaction: t })
       })
     })
+
+    auditLog.create(getAuditActorFromRes(res), () => buildVideoCaptionAuditEntity({ video, language: captionLanguage }))
 
     Hooks.runAction('action:api.video-caption.created', { caption: videoCaption, req, res })
 
@@ -125,16 +147,27 @@ async function deleteVideoCaption (req: express.Request, res: express.Response) 
   return logger.withContext([ video.uuid ], async () => {
     const hasM3U8 = !!videoCaption.m3u8Filename
 
-    await sequelizeTypescript.transaction(async t => {
-      await videoCaption.destroy({ transaction: t })
-    })
+    // The HLS playlist files of the video are updated
+    const videoFileMutexReleaser = await VideoPathManager.Instance.lockFiles(video.uuid)
 
-    if (hasM3U8) {
-      await updateHLSMasterOnCaptionChangeIfNeeded(video)
+    try {
+      await runTransaction(async t => {
+        await videoCaption.destroy({ transaction: t })
+
+        auditLog.delete(getAuditActorFromRes(res), () => buildVideoCaptionAuditEntity({ video, language: videoCaption.language }), {
+          transaction: t
+        })
+      })
+
+      if (hasM3U8) {
+        await updateHLSMasterOnCaptionChangeIfNeeded(video)
+      }
+    } finally {
+      videoFileMutexReleaser()
     }
 
     await retryTransactionWrapper(() => {
-      return sequelizeTypescript.transaction(async t => {
+      return runTransaction(async t => {
         await VideoChannelActivityModel.addVideoActivity({
           action: VideoChannelActivityAction.UPDATE_CAPTIONS,
           user: res.locals.oauth.token.User,

@@ -1,5 +1,3 @@
-import express from 'express'
-import { body, param, query } from 'express-validator'
 import { forceNumber } from '@peertube/peertube-core-utils'
 import { AbuseCreate, HttpStatusCode, UserRight, VideoPrivacy } from '@peertube/peertube-models'
 import {
@@ -18,7 +16,11 @@ import { exists, isIdOrUUIDValid, isIdValid, isUUIDValid, toCompleteUUID, toIntO
 import { createLogger } from '@server/helpers/logger.js'
 import { AbuseMessageModel } from '@server/models/abuse/abuse-message.js'
 import { VideoChannelCollaboratorModel } from '@server/models/video/video-channel-collaborator.js'
-import { MUserAccountId, MVideoFull } from '@server/types/models/index.js'
+import { VideoCommentModel } from '@server/models/video/video-comment.js'
+import { VideoModel } from '@server/models/video/video.js'
+import { MComment, MUserAccountId, MVideo, MVideoFull } from '@server/types/models/index.js'
+import express from 'express'
+import { body, param, query } from 'express-validator'
 import {
   areValidationErrors,
   checkCanSeeVideo,
@@ -54,6 +56,10 @@ const abuseReportValidator = [
   body('comment.id')
     .optional()
     .custom(isIdValid),
+  body('comment.videoUUID')
+    .optional()
+    .customSanitizer(toCompleteUUID)
+    .custom(isUUIDValid),
 
   body('reason')
     .custom(isAbuseReasonValid),
@@ -81,6 +87,18 @@ const abuseReportValidator = [
 
       if (!await checkUserCanSeeReportedVideo({ video, paramId: body.video.id + '', req, res })) return
       if (!await checkUserCanReportVideo({ user: res.locals.oauth.token.User, video, req, res })) return
+    }
+
+    if (body.comment?.id) {
+      const comment = res.locals.videoCommentFull
+      const video = await VideoModel.loadWithRights(comment.videoId)
+
+      const paramId = body.comment.videoUUID === video.uuid
+        ? video.uuid
+        : video.id + ''
+
+      if (!await checkCanSeeVideo({ req, res, video, paramId })) return
+      if (!await checkUserCanSeeReportedComment({ user: res.locals.oauth.token.User, comment, video, req, res })) return
     }
 
     return next()
@@ -206,7 +224,7 @@ const checkAbuseValidForMessagesValidator = [
   (req: express.Request, res: express.Response, next: express.NextFunction) => {
     const abuse = res.locals.abuse
     if (abuse.ReporterAccount.isLocal() === false) {
-      return res.fail({ message: 'This abuse was created by a user of your instance.' })
+      return res.fail({ message: 'This abuse was not created by a user of your instance.' })
     }
 
     return next()
@@ -282,6 +300,28 @@ async function checkUserCanSeeReportedVideo (options: {
   return checkCanSeeVideo({ req, res, video, paramId })
 }
 
+// Same rule as the comment lists: held comments are only visible to their author and to users allowed to see held comments of the video
+async function checkUserCanSeeReportedComment (options: {
+  user: MUserAccountId
+  comment: MComment
+  video: MVideo
+  req: express.Request
+  res: express.Response
+}) {
+  const { user, comment, video, req, res } = options
+
+  if (comment.heldForReview !== true) return true
+  if (comment.accountId === user.Account.id) return true
+  if (await VideoCommentModel.canSeeHeldForReview({ user, video })) return true
+
+  res.fail({
+    status: HttpStatusCode.NOT_FOUND_404,
+    message: req.t('Video comment thread not found')
+  })
+
+  return false
+}
+
 async function checkUserCanReportVideo (options: {
   user: MUserAccountId
   video: MVideoFull
@@ -310,13 +350,13 @@ async function checkUserCanReportVideo (options: {
 // ---------------------------------------------------------------------------
 
 export {
-  abuseListForAdminsValidator,
-  abuseReportValidator,
   abuseGetValidator,
+  abuseListForAdminsValidator,
+  abuseListForUserValidator,
+  abuseReportValidator,
+  abuseUpdateValidator,
   addAbuseMessageValidator,
   checkAbuseValidForMessagesValidator,
-  abuseUpdateValidator,
   deleteAbuseMessageValidator,
-  abuseListForUserValidator,
   getAbuseValidator
 }

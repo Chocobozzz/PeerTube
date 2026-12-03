@@ -10,10 +10,11 @@ import {
   ServerService,
   UserService
 } from '@app/core'
-import { objectToFormData } from '@app/helpers'
-import { arrayify, buildDownloadFilesUrl, exists } from '@peertube/peertube-core-utils'
+import { formatICU, objectToFormData } from '@app/helpers'
+import { arrayify, buildDownloadFilesUrl, exists, getAllAIUsages } from '@peertube/peertube-core-utils'
 import {
   BooleanBothQuery,
+  ConstantLabel,
   FeedFormat,
   FeedFormatType,
   FeedType,
@@ -26,8 +27,8 @@ import {
   UserVideoRate,
   UserVideoRateType,
   UserVideoRateUpdate,
+  VideoAIUsageType,
   VideoChannel as VideoChannelServerModel,
-  ConstantLabel,
   VideoDetails as VideoDetailsServerModel,
   VideoFile,
   VideoFileMetadata,
@@ -35,6 +36,7 @@ import {
   VideoLicenceType,
   VideoPrivacy,
   VideoPrivacyType,
+  VideoRecommendationScopeType,
   VideosCommonQuery,
   Video as VideoServerModel,
   VideoSortField,
@@ -43,7 +45,7 @@ import {
   VideoUpdate
 } from '@peertube/peertube-models'
 import { SortMeta } from 'primeng/api'
-import { from, Observable, of, throwError } from 'rxjs'
+import { from, Observable, of } from 'rxjs'
 import { catchError, concatMap, map, switchMap, toArray } from 'rxjs/operators'
 import { environment } from '../../../../environments/environment'
 import { Account } from '../account/account.model'
@@ -51,6 +53,7 @@ import { AccountService } from '../account/account.service'
 import { VideoChannel } from '../channel/video-channel.model'
 import { VideoChannelService } from '../channel/video-channel.service'
 import { VideoDetails } from './video-details.model'
+import { confirmVideosForce, countVideoForceRunOutcomes, getVideoForceRunFailures, runOnVideosWithForceConfirm } from './video-force-run'
 import { VideoPasswordService } from './video-password.service'
 import { Video } from './video.model'
 
@@ -70,6 +73,7 @@ export class VideoService {
   private userService = inject(UserService)
 
   static BASE_VIDEO_URL = environment.apiUrl + '/api/v1/videos'
+  static BASE_RECOMMENDATIONS_URL = environment.apiUrl + '/api/v1/recommendations'
   static BASE_FEEDS_URL = environment.apiUrl + '/feeds/videos.'
   static PODCAST_FEEDS_URL = environment.apiUrl + '/feeds/podcast/videos.xml'
   static BASE_SUBSCRIPTION_FEEDS_URL = environment.apiUrl + '/feeds/subscriptions.'
@@ -164,6 +168,35 @@ export class VideoService {
       )
   }
 
+  listRecommendationVideos (options: {
+    scope?: VideoRecommendationScopeType
+    videoId?: string
+    videoPassword?: string
+    count: number
+    excludeVideoIds?: number[]
+    languageOneOf?: string[]
+  }): Observable<ResultList<Video>> {
+    const { scope, videoId, videoPassword, count, excludeVideoIds = [], languageOneOf = [] } = options
+
+    const headers = VideoPasswordService.buildVideoPasswordHeader(videoPassword)
+
+    let params = new HttpParams()
+    params = this.buildNSFWParams(params)
+    params = this.buildAIUsageParams(params)
+    if (scope) params = params.set('scope', scope)
+    params = params.set('count', count)
+    if (videoId) params = params.set('videoId', videoId)
+    params = this.restService.addArrayParams(params, 'excludeVideoIds', excludeVideoIds)
+    params = this.restService.addArrayParams(params, 'languageOneOf', languageOneOf)
+
+    return this.authHttp
+      .get<ResultList<Video>>(VideoService.BASE_RECOMMENDATIONS_URL + '/videos', { params, headers })
+      .pipe(
+        switchMap(res => this.extractVideos(res)),
+        catchError(err => this.restExtractor.handleError(err))
+      )
+  }
+
   listAccountVideos (
     options: VideoListParams & {
       account: Pick<Account, 'nameWithHost'>
@@ -221,6 +254,7 @@ export class VideoService {
       nsfw,
       nsfwFlagsExcluded,
       nsfwFlagsIncluded,
+      aiUsageOneOf,
       autoTagOneOf,
       stateOneOf,
 
@@ -243,6 +277,7 @@ export class VideoService {
     if (search) newParams = newParams.set('search', search)
 
     newParams = this.buildNSFWParams(newParams, { nsfw, nsfwFlagsExcluded, nsfwFlagsIncluded })
+    newParams = this.buildAIUsageParams(newParams, aiUsageOneOf)
 
     return this.restService.addObjectParams(newParams, otherOptions)
   }
@@ -272,6 +307,18 @@ export class VideoService {
     else if (anonymousFlagsIncluded !== undefined) params = params.set('nsfwFlagsIncluded', anonymousFlagsIncluded)
 
     return params
+  }
+
+  buildAIUsageParams (params: HttpParams, aiUsageOneOf?: VideoAIUsageType[]) {
+    if (Array.isArray(aiUsageOneOf)) return this.restService.addArrayParams(params, 'aiUsageOneOf', aiUsageOneOf)
+
+    // The server applies the preference of logged in users
+    if (this.auth.isLoggedIn()) return params
+
+    const hidden = this.userService.getAnonymousUser().aiUsagesHidden
+    if (hidden.length === 0) return params
+
+    return this.restService.addArrayParams(params, 'aiUsageOneOf', getAllAIUsages().filter(a => !hidden.includes(a)))
   }
 
   private buildListSort (sortArg: VideoSortField | SortMeta) {
@@ -406,45 +453,55 @@ export class VideoService {
   runTranscoding (options: {
     videos: Video[]
     type: 'hls' | 'web-video'
-    forceTranscoding?: boolean
-  }): Observable<any> {
-    const { videos, type, forceTranscoding } = options
+  }): Observable<{ success: number, skipped: number, failures: { video: Video, error: Error }[] }> {
+    const { videos, type } = options
 
-    const body: VideoTranscodingCreate = { transcodingType: type, forceTranscoding }
+    return runOnVideosWithForceConfirm({
+      videos,
 
-    return from(videos)
-      .pipe(
-        concatMap(video => {
-          return this.authHttp.post(VideoService.BASE_VIDEO_URL + '/' + video.uuid + '/transcoding', body)
-            .pipe(
-              catchError(err => {
-                if (err.error?.code === ServerErrorCode.VIDEO_ALREADY_BEING_TRANSCODED && !forceTranscoding) {
-                  const message = $localize`PeerTube considers video "${video.name}" is already being transcoded.` +
-                    // eslint-disable-next-line max-len
-                    $localize` If you think PeerTube is wrong (video in broken state after a crash etc.), you can force transcoding on this video.` +
-                    ` Do you still want to run transcoding?`
+      run: (video, forceTranscoding) => {
+        const body: VideoTranscodingCreate = { transcodingType: type, forceTranscoding }
 
-                  return from(this.confirmService.confirm(message, $localize`Force transcoding`))
-                    .pipe(
-                      switchMap(res => {
-                        if (res === false) return throwError(() => err)
+        return this.authHttp.post(VideoService.BASE_VIDEO_URL + '/' + video.uuid + '/transcoding', body)
+          .pipe(
+            map(() => 'success' as const),
+            catchError(err => {
+              if (err.error?.code === ServerErrorCode.VIDEO_ALREADY_BEING_TRANSCODED) return of('conflict' as const)
 
-                        return this.runTranscoding({
-                          videos: [ video ],
-                          type,
-                          forceTranscoding: true
-                        })
-                      })
-                    )
-                }
+              return this.restExtractor.handleError(err)
+            })
+          )
+      },
 
-                return throwError(() => err)
-              })
-            )
-        }),
-        toArray(),
-        catchError(err => this.restExtractor.handleError(err))
-      )
+      confirmForce: conflicts => this.confirmForceTranscoding(conflicts)
+    }).pipe(
+      map(outcomes => ({
+        success: countVideoForceRunOutcomes(outcomes, 'success'),
+        skipped: countVideoForceRunOutcomes(outcomes, 'skipped'),
+        failures: getVideoForceRunFailures(outcomes)
+      }))
+    )
+  }
+
+  private confirmForceTranscoding (videos: Video[]) {
+    return confirmVideosForce({
+      confirmService: this.confirmService,
+      videos,
+      action: $localize`Force transcoding`,
+
+      singleVideoMessage: name =>
+        $localize`PeerTube considers video "${name}" is already being transcoded.` +
+        $localize` If you think PeerTube is wrong (video in broken state after a crash etc.), you can force transcoding on this video.` +
+        $localize` Do you still want to run transcoding?`,
+
+      multipleVideosMessage: count =>
+        formatICU(
+          $localize`PeerTube considers {count, plural, =1 {1 video is} other {{count} videos are}} already being transcoded.`,
+          { count }
+        ) +
+        $localize` If you think PeerTube is wrong (videos in broken state after a crash etc.), you can force transcoding on these videos.` +
+        $localize` Otherwise they will be skipped. Do you want to force transcoding?`
+    })
   }
 
   // ---------------------------------------------------------------------------

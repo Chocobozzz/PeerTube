@@ -1,4 +1,4 @@
-import { VideoFileStreamType, VideoResolution } from '@peertube/peertube-models'
+import { VideoFileStream, VideoFileStreamType, VideoResolution } from '@peertube/peertube-models'
 import { computeOutputFPS } from '@server/helpers/ffmpeg/framerate.js'
 import { createLogger } from '@server/helpers/logger.js'
 import { CONFIG } from '@server/initializers/config.js'
@@ -22,7 +22,12 @@ export abstract class AbstractJobBuilder<P extends { transcodingPriority: Transc
     let mergeOrOptimizePayload: P
     let children: P[][] = []
 
-    const inputStreams = video.getStreamTypes()
+    // Merge audio job will create a video stream from the audio file & preview image
+    // Expect HLS jobs to generate this video stream, so the web video file is not deleted after audio HLS generation
+    const inputStreams: VideoFileStreamType[] = videoFile.isAudio()
+      ? [ VideoFileStream.AUDIO, VideoFileStream.VIDEO ]
+      : video.getStreamTypes()
+
     const transcodingRequestAt = new Date().toISOString()
 
     let maxFPS: number

@@ -1,3 +1,4 @@
+import { buildLikeSearch, canUseLikeSearch, truncateSearch } from '@server/models/shared/query.js'
 import {
   ActorImageType,
   VIDEO_CHANNEL_STATS_DAYS_ALL_TIME,
@@ -7,11 +8,15 @@ import {
 } from '@peertube/peertube-models'
 import { WEBSERVER } from '@server/initializers/constants.js'
 import { AbstractListQuery, AbstractListQueryOptions } from '@server/models/shared/abstract-list-query.js'
-import { buildServerIdsFollowedBy } from '@server/models/shared/index.js'
+import { buildBlockedAccountSQL } from '@server/models/shared/sql/common-helpers.js'
+import { buildServerIdsFollowedBy, getChannelSort } from '@server/models/shared/index.js'
 import { Sequelize } from 'sequelize'
 import { VideoChannelTableAttributes } from './video-channel-table-attributes.js'
 
 export interface ListVideoChannelsOptions extends AbstractListQueryOptions {
+  // Exclude accounts muted by these accounts (and accounts of servers they muted)
+  blockerAccountIds?: number[]
+
   actorId?: number
   search?: string
   host?: string
@@ -114,24 +119,41 @@ export class VideoChannelListQueryBuilder extends AbstractListQuery {
     }
 
     if (this.options.search) {
-      this.buildAccountJoin()
-
-      const escapedSearch = this.sequelize.escape(this.options.search)
-      const escapedLikeSearch = this.sequelize.escape('%' + this.options.search + '%')
+      const search = truncateSearch(this.options.search)
+      const escapedSearch = this.sequelize.escape(search)
 
       this.subQueryAttributes.push(
         `word_similarity(lower(immutable_unaccent(${escapedSearch})), lower(immutable_unaccent("VideoChannelModel"."name"))) as similarity`
       )
 
-      where.push(
-        `(` +
-          `lower(immutable_unaccent(${escapedSearch})) <% lower(immutable_unaccent("VideoChannelModel"."name")) OR ` +
-          `lower(immutable_unaccent("VideoChannelModel"."name")) LIKE lower(immutable_unaccent(${escapedLikeSearch})) OR ` +
-          `lower(immutable_unaccent("Account"."name")) LIKE lower(immutable_unaccent(${escapedLikeSearch}))` +
-          `)`
-      )
+      const channelMatch = `lower(immutable_unaccent(${escapedSearch})) <% lower(immutable_unaccent("videoChannel"."name"))`
+
+      if (canUseLikeSearch(search)) {
+        const escapedLikeSearch = this.sequelize.escape(buildLikeSearch(search))
+
+        // Use a UNION instead of an OR across the channel and account tables,
+        // so each branch can use the trigram index of its table
+        where.push(
+          `"VideoChannelModel"."id" IN (` +
+            `SELECT "videoChannel"."id" FROM "videoChannel" ` +
+            `WHERE ${channelMatch} ` +
+            `OR lower(immutable_unaccent("videoChannel"."name")) LIKE lower(immutable_unaccent(${escapedLikeSearch})) ` +
+            `UNION ` +
+            `SELECT "videoChannel"."id" FROM "videoChannel" ` +
+            `INNER JOIN "account" ON "account"."id" = "videoChannel"."accountId" ` +
+            `WHERE lower(immutable_unaccent("account"."name")) LIKE lower(immutable_unaccent(${escapedLikeSearch}))` +
+            `)`
+        )
+      } else {
+        where.push(`"VideoChannelModel"."id" IN (SELECT "videoChannel"."id" FROM "videoChannel" WHERE ${channelMatch})`)
+      }
     } else {
       this.subQueryAttributes.push('0 as similarity')
+    }
+
+    // Accounts muted by the platform or by the user, and accounts of muted servers
+    if (this.options.blockerAccountIds && this.options.blockerAccountIds.length !== 0) {
+      where.push(`"VideoChannelModel"."accountId" NOT IN (${buildBlockedAccountSQL(this.options.blockerAccountIds)})`)
     }
 
     if (where.length !== 0) {
@@ -339,5 +361,9 @@ export class VideoChannelListQueryBuilder extends AbstractListQuery {
 
   protected getCalculatedAttributes () {
     return [ 'similarity' ]
+  }
+
+  protected getSort (sort: string) {
+    return getChannelSort(sort)
   }
 }

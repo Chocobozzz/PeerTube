@@ -6,13 +6,19 @@ import {
   isRegistrationReasonValid,
   isRegistrationStateArrayValid
 } from '@server/helpers/custom-validators/user-registration.js'
+import { t } from '@server/helpers/i18n.js'
 import { CONFIG } from '@server/initializers/config.js'
 import { loadReservedActorName } from '@server/lib/local-actor.js'
 import { Hooks } from '@server/lib/plugins/hooks.js'
 import { asyncMiddleware } from '@server/middlewares/async.js'
 import express from 'express'
 import { body, param, query, ValidationChain } from 'express-validator'
-import { isUserDisplayNameValid, isUserPasswordValid, isUserUsernameValid } from '../../../helpers/custom-validators/users.js'
+import {
+  isUserDisplayNameValid,
+  isUserPasswordValid,
+  isUserSignupClientValid,
+  isUserUsernameValid
+} from '../../../helpers/custom-validators/users.js'
 import { isVideoChannelDisplayNameValid, isVideoChannelUsernameValid } from '../../../helpers/custom-validators/video-channels.js'
 import { isSignupAllowed, isSignupAllowedForCurrentIP, SignupMode } from '../../../lib/signup.js'
 import { areValidationErrors, checkUsernameOrEmailDoNotAlreadyExist } from '../shared/index.js'
@@ -68,7 +74,10 @@ const determineSignupMode = [
       }
     )
 
-    req.body.registrationReason = registrationReason
+    req.body.registrationReason = requiresApproval && CONFIG.SIGNUP.REQUIRES_APPROVAL !== true && !registrationReason
+      ? t('A plugin required approval for this registration', CONFIG.INSTANCE.DEFAULT_LANGUAGE)
+      : registrationReason
+
     res.locals.signupMode = requiresApproval ? 'request-registration' : 'direct-registration'
 
     return next()
@@ -80,6 +89,7 @@ function ensureUserRegistrationAllowedFactory (sm?: SignupMode) {
     const signupMode = sm || res.locals.signupMode // sm is provided by /registrations/request endpoint
     const allowedParams = {
       body: req.body,
+      headers: req.headers,
       ip: req.ip,
       signupMode
     }
@@ -213,6 +223,10 @@ function usersCommonRegistrationValidatorFactory (additionalValidationChain: Val
     body('channel.displayName')
       .optional()
       .custom(isVideoChannelDisplayNameValid),
+
+    body('signupClient')
+      .optional()
+      .custom(isUserSignupClientValid),
 
     ...additionalValidationChain,
 

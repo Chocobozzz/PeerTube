@@ -1,12 +1,14 @@
 import { ActivityDislike } from '@peertube/peertube-models'
 import { createLogger } from '@server/helpers/logger.js'
+import { loadVideoByUrl } from '@server/lib/model-loaders/index.js'
 import { VideoModel } from '@server/models/video/video.js'
-import { retryTransactionWrapper } from '../../../helpers/database-utils.js'
-import { sequelizeTypescript } from '../../../initializers/database.js'
+import { retryTransactionWrapper, runTransaction } from '../../../helpers/database-utils.js'
+import { getAPId } from '../activity.js'
 import { AccountVideoRateModel } from '../../../models/account/account-video-rate.js'
 import { APProcessorOptions } from '../../../types/activitypub-processor.model.js'
 import { MActorSignature } from '../../../types/models/index.js'
-import { canVideoBeFederated, maybeGetOrCreateAPVideo, scheduleVideoFederation } from '../videos/index.js'
+import { loadRateOfActivity } from '../video-rates.js'
+import { canVideoBeFederated, scheduleVideoFederation } from '../videos/index.js'
 
 const logger = createLogger()
 
@@ -25,12 +27,13 @@ export {
 // ---------------------------------------------------------------------------
 
 async function processDislike (activity: ActivityDislike, byActor: MActorSignature) {
-  const videoUrl = activity.object
+  const videoUrl = getAPId(activity.object)
   const byAccount = byActor.Account
 
   if (!byAccount) throw new Error('Cannot create dislike with the non account actor ' + byActor.url)
 
-  const { video: onlyVideo } = await maybeGetOrCreateAPVideo({ videoObject: videoUrl, fetchType: 'with-blacklist' })
+  // Rates are only processed on local videos: don't fetch unknown remote videos
+  const onlyVideo = await loadVideoByUrl(videoUrl, 'with-blacklist')
   if (!onlyVideo?.isLocal()) return
 
   if (!canVideoBeFederated(onlyVideo)) {
@@ -38,10 +41,10 @@ async function processDislike (activity: ActivityDislike, byActor: MActorSignatu
     return
   }
 
-  return sequelizeTypescript.transaction(async t => {
+  return runTransaction(async t => {
     const video = await VideoModel.load(onlyVideo.id, t)
 
-    const existingRate = await AccountVideoRateModel.loadByAccountAndVideoOrUrl(byAccount.id, video.id, activity.id, t)
+    const existingRate = await loadRateOfActivity({ byActor, account: byAccount, video, activityId: activity.id, transaction: t })
     if (existingRate?.type === 'dislike') return
 
     await video.increment('dislikes', { transaction: t })

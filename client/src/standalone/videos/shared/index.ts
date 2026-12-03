@@ -1,4 +1,5 @@
 export * from './auth-http'
+export * from './http-response'
 export * from './peertube-plugin'
 export * from './peertube-theme'
 export * from './live-manager'

@@ -2,7 +2,7 @@ import { ChangeDetectionStrategy, Component, ElementRef, OnInit, inject, viewChi
 import { ActivatedRoute, RouterOutlet } from '@angular/router'
 import { AboutHTML } from '@app/shared/shared-main/instance/instance.service'
 import { HorizontalMenuComponent, HorizontalMenuEntry } from '@app/shared/shared-main/menu/horizontal-menu.component'
-import { ServerConfig, ServerStats } from '@peertube/peertube-models'
+import { ServerConfig } from '@peertube/peertube-models'
 import { ResolverData } from './about-instance.resolver'
 import { InstanceStatRulesComponent } from './instance-stat-rules.component'
 
@@ -23,18 +23,16 @@ export class AboutInstanceComponent implements OnInit {
   readonly descriptionWrapper = viewChild<ElementRef<HTMLInputElement>>('descriptionWrapper')
 
   aboutHTML: AboutHTML
-  serverStats: ServerStats
   serverConfig: ServerConfig
   menuEntries: HorizontalMenuEntry[] = []
 
   ngOnInit () {
     const {
+      about,
       aboutHTML,
-      serverStats,
       serverConfig
     }: ResolverData = this.route.snapshot.data.instanceData
 
-    this.serverStats = serverStats
     this.serverConfig = serverConfig
 
     this.aboutHTML = aboutHTML
@@ -53,7 +51,7 @@ export class AboutInstanceComponent implements OnInit {
       })
     }
 
-    if (aboutHTML.moderationInformation || aboutHTML.codeOfConduct) {
+    if (aboutHTML.moderationInformation || aboutHTML.codeOfConduct || serverConfig.blocklist.publicLog.enabled) {
       this.menuEntries.push({
         label: $localize`Moderation and code of conduct`,
         routerLink: '/about/instance/moderation'
@@ -66,7 +64,7 @@ export class AboutInstanceComponent implements OnInit {
       routerLink: '/about/instance/tech'
     })
 
-    if (serverConfig.instance.support.text) {
+    if (about.instance.support.text) {
       this.menuEntries.push({
         label: $localize`Support`,
         routerLink: '/about/instance/support',

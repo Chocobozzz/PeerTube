@@ -1,9 +1,9 @@
 import { guessAspectRatio } from '@peertube/peertube-core-utils'
 import { ActivityTagObject, VideoChaptersObject, VideoObject, VideoStreamingPlaylistType_Type } from '@peertube/peertube-models'
-import { isVideoChaptersObjectValid } from '@server/helpers/custom-validators/activitypub/video-chapters.js'
-import { deleteAllModels, filterNonExistingModels, retryTransactionWrapper } from '@server/helpers/database-utils.js'
+import { sanitizeAndCheckVideoChaptersObject } from '@server/helpers/custom-validators/activitypub/video-chapters.js'
+import { deleteAllModels, filterNonExistingModels, retryTransactionWrapper, runTransaction } from '@server/helpers/database-utils.js'
 import { createLogger } from '@server/helpers/logger.js'
-import { sequelizeTypescript } from '@server/initializers/database.js'
+import { removeRedundanciesOfStreamingPlaylist } from '@server/lib/redundancy.js'
 import { updateRemoteVideoThumbnail } from '@server/lib/thumbnail.js'
 import { replaceChapters } from '@server/lib/video-chapters.js'
 import { setVideoTags } from '@server/lib/video.js'
@@ -26,7 +26,7 @@ import {
 } from '@server/types/models/index.js'
 import { CreationAttributes, Transaction } from 'sequelize'
 import { fetchAP } from '../../activity.js'
-import { findOwner, getOrCreateAPActor } from '../../actors/index.js'
+import { FetchActorPlaylists, findOwner, getOrCreateAPActor } from '../../actors/index.js'
 import { upsertAPPlayerSettings } from '../../player-settings.js'
 import {
   getCaptionAttributesFromObject,
@@ -44,7 +44,9 @@ const logger = createLogger()
 export abstract class APVideoAbstractBuilder {
   protected abstract videoObject: VideoObject
 
-  protected async getOrCreateVideoChannelFromVideoObject () {
+  protected async getOrCreateVideoChannelFromVideoObject (options: {
+    fetchPlaylists?: FetchActorPlaylists
+  } = {}) {
     const channel = await findOwner({
       rootUrl: this.videoObject.id,
       attributedTo: this.videoObject.attributedTo,
@@ -54,7 +56,13 @@ export abstract class APVideoAbstractBuilder {
 
     if (!channel) throw new Error('Cannot find associated video channel to video ' + this.videoObject.id)
 
-    return getOrCreateAPActor(channel.id, 'all')
+    const actor = await getOrCreateAPActor(channel.url, 'all', {
+      fetchPlaylists: options.fetchPlaylists,
+      fetchedActorObject: channel.actorObject
+    })
+    if (!actor.VideoChannel) throw new Error(`Actor ${actor.url} associated to video ${this.videoObject.id} is not a video channel`)
+
+    return actor
   }
 
   protected async setThumbnails (video: MVideoThumbnails, t?: Transaction) {
@@ -128,13 +136,12 @@ export abstract class APVideoAbstractBuilder {
     const [ videoLive ] = await VideoLiveModel.upsert(attributes, { transaction, returning: true })
 
     await VideoLiveScheduleModel.deleteAllOfLiveId(videoLive.id, transaction)
-    videoLive.LiveSchedules = []
 
-    for (const scheduleAttributes of getLiveSchedulesAttributesFromObject(videoLive, this.videoObject)) {
-      const scheduleModel = new VideoLiveScheduleModel(scheduleAttributes)
-
-      videoLive.LiveSchedules.push(await scheduleModel.save({ transaction }))
-    }
+    // bulkCreate skips model validation: schedules are sanitized by sanitizeAndCheckVideoTorrentObject
+    videoLive.LiveSchedules = await VideoLiveScheduleModel.bulkCreate(
+      getLiveSchedulesAttributesFromObject(videoLive, this.videoObject),
+      { transaction }
+    )
   }
 
   protected async setWebVideoFiles (video: MVideoFull, t: Transaction) {
@@ -150,7 +157,7 @@ export abstract class APVideoAbstractBuilder {
     if (!this.videoObject.hasParts || typeof this.videoObject.hasParts !== 'string') return
 
     const { body } = await fetchAP<VideoChaptersObject>(this.videoObject.hasParts, { preventCrossHostRedirect: false })
-    if (!isVideoChaptersObjectValid(body)) {
+    if (!sanitizeAndCheckVideoChaptersObject(body)) {
       logger.warn('Chapters AP object is not valid, skipping', { body })
       return
     }
@@ -158,7 +165,7 @@ export abstract class APVideoAbstractBuilder {
     logger.debug('Fetched chapters AP object', { body })
 
     return retryTransactionWrapper(() => {
-      return sequelizeTypescript.transaction(async t => {
+      return runTransaction(async t => {
         const chapters = body.hasPart.map(p => ({ title: p.name, timecode: p.startOffset }))
 
         await replaceChapters({ chapters, transaction: t, video })
@@ -254,7 +261,13 @@ export abstract class APVideoAbstractBuilder {
     const { toCreate, oldFiles, t, mode } = options
 
     // Remove video files that do not exist anymore
-    await deleteAllModels(filterNonExistingModels(oldFiles, toCreate.map(({ file }) => file)), t)
+    const toDelete = filterNonExistingModels(oldFiles, toCreate.map(({ file }) => file))
+    await deleteAllModels(toDelete, t)
+
+    // Our cached copy of this playlist still contains the removed resolutions, so it's outdated
+    if (mode === 'streaming-playlist' && toDelete.length !== 0) {
+      await removeRedundanciesOfStreamingPlaylist(toDelete[0].videoStreamingPlaylistId, t)
+    }
 
     // Update or add other one
     const upsertTasks = toCreate.map(async ({ file, infoHash }) => {

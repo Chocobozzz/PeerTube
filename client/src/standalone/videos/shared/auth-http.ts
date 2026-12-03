@@ -1,3 +1,4 @@
+import { encodeVideoPasswordHeader } from '@peertube/peertube-core-utils'
 import { HttpStatusCode, OAuth2ErrorCode, OAuth2ErrorCodeType, UserRefreshToken } from '@peertube/peertube-models'
 import { isSameOrigin, OAuthUserTokens, objectToUrlEncoded } from '../../../root-helpers'
 import { peertubeLocalStorage } from '../../../root-helpers/peertube-web-storage'
@@ -24,7 +25,8 @@ export class AuthHTTP {
     if (isSameOrigin(this.serverUrl, url)) {
       if (this.language) this.headers.set('x-peertube-language', this.language)
 
-      if (videoPassword) this.headers.set('x-peertube-video-password', videoPassword)
+      if (videoPassword) this.headers.set('x-peertube-video-password', encodeVideoPasswordHeader(videoPassword))
+      else this.headers.delete('x-peertube-video-password')
 
       if (videoPassword || optionalAuth) refreshFetchOptions = { headers: this.headers }
     }

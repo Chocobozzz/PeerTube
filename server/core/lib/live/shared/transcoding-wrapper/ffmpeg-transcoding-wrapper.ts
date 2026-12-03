@@ -1,3 +1,4 @@
+import { redactRTMPStreamKeys } from '@peertube/peertube-core-utils'
 import { FFmpegLive } from '@peertube/peertube-ffmpeg'
 import { getFFmpegCommandWrapperOptions } from '@server/helpers/ffmpeg/index.js'
 import { createLogger } from '@server/helpers/logger.js'
@@ -63,7 +64,7 @@ export class FFmpegTranscodingWrapper extends AbstractTranscodingWrapper {
 
     let ffmpegShellCommand: string
     this.ffmpegCommand.on('start', cmdline => {
-      ffmpegShellCommand = cmdline
+      ffmpegShellCommand = redactRTMPStreamKeys(cmdline)
 
       logger.debug('Running ffmpeg command for live', { ffmpegShellCommand })
     })
@@ -114,7 +115,11 @@ export class FFmpegTranscodingWrapper extends AbstractTranscodingWrapper {
     stderr: string
     ffmpegShellCommand: string
   }) {
-    const { err, stdout, stderr, ffmpegShellCommand } = options
+    const { err, ffmpegShellCommand } = options
+
+    const stdout = redactRTMPStreamKeys(options.stdout)
+    const stderr = redactRTMPStreamKeys(options.stderr)
+    if (typeof err?.message === 'string') err.message = redactRTMPStreamKeys(err.message)
 
     // We killed ffmpeg ourselves: it exits in error but has flushed its last segments, so this is a normal end for us
     if (this.aborted) {

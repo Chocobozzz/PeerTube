@@ -2,6 +2,7 @@ import { forceNumber } from '@peertube/peertube-core-utils'
 import { VideoPrivacy, VideoPrivacyType, VideoState, VideoStateType } from '@peertube/peertube-models'
 import { afterCommitIfTransaction } from '@server/helpers/database-utils.js'
 import { CONFIG } from '@server/initializers/config.js'
+import { InternalEventEmitter } from '@server/lib/internal-event-emitter.js'
 import { CreateJobOptions, CreateJobTypeAndPayload, JobQueue } from '@server/lib/job-queue/job-queue.js'
 import { MActor, MActorId, MVideo, MVideoAP, MVideoUUID, MVideoWithBlacklistRights } from '@server/types/models/index.js'
 import { Transaction } from 'sequelize'
@@ -62,6 +63,8 @@ export async function federateVideoIfNeeded (options: {
   transaction?: Transaction
 }) {
   const { video, overriddenByActor, transaction } = options
+
+  InternalEventEmitter.Instance.emit('local-video-federated', { video })
 
   if (!canVideoBeFederated(video)) return
 

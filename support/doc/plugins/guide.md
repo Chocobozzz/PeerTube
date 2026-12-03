@@ -149,9 +149,10 @@ function register (...) {
     label: 'Admin name',
 
     type: 'input',
-    // type: 'input' | 'input-checkbox' | 'input-password' | 'input-textarea' | 'markdown-text' | 'markdown-enhanced' | 'select' | 'html'
+    // type: 'input' | 'input-checkbox' | 'input-password' | 'input-textarea' | 'input-radio' | 'markdown-text' | 'markdown-enhanced' | 'select' | 'html'
 
-    // If type: 'select', give the select available options
+    // If type: 'select' or 'input-radio', give the available options
+    // /!\ With 'input-radio', the user cannot unselect an option: add an explicit option (like "None") if the field is optional
     options: [
       { label: 'Label 1', value: 'value1' },
       { label: 'Label 2', value: 'value2' }
@@ -283,6 +284,22 @@ The `ping` route can be accessed using:
  * `/plugins/:pluginName/:pluginVersion/router/ping`
  * Or `/plugins/:pluginName/router/ping`
 
+**PeerTube >= 9.0**
+
+To add your public pages to the instance sitemap (`/sitemaps/pages.xml`), use the `filter:sitemap.pages.list.result` server hook.
+Each entry has a `url` (absolute, or relative to the instance URL) and optional `lastmod`, `changefreq` and `priority` fields:
+
+```js
+function register ({ registerHook }) {
+  registerHook({
+    target: 'filter:sitemap.pages.list.result',
+    handler: entries => entries.concat([ { url: '/plugins/my-plugin/router/my-page' } ])
+  })
+}
+```
+
+The sitemap is cached, so changes may take up to one day to appear.
+
 
 #### Add custom WebSocket handlers
 
@@ -320,6 +337,48 @@ function register ({
 The `my-websocket-route` route can be accessed using:
  * `/plugins/:pluginName/:pluginVersion/ws/my-websocket-route`
  * Or `/plugins/:pluginName/ws/my-websocket-route`
+
+With horizontal scalability, WebSocket routes are only served by the primary process (secondary processes answer `421 Misdirected Request`).
+
+#### Run code on the primary process
+
+**PeerTube >= 9.0**
+
+With horizontal scalability, PeerTube runs a primary process and secondary processes. Your plugin is registered in every process, but some work must be done by the primary process.
+Routes created using `getRouter` and WebSocket routes are only served by the primary process, but hooks run in the process that handles the request.
+
+Use `registerPrimaryHandler` to register a handler, and `peertubeHelpers.server.callPrimary` to run it on the primary process.
+Called on the primary process, `callPrimary` runs the handler directly, so you don't need to check the process role:
+
+```js
+async function register ({
+  registerHook,
+  registerPrimaryHandler,
+  peertubeHelpers
+}) {
+  // Register it in every process: only the primary process runs it
+  registerPrimaryHandler({
+    name: 'video-updated',
+    handler: async ({ videoId }) => {
+      // Write something in the data directory of the primary process...
+
+      return { done: true }
+    }
+  })
+
+  registerHook({
+    target: 'action:api.video.updated',
+    handler: ({ video }) => {
+      peertubeHelpers.server.callPrimary({ name: 'video-updated', payload: { videoId: video.id } })
+        .catch(err => peertubeHelpers.logger.error('Cannot update the video on the primary process', { err }))
+    }
+  })
+}
+```
+
+ * The payload and the result must be serializable in JSON
+ * `callPrimary` rejects if the handler throws an error, if the primary process is not running, or if it does not answer before `timeout` (30 seconds by default)
+ * A plugin can only call its own handlers
 
 #### Add external auth methods
 
@@ -576,7 +635,11 @@ async function register ({
     autoTagNames: [ 'spam' ],
 
     // Only comment.text is provided
-    handler: async ({ comment }) => {
+    // `trigger` and `currentTags`: PeerTube >= 9.0
+    handler: async ({ comment, trigger, currentTags }) => {
+      // The comment did not change (only the watched words): don't call the spam service again
+      if (trigger === 'rebuild') return { tags: currentTags }
+
       if (await isSpam(comment.text)) return { tags: [ 'spam' ] }
 
       return { tags: [] }
@@ -587,7 +650,11 @@ async function register ({
     autoTagNames: [ 'short-video' ],
 
     // Only video.id, video.name and video.description are provided
-    handler: async ({ video }) => {
+    // `trigger` and `currentTags`: PeerTube >= 9.0
+    handler: async ({ video, trigger, currentTags }) => {
+      // The video files did not change (only its name/description, or the instance watched words): keep the current tags
+      if (trigger === 'metadata' || trigger === 'rebuild') return { tags: currentTags }
+
       const files = await peertubeHelpers.videos.getFiles(video.id)
       const file = [ ...(files?.webVideo?.videoFiles || []), ...(files?.hls?.videoFiles || []) ][0]
 
@@ -612,12 +679,57 @@ How auto taggers work:
  * The handler can only assign tags declared in `autoTagNames`. PeerTube ignores any other tag the handler returns
  * Video tags are assigned to the instance. Comment tags are assigned to both the instance and the video owner
  * Auto taggers run in a job, outside of any database transaction, so they can take time to return (for example to analyze video files or call an external service)
- * Video auto taggers run when a local or remote video is created or updated, imported, or when its source file is replaced. A live video has no file yet when its auto taggers run
- * Comment auto taggers run when a local or remote comment is created
+ * Video auto taggers run when a local or remote video is created, imported, when its name or description is updated, when its file is replaced (source file replacement or studio edition), when a live replay is saved, or when the instance watched words change. A live video has no file yet when its auto taggers run: they run again when its replay is saved
+ * **PeerTube >= 9.0**: the video handler receives a `trigger` explaining why it runs:
+   * `new-video`: the video has just been created (upload, import, duplication, new remote video, live, replay of a permanent live)
+   * `new-file`: the file of the video has been replaced (source file replacement, studio edition, live replaced by its replay), locally or on the remote instance. Studio editions of remote videos are not detected
+   * `metadata`: the name or the description of the video changed, but not its files
+   * `rebuild`: the instance watched words changed, so PeerTube rebuilds the tags of all its videos
+ * **PeerTube >= 9.0**: `currentTags` contains the tags of your `autoTagNames` the video currently has. The tags returned by the handler replace them, so return `currentTags` if you skip the analysis of the video files. `currentTags` is empty both for a video your auto tagger has never analyzed (for example a video created before the installation of your plugin) and for a video it analyzed without assigning a tag: use the storage manager if you need to know which videos you already analyzed
+ * Comment auto taggers run when a local or remote comment is created, or when the watched words of the instance or of the video owner change
+ * **PeerTube >= 9.0**: the comment handler receives a `trigger` (`new-comment` or `rebuild` when the watched words changed) and `currentTags`, the tags of your `autoTagNames` the comment currently has
 
 To remove an auto tagger, pass the same options object (the `handler` reference is used for comparison) to `unregisterVideoAutoTagger` or `unregisterCommentAutoTagger`.
 
 You can read the automatic tags of an object using `peertubeHelpers.automaticTags.getServerVideoAutomaticTags({ videoId })`, `peertubeHelpers.automaticTags.getServerCommentAutomaticTags({ commentId })` or `peertubeHelpers.automaticTags.getAccountCommentAutomaticTags({ commentId, accountId })`.
+
+#### Provide a transcriber
+
+**PeerTube >= 9.0**
+
+Your plugin can generate video subtitles with its own ASR service or tool instead of the whisper engine shipped with PeerTube, using the `filter:transcription.transcriber.result` hook:
+
+```js
+async function register ({ registerHook }) {
+  registerHook({
+    target: 'filter:transcription.transcriber.result',
+
+    // Return `result` to let PeerTube (or another plugin) handle this video
+    // Only video.id, video.uuid, video.name, video.language, video.duration, video.privacy, video.channel and video.account are provided
+    handler: (result, { video }) => {
+      return {
+        name: 'my-asr',
+
+        // workingDirectory is an empty directory removed by PeerTube after the transcription
+        transcribe: async ({ mediaFilePath, language, workingDirectory, signal }) => {
+          const { vtt, detectedLanguage } = await callMyASRService(mediaFilePath, { language, signal })
+
+          // Return undefined to let PeerTube generate the subtitles with its whisper engine
+          if (!vtt) return undefined
+
+          return { language: detectedLanguage, content: vtt }
+        }
+      }
+    }
+  })
+}
+```
+
+How plugin transcribers work:
+ * The returned `language` must be a language code supported by PeerTube (`en`, `de`...). The transcription job fails otherwise
+ * The returned `content` must be WebVTT
+ * PeerTube only installs its whisper engine when a video is not transcribed by a plugin
+ * The hook is not used when transcription is processed by remote runners
 
 #### Server helpers
 
@@ -634,6 +746,15 @@ async function register ({
     await peertubeHelpers.moderation.blockServer({ byAccountId: serverActor.Account.id, hostToBlock: '...' })
   }
 
+  // Get the role of the current PeerTube process: 'primary' or 'secondary' (PeerTube >= 9.0)
+  // With horizontal scalability, the plugin is registered in every process
+  // So use it to run singleton tasks (schedulers, migrations...) on the primary process only
+  {
+    if (peertubeHelpers.server.getProcessRole() === 'primary') {
+      // ...
+    }
+  }
+
   // Load a video
   {
     const video = await peertubeHelpers.videos.loadByUrl('...')
@@ -648,6 +769,11 @@ async function register ({
         support: 'New support text'
       }
     })
+  }
+
+  // Remove a user, with their account, channels and videos
+  {
+    await peertubeHelpers.user.removeUser(userId)
   }
 
   // Send an email
@@ -861,7 +987,7 @@ async function register ({ registerVideoField, peertubeHelpers }) {
     label: 'My added field',
     descriptionHTML: 'Optional description',
 
-    // type: 'input' | 'input-checkbox' | 'input-password' | 'input-textarea' | 'markdown-text' | 'markdown-enhanced' | 'select' | 'html'
+    // type: 'input' | 'input-checkbox' | 'input-password' | 'input-textarea' | 'input-radio' | 'markdown-text' | 'markdown-enhanced' | 'select' | 'html'
     // /!\ 'input-checkbox' could send "false" and "true" strings instead of boolean
     type: 'input-textarea',
 
@@ -1276,7 +1402,7 @@ You built files are in the `dist/` directory. Check `package.json` to correctly 
 You need to have a local PeerTube instance with an administrator account.
 If you're using dev server on your local computer, test your plugin on `localhost:9000` using `npm run dev` because plugin CSS is not injected in Angular webserver (`localhost:3000`).
 
-Install PeerTube CLI (can be installed on another computer/server than the PeerTube instance):
+Install [PeerTube CLI](https://docs.joinpeertube.org/maintain/tools) (can be installed on another computer/server than the PeerTube instance):
 
 ```bash
 npm install -g @peertube/peertube-cli
@@ -1295,6 +1421,17 @@ If the PeerTube instance is running on another server/computer, you must copy yo
 ```sh
 peertube-cli plugins install --path /your/absolute/plugin-or-theme/path
 ```
+
+`plugins install` copies the directory into the instance plugin storage instead of linking to it,
+so rebuilding your plugin/theme afterwards does not change what the instance runs.
+To load a new build, update the plugin/theme:
+
+```bash
+peertube-cli plugins update --path /your/absolute/plugin-or-theme/path
+```
+
+Static files and client scripts are cached by web browsers using the `version` of your `package.json`.
+If you changed them, also bump this `version` or disable the cache of your web browser.
 
 ### Publish
 
@@ -1355,18 +1492,43 @@ This way, older PeerTube versions will still use your old plugin, and new PeerTu
 ### Spam/moderation plugin
 
 If you want to create an antispam/moderation plugin, you could use the following hooks:
- * `filter:api.video.upload.accept.result`: to accept or not local uploads
+ * `filter:api.video.upload.accept.result`: to accept or not local uploads. See [Read the uploaded video file](#read-the-uploaded-video-file) if you need the file content
  * `filter:api.video-thread.create.accept.result`: to accept or not local thread
  * `filter:api.video-comment-reply.create.accept.result`: to accept or not local replies
  * `filter:api.video-threads.list.result`: to change/hide the text of threads
  * `filter:api.video-thread-comments.list.result`: to change/hide the text of replies. Since PeerTube 8.3 this hook only receives a truncated view of the thread, and its `total` is the number of direct replies of the root comment
  * `filter:api.video-comment-replies.list.result`: to change/hide the text of the replies loaded after the thread (PeerTube >= 8.3)
  * `filter:video.auto-blacklist.result`: to automatically blacklist local or remote videos
+ * `filter:video.ownership-change.release-auto-blacklist.result`: to keep or release a video blocked by the instance auto blacklist policy when its ownership (or the ownership of its channel) changes (PeerTube >= 9.0). The result is `true` by default if the next owner bypasses the auto blacklist, `false` otherwise. Params are `{ video, videoBlacklist, nextOwner }`, `nextOwner` being the next owner user (use `nextOwner.hasRight()` or `nextOwner.hasAdminFlag()` to check its permissions). Manual blocks and blocks of auto tag policies are never released
  * `filter:admin-users-list.bulk-actions.create.result`: to add bulk actions in the admin users list
  * `filter:admin-video-comments-list.actions.create.result`: to add actions in the admin video comments list
  * `filter:admin-video-comments-list.bulk-actions.create.result`: to add bulk actions in the admin video comments list
  * `filter:user-moderation.actions.create.result`: to add actions in the user moderation dropdown (available in multiple views)
  * `filter:admin-abuse-list.actions.create.result`: to add actions in the admin abuse list
+
+### Read the uploaded video file
+
+`filter:api.video.upload.accept.result` and `filter:api.video.update-file.accept.result` receive the uploaded file in the `videoFile` parameter.
+
+When object storage is enabled, resumable uploads are staged in object storage and the file is not on the local disk of the PeerTube process. Since PeerTube 9.0, `videoFile.url` is then set to a temporary URL (valid one hour) of the staged file: read it using HTTP (range requests are supported) or give it to `ffprobe`/`ffmpeg`.
+
+For compatibility, PeerTube still downloads the staged file to `videoFile.path` if a plugin uses one of these hooks. This download happens in the upload request and may time out for big files: it will be removed in PeerTube 10.0, so don't rely on `videoFile.path` when `videoFile.url` is set.
+
+```js
+registerHook({
+  target: 'filter:api.video.upload.accept.result',
+  handler: async ({ accepted }, { videoFile }) => {
+    if (!accepted) return { accepted: false }
+
+    // videoFile.url is set if the upload is staged in object storage, videoFile.path otherwise
+    const input = videoFile.url ?? videoFile.path
+
+    // ... check the file content (using ffprobe for example)
+
+    return { accepted: true }
+  }
+})
+```
 
 ### Other plugin examples
 

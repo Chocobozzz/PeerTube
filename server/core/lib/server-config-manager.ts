@@ -11,6 +11,8 @@ import {
 import { getServerCommit } from '@server/helpers/version.js'
 import { CONFIG, isEmailEnabled } from '@server/initializers/config.js'
 import { CONSTRAINTS_FIELDS, DEFAULT_THEME_NAME, PEERTUBE_VERSION, WEBSERVER } from '@server/initializers/constants.js'
+import { getInstanceInformation } from '@server/lib/instance-translation.js'
+import { getResumableUploadMinChunkSize } from '@server/lib/object-storage/config.js'
 import { isSignupAllowed, isSignupAllowedForCurrentIP } from '@server/lib/signup.js'
 import { ActorCustomPageModel } from '@server/models/account/actor-custom-page.js'
 import { getServerActor } from '@server/models/application/application.js'
@@ -19,6 +21,7 @@ import { MActorImage, MActorUploadImages, MUploadImage } from '@server/types/mod
 import { Hooks } from './plugins/hooks.js'
 import { PluginManager } from './plugins/plugin-manager.js'
 import { getThemeOrDefault } from './plugins/theme-utils.js'
+import { RedisChannels } from './redis/index.js'
 import { VideoTranscodingProfilesManager } from './transcoding/default-transcoding-profiles.js'
 import { logoTypeToUploadImageEnum } from './upload-image.js'
 
@@ -37,23 +40,36 @@ class ServerConfigManager {
   private constructor () {}
 
   async init () {
-    const instanceHomepage = await ActorCustomPageModel.loadInstanceHomepage()
+    await this.reloadHomepageState()
+  }
 
-    this.updateHomepageState(instanceHomepage?.content)
+  // The homepage can be updated by any process of the platform
+  async listenForHomepageChanges () {
+    await RedisChannels.homepageChanged.subscribe(() => this.reloadHomepageState())
   }
 
   updateHomepageState (content: string) {
     this.homepageEnabled = !!content
+
+    RedisChannels.homepageChanged.broadcast()
   }
 
   isHomepageEnabled () {
     return this.homepageEnabled
   }
 
-  async getHTMLServerConfig (): Promise<HTMLServerConfig> {
+  private async reloadHomepageState () {
+    const instanceHomepage = await ActorCustomPageModel.loadInstanceHomepage()
+
+    this.homepageEnabled = !!instanceHomepage?.content
+  }
+
+  // Instance information is translated in `language` when the instance has a translation for it
+  async getHTMLServerConfig (language?: string): Promise<HTMLServerConfig> {
     if (this.serverCommit === undefined) this.serverCommit = await getServerCommit()
 
     const serverActor = await getServerActor()
+    const information = getInstanceInformation(language)
 
     const defaultTheme = getThemeOrDefault(CONFIG.THEME.DEFAULT, DEFAULT_THEME_NAME)
 
@@ -68,12 +84,16 @@ class ServerConfigManager {
             preferAuthorDisplayName: CONFIG.CLIENT.VIDEOS.MINIATURE.PREFER_AUTHOR_DISPLAY_NAME
           },
           resumableUpload: {
-            maxChunkSize: CONFIG.CLIENT.VIDEOS.RESUMABLE_UPLOAD.MAX_CHUNK_SIZE
+            maxChunkSize: CONFIG.CLIENT.VIDEOS.RESUMABLE_UPLOAD.MAX_CHUNK_SIZE,
+
+            // S3 rejects a smaller multipart part on S3 streaming upload
+            minChunkSize: getResumableUploadMinChunkSize()
           }
         },
         browseVideos: {
           defaultSort: CONFIG.CLIENT.BROWSE_VIDEOS.DEFAULT_SORT,
-          defaultScope: CONFIG.CLIENT.BROWSE_VIDEOS.DEFAULT_SCOPE
+          defaultScope: CONFIG.CLIENT.BROWSE_VIDEOS.DEFAULT_SCOPE,
+          includeScheduledLive: CONFIG.CLIENT.BROWSE_VIDEOS.INCLUDE_SCHEDULED_LIVE
         },
         menu: {
           login: {
@@ -104,6 +124,8 @@ class ServerConfigManager {
 
           commentsPolicy: CONFIG.DEFAULTS.PUBLISH.COMMENTS_POLICY,
 
+          recommendationScope: CONFIG.DEFAULTS.PUBLISH.RECOMMENDATION_SCOPE,
+
           privacy: CONFIG.DEFAULTS.PUBLISH.PRIVACY,
           licence: CONFIG.DEFAULTS.PUBLISH.LICENCE
         },
@@ -132,15 +154,21 @@ class ServerConfigManager {
         }
       },
 
+      security: {
+        passwordConfirmation: {
+          enabled: CONFIG.SECURITY.PASSWORD_CONFIRMATION.ENABLED
+        }
+      },
+
       instance: {
         name: CONFIG.INSTANCE.NAME,
-        shortDescription: CONFIG.INSTANCE.SHORT_DESCRIPTION,
+        shortDescription: information.shortDescription,
         isNSFW: CONFIG.INSTANCE.IS_NSFW,
         defaultNSFWPolicy: CONFIG.INSTANCE.DEFAULT_NSFW_POLICY,
         defaultClientRoute: CONFIG.INSTANCE.DEFAULT_CLIENT_ROUTE,
         serverCountry: CONFIG.INSTANCE.SERVER_COUNTRY,
         support: {
-          text: CONFIG.INSTANCE.SUPPORT.TEXT
+          text: information.supportText
         },
         social: {
           blueskyLink: CONFIG.INSTANCE.SOCIAL.BLUESKY,
@@ -284,7 +312,11 @@ class ServerConfigManager {
           enabled: CONFIG.IMPORT.VIDEO_CHANNEL_SYNCHRONIZATION.ENABLED
         },
         users: {
-          enabled: CONFIG.IMPORT.USERS.ENABLED
+          enabled: CONFIG.IMPORT.USERS.ENABLED,
+
+          resumableUpload: {
+            minChunkSize: getResumableUploadMinChunkSize()
+          }
         }
       },
       export: {
@@ -402,6 +434,8 @@ class ServerConfigManager {
 
       views: {
         videos: {
+          countViewAfter: CONFIG.VIEWS.VIDEOS.COUNT_VIEW_AFTER,
+
           remote: {
             maxAge: CONFIG.VIEWS.VIDEOS.REMOTE.MAX_AGE
           },
@@ -443,7 +477,7 @@ class ServerConfigManager {
     }
   }
 
-  async getServerConfig (ip?: string): Promise<ServerConfig> {
+  async getServerConfig (ip?: string, language?: string): Promise<ServerConfig> {
     const { allowed } = await Hooks.wrapPromiseFun(
       isSignupAllowed,
       {
@@ -467,7 +501,7 @@ class ServerConfigManager {
       requiresEmailVerification: CONFIG.SIGNUP.REQUIRES_EMAIL_VERIFICATION
     } satisfies ServerConfig['signup']
 
-    const htmlConfig = await this.getHTMLServerConfig()
+    const htmlConfig = await this.getHTMLServerConfig(language)
 
     return { ...htmlConfig, signup }
   }
@@ -568,7 +602,7 @@ class ServerConfigManager {
     const customLogo = this.getLogo(serverActor, width)
 
     if (customLogo) {
-      return WEBSERVER.URL + customLogo.getStaticPath()
+      return customLogo.getLocalFileUrl()
     }
 
     return `${WEBSERVER.URL}/client/assets/images/icons/icon-${width}x${width}.png`

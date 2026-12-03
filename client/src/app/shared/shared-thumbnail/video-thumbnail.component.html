@@ -52,11 +52,11 @@
 
 <!-- Duration, live state and watch progress are only rendered inside the (hidden) link, so expose them to screen readers here -->
 @if (ariaHidden()) {
-  <span class="visually-hidden">{{ a11yOverlaysSummary }}</span>
+  <span class="visually-hidden" data-nosnippet>{{ a11yOverlaysSummary }}</span>
 }
 
 <ng-template #aContent>
-  <img alt="" [attr.src]="src" [srcset]="srcset" [sizes]="sizes()" [ngClass]="{ 'blur-filter': blur() }" />
+  <img alt="" [attr.src]="src" [srcset]="srcset" [sizes]="sizes()" [ngClass]="{ 'blur-filter': blur() }" (error)="onThumbnailError()" />
 
   <div class="label-overlay pt-badge badge-warning"><ng-content select="label-warning"></ng-content></div>
   <div class="label-overlay pt-badge badge-danger"><ng-content select="label-danger"></ng-content></div>
@@ -75,7 +75,7 @@
       }
     </div>
   } @else if (getDurationLabel()) {
-    <div class="duration-overlay">{{ getDurationLabel() }}</div>
+    <div class="duration-overlay" data-nosnippet>{{ getDurationLabel() }}</div>
   }
 
   @if (playOverlay()) {

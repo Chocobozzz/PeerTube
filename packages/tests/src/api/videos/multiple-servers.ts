@@ -1,7 +1,14 @@
 /* oxlint-disable @typescript-eslint/no-unused-expressions,@typescript-eslint/require-await */
 
-import { maxBy, wait } from '@peertube/peertube-core-utils'
-import { HttpStatusCode, VideoCommentPolicy, VideoCommentThreadTree, VideoPrivacy } from '@peertube/peertube-models'
+import { maxBy, promiseMap, wait } from '@peertube/peertube-core-utils'
+import {
+  HttpStatusCode,
+  VideoCommentPolicy,
+  VideoCommentThreadTree,
+  VideoCommercialContent,
+  VideoPrivacy,
+  VideoRecommendationScope
+} from '@peertube/peertube-models'
 import { buildAbsoluteFixturePath } from '@peertube/peertube-node-utils'
 import {
   PeerTubeServer,
@@ -16,9 +23,8 @@ import {
 } from '@peertube/peertube-server-commands'
 import { dateIsValid, testImageGeneratedByFFmpeg } from '@tests/shared/checks.js'
 import { checkTmpIsEmpty } from '@tests/shared/directories.js'
-import { checkVideoFilesWereRemoved, completeVideoCheck, saveVideoInServers } from '@tests/shared/videos.js'
 import { checkWebTorrentWorks } from '@tests/shared/p2p.js'
-import Bluebird from 'bluebird'
+import { checkVideoFilesWereRemoved, completeVideoCheck, saveVideoInServers } from '@tests/shared/videos.js'
 import { expect } from 'chai'
 import request from 'supertest'
 
@@ -85,7 +91,7 @@ describe('Test multiple servers', function () {
       // All servers should have this video
       let publishedAt: string = null
 
-      await Bluebird.map(servers, async server => {
+      await promiseMap(servers, async server => {
         const { data } = await server.videos.list()
         expect(data).to.be.an('array')
         expect(data.length).to.equal(1)
@@ -175,7 +181,7 @@ describe('Test multiple servers', function () {
       await waitJobs(servers)
 
       // All servers should have this video
-      await Bluebird.map(servers, async server => {
+      await promiseMap(servers, async server => {
         const checkAttributes = {
           name: 'my super name for server 2',
           category: 4,
@@ -273,7 +279,7 @@ describe('Test multiple servers', function () {
       await waitJobs(servers)
 
       // All servers should have this video
-      await Bluebird.map(servers, async server => {
+      await promiseMap(servers, async server => {
         const { data } = await server.videos.list()
 
         expect(data).to.be.an('array')
@@ -661,7 +667,7 @@ describe('Test multiple servers', function () {
     it('Should have the video 3 updated on each server', async function () {
       this.timeout(30000)
 
-      await Bluebird.map(servers, async server => {
+      await promiseMap(servers, async server => {
         const { data } = await server.videos.list()
 
         const videoUpdated = data.find(video => video.name === 'my super video updated')
@@ -749,10 +755,10 @@ describe('Test multiple servers', function () {
     it('Should remove the videos 3 and 3-2 by asking server 3 and correctly delete files', async function () {
       this.timeout(30000)
 
-      for (const id of [ toRemove[0].id, toRemove[1].id ]) {
-        await saveVideoInServers(servers, id)
+      for (const video of [ toRemove[0], toRemove[1] ]) {
+        await saveVideoInServers(servers, video.uuid)
 
-        await servers[2].videos.remove({ id })
+        await servers[2].videos.remove({ id: video.id })
 
         await waitJobs(servers)
 
@@ -1041,7 +1047,8 @@ describe('Test multiple servers', function () {
 
       const attributes = {
         commentsPolicy: VideoCommentPolicy.DISABLED,
-        downloadEnabled: false
+        downloadEnabled: false,
+        recommendationScope: VideoRecommendationScope.LOCAL
       }
 
       await servers[0].videos.update({ id: videoUUID, attributes })
@@ -1053,6 +1060,12 @@ describe('Test multiple servers', function () {
         expect(video.commentsPolicy.id).to.equal(VideoCommentPolicy.DISABLED)
         expect(video.commentsPolicy.label).to.equal('Disabled')
         expect(video.downloadEnabled).to.be.false
+        expect(video.recommendationScope.id).to.equal(VideoRecommendationScope.LOCAL)
+
+        const { data } = await server.videos.list()
+        const listedVideo = data.find(v => v.uuid === videoUUID)
+        expect(listedVideo.recommendationScope.id).to.equal(VideoRecommendationScope.LOCAL)
+        expect(listedVideo.recommendationScope.label).to.equal('Videos of the same platform')
 
         const text = 'my super forbidden comment'
         await server.comments.createThread({ videoId: videoUUID, text, expectedStatus: HttpStatusCode.CONFLICT_409 })
@@ -1079,7 +1092,7 @@ describe('Test multiple servers', function () {
 
       await waitJobs(servers)
 
-      await Bluebird.map(servers, async server => {
+      await promiseMap(servers, async server => {
         const { data } = await server.videos.list()
         const video = data.find(v => v.name === 'minimum parameters')
 
@@ -1139,6 +1152,90 @@ describe('Test multiple servers', function () {
           }
         })
       })
+    })
+  })
+
+  describe('Commercial content', function () {
+    it('Should default a new video to no commercial content', async function () {
+      this.timeout(60000)
+
+      const { uuid } = await servers[0].videos.quickUpload({ name: 'none' })
+
+      await waitJobs(servers)
+
+      for (const server of servers) {
+        const video = await server.videos.get({ id: uuid })
+
+        expect(video.commercialContent.id).to.equal(VideoCommercialContent.NONE)
+        expect(video.commercialContent.label).to.equal('None')
+
+        const { data } = await server.videos.list()
+        const listedVideo = data.find(v => v.uuid === uuid)
+        expect(listedVideo.recommendationScope.id).to.equal(VideoRecommendationScope.ALL)
+        expect(listedVideo.recommendationScope.label).to.equal('All videos')
+      }
+    })
+
+    it('Should upload videos with commercial content and federate it', async function () {
+      this.timeout(60000)
+
+      const toUpload = [
+        { name: 'promotional', commercialContent: VideoCommercialContent.PROMOTIONAL, mode: 'legacy' as const },
+        { name: 'paid partnership', commercialContent: VideoCommercialContent.PAID_PARTNERSHIP, mode: 'resumable' as const }
+      ]
+
+      const uuids: string[] = []
+
+      for (const { mode, ...attributes } of toUpload) {
+        const { uuid } = await servers[0].videos.upload({ attributes, mode })
+        uuids.push(uuid)
+      }
+
+      await waitJobs(servers)
+
+      for (const server of servers) {
+        for (let i = 0; i < toUpload.length; i++) {
+          const video = await server.videos.get({ id: uuids[i] })
+          expect(video.commercialContent.id).to.equal(toUpload[i].commercialContent)
+        }
+
+        const { data } = await server.videos.list()
+        const paidPartnership = data.find(v => v.uuid === uuids[1])
+
+        expect(paidPartnership.commercialContent.id).to.equal(VideoCommercialContent.PAID_PARTNERSHIP)
+        expect(paidPartnership.commercialContent.label).to.equal('Paid partnership')
+      }
+    })
+
+    it('Should update the commercial content and federate it', async function () {
+      this.timeout(60000)
+
+      const { uuid } = await servers[0].videos.quickUpload({ name: 'to update' })
+
+      await servers[0].videos.update({ id: uuid, attributes: { commercialContent: VideoCommercialContent.PAID_PARTNERSHIP } })
+      await waitJobs(servers)
+
+      for (const server of servers) {
+        const video = await server.videos.get({ id: uuid })
+        expect(video.commercialContent.id).to.equal(VideoCommercialContent.PAID_PARTNERSHIP)
+      }
+
+      // Updating another attribute doesn't reset the commercial content
+      await servers[0].videos.update({ id: uuid, attributes: { name: 'to update 2' } })
+      await waitJobs(servers)
+
+      for (const server of servers) {
+        const video = await server.videos.get({ id: uuid })
+        expect(video.commercialContent.id).to.equal(VideoCommercialContent.PAID_PARTNERSHIP)
+      }
+
+      await servers[0].videos.update({ id: uuid, attributes: { commercialContent: VideoCommercialContent.NONE } })
+      await waitJobs(servers)
+
+      for (const server of servers) {
+        const video = await server.videos.get({ id: uuid })
+        expect(video.commercialContent.id).to.equal(VideoCommercialContent.NONE)
+      }
     })
   })
 

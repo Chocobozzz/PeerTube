@@ -8,11 +8,14 @@ import {
   UserExport,
   UserNotificationSettingValue,
   VideoCommentObject,
+  VideoAIUsage,
+  VideoCommercialContent,
   VideoCommentPolicy,
   VideoEmbedPrivacyPolicy,
   VideoObject,
   VideoPlaylistPrivacy,
-  VideoPrivacy
+  VideoPrivacy,
+  VideoRecommendationScope
 } from '@peertube/peertube-models'
 import { getFilenameFromUrl } from '@peertube/peertube-node-utils'
 import {
@@ -176,6 +179,10 @@ export async function prepareImportExportTests (options: {
 
   await remoteServer.config.enableMinimumTranscoding()
 
+  // Imported lives depend on the live configuration of the instance
+  await remoteServer.config.enableLive({ allowReplay: true })
+  if (blockedServer) await blockedServer.config.enableLive()
+
   await Promise.all([
     doubleFollow(server, remoteServer),
 
@@ -236,6 +243,9 @@ export async function prepareImportExportTests (options: {
       category: 12,
       tags: [ 'tag1', 'tag2' ],
       commentsPolicy: VideoCommentPolicy.DISABLED,
+      recommendationScope: VideoRecommendationScope.CHANNEL,
+      aiUsage: VideoAIUsage.AI_GENERATED,
+      commercialContent: VideoCommercialContent.PROMOTIONAL,
       description: 'video description',
       downloadEnabled: false,
       language: 'fr',
@@ -270,7 +280,17 @@ export async function prepareImportExportTests (options: {
   })
 
   // My settings
-  await server.users.updateMe({ token: noahToken, description: 'super noah description', p2pEnabled: false, language: 'fr' })
+  await server.users.updateMe({
+    token: noahToken,
+    description: 'super noah description',
+    p2pEnabled: false,
+    language: 'fr',
+    videoLanguages: [ 'fr', 'en' ],
+    videoCategories: [ 13, 15 ],
+    videoLive: 'false',
+    // Don't hide noah videos
+    aiUsagesHidden: [ VideoAIUsage.CONTAINS_AI ]
+  })
 
   // My notification settings
   await server.notifications.updateMySettings({

@@ -1,5 +1,5 @@
-import express from 'express'
-import { sanitizeUrl } from '@server/helpers/core-utils.js'
+import { HttpStatusCode, ResultList, VideoPlaylist, VideoPlaylistsSearchQueryAfterSanitize } from '@peertube/peertube-models'
+import { sanitizeUrl } from '@peertube/peertube-node-utils'
 import { isUserAbleToSearchRemoteURI } from '@server/helpers/express-utils.js'
 import { createLogger } from '@server/helpers/logger.js'
 import { pickSearchPlaylistQuery } from '@server/helpers/query.js'
@@ -10,16 +10,19 @@ import { WEBSERVER } from '@server/initializers/constants.js'
 import { findLatestAPRedirection } from '@server/lib/activitypub/activity.js'
 import { getOrCreateAPVideoPlaylist } from '@server/lib/activitypub/playlists/get.js'
 import { Hooks } from '@server/lib/plugins/hooks.js'
-import { buildMutedForSearchIndex, isSearchIndexSearch, isURISearch } from '@server/lib/search.js'
+import { isLocalUrl } from '@server/lib/activitypub/url.js'
+import {
+  buildMutedForSearchIndex,
+  isSearchHostBlocked,
+  isSearchIndexSearch,
+  isSearchResultBlocked,
+  isURISearch
+} from '@server/lib/search.js'
+import { withReplicaReadsFromRes } from '@server/middlewares/replica-reads.js'
 import { getServerActor } from '@server/models/application/application.js'
 import { VideoPlaylistModel } from '@server/models/video/video-playlist.js'
 import { MVideoPlaylistFullSummary } from '@server/types/models/index.js'
-import {
-  HttpStatusCode,
-  ResultList,
-  VideoPlaylist,
-  VideoPlaylistsSearchQueryAfterSanitize
-} from '@peertube/peertube-models'
+import express from 'express'
 import {
   asyncMiddleware,
   openapiOperationDoc,
@@ -65,7 +68,7 @@ function searchVideoPlaylists (req: express.Request, res: express.Response) {
     return searchVideoPlaylistsIndex(query, res)
   }
 
-  return searchVideoPlaylistsDB(query, res)
+  return withReplicaReadsFromRes(res, () => searchVideoPlaylistsDB(query, res))
 }
 
 async function searchVideoPlaylistsIndex (query: VideoPlaylistsSearchQueryAfterSanitize, res: express.Response) {
@@ -94,9 +97,12 @@ async function searchVideoPlaylistsIndex (query: VideoPlaylistsSearchQueryAfterS
 
 async function searchVideoPlaylistsDB (query: VideoPlaylistsSearchQueryAfterSanitize, res: express.Response) {
   const serverActor = await getServerActor()
+  const user = res.locals.oauth?.token.User
 
   const apiOptions = await Hooks.wrapObject({
     ...query,
+
+    blockerAccountIds: [ serverActor.Account.id, user?.Account.id ].filter(id => !!id),
 
     followerActorId: serverActor.id
   }, 'filter:api.search.video-playlists.local.list.params')
@@ -113,9 +119,13 @@ async function searchVideoPlaylistsDB (query: VideoPlaylistsSearchQueryAfterSani
 async function searchVideoPlaylistsURI (search: string, req: express.Request, res: express.Response) {
   let videoPlaylist: MVideoPlaylistFullSummary
 
-  if (isUserAbleToSearchRemoteURI(res)) {
+  // Local URLs are resolved from the database: federation refuses to fetch local playlists
+  if (isUserAbleToSearchRemoteURI(res) && !isLocalUrl(search)) {
     try {
+      if (await isSearchHostBlocked({ url: search }, res)) return res.json({ total: 0, data: [] })
+
       const url = await findLatestAPRedirection(search)
+      if (await isSearchHostBlocked({ url }, res)) return res.json({ total: 0, data: [] })
 
       videoPlaylist = await getOrCreateAPVideoPlaylist(url)
     } catch (err) {
@@ -124,6 +134,8 @@ async function searchVideoPlaylistsURI (search: string, req: express.Request, re
   } else {
     videoPlaylist = await searchLocalUrl(sanitizeLocalUrl(search), url => VideoPlaylistModel.loadByUrlWithAccountAndChannelSummary(url))
   }
+
+  if (videoPlaylist && await isSearchResultBlocked(videoPlaylist.OwnerAccount, res)) videoPlaylist = undefined
 
   // The resolved playlist may still be private
   if (videoPlaylist && !await checkCanSeePlaylist({ req, res, videoPlaylist })) return

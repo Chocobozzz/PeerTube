@@ -1,15 +1,17 @@
-import express from 'express'
+import { HttpStatusCode } from '@peertube/peertube-models'
 import { generateOTPSecret, isOTPValid } from '@server/helpers/otp.js'
 import { encrypt } from '@server/helpers/peertube-crypto.js'
 import { CONFIG } from '@server/initializers/config.js'
-import { Redis } from '@server/lib/redis.js'
+import { auditLog, buildUserAuditEntity, getAuditActorFromRes } from '@server/lib/audit-log/index.js'
+import { Redis } from '@server/lib/redis/index.js'
 import { asyncMiddleware, authenticate, confirmTokenRateLimiter, usersCheckCurrentPasswordFactory } from '@server/middlewares/index.js'
 import {
   confirmTwoFactorValidator,
   disableTwoFactorValidator,
   requestOrConfirmTwoFactorValidator
 } from '@server/middlewares/validators/two-factor.js'
-import { HttpStatusCode } from '@peertube/peertube-models'
+import { OAuthTokenModel } from '@server/models/oauth/oauth-token.js'
+import express from 'express'
 
 const twoFactorRouter = express.Router()
 
@@ -83,8 +85,18 @@ async function confirmRequestTwoFactor (req: express.Request, res: express.Respo
     })
   }
 
+  const oldUserAuditEntity = auditLog.snapshot(() => buildUserAuditEntity(user))
+
   user.otpSecret = encryptedSecret
   await user.save()
+
+  // Invalidate other sessions
+  const authToken = res.locals.oauth.token
+  if (authToken.User.id === user.id) {
+    await OAuthTokenModel.deleteUserToken({ userId: user.id, accessTokenException: authToken.accessToken })
+  }
+
+  auditLog.update(getAuditActorFromRes(res), () => buildUserAuditEntity(user), oldUserAuditEntity)
 
   return res.sendStatus(HttpStatusCode.NO_CONTENT_204)
 }
@@ -92,8 +104,12 @@ async function confirmRequestTwoFactor (req: express.Request, res: express.Respo
 async function disableTwoFactor (req: express.Request, res: express.Response) {
   const user = res.locals.user
 
+  const oldUserAuditEntity = auditLog.snapshot(() => buildUserAuditEntity(user))
+
   user.otpSecret = null
   await user.save()
+
+  auditLog.update(getAuditActorFromRes(res), () => buildUserAuditEntity(user), oldUserAuditEntity)
 
   return res.sendStatus(HttpStatusCode.NO_CONTENT_204)
 }

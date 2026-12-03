@@ -20,6 +20,8 @@ import {
   UserNotificationSettingValue,
   UserSettingsExportJSON,
   UserVideoHistoryExportJSON,
+  VideoAIUsage,
+  VideoCommercialContent,
   VideoChapterObject,
   VideoCommentObject,
   VideoCreateResult,
@@ -99,7 +101,11 @@ function runTest (withObjectStorage: boolean) {
       noahToken,
       server,
       remoteServer
-    } = await prepareImportExportTests({ emails, objectStorage, withBlockedServer: false }))
+    } = await prepareImportExportTests({
+      emails,
+      objectStorage,
+      withBlockedServer: false
+    }))
 
     // Create collaboration to ensure we don't export them
     const userToken = await server.users.generateUserAndToken('user')
@@ -403,6 +409,10 @@ function runTest (withObjectStorage: boolean) {
       const json = await parseZIPJSONFile<UserSettingsExportJSON>(zip, 'peertube/user-settings.json')
       expect(json.email).to.equal('noah@example.com')
       expect(json.p2pEnabled).to.be.false
+      expect(json.videoLanguages).to.deep.equal([ 'fr', 'en' ])
+      expect(json.videoCategories).to.deep.equal([ 13, 15 ])
+      expect(json.videoLive).to.equal('false')
+      expect(json.aiUsagesHidden).to.deep.equal([ VideoAIUsage.CONTAINS_AI ])
       expect(json.notificationSettings.myVideoPublished).to.equal(UserNotificationSettingValue.NONE)
       expect(json.notificationSettings.commentMention).to.equal(UserNotificationSettingValue.EMAIL)
     }
@@ -601,6 +611,8 @@ function runTest (withObjectStorage: boolean) {
       {
         const secondaryChannelVideo = json.videos.find(v => v.name === 'noah public video second channel')
         expect(secondaryChannelVideo.channel.name).to.equal('noah_second_channel')
+        expect(secondaryChannelVideo.aiUsage).to.equal(VideoAIUsage.AI_GENERATED)
+        expect(secondaryChannelVideo.commercialContent).to.equal(VideoCommercialContent.PROMOTIONAL)
       }
     }
 

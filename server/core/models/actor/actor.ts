@@ -2,6 +2,7 @@ import { findAppropriateImage, forceNumber, maxBy } from '@peertube/peertube-cor
 import { ActivityIconObject, ActorImageType, ActorImageType_Type, type ActivityPubActorType } from '@peertube/peertube-models'
 import { AttributesOnly } from '@peertube/peertube-typescript-utils'
 import { activityPubContextify } from '@server/helpers/activity-pub-utils.js'
+import { createPrivateAndPublicKeys } from '@server/helpers/peertube-crypto.js'
 import { getContextFilter } from '@server/lib/activitypub/context.js'
 import { ModelCache } from '@server/models/shared/model-cache.js'
 import { Op, QueryTypes, Transaction, col, fn, literal, where } from 'sequelize'
@@ -50,7 +51,7 @@ import { AccountModel } from '../account/account.js'
 import { getServerActor } from '../application/application.js'
 import { UploadImageModel } from '../application/upload-image.js'
 import { ServerModel } from '../server/server.js'
-import { SequelizeModel, buildSQLAttributes, isOutdated, throwIfNotValid } from '../shared/index.js'
+import { SequelizeModel, buildSQLAttributes, isOutdated, setAsUpdated, throwIfNotValid } from '../shared/index.js'
 import { VideoChannelModel } from '../video/video-channel.js'
 import { VideoModel } from '../video/video.js'
 import { ActorFollowModel } from './actor-follow.js'
@@ -165,7 +166,9 @@ export const unusedActorAttributesForAPI: (keyof AttributesOnly<ActorModel>)[] =
       fields: [ 'followersUrl' ]
     },
     {
-      fields: [ 'accountId' ],
+      // Covering index to increase performance of video list queries that join actors to check follows/blocklist
+      name: 'actor_account_id',
+      fields: [ literal('"accountId") INCLUDE ("id", "serverId"') as any ],
       unique: true
     },
     {
@@ -341,11 +344,13 @@ export class ActorModel extends SequelizeModel<ActorModel> {
   @BeforeDestroy
   static async reserveActor (instance: ActorModel, options) {
     if (instance.isLocal()) {
+      const { publicKey, privateKey } = await ActorModel.getOrCreateKeysForReservation(instance, options.transaction)
+
       await ActorReservedModel.create({
         preferredUsername: instance.preferredUsername,
         url: instance.url,
-        publicKey: instance.publicKey,
-        privateKey: instance.privateKey,
+        publicKey,
+        privateKey,
         actorId: instance.id,
         accountId: instance.accountId,
         videoChannelId: instance.videoChannelId
@@ -353,6 +358,18 @@ export class ActorModel extends SequelizeModel<ActorModel> {
     }
 
     return undefined
+  }
+
+  // Keys of a local actor are generated asynchronously
+  // Reserved actors need keys to sign the Delete activity sent after the actor deletion
+  private static async getOrCreateKeysForReservation (instance: ActorModel, transaction: Transaction) {
+    if (instance.publicKey && instance.privateKey) return { publicKey: instance.publicKey, privateKey: instance.privateKey }
+
+    // The instance may be stale if the job generated the keys after its load
+    const fromDB = await ActorModel.unscoped().findByPk(instance.id, { attributes: [ 'publicKey', 'privateKey' ], transaction })
+    if (fromDB?.publicKey && fromDB?.privateKey) return { publicKey: fromDB.publicKey, privateKey: fromDB.privateKey }
+
+    return createPrivateAndPublicKeys()
   }
 
   // ---------------------------------------------------------------------------
@@ -404,7 +421,7 @@ export class ActorModel extends SequelizeModel<ActorModel> {
     if (id === actorServer.id) return actorServer
 
     return ActorModel.unscoped().findOne({
-      attributes: [ 'id', 'createdAt', 'updatedAt', 'serverId' ],
+      attributes: [ 'id', 'url', 'createdAt', 'updatedAt', 'serverId' ],
       where: { id },
       transaction
     })
@@ -577,8 +594,11 @@ export class ActorModel extends SequelizeModel<ActorModel> {
             url
           },
           {
-            serverId,
-            preferredUsername
+            // Use lower() to match the unique (lower(preferredUsername), serverId) index
+            [Op.and]: [
+              { serverId },
+              ActorModel.wherePreferredUsername(preferredUsername)
+            ]
           }
         ]
       },
@@ -595,6 +615,9 @@ export class ActorModel extends SequelizeModel<ActorModel> {
     transaction?: Transaction
   }) {
     const { transaction, ofId, type, by } = options
+
+    // The number of accepted follows did not change
+    if (!by) return
 
     const sanitizedOfId = forceNumber(ofId)
     const where = { id: sanitizedOfId }
@@ -615,8 +638,6 @@ export class ActorModel extends SequelizeModel<ActorModel> {
     // Remote actor where we don't store all the actor follows
     // So we just increment the counter
     if (actor.serverId) {
-      if (!by) return
-
       return ActorModel.increment(columnToUpdate, {
         by,
         where,
@@ -836,10 +857,14 @@ export class ActorModel extends SequelizeModel<ActorModel> {
     return findAppropriateImage(images, width)
   }
 
-  isOutdated (this: MActorOutdated) {
+  isOutdated (this: MActorOutdated, refreshInterval = ACTIVITY_PUB.ACTOR_REFRESH_INTERVAL) {
     if (this.isLocal()) return false
 
-    return isOutdated(this, ACTIVITY_PUB.ACTOR_REFRESH_INTERVAL)
+    return isOutdated(this, refreshInterval)
+  }
+
+  setAsRefreshed (transaction?: Transaction) {
+    return setAsUpdated({ sequelize: this.sequelize, table: 'actor', id: this.id, transaction })
   }
 
   getCreatedAt (this: MActorAPChannel | MActorAPAccount | MActorFormattable) {

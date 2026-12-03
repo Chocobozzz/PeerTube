@@ -1,4 +1,4 @@
-import { getAPIUrl, getEmbedUrl } from '@app/helpers'
+import { getDefaultThumbnailUrl, getEmbedUrl } from '@app/helpers'
 import { buildPlaylistWatchPath, peertubeTranslate } from '@peertube/peertube-core-utils'
 import {
   AccountSummary,
@@ -97,8 +97,6 @@ export class VideoPlaylist implements ServerVideoPlaylist {
   }
 
   getThumbnailUrl (width: number) {
-    const defaultUrl = getAPIUrl() + '/client/assets/images/default-playlist.jpg'
-
-    return findAppropriateThumbnailFileUrl(this.thumbnails, width, '16:9') || defaultUrl
+    return findAppropriateThumbnailFileUrl(this.thumbnails, width, '16:9') || getDefaultThumbnailUrl()
   }
 }

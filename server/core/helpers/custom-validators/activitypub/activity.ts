@@ -1,7 +1,6 @@
 import { Activity, ActivityType } from '@peertube/peertube-models'
 import { VIEW_LIFETIME } from '@server/initializers/constants.js'
 import validator from 'validator'
-import { isAbuseReasonValid } from '../abuses.js'
 import { exists, isDateValid } from '../misc.js'
 import { sanitizeAndCheckActorObject } from './actor.js'
 import { isCacheFileObjectValid } from './cache-file.js'
@@ -40,36 +39,51 @@ function isActivity (activity: any) {
 
 // ---------------------------------------------------------------------------
 
-const activityCheckers: { [P in ActivityType]: (activity: Activity) => boolean } = {
-  Create: isCreateActivityValid,
-  Update: isUpdateActivityValid,
-  Delete: isDeleteActivityValid,
-  Follow: isFollowActivityValid,
-  Accept: isAcceptActivityValid,
-  Reject: isRejectActivityValid,
-  Announce: isAnnounceActivityValid,
-  Undo: isUndoActivityValid,
-  Like: isLikeActivityValid,
-  View: isViewActivityValid,
-  Flag: isFlagActivityValid,
-  Dislike: isDislikeActivityValid,
-  ApproveReply: isApproveReplyActivityValid,
-  RejectReply: isRejectReplyActivityValid,
-  Download: isDownloadActivityValid
-}
+const activityCheckers = new Map<string, (activity: Activity) => boolean>(Object.entries(
+  {
+    Create: isCreateActivityValid,
+    Update: isUpdateActivityValid,
+    Delete: isDeleteActivityValid,
+    Follow: isFollowActivityValid,
+    Accept: isAcceptActivityValid,
+    Reject: isRejectActivityValid,
+    Announce: isAnnounceActivityValid,
+    Undo: isUndoActivityValid,
+    Like: isLikeActivityValid,
+    View: isViewActivityValid,
+    Flag: isFlagActivityValid,
+    Dislike: isDislikeActivityValid,
+    ApproveReply: isApproveReplyActivityValid,
+    RejectReply: isRejectReplyActivityValid,
+    Download: isDownloadActivityValid
+  } satisfies { [P in ActivityType]: (activity: Activity) => boolean }
+))
 
 export function isActivityValid (activity: any) {
-  const checker = activityCheckers[activity.type]
+  if (!activity || typeof activity !== 'object') return false
+
+  const checker = activityCheckers.get(activity.type)
   // Unknown activity type
   if (!checker) return false
+
+  if (activity.type === 'Create' && typeof activity.object === 'string') {
+    return isBaseActivityValid(activity, 'Create') && isActivityPubUrlValid(activity.object)
+  }
 
   return checker(activity)
 }
 
 export function isFlagActivityValid (activity: any) {
+  // The reason is sanitized when processing the activity
   return isBaseActivityValid(activity, 'Flag') &&
-    isAbuseReasonValid(activity.content) &&
-    isActivityPubUrlValid(activity.object)
+    isFlagObjectValid(activity.object)
+}
+
+// Mastodon sends an array with the flagged account and statuses
+function isFlagObjectValid (object: any) {
+  if (Array.isArray(object)) return object.length !== 0 && object.every(o => isObjectValid(o))
+
+  return isObjectValid(object)
 }
 
 export function isLikeActivityValid (activity: any) {
@@ -144,16 +158,25 @@ export function isFollowActivityValid (activity: any) {
 }
 
 export function isAcceptActivityValid (activity: any) {
-  return isBaseActivityValid(activity, 'Accept')
+  return isBaseActivityValid(activity, 'Accept') &&
+    isAcceptOrRejectObjectValid(activity.object)
 }
 
 export function isRejectActivityValid (activity: any) {
-  return isBaseActivityValid(activity, 'Reject')
+  return isBaseActivityValid(activity, 'Reject') &&
+    isAcceptOrRejectObjectValid(activity.object)
+}
+
+function isAcceptOrRejectObjectValid (object: any) {
+  return isActivityPubUrlValid(object) ||
+    (!!object && typeof object === 'object' && !Array.isArray(object))
 }
 
 export function isUndoActivityValid (activity: any) {
   return isBaseActivityValid(activity, 'Undo') &&
     (
+      // Some implementations (Pleroma...) only reference the activity to undo by its id
+      isActivityPubUrlValid(activity.object) ||
       isFollowActivityValid(activity.object) ||
       isLikeActivityValid(activity.object) ||
       isDislikeActivityValid(activity.object) ||

@@ -135,6 +135,20 @@ describe('Test plugin filter hooks', function () {
       expect(total).to.equal(11)
     })
 
+    it('Should run filter:api.recommendations.videos.list.params', async function () {
+      const { data } = await servers[0].videos.listRecommendations({ videoId: videoUUID, count: 2 })
+
+      // 1 plugin do +1 to the count parameter
+      expect(data).to.have.lengthOf(3)
+    })
+
+    it('Should run filter:api.recommendations.videos.list.result', async function () {
+      const { data, total } = await servers[0].videos.listRecommendations({ videoId: videoUUID, count: 2 })
+
+      // Plugin do +1 to the total result
+      expect(total).to.equal(data.length + 1)
+    })
+
     it('Should run filter:api.accounts.videos.list.params', async function () {
       const { data } = await servers[0].videos.listByAccount({ handle: 'root', start: 0, count: 2 })
 
@@ -481,6 +495,86 @@ describe('Test plugin filter hooks', function () {
     })
   })
 
+  describe('filter:video.ownership-change.release-auto-blacklist.result', function () {
+    const names = [ 'video please keep me blocked', 'video release me' ]
+
+    let token: string
+    let userId: number
+    const videoUUIDs: string[] = []
+    let channelId: number
+
+    async function checkBlocked (uuid: string, name: string) {
+      const video = await servers[0].videos.getWithToken({ id: uuid })
+      expect(video.blacklisted, name).to.equal(name.includes('keep me blocked'))
+    }
+
+    before(async function () {
+      await servers[0].config.enableAutoBlacklist()
+
+      const res = await servers[0].users.generate('ownership_from')
+      token = res.token
+      userId = res.userId
+    })
+
+    it('Should keep the auto block of a video given to a user bypassing auto blacklist', async function () {
+      for (const name of names) {
+        const { uuid } = await servers[0].videos.quickUpload({ token, name })
+        videoUUIDs.push(uuid)
+
+        await servers[0].changeOwnership.createVideo({ token, videoId: uuid, username: 'root' })
+
+        const { data } = await servers[0].changeOwnership.listVideos({ sort: '-createdAt' })
+        await servers[0].changeOwnership.acceptVideo({ ownershipId: data[0].id, channelId: servers[0].store.channel.id })
+
+        await checkBlocked(uuid, name)
+      }
+    })
+
+    it('Should keep the auto block of a video of a channel given to a user bypassing auto blacklist', async function () {
+      const channelName = 'ownership_from_channel_to_give'
+
+      const channel = await servers[0].channels.create({ token, attributes: { name: channelName } })
+      channelId = channel.id
+
+      const uuids: string[] = []
+      for (const name of names) {
+        const { uuid } = await servers[0].videos.quickUpload({ token, name, channelId })
+        uuids.push(uuid)
+        videoUUIDs.push(uuid)
+      }
+
+      await servers[0].changeOwnership.createChannel({ token, channelName, username: 'root' })
+
+      const { data } = await servers[0].changeOwnership.listChannels({ sort: '-createdAt' })
+      await servers[0].changeOwnership.acceptChannel({ ownershipId: data[0].id })
+
+      for (let i = 0; i < names.length; i++) {
+        await checkBlocked(uuids[i], names[i])
+      }
+    })
+
+    after(async function () {
+      await servers[0].config.disableAutoBlacklist()
+
+      // These videos and channels would change the results of the next tests
+      for (const uuid of videoUUIDs) {
+        await servers[0].videos.remove({ id: uuid })
+      }
+
+      if (channelId) await servers[0].channels.delete({ channelName: 'ownership_from_channel_to_give' })
+
+      await servers[0].users.remove({ userId })
+    })
+  })
+
+  describe('Accounts', function () {
+    it('Should run filter:api.account.get.result', async function () {
+      const result = await servers[0].accounts.get({ accountName: 'root' })
+
+      expect(result.name).to.equal('toor')
+    })
+  })
+
   describe('Users', function () {
     it('Should run filter:api.user.me.get.result', async function () {
       const user = await servers[0].users.getMyInfo() as MyUser & { customParam: string }
@@ -500,6 +594,36 @@ describe('Test plugin filter hooks', function () {
 
       expect(registrations.data[0].username).to.equal('waiting_john')
       expect(registrations.data[0].state.id).to.equal(UserRegistrationState.PENDING)
+      expect(registrations.data[0].registrationReason).to.equal('Marked as spam')
+    })
+
+    it('Should require approval with a default registration reason', async function () {
+      const { state } = await servers[0].registrations.register({ username: 'waiting_jane' })
+      expect(state.id).to.equal(UserRegistrationState.PENDING)
+
+      const registrations = await servers[0].registrations.list({ search: 'waiting_jane' })
+      expect(registrations.data).to.have.lengthOf(1)
+      expect(registrations.data[0].state.id).to.equal(UserRegistrationState.PENDING)
+      expect(registrations.data[0].registrationReason).to.equal('A plugin required approval for this registration')
+    })
+
+    it('Should still validate a provided registration reason', async function () {
+      const body = await servers[0].registrations.register({
+        username: 'waiting_jane_2',
+        registrationReason: 'a'.repeat(3001),
+        expectedStatus: HttpStatusCode.BAD_REQUEST_400
+      })
+
+      expect((body as unknown as PeerTubeProblemDocument).detail).to.contain('registrationReason')
+    })
+
+    it('Should still require a registration reason if the instance requires approval', async function () {
+      await servers[0].config.updateExistingConfig({ newConfig: { signup: { requiresApproval: true } } })
+
+      const body = await servers[0].registrations.register({ username: 'waiting_jane_3', expectedStatus: HttpStatusCode.BAD_REQUEST_400 })
+      expect((body as unknown as PeerTubeProblemDocument).detail).to.contain('registrationReason')
+
+      await servers[0].config.updateExistingConfig({ newConfig: { signup: { requiresApproval: false } } })
     })
 
     it('Should not require approval', async function () {
@@ -532,6 +656,16 @@ describe('Test plugin filter hooks', function () {
 
       expect((body as unknown as PeerTubeProblemDocument).detail).to.equal('No jma 1')
     })
+
+    it('Should provide request headers to the hook', async function () {
+      const body = await servers[0].registrations.register({
+        username: 'john_bad_agent_1',
+        headers: { 'User-Agent': 'bad agent 1' },
+        expectedStatus: HttpStatusCode.FORBIDDEN_403
+      })
+
+      expect((body as unknown as PeerTubeProblemDocument).detail).to.equal('No bad agent 1')
+    })
   })
 
   describe('Should run filter:api.user.request-signup.allowed.result', function () {
@@ -556,6 +690,17 @@ describe('Test plugin filter hooks', function () {
       })
 
       expect((body as unknown as PeerTubeProblemDocument).detail).to.equal('No jma 2')
+    })
+
+    it('Should provide request headers to the hook', async function () {
+      const body = await servers[0].registrations.requestRegistration({
+        username: 'john_bad_agent_2',
+        registrationReason: 'tt',
+        headers: { 'User-Agent': 'bad agent 2' },
+        expectedStatus: HttpStatusCode.FORBIDDEN_403
+      })
+
+      expect((body as unknown as PeerTubeProblemDocument).detail).to.equal('No bad agent 2')
     })
   })
 
@@ -688,6 +833,18 @@ describe('Test plugin filter hooks', function () {
     it('Should not run filter:html.client.json-ld.result with an account', async function () {
       const res = await makeGetRequest({ url: servers[0].url, path: '/a/root', expectedStatus: HttpStatusCode.OK_200 })
       expect(res.text).not.to.contain('"recordedAt":"http://example.com/recordedAt"')
+    })
+  })
+
+  describe('Sitemap filters', function () {
+    it('Should run filter:sitemap.pages.list.result', async function () {
+      const res = await makeGetRequest({ url: servers[0].url, path: '/sitemaps/pages.xml', expectedStatus: HttpStatusCode.OK_200 })
+
+      expect(res.text).to.contain(`<loc>${servers[0].url}/about/instance/home</loc>`)
+      expect(res.text).to.not.contain(`<loc>${servers[0].url}/videos/browse</loc>`)
+      expect(res.text).to.contain(
+        `<loc>${servers[0].url}/plugins/test/router/sitemap-page</loc><lastmod>2026-01-01T00:00:00.000Z</lastmod>`
+      )
     })
   })
 
@@ -848,6 +1005,30 @@ describe('Test plugin filter hooks', function () {
         expectEndWith(video.description, ' - filter:api.video.user-import.video-attribute.result')
       }
     })
+
+    it('Should run filter:api.video.duplicate.video-attribute.result', async function () {
+      this.timeout(120_000)
+
+      await servers[0].config.enableMinimumTranscoding()
+      await servers[0].config.enableStudio()
+
+      const { uuid } = await servers[0].videos.quickUpload({ name: 'video' })
+      await waitJobs(servers)
+
+      await servers[0].videos.update({ id: uuid, attributes: { description: 'duplicate' } })
+
+      const { video } = await servers[0].videoStudio.createEditionTasks({
+        videoId: uuid,
+        tasks: [ { name: 'cut', options: { start: 1 } } ],
+        saveAsNewVideo: true
+      })
+
+      const duplicate = await servers[0].videos.getWithToken({ id: video.uuid })
+      expect(duplicate.description).to.equal('duplicate - filter:api.video.duplicate.video-attribute.result')
+
+      await waitJobs(servers)
+      await servers[0].config.disableTranscoding()
+    })
   })
 
   describe('Stats filters', function () {
@@ -855,6 +1036,20 @@ describe('Test plugin filter hooks', function () {
       const data = await servers[0].stats.get()
 
       expect((data as any).customStats).to.equal(14)
+    })
+  })
+
+  describe('About filters', function () {
+    it('Should run filter:api.config.about.get.result', async function () {
+      {
+        const { instance } = await servers[0].config.getAbout({ language: 'fr' })
+        expect(instance.terms).to.equal('Terms in fr-FR')
+      }
+
+      {
+        const { instance } = await servers[0].config.getAbout({ acceptLanguage: 'es-ES' })
+        expect(instance.terms).to.equal('Terms in es-ES')
+      }
     })
   })
 

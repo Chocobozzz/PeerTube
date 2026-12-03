@@ -1,15 +1,15 @@
-import { ActivityPubActorType, ActorImageType, ActorImageType_Type } from '@peertube/peertube-models'
+import { ActivityPubActorType, ActorImageType, ActorImageType_Type, FileStorage, FileStorageType } from '@peertube/peertube-models'
 import { buildUUID, getLowercaseExtension } from '@peertube/peertube-node-utils'
 import { processImage, processImagesOrCleanup } from '@server/helpers/image-utils.js'
+import { storeCommonFile, withLocalCommonFile } from '@server/lib/object-storage/common-files.js'
 import { ActorReservedModel } from '@server/models/actor/actor-reserved.js'
 import { ActorModel } from '@server/models/actor/actor.js'
 import { remove } from 'fs-extra/esm'
 import { join } from 'path'
 import { Transaction } from 'sequelize'
-import { retryTransactionWrapper } from '../helpers/database-utils.js'
+import { retryTransactionWrapper, runTransaction } from '../helpers/database-utils.js'
 import { CONFIG } from '../initializers/config.js'
 import { ACTOR_IMAGES_SIZE, WEBSERVER } from '../initializers/constants.js'
-import { sequelizeTypescript } from '../initializers/database.js'
 import { MAccountDefault, MActor, MChannelDefault } from '../types/models/index.js'
 import { deleteActorImages, updateActorImages } from './activitypub/actors/index.js'
 import { sendUpdateActor } from './activitypub/send/index.js'
@@ -42,6 +42,7 @@ export async function updateLocalActorImageFiles (options: {
   let processedImages: ProcessedActorImage[]
 
   try {
+    // Uploads happen here, before the transaction is opened
     processedImages = await generateActorImageSizes(imagePhysicalFile.path, type)
   } finally {
     await remove(imagePhysicalFile.path)
@@ -52,7 +53,7 @@ export async function updateLocalActorImageFiles (options: {
 
 export async function deleteLocalActorImageFile (accountOrChannel: MAccountDefault | MChannelDefault, type: ActorImageType_Type) {
   return retryTransactionWrapper(() => {
-    return sequelizeTypescript.transaction(async t => {
+    return runTransaction(async t => {
       const updatedActor = await deleteActorImages(accountOrChannel.Actor, type, t)
       await updatedActor.save({ transaction: t })
 
@@ -76,13 +77,13 @@ export async function regenerateActorImageFiles (options: {
   const image = accountOrChannel.Actor.getMaxQualityImage(type)
   if (!image) return
 
-  const physicalFilePath = image.getFSPath()
+  return withLocalCommonFile('avatars', image, async physicalFilePath => {
+    // Keep the original image if generation fails, since it is still used by the actor
+    const processedImages = await generateActorImageSizes(physicalFilePath, type)
+    await remove(physicalFilePath)
 
-  // Keep the original image if generation fails, since it is still used by the actor
-  const processedImages = await generateActorImageSizes(physicalFilePath, type)
-  await remove(physicalFilePath)
-
-  return saveLocalActorImages({ accountOrChannel, processedImages, type, sendActorUpdate: true })
+    return saveLocalActorImages({ accountOrChannel, processedImages, type, sendActorUpdate: true })
+  })
 }
 
 // ---------------------------------------------------------------------------
@@ -109,23 +110,43 @@ export async function loadReservedActorName (baseName: string, transaction?: Tra
 // Private
 // ---------------------------------------------------------------------------
 
-type ProcessedActorImage = { imageName: string, imageSize: { width: number, height: number } }
+type ProcessedActorImage = { imageName: string, imageSize: { width: number, height: number }, storage: FileStorageType }
 
-function generateActorImageSizes (path: string, type: ActorImageType_Type): Promise<ProcessedActorImage[]> {
+async function generateActorImageSizes (path: string, type: ActorImageType_Type): Promise<ProcessedActorImage[]> {
   const extension = getLowercaseExtension(path)
+  const onObjectStorage = CONFIG.OBJECT_STORAGE.ENABLED
 
-  return processImagesOrCleanup(ACTOR_IMAGES_SIZE[type].map(imageSize => {
+  const generated = await processImagesOrCleanup(ACTOR_IMAGES_SIZE[type].map(imageSize => {
     const imageName = buildUUID() + extension
-    const destination = join(CONFIG.STORAGE.ACTOR_IMAGES_DIR, imageName)
+
+    // Generate in tmp when the final destination is object storage
+    const destination = join(onObjectStorage ? CONFIG.STORAGE.TMP_DIR : CONFIG.STORAGE.ACTOR_IMAGES_DIR, imageName)
 
     return {
       destination,
       process: async () => {
         await processImage({ path, destination, newSize: imageSize, keepOriginal: true })
 
-        return { imageName, imageSize }
+        return { imageName, imageSize, destination }
       }
     }
+  }))
+
+  if (onObjectStorage) {
+    // Upload only when all sizes have been generated, so an invalid image doesn't leave orphan objects
+    try {
+      await Promise.all(generated.map(({ imageName, destination }) => storeCommonFile('avatars', destination, imageName)))
+    } finally {
+      await Promise.all(generated.map(({ destination }) => remove(destination)))
+    }
+  }
+
+  return generated.map(({ imageName, imageSize }) => ({
+    imageName,
+    imageSize,
+    storage: onObjectStorage
+      ? FileStorage.OBJECT_STORAGE
+      : FileStorage.FILE_SYSTEM
   }))
 }
 
@@ -138,13 +159,14 @@ function saveLocalActorImages (options: {
   const { accountOrChannel, processedImages, type, sendActorUpdate } = options
 
   return retryTransactionWrapper(() =>
-    sequelizeTypescript.transaction(async t => {
-      const actorImagesInfo = processedImages.map(({ imageName, imageSize }) => ({
+    runTransaction(async t => {
+      const actorImagesInfo = processedImages.map(({ imageName, imageSize, storage }) => ({
         name: imageName,
         fileUrl: null,
         height: imageSize.height,
         width: imageSize.width,
-        cached: false
+        cached: false,
+        storage
       }))
 
       const updatedActor = await updateActorImages(accountOrChannel.Actor, type, actorImagesInfo, t)

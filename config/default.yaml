@@ -37,6 +37,12 @@ rates_limit:
     # 2 attempts in 5 min (only succeeded attempts are taken into account)
     window: 5 minutes
     max: 2
+  signup_conflict:
+    enabled: true
+    # Signup attempts rejected because the username, the email or the channel name is already taken
+    # 10 attempts in 5 min
+    window: 5 minutes
+    max: 10
   ask_send_email:
     enabled: true
     # 3 attempts in 5 min
@@ -98,6 +104,11 @@ rates_limit:
     window: 5 minutes
     max: 60 # Requires at least 10 distinct IPs (`max / max_per_ip`) to lock an account
     max_per_ip: 6 # A single IP's contribution to the account lock is capped at 6 failures
+  password_confirmation: # Failed current password checks of a user (sensitive actions, password/email update, 2FA settings...)
+    enabled: true
+    # 10 failures in 10 minutes
+    window: 10 minutes
+    max: 10
 
 oauth2:
   token_lifetime:
@@ -125,6 +136,17 @@ database:
   password: 'peertube'
   pool:
     max: 5
+
+  # Optional PostgreSQL streaming replicas (hot standbys of the database above)
+  # PeerTube uses them for some heavy read only requests: video lists, search, feeds...
+  # Database name, username, password, SSL settings and pool size are the same as the primary.
+  read_replicas:
+    # Don't use replicas lagging more than this duration behind the primary (minimum: 3 seconds)
+    max_lag: '5 seconds'
+
+    hosts:
+    # - hostname: '127.0.0.1'
+    #   port: 5433
 
 # Redis server for short time storage
 redis:
@@ -208,6 +230,10 @@ static_files:
   private_files_require_auth: true
 
 object_storage:
+  # Store every kind of local file (videos, captions, user exports, images, torrents...) in object storage
+  # Resumable uploads also go through the staging bucket (see below)
+  # Existing files stay where they are: move them using the create-move-file-storage-job script
+  # PeerTube exits at startup if the bucket of a section below does not exist
   enabled: false
 
   # Without protocol, will default to HTTPS
@@ -267,6 +293,8 @@ object_storage:
     # Live stream replays are not affected by this setting, so they are uploaded in object storage as regular VOD videos
     store_live_streams: false
 
+  # Web Videos files, and the podcast optimized audio file (see transcoding.always_transcode_podcast_optimized_audio)
+  # With Web Videos transcoding disabled (the default), this bucket only contains audio files: videos are stored in the streaming_playlists bucket
   web_videos:
     bucket_name: 'peertube'
     prefix: 'web-videos/'
@@ -289,6 +317,56 @@ object_storage:
     prefix: 'captions/'
     base_url: ''
 
+  # Avatars and banners of local accounts and channels
+  avatars:
+    bucket_name: 'peertube'
+    prefix: 'avatars/'
+    base_url: ''
+
+  # Video and playlist thumbnails
+  thumbnails:
+    bucket_name: 'peertube'
+    prefix: 'thumbnails/'
+    base_url: ''
+
+  # Video storyboards
+  storyboards:
+    bucket_name: 'peertube'
+    prefix: 'storyboards/'
+    base_url: ''
+
+  # Video torrent files
+  torrents:
+    bucket_name: 'peertube'
+    prefix: 'torrents/'
+    base_url: ''
+
+  # Various admin/user uploads that are not suitable for the sections above (instance logos...)
+  uploads:
+    bucket_name: 'peertube'
+    prefix: 'uploads/'
+    base_url: ''
+
+  # Resumable upload files (video uploads, user archive imports, etc.). They are automatically cleaned up
+  # These files must never be public: we recommend a dedicated bucket that blocks public access
+  staging:
+    bucket_name: 'peertube'
+    prefix: 'staging/'
+
+  # Copies of remote files (avatars, thumbnails, etc.) that your instance caches when they are requested
+  # PeerTube redirects users to these public objects
+  cache:
+    bucket_name: 'peertube'
+    prefix: 'cache/'
+    base_url: ''
+
+  # Copies of remote videos if redundancy is enabled
+  # Other instances and web browsers download them directly from the bucket
+  redundancy:
+    bucket_name: 'peertube'
+    prefix: 'redundancy/'
+    base_url: ''
+
 log:
   level: 'info' # 'debug' | 'info' | 'warn' | 'error'
 
@@ -296,6 +374,12 @@ log:
     enabled: true # Enabled by default, if disabled make sure that 'storage.logs' is pointing to a folder handled by logrotate
     max_file_size: 12MB
     max_files: 20
+
+  audit:
+    enabled: true # Log user, administration and moderation actions in the database, viewable in the administration
+
+    # -1 means there is no limitations
+    max_age: '1 year'
 
   anonymize_ip: false
 
@@ -336,8 +420,10 @@ open_telemetry:
     # If tracing is enabled, you must provide --experimental-loader=@opentelemetry/instrumentation/hook.mjs flag to the node binary
     enabled: false
 
-    # Send traces to a Jaeger compatible endpoint
-    jaeger_exporter:
+    # Send traces to an OpenTelemetry (OTLP over HTTP) compatible endpoint, like Jaeger
+    otlp_exporter:
+      # For example 'http://127.0.0.1:4318/v1/traces'.
+      # If empty, use OTEL_EXPORTER_OTLP_TRACES_ENDPOINT environment variable or 'http://localhost:4318/v1/traces'
       endpoint: ''
 
 trending:
@@ -358,6 +444,7 @@ trending:
 redundancy:
   videos:
     check_interval: '1 hour' # How often you want to check new videos to cache
+    timeout: '3 hours' # Maximum duration of a video mirror, mainly useful for big videos on slow connections
     strategies: # Just uncomment strategies you want
 #      -
 #        size: '10GB'
@@ -402,15 +489,27 @@ security:
   powered_by_header:
     enabled: true
 
+  # Ask administrators to type their password again before sensitive actions in the web interface or REST API
+  password_confirmation:
+    enabled: true
+
 tracker:
   # If you disable the tracker, you disable the P2P on your PeerTube instance
   enabled: true
   # Only handle requests on your videos
   # If you set this to false it means you have a public tracker
   # Then, it is possible that clients overload your instance with external torrents
+  # Only applies to the built-in tracker: configure an info hash allow list on your external tracker if you use one
   private: true
   # Reject peers that do a lot of announces (could improve privacy of TCP/UDP peers)
   reject_too_many_announces: false
+
+  # Tracker URLs advertised for your local videos
+  # Replace the local tracker with an external WebTorrent tracker (aquatic_ws for example) if you need to handle many P2P viewers
+  # The web player needs at least one websocket (wss://) tracker
+  # Existing torrent files are updated in the background by the job queue when this list changes
+  urls:
+    - 'local' # Built-in tracker (its websocket and HTTP endpoints)
 
 history:
   videos:
@@ -585,7 +684,6 @@ webrtc:
   stun_servers:
     - 'stun:stunserver2025.stunprotocol.org'
     - 'stun:stun.framasoft.org'
-    - 'stun:stun.ekiga.net'
     - 'stun:stun.freeswitch.org'
 
 nsfw_flags_settings:
@@ -715,11 +813,11 @@ transcoding:
   # If web_videos transcoding is not enabled, some podcast applications may not be able to correctly play the HLS audio file
   # Enabling this option ensures that PeerTube always produces an audio file in a format compatible with podcasts
   # even if web_videos transcoding or audio resolution are disabled
+  # This audio file is stored with Web Videos files (storage.web_videos directory or object_storage.web_videos bucket)
   always_transcode_podcast_optimized_audio: true
 
   fps:
-    # Cap transcoded video FPS
-    # Max resolution file still keeps the original FPS
+    # Cap transcoded video FPS, including the max resolution file
     max: 60
 
   # Generate videos in a web compatible format
@@ -787,6 +885,16 @@ live:
     # Use null to use the same value than `webserver.hostname`
     public_hostname: null
 
+    # Interval between keepalive pings sent to the publisher (minimum 1 second)
+    # Also applies to RTMPS connections
+    ping: '1 minute'
+
+    # Time without activity after which a connection is considered dead (minimum 5 seconds)
+    # Lower it to free the publisher slot faster when an encoder reconnects on a new connection (mobile network switch...)
+    # Too low values may cut lives on network hiccups
+    # Also applies to RTMPS connections
+    ping_timeout: '30 seconds'
+
   rtmps:
     enabled: false
 
@@ -837,8 +945,7 @@ live:
     always_transcode_original_resolution: true
 
     fps:
-      # Cap transcoded live FPS
-      # Max resolution stream still keeps the original FPS
+      # Cap transcoded live FPS, including the max resolution stream
       max: 60
 
 video_studio:
@@ -887,6 +994,55 @@ video_file:
   update:
     # Add ability for users to replace the video file of an existing video
     enabled: false
+
+  # Automatically prune video files to reduce your storage usage
+  # Policies are evaluated in order: the first policy matching a video is applied on it, the next ones are skipped
+  lifecycle:
+    enabled: false
+
+    # How often PeerTube evaluates the policies below
+    check_interval: '1 day'
+
+    # Log what PeerTube would do, without deleting any file
+    dry_run: false
+
+    # Maximum number of videos processed in one run, so a misconfigured policy degrades your library gradually
+    max_videos_per_run: 1000
+
+    policies: # Just uncomment the policies you want
+#      -
+#        # Must be unique, used in logs
+#        name: 'prune-files'
+#        # All the criteria must match for the action to be applied on the video
+#        # All available criteria type are listed below
+#        criteria:
+#          -
+#            # Videos that have at most/at least x views in the last y days
+#            # Downloads are counted as views
+#            # Available operators: [ 'lte', 'gte' ]
+#            # "lte" with a count of 0 selects the videos that have not been viewed nor downloaded at all
+#            type: 'views-since'
+#            operator: 'lte'
+#            count: 0
+#            days: 365
+#        action:
+#          # Delete every resolution of the video below its max resolution
+#          # The video is still playable in its max resolution
+#          # Available actions for now: [ { type: 'delete-resolutions', keep: 'max' } ]
+#          # More actions may be added in the future
+#          type: 'delete-resolutions'
+#          keep: 'max'
+#      -
+#        name: 'prune-unpopular-files'
+#        criteria:
+#          -
+#            type: 'views-since'
+#            operator: 'lte'
+#            count: 10
+#            days: 90
+#        action:
+#          type: 'delete-resolutions'
+#          keep: 'max'
 
 import:
   # Add ability for your users to import remote videos (from YouTube, torrent...)
@@ -944,6 +1100,7 @@ import:
         # Only enable this if you trust users allowed to trigger imports because PeerTube will import using the account from which these cookies were exported
         # That account may be rate limited or temporarily blocked
         # PeerTube expects a Netscape-format file at storage/tmp-persistent/youtube-cookies.txt
+        # With secondary processes, only put it in the storage of the primary process: it publishes the file to the other processes
         # See https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp for cookie export instructions
         # See https://docs.joinpeertube.org/maintain/configuration#cookies-for-youtube-imports for PeerTube-specific setup
         enabled: false
@@ -1019,6 +1176,23 @@ instance:
   # If you want to explain on what type of hardware your PeerTube instance runs
   # Example: '2 vCore, 2GB RAM...'
   hardware_information: '' # Supports Markdown
+
+  # Translations of the information above, displayed depending on the language of the visitor.
+  # Empty or missing fields fall back to the information above.
+  # "language" must be a locale supported by the web interface: 'fr-FR', 'pt-BR'...
+  translations:
+#    - language: 'fr-FR'
+#      short_description: ''
+#      description: '' # Supports Markdown
+#      terms: '' # Supports Markdown
+#      code_of_conduct: '' # Supports Markdown
+#      moderation_information: '' # Supports Markdown
+#      administrator: '' # Supports Markdown
+#      creation_reason: '' # Supports Markdown
+#      maintenance_lifetime: '' # Supports Markdown
+#      business_model: '' # Supports Markdown
+#      hardware_information: '' # Supports Markdown
+#      support_text: '' # Supports Markdown
 
   # Default language of your instance, used in emails for example
   # The web interface still uses the web browser preferred language
@@ -1233,6 +1407,9 @@ client:
     # Available options: 'local' or 'federated'
     default_scope: 'federated'
 
+    # Whether to show scheduled lives
+    include_scheduled_live: false
+
   menu:
     login:
       # If you enable only one external auth plugin
@@ -1279,6 +1456,9 @@ defaults:
 
     # enabled = 1, disabled = 2, requires_approval = 3
     comments_policy: 1
+
+    # Videos recommended next to a video: all = 1, same platform as the video = 2, same account = 3, same channel = 4
+    recommendation_scope: 1
 
     # public = 1, unlisted = 2, private = 3, internal = 4
     privacy: 1

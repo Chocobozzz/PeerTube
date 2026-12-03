@@ -1,15 +1,15 @@
 import { ActivityAnnounce } from '@peertube/peertube-models'
 import { getAPId } from '@server/lib/activitypub/activity.js'
-import { retryTransactionWrapper } from '../../../helpers/database-utils.js'
+import { retryTransactionWrapper, runTransaction } from '../../../helpers/database-utils.js'
 import { createLogger } from '../../../helpers/logger.js'
-import { sequelizeTypescript } from '../../../initializers/database.js'
 import { VideoShareModel } from '../../../models/video/video-share.js'
 import { APProcessorOptions } from '../../../types/activitypub-processor.model.js'
 import { MActorSignature } from '../../../types/models/index.js'
 import { Notifier } from '../../notifier/index.js'
+import { runWithAPObjectLock } from '../ap-object-lock.js'
 import { forwardVideoRelatedActivity } from '../send/shared/send-utils.js'
 import { checkUrlsSameHost } from '../url.js'
-import { maybeGetOrCreateAPVideo } from '../videos/index.js'
+import { canVideoBeFederated, maybeGetOrCreateAPVideo } from '../videos/index.js'
 
 const logger = createLogger()
 
@@ -44,31 +44,43 @@ async function processVideoShare (actorAnnouncer: MActorSignature, activity: Act
   const { video, created: videoCreated } = await maybeGetOrCreateAPVideo({ videoObject: objectUri })
   if (!video) return
 
-  await sequelizeTypescript.transaction(async t => {
-    // Add share entry
+  // Private, unlisted (if not federated) or blacklisted local videos are not known by remote instances
+  if (video.isLocal() && !canVideoBeFederated(video)) {
+    logger.debug('Ignoring announce %s of local video %s that cannot be federated.', activity.id, video.url)
+    return
+  }
 
-    const share = {
-      actorId: actorAnnouncer.id,
-      videoId: video.id,
-      url: activity.id
-    }
+  await runWithAPObjectLock('share-' + actorAnnouncer.url + '-' + video.url, () => {
+    return runTransaction(async t => {
+      const existingShare = await VideoShareModel.load(actorAnnouncer.id, video.id, t)
+      if (existingShare && existingShare.url !== activity.id) {
+        logger.debug('Ignoring announce %s: actor %s already shared video %s.', activity.id, actorAnnouncer.url, video.url)
+        return
+      }
 
-    const [ , created ] = await VideoShareModel.findOrCreate({
-      where: {
+      // Add share entry
+
+      const share = {
+        actorId: actorAnnouncer.id,
+        videoId: video.id,
         url: activity.id
-      },
-      defaults: share,
-      transaction: t
+      }
+
+      const [ , created ] = await VideoShareModel.findOrCreate({
+        where: {
+          url: activity.id
+        },
+        defaults: share,
+        transaction: t
+      })
+
+      if (video.isLocal() && created === true) {
+        // Don't resend the activity to the sender
+        const exceptions = [ actorAnnouncer ]
+
+        await forwardVideoRelatedActivity({ activity, transaction: t, followersException: exceptions, video, parallelizable: false })
+      }
     })
-
-    if (video.isLocal() && created === true) {
-      // Don't resend the activity to the sender
-      const exceptions = [ actorAnnouncer ]
-
-      await forwardVideoRelatedActivity({ activity, transaction: t, followersException: exceptions, video, parallelizable: false })
-    }
-
-    return undefined
   })
 
   if (videoCreated && notify) Notifier.Instance.notifyOnNewVideoOrLiveIfNeeded(video)

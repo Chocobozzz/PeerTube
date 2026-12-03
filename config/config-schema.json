@@ -121,6 +121,25 @@
           },
           "additionalProperties": false
         },
+        "signup_conflict": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": true
+            },
+            "window": {
+              "description": "Signup attempts rejected because the username, the email or the channel name is already taken 10 attempts in 5 min",
+              "type": "string",
+              "default": "5 minutes"
+            },
+            "max": {
+              "type": "integer",
+              "default": 10
+            }
+          },
+          "additionalProperties": false
+        },
         "ask_send_email": {
           "type": "object",
           "properties": {
@@ -358,6 +377,26 @@
             }
           },
           "additionalProperties": false
+        },
+        "password_confirmation": {
+          "description": "Failed current password checks of a user (sensitive actions, password/email update, 2FA settings...)",
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": true
+            },
+            "window": {
+              "description": "10 failures in 10 minutes",
+              "type": "string",
+              "default": "10 minutes"
+            },
+            "max": {
+              "type": "integer",
+              "default": 10
+            }
+          },
+          "additionalProperties": false
         }
       },
       "additionalProperties": false
@@ -461,6 +500,26 @@
             "max": {
               "type": "integer",
               "default": 5
+            }
+          },
+          "additionalProperties": false
+        },
+        "read_replicas": {
+          "description": "Optional PostgreSQL streaming replicas (hot standbys of the database above) PeerTube uses them for some heavy read only requests: video lists, search, feeds... Database name, username, password, SSL settings and pool size are the same as the primary.",
+          "type": "object",
+          "properties": {
+            "max_lag": {
+              "description": "Don't use replicas lagging more than this duration behind the primary (minimum: 3 seconds)",
+              "type": "string",
+              "default": "5 seconds"
+            },
+            "hosts": {
+              "type": [
+                "null",
+                "array"
+              ],
+              "default": null,
+              "items": {}
             }
           },
           "additionalProperties": false
@@ -788,6 +847,7 @@
       "type": "object",
       "properties": {
         "enabled": {
+          "description": "Store every kind of local file (videos, captions, user exports, images, torrents...) in object storage Resumable uploads also go through the staging bucket (see below) Existing files stay where they are: move them using the create-move-file-storage-job script PeerTube exits at startup if the bucket of a section below does not exist",
           "type": "boolean",
           "default": false
         },
@@ -885,6 +945,7 @@
           "additionalProperties": false
         },
         "web_videos": {
+          "description": "Web Videos files, and the podcast optimized audio file (see transcoding.always_transcode_podcast_optimized_audio) With Web Videos transcoding disabled (the default), this bucket only contains audio files: videos are stored in the streaming_playlists bucket",
           "type": "object",
           "properties": {
             "bucket_name": {
@@ -957,6 +1018,154 @@
             }
           },
           "additionalProperties": false
+        },
+        "avatars": {
+          "description": "Avatars and banners of local accounts and channels",
+          "type": "object",
+          "properties": {
+            "bucket_name": {
+              "type": "string",
+              "default": "peertube"
+            },
+            "prefix": {
+              "type": "string",
+              "default": "avatars/"
+            },
+            "base_url": {
+              "type": "string",
+              "default": ""
+            }
+          },
+          "additionalProperties": false
+        },
+        "thumbnails": {
+          "description": "Video and playlist thumbnails",
+          "type": "object",
+          "properties": {
+            "bucket_name": {
+              "type": "string",
+              "default": "peertube"
+            },
+            "prefix": {
+              "type": "string",
+              "default": "thumbnails/"
+            },
+            "base_url": {
+              "type": "string",
+              "default": ""
+            }
+          },
+          "additionalProperties": false
+        },
+        "storyboards": {
+          "description": "Video storyboards",
+          "type": "object",
+          "properties": {
+            "bucket_name": {
+              "type": "string",
+              "default": "peertube"
+            },
+            "prefix": {
+              "type": "string",
+              "default": "storyboards/"
+            },
+            "base_url": {
+              "type": "string",
+              "default": ""
+            }
+          },
+          "additionalProperties": false
+        },
+        "torrents": {
+          "description": "Video torrent files",
+          "type": "object",
+          "properties": {
+            "bucket_name": {
+              "type": "string",
+              "default": "peertube"
+            },
+            "prefix": {
+              "type": "string",
+              "default": "torrents/"
+            },
+            "base_url": {
+              "type": "string",
+              "default": ""
+            }
+          },
+          "additionalProperties": false
+        },
+        "uploads": {
+          "description": "Various admin/user uploads that are not suitable for the sections above (instance logos...)",
+          "type": "object",
+          "properties": {
+            "bucket_name": {
+              "type": "string",
+              "default": "peertube"
+            },
+            "prefix": {
+              "type": "string",
+              "default": "uploads/"
+            },
+            "base_url": {
+              "type": "string",
+              "default": ""
+            }
+          },
+          "additionalProperties": false
+        },
+        "staging": {
+          "description": "Resumable upload files (video uploads, user archive imports, etc.). They are automatically cleaned up These files must never be public: we recommend a dedicated bucket that blocks public access",
+          "type": "object",
+          "properties": {
+            "bucket_name": {
+              "type": "string",
+              "default": "peertube"
+            },
+            "prefix": {
+              "type": "string",
+              "default": "staging/"
+            }
+          },
+          "additionalProperties": false
+        },
+        "cache": {
+          "description": "Copies of remote files (avatars, thumbnails, etc.) that your instance caches when they are requested PeerTube redirects users to these public objects",
+          "type": "object",
+          "properties": {
+            "bucket_name": {
+              "type": "string",
+              "default": "peertube"
+            },
+            "prefix": {
+              "type": "string",
+              "default": "cache/"
+            },
+            "base_url": {
+              "type": "string",
+              "default": ""
+            }
+          },
+          "additionalProperties": false
+        },
+        "redundancy": {
+          "description": "Copies of remote videos if redundancy is enabled Other instances and web browsers download them directly from the bucket",
+          "type": "object",
+          "properties": {
+            "bucket_name": {
+              "type": "string",
+              "default": "peertube"
+            },
+            "prefix": {
+              "type": "string",
+              "default": "redundancy/"
+            },
+            "base_url": {
+              "type": "string",
+              "default": ""
+            }
+          },
+          "additionalProperties": false
         }
       },
       "additionalProperties": false
@@ -984,6 +1193,22 @@
             "max_files": {
               "type": "integer",
               "default": 20
+            }
+          },
+          "additionalProperties": false
+        },
+        "audit": {
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "description": "Log user, administration and moderation actions in the database, viewable in the administration",
+              "type": "boolean",
+              "default": true
+            },
+            "max_age": {
+              "description": "-1 means there is no limitations",
+              "type": "string",
+              "default": "1 year"
             }
           },
           "additionalProperties": false
@@ -1075,11 +1300,12 @@
               "type": "boolean",
               "default": false
             },
-            "jaeger_exporter": {
-              "description": "Send traces to a Jaeger compatible endpoint",
+            "otlp_exporter": {
+              "description": "Send traces to an OpenTelemetry (OTLP over HTTP) compatible endpoint, like Jaeger",
               "type": "object",
               "properties": {
                 "endpoint": {
+                  "description": "For example 'http://127.0.0.1:4318/v1/traces'. If empty, use OTEL_EXPORTER_OTLP_TRACES_ENDPOINT environment variable or 'http://localhost:4318/v1/traces'",
                   "type": "string",
                   "default": ""
                 }
@@ -1142,6 +1368,11 @@
               "description": "How often you want to check new videos to cache",
               "type": "string",
               "default": "1 hour"
+            },
+            "timeout": {
+              "description": "Maximum duration of a video mirror, mainly useful for big videos on slow connections",
+              "type": "string",
+              "default": "3 hours"
             },
             "strategies": {
               "description": "Just uncomment strategies you want",
@@ -1221,6 +1452,17 @@
             }
           },
           "additionalProperties": false
+        },
+        "password_confirmation": {
+          "description": "Ask administrators to type their password again before sensitive actions in the web interface or REST API",
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": true
+            }
+          },
+          "additionalProperties": false
         }
       },
       "additionalProperties": false
@@ -1234,7 +1476,7 @@
           "default": true
         },
         "private": {
-          "description": "Only handle requests on your videos If you set this to false it means you have a public tracker Then, it is possible that clients overload your instance with external torrents",
+          "description": "Only handle requests on your videos If you set this to false it means you have a public tracker Then, it is possible that clients overload your instance with external torrents Only applies to the built-in tracker: configure an info hash allow list on your external tracker if you use one",
           "type": "boolean",
           "default": true
         },
@@ -1242,6 +1484,17 @@
           "description": "Reject peers that do a lot of announces (could improve privacy of TCP/UDP peers)",
           "type": "boolean",
           "default": false
+        },
+        "urls": {
+          "description": "Tracker URLs advertised for your local videos Replace the local tracker with an external WebTorrent tracker (aquatic_ws for example) if you need to handle many P2P viewers The web player needs at least one websocket (wss://) tracker Existing torrent files are updated in the background by the job queue when this list changes",
+          "type": "array",
+          "default": [
+            "local"
+          ],
+          "items": {
+            "type": "string",
+            "default": "local"
+          }
         }
       },
       "additionalProperties": false
@@ -1653,7 +1906,6 @@
           "default": [
             "stun:stunserver2025.stunprotocol.org",
             "stun:stun.framasoft.org",
-            "stun:stun.ekiga.net",
             "stun:stun.freeswitch.org"
           ],
           "items": {
@@ -1952,7 +2204,7 @@
           "default": true
         },
         "always_transcode_podcast_optimized_audio": {
-          "description": "If web_videos transcoding is not enabled, some podcast applications may not be able to correctly play the HLS audio file Enabling this option ensures that PeerTube always produces an audio file in a format compatible with podcasts even if web_videos transcoding or audio resolution are disabled",
+          "description": "If web_videos transcoding is not enabled, some podcast applications may not be able to correctly play the HLS audio file Enabling this option ensures that PeerTube always produces an audio file in a format compatible with podcasts even if web_videos transcoding or audio resolution are disabled This audio file is stored with Web Videos files (storage.web_videos directory or object_storage.web_videos bucket)",
           "type": "boolean",
           "default": true
         },
@@ -1960,7 +2212,7 @@
           "type": "object",
           "properties": {
             "max": {
-              "description": "Cap transcoded video FPS Max resolution file still keeps the original FPS",
+              "description": "Cap transcoded video FPS, including the max resolution file",
               "type": "integer",
               "default": 60
             }
@@ -2074,6 +2326,16 @@
                 "string"
               ],
               "default": null
+            },
+            "ping": {
+              "description": "Interval between keepalive pings sent to the publisher (minimum 1 second) Also applies to RTMPS connections",
+              "type": "string",
+              "default": "1 minute"
+            },
+            "ping_timeout": {
+              "description": "Time without activity after which a connection is considered dead (minimum 5 seconds) Lower it to free the publisher slot faster when an encoder reconnects on a new connection (mobile network switch...) Too low values may cut lives on network hiccups Also applies to RTMPS connections",
+              "type": "string",
+              "default": "30 seconds"
             }
           },
           "additionalProperties": false
@@ -2198,7 +2460,7 @@
               "type": "object",
               "properties": {
                 "max": {
-                  "description": "Cap transcoded live FPS Max resolution stream still keeps the original FPS",
+                  "description": "Cap transcoded live FPS, including the max resolution stream",
                   "type": "integer",
                   "default": 60
                 }
@@ -2299,6 +2561,40 @@
             }
           },
           "additionalProperties": false
+        },
+        "lifecycle": {
+          "description": "Automatically prune video files to reduce your storage usage Policies are evaluated in order: the first policy matching a video is applied on it, the next ones are skipped",
+          "type": "object",
+          "properties": {
+            "enabled": {
+              "type": "boolean",
+              "default": false
+            },
+            "check_interval": {
+              "description": "How often PeerTube evaluates the policies below",
+              "type": "string",
+              "default": "1 day"
+            },
+            "dry_run": {
+              "description": "Log what PeerTube would do, without deleting any file",
+              "type": "boolean",
+              "default": false
+            },
+            "max_videos_per_run": {
+              "description": "Maximum number of videos processed in one run, so a misconfigured policy degrades your library gradually",
+              "type": "integer",
+              "default": 1000
+            },
+            "policies": {
+              "description": "Just uncomment the policies you want",
+              "type": [
+                "null",
+                "string"
+              ],
+              "default": null
+            }
+          },
+          "additionalProperties": false
         }
       },
       "additionalProperties": false
@@ -2364,15 +2660,16 @@
                   "description": "By default PeerTube uses HTTP_PROXY and HTTPS_PROXY environment variables But you can specify custom proxies for youtube-dl because remote websites (like YouTube) may block your server IP address PeerTube will randomly select a proxy from the following list You may need to use a standalone youtube-dl binary (see `url` key comment above) to use this feature",
                   "type": [
                     "null",
-                    "string"
+                    "array"
                   ],
-                  "default": null
+                  "default": null,
+                  "items": {}
                 },
                 "cookies": {
                   "type": "object",
                   "properties": {
                     "enabled": {
-                      "description": "Enable this to pass cookies to yt-dlp. This can help when imports need a real browser session or when your server IP is limited Only enable this if you trust users allowed to trigger imports because PeerTube will import using the account from which these cookies were exported That account may be rate limited or temporarily blocked PeerTube expects a Netscape-format file at storage/tmp-persistent/youtube-cookies.txt See https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp for cookie export instructions See https://docs.joinpeertube.org/maintain/configuration#cookies-for-youtube-imports for PeerTube-specific setup",
+                      "description": "Enable this to pass cookies to yt-dlp. This can help when imports need a real browser session or when your server IP is limited Only enable this if you trust users allowed to trigger imports because PeerTube will import using the account from which these cookies were exported That account may be rate limited or temporarily blocked PeerTube expects a Netscape-format file at storage/tmp-persistent/youtube-cookies.txt With secondary processes, only put it in the storage of the primary process: it publishes the file to the other processes See https://github.com/yt-dlp/yt-dlp/wiki/FAQ#how-do-i-pass-cookies-to-yt-dlp for cookie export instructions See https://docs.joinpeertube.org/maintain/configuration#cookies-for-youtube-imports for PeerTube-specific setup",
                       "type": "boolean",
                       "default": false
                     }
@@ -2548,6 +2845,15 @@
           "type": "string",
           "default": ""
         },
+        "translations": {
+          "description": "Translations of the information above, displayed depending on the language of the visitor. Empty or missing fields fall back to the information above. \"language\" must be a locale supported by the web interface: 'fr-FR', 'pt-BR'...",
+          "type": [
+            "null",
+            "array"
+          ],
+          "default": null,
+          "items": {}
+        },
         "default_language": {
           "description": "Default language of your instance, used in emails for example The web interface still uses the web browser preferred language",
           "type": "string",
@@ -2557,17 +2863,19 @@
           "description": "Describe the languages spoken on your instance, to interact with your users for example Uncomment or add the languages you want List of supported languages: https://peertube.cpy.re/api/v1/videos/languages PeerTube plugins can add additional languages to the official list of supported languages",
           "type": [
             "null",
-            "string"
+            "array"
           ],
-          "default": null
+          "default": null,
+          "items": {}
         },
         "categories": {
           "description": "Describe the main categories of your instance (to explain for example that your instance is dedicated to music, gaming, etc.) Uncomment categories you want List of supported categories: https://peertube.cpy.re/api/v1/videos/categories PeerTube plugins can add additional categories to the official list of supported categories",
           "type": [
             "null",
-            "string"
+            "array"
           ],
-          "default": null
+          "default": null,
+          "items": {}
         },
         "default_client_route": {
           "type": "string",
@@ -3001,6 +3309,11 @@
               "description": "Default scope option Available options: 'local' or 'federated'",
               "type": "string",
               "default": "federated"
+            },
+            "include_scheduled_live": {
+              "description": "Whether to show scheduled lives",
+              "type": "boolean",
+              "default": false
             }
           },
           "additionalProperties": false
@@ -3125,6 +3438,11 @@
             },
             "comments_policy": {
               "description": "enabled = 1, disabled = 2, requires_approval = 3",
+              "type": "integer",
+              "default": 1
+            },
+            "recommendation_scope": {
+              "description": "Videos recommended next to a video: all = 1, same platform as the video = 2, same account = 3, same channel = 4",
               "type": "integer",
               "default": 1
             },

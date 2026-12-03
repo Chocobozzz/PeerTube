@@ -2,20 +2,31 @@
 // We reuse this file to also uncache plugin base path
 
 import { CONFIG } from '@server/initializers/config.js'
+import { realpathSync } from 'fs'
 import { Module } from 'module'
-import { extname, join } from 'path'
+import { extname, join, sep } from 'path'
 
-export function decachePlugin (require: NodeJS.Require, libraryPath: string) {
+export function decachePlugin (require: NodeJS.Require, pluginPath: string, libraryPath: string) {
+  // Node caches modules and resolutions using real paths, that may be outside the plugins directory (symlinks)
+  const pluginRealPath = getRealPath(pluginPath)
+
+  // Always invalidate resolved paths, even if the plugin module is not in require.cache anymore
+  // An update may move files so cached resolutions could point to files that don't exist anymore
+  removeCachedPath(join(CONFIG.STORAGE.PLUGINS_DIR, 'node_modules'))
+  removeCachedPath(pluginRealPath)
+
   const moduleName = find(require, libraryPath)
 
-  if (!moduleName) return
+  if (moduleName) {
+    searchCache(require, moduleName, function (mod) {
+      delete require.cache[mod.id]
 
-  searchCache(require, moduleName, function (mod) {
-    delete require.cache[mod.id]
+      removeCachedPath(mod.path)
+    })
+  }
 
-    removeCachedPath(mod.path)
-    removeCachedPath(join(CONFIG.STORAGE.PLUGINS_DIR, 'node_modules'))
-  })
+  // The plugin may have removed some of its modules from require.cache so we can't find the other ones by walking the main module children
+  removeCachedModules(require, pluginRealPath)
 }
 
 // ---------------------------------------------------------------------------
@@ -27,6 +38,14 @@ function find (require: NodeJS.Require, moduleName: string) {
     return require.resolve(moduleName)
   } catch {
     return ''
+  }
+}
+
+function getRealPath (path: string) {
+  try {
+    return realpathSync(path)
+  } catch {
+    return path
   }
 }
 
@@ -50,6 +69,16 @@ function searchCache (require: NodeJS.Require, moduleName: string, callback: (cu
       // found module
       callback(current)
     })(mod)
+  }
+}
+
+function removeCachedModules (require: NodeJS.Require, dirPath: string) {
+  const prefix = dirPath.endsWith(sep) ? dirPath : dirPath + sep
+
+  for (const id of Object.keys(require.cache)) {
+    if (id.startsWith(prefix)) {
+      delete require.cache[id]
+    }
   }
 }
 

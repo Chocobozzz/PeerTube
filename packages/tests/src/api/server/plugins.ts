@@ -1,8 +1,5 @@
 /* oxlint-disable @typescript-eslint/no-unused-expressions,@typescript-eslint/require-await */
 
-import { expect } from 'chai'
-import { pathExists, remove } from 'fs-extra/esm'
-import { join } from 'path'
 import { wait } from '@peertube/peertube-core-utils'
 import { HttpStatusCode, PluginType } from '@peertube/peertube-models'
 import {
@@ -14,8 +11,12 @@ import {
   PluginsCommand,
   setAccessTokensToServers
 } from '@peertube/peertube-server-commands'
-import { SQLCommand } from '@tests/shared/sql-command.js'
 import { testHelloWorldRegisteredSettings } from '@tests/shared/plugins.js'
+import { SQLCommand } from '@tests/shared/sql-command.js'
+import { expect } from 'chai'
+import { copy, pathExists, remove } from 'fs-extra/esm'
+import { mkdir, readFile, writeFile } from 'fs/promises'
+import { join } from 'path'
 
 describe('Test plugins', function () {
   let server: PeerTubeServer
@@ -236,20 +237,8 @@ describe('Test plugins', function () {
     // Wait the scheduler that get the latest plugins versions
     await wait(6000)
 
-    async function testUpdate (type: 'plugin' | 'theme', name: string) {
-      // Fake update our plugin version
-      await sqlCommand.setPluginVersion(name, '0.0.1')
-
-      // Fake update package.json
-      const packageJSON = await command.getPackageJSON(`peertube-${type}-${name}`)
-      const oldVersion = packageJSON.version
-
-      packageJSON.version = '0.0.1'
-      await command.updatePackageJSON(`peertube-${type}-${name}`, packageJSON)
-
-      // Restart the server to take into account this change
-      await killallServers([ server ])
-      await server.run()
+    async function testUpdate (type: 'plugin' | 'theme', name: string, oldVersion: string) {
+      const npmName = `peertube-${type}-${name}`
 
       const checkConfig = async (version: string) => {
         for (const config of [ await server.config.getConfig(), await server.config.getIndexHTMLConfig() ]) {
@@ -263,30 +252,39 @@ describe('Test plugins', function () {
         return body.data.find(p => p.name === name)
       }
 
+      const { latestVersion } = await getPluginFromAPI()
+
+      // Replace the installed version by an old one
+      await command.install({ npmName, pluginVersion: oldVersion })
+
+      // Restart the server to check the old version is loaded from the disk
+      await killallServers([ server ])
+      await server.run()
+
       {
-        const plugin = await getPluginFromAPI()
-        expect(plugin.version).to.equal('0.0.1')
-        expect(plugin.latestVersion).to.exist
-        expect(plugin.latestVersion).to.not.equal('0.0.1')
-
-        await checkConfig('0.0.1')
-      }
-
-      {
-        await command.update({ npmName: `peertube-${type}-${name}` })
-
         const plugin = await getPluginFromAPI()
         expect(plugin.version).to.equal(oldVersion)
-
-        const updatedPackageJSON = await command.getPackageJSON(`peertube-${type}-${name}`)
-        expect(updatedPackageJSON.version).to.equal(oldVersion)
+        expect(plugin.latestVersion).to.equal(latestVersion)
+        expect(plugin.latestVersion).to.not.equal(oldVersion)
 
         await checkConfig(oldVersion)
       }
+
+      {
+        await command.update({ npmName })
+
+        const plugin = await getPluginFromAPI()
+        expect(plugin.version).to.equal(latestVersion)
+
+        const updatedPackageJSON = await command.getPackageJSON(npmName)
+        expect(updatedPackageJSON.version).to.equal(latestVersion)
+
+        await checkConfig(latestVersion)
+      }
     }
 
-    await testUpdate('theme', 'background-red')
-    await testUpdate('plugin', 'hello-world')
+    await testUpdate('theme', 'background-red', '0.0.1')
+    await testUpdate('plugin', 'hello-world', '0.0.2')
   })
 
   it('Should uninstall the plugin', async function () {
@@ -376,8 +374,7 @@ describe('Test plugins', function () {
       expectedStatus: HttpStatusCode.NO_CONTENT_204
     })
 
-    const query = `UPDATE "application" SET "nodeABIVersion" = 1`
-    await sqlCommand.updateQuery(query)
+    await writeFile(server.servers.buildDirectory(join('plugins', '.peertube-node-abi')), '1', 'utf-8')
 
     const baseNativeModule = server.servers.buildDirectory(join('plugins', 'node_modules', 'a-native-example'))
 
@@ -447,6 +444,103 @@ describe('Test plugins', function () {
     } finally {
       await command.uninstall({ npmName: 'peertube-plugin-test' })
     }
+  })
+
+  describe('Update a plugin installed from disk', function () {
+    const npmName = 'peertube-plugin-test-unloading'
+
+    async function prepareUnloadingPlugin (unregisterBody?: string) {
+      const pluginPath = server.servers.buildDirectory(join('plugin-sources', npmName))
+      await remove(pluginPath)
+      await copy(PluginsCommand.getPluginTestPath('-unloading'), pluginPath)
+
+      if (unregisterBody) {
+        const mainPath = join(pluginPath, 'main.js')
+        const mainContent = await readFile(mainPath, 'utf-8')
+        const newContent = mainContent.replace(
+          /async function unregister \(\) \{\s*\}/,
+          `async function unregister () {\n${unregisterBody}\n}`
+        )
+
+        expect(newContent).to.not.equal(mainContent)
+        await writeFile(mainPath, newContent)
+      }
+
+      return pluginPath
+    }
+
+    async function getValue () {
+      const res = await makeGetRequest({
+        url: server.url,
+        path: '/plugins/test-unloading/router/get',
+        expectedStatus: HttpStatusCode.OK_200
+      })
+
+      return res.body.message
+    }
+
+    it('Should update a plugin with its new content', async function () {
+      this.timeout(60000)
+
+      const pluginPath = await prepareUnloadingPlugin()
+
+      try {
+        await command.install({ path: pluginPath })
+        expect(await getValue()).to.be.a('number')
+
+        await remove(join(pluginPath, 'lib.js'))
+        await writeFile(join(pluginPath, 'lib.js'), `exports.value = 'updated'\n`)
+
+        await command.update({ path: pluginPath })
+        expect(await getValue()).to.equal('updated')
+      } finally {
+        await command.uninstall({ npmName })
+      }
+    })
+
+    it('Should update a plugin that decaches only its main module', async function () {
+      this.timeout(60000)
+
+      const pluginPath = await prepareUnloadingPlugin(`  delete require.cache[require.resolve('./main.js')]`)
+
+      try {
+        await command.install({ path: pluginPath })
+        expect(await getValue()).to.be.a('number')
+
+        await writeFile(join(pluginPath, 'lib.js'), `exports.value = 'updated'\n`)
+
+        await command.update({ path: pluginPath })
+        expect(await getValue()).to.equal('updated')
+      } finally {
+        await command.uninstall({ npmName })
+      }
+    })
+
+    it('Should update a plugin that decaches itself and whose files moved', async function () {
+      this.timeout(60000)
+
+      // Like the decache module used by some plugins: remove its own modules from require.cache, but keep Node resolution cache
+      const pluginPath = await prepareUnloadingPlugin(
+        '  for (const id of Object.keys(require.cache)) {\n' +
+          '    if (id.startsWith(__dirname)) delete require.cache[id]\n' +
+          '  }'
+      )
+
+      try {
+        await command.install({ path: pluginPath })
+        expect(await getValue()).to.be.a('number')
+
+        // ./lib now resolves to lib/index.js
+        await remove(join(pluginPath, 'lib.js'))
+        await mkdir(join(pluginPath, 'lib'))
+        await writeFile(join(pluginPath, 'lib', 'index.js'), `exports.value = 'moved'\n`)
+
+        await command.update({ path: pluginPath })
+        expect(await getValue()).to.equal('moved')
+      } finally {
+        await command.uninstall({ npmName })
+      }
+    })
   })
 
   after(async function () {

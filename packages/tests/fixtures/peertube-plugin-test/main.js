@@ -33,6 +33,17 @@ async function register ({ registerHook, registerSetting, settingsManager, stora
     })
 
     registerSetting({
+      name: 'radio-setting',
+      label: 'Radio setting',
+      type: 'input-radio',
+      options: [
+        { value: 'first', label: 'First' },
+        { value: 'second', label: 'Second' }
+      ],
+      default: 'second'
+    })
+
+    registerSetting({
       label: 'Unnamed 1',
       type: 'input'
     })
@@ -49,6 +60,7 @@ async function register ({ registerHook, registerSetting, settingsManager, stora
       'action:api.video.updated',
       'action:api.video.deleted',
       'action:api.video.uploaded',
+      'action:api.video.duplicated',
       'action:api.video.viewed',
 
       'action:api.video.file-updated',
@@ -59,6 +71,7 @@ async function register ({ registerHook, registerSetting, settingsManager, stora
 
       'action:api.live-video.created',
       'action:live.video.state.updated',
+      'action:live.video.segment.created',
 
       'action:api.video-thread.created',
       'action:api.video-comment-reply.created',
@@ -116,11 +129,31 @@ async function register ({ registerHook, registerSetting, settingsManager, stora
   })
 
   registerHook({
+    target: 'filter:api.recommendations.videos.list.params',
+    handler: obj => addToCount(obj)
+  })
+
+  registerHook({
+    target: 'filter:api.recommendations.videos.list.result',
+    handler: obj => addToTotal(obj)
+  })
+
+  registerHook({
     target: 'filter:feed.videos.list.result',
     handler: (result) => {
       result.data[0].name = 'Custom name by hook'
 
       return result
+    }
+  })
+
+  registerHook({
+    target: 'filter:api.account.get.result',
+    handler: result => {
+      return {
+        ...result,
+        name: 'toor'
+      }
     }
   })
 
@@ -343,12 +376,26 @@ async function register ({ registerHook, registerSetting, settingsManager, stora
   })
 
   registerHook({
+    target: 'filter:video.ownership-change.release-auto-blacklist.result',
+    handler: (release, { video }) => {
+      if (video.name.includes('please keep me blocked')) return false
+
+      return release
+    }
+  })
+
+  registerHook({
     target: 'filter:api.user.signup.requires-approval.result',
     handler: ({ requiresApproval, registrationReason }, { body, headers, ip }) => {
-      return {
-        requiresApproval: ip !== undefined && body.username === 'waiting_john',
-        registrationReason: 'Marked as spam'
+      if (ip !== undefined && body.username === 'waiting_john') {
+        return { requiresApproval: true, registrationReason: 'Marked as spam' }
       }
+
+      if (body.username?.startsWith('waiting_jane')) {
+        return { requiresApproval: true, registrationReason }
+      }
+
+      return { requiresApproval: false, registrationReason }
     }
   })
 
@@ -360,6 +407,10 @@ async function register ({ registerHook, registerSetting, settingsManager, stora
           return { allowed: false, errorMessage: 'No jma 1' }
         }
 
+        if (params && params.headers && params.headers['user-agent'] === 'bad agent 1') {
+          return { allowed: false, errorMessage: 'No bad agent 1' }
+        }
+
         return result
       }
     })
@@ -369,6 +420,10 @@ async function register ({ registerHook, registerSetting, settingsManager, stora
       handler: (result, params) => {
         if (params && params.body && params.body.email && params.body.email.includes('jma 2')) {
           return { allowed: false, errorMessage: 'No jma 2' }
+        }
+
+        if (params && params.headers && params.headers['user-agent'] === 'bad agent 2') {
+          return { allowed: false, errorMessage: 'No bad agent 2' }
         }
 
         return result
@@ -441,9 +496,27 @@ async function register ({ registerHook, registerSetting, settingsManager, stora
   // ---------------------------------------------------------------------------
 
   registerHook({
+    target: 'filter:sitemap.pages.list.result',
+    handler: entries => {
+      return entries
+        .filter(entry => !entry.url.endsWith('/videos/browse'))
+        .concat({ url: '/plugins/test/router/sitemap-page', lastmod: '2026-01-01' })
+    }
+  })
+
+  // ---------------------------------------------------------------------------
+
+  registerHook({
     target: 'filter:api.server.stats.get.result',
     handler: (result) => {
       return { ...result, customStats: 14 }
+    }
+  })
+
+  registerHook({
+    target: 'filter:api.config.about.get.result',
+    handler: (result, { language }) => {
+      return { ...result, instance: { ...result.instance, terms: 'Terms in ' + language } }
     }
   })
 
@@ -505,7 +578,8 @@ async function register ({ registerHook, registerSetting, settingsManager, stora
     'filter:api.video.import-url.video-attribute.result',
     'filter:api.video.import-torrent.video-attribute.result',
     'filter:api.video.live.video-attribute.result',
-    'filter:api.video.user-import.video-attribute.result'
+    'filter:api.video.user-import.video-attribute.result',
+    'filter:api.video.duplicate.video-attribute.result'
   ]) {
     registerHook({
       target,

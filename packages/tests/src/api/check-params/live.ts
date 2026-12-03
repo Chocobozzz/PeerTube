@@ -6,6 +6,7 @@ import {
   LiveVideoCreate,
   LiveVideoLatencyMode,
   NSFWFlag,
+  UserRole,
   VideoCommentPolicy,
   VideoCreateResult,
   VideoPrivacy
@@ -355,7 +356,10 @@ describe('Test video lives API validator', function () {
     })
 
     it('Should fail with an invalid schedules', async function () {
-      const toTests = [ 'toto', 42, [ 'toto' ], { toto: 'toto' }, { startAt: 'toto' } ]
+      const tooManySchedules = Array.from({ length: 11 }, (_, i) => {
+        return { startAt: new Date(Date.now() + (i + 1) * 3600 * 1000).toISOString() }
+      })
+      const toTests = [ 'toto', 42, [ 'toto' ], { toto: 'toto' }, { startAt: 'toto' }, tooManySchedules ]
 
       for (const schedules of toTests) {
         const fields = { ...baseCorrectParams, schedules }
@@ -696,7 +700,10 @@ describe('Test video lives API validator', function () {
     })
 
     it('Should fail with an invalid schedules', async function () {
-      const toTests = [ 'toto', 42, [ 'toto' ], { toto: 'toto' }, { startAt: 'toto' } ]
+      const tooManySchedules = Array.from({ length: 11 }, (_, i) => {
+        return { startAt: new Date(Date.now() + (i + 1) * 3600 * 1000).toISOString() }
+      })
+      const toTests = [ 'toto', 42, [ 'toto' ], { toto: 'toto' }, { startAt: 'toto' }, tooManySchedules ]
 
       for (const schedules of toTests) {
         const fields = { schedules } as any
@@ -707,6 +714,13 @@ describe('Test video lives API validator', function () {
           expectedStatus: HttpStatusCode.BAD_REQUEST_400
         })
       }
+    })
+
+    it('Should succeed with the token of a moderator', async function () {
+      // Moderators can update any video, so any live too
+      const moderatorToken = await server.users.generateUserAndToken('live_update_moderator', UserRole.MODERATOR)
+
+      await command.update({ token: moderatorToken, videoId: video.id, fields: { saveReplay: false } })
     })
 
     it('Should succeed with the correct params', async function () {

@@ -9,6 +9,7 @@ import {
   VideoState
 } from '@peertube/peertube-models'
 import type { PeerTubePlayer, VideojsPlayer } from '@peertube/player'
+import { peertubeTranslate } from '@peertube/peertube-core-utils'
 import { PeerTubeServerError } from '@pt-types'
 import { TranslationsManager } from '@root-helpers/translations-manager'
 import type videojs from 'video.js'
@@ -21,6 +22,8 @@ import {
   PeerTubePlugin,
   PeerTubeTheme,
   PlayerOptionsBuilder,
+  parseJSONResponse,
+  PLAYLIST_FETCH_ERROR,
   PlaylistFetcher,
   PlaylistTracker,
   Translations,
@@ -105,7 +108,7 @@ export class PeerTubeEmbed {
     // Issue when we parsed config from HTML, fallback to API
     if (!this.config) {
       this.config = await this.http.fetch(getBackendUrl() + '/api/v1/config', { optionalAuth: false })
-        .then(res => res.json())
+        .then(res => parseJSONResponse<HTMLServerConfig>(res, 'We cannot fetch the video. Please try again later.'))
     }
 
     this.peertubeTheme.loadThemeStyle(this.config)
@@ -127,7 +130,7 @@ export class PeerTubeEmbed {
 
       const [ playlist, playlistElementResult ] = await Promise.all([
         res.playlistResponse.json() as Promise<VideoPlaylist>,
-        res.videosResponse.json() as Promise<ResultList<VideoPlaylistElement>>
+        parseJSONResponse<ResultList<VideoPlaylistElement>>(res.videosResponse, PLAYLIST_FETCH_ERROR)
       ])
 
       if (playlist.videosLength === 0) {
@@ -248,7 +251,9 @@ export class PeerTubeEmbed {
       }
 
       if (this.player?.usingPlugin('peertube')) {
-        this.player.peertube().displayFatalError({ error: err, log: false, isTechnicalError: false })
+        const error = new Error(peertubeTranslate(err.message, await this.translationsPromise))
+
+        this.player.peertube().displayFatalError({ error, log: false, isTechnicalError: false })
         return
       }
 

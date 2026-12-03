@@ -1,14 +1,14 @@
 import { ActivityPubOrderedCollection } from '@peertube/peertube-models'
 import { retryTransactionWrapper } from '@server/helpers/database-utils.js'
-import Bluebird from 'bluebird'
 import { URL } from 'url'
+import validator from 'validator'
 import { createLogger } from '../../helpers/logger.js'
 import { ACTIVITY_PUB, WEBSERVER } from '../../initializers/constants.js'
 import { fetchAP } from './activity.js'
 
 const logger = createLogger()
 
-type HandlerFunction<T> = (items: T[]) => Promise<any> | Bluebird<any>
+type HandlerFunction<T> = (items: T[]) => Promise<any>
 type CleanerFunction = (startedDate: Date) => Promise<any>
 
 export async function crawlCollectionPage<T> (
@@ -64,4 +64,25 @@ export async function crawlCollectionPage<T> (
   }
 
   if (cleaner) await retryTransactionWrapper(() => cleaner(startDate))
+}
+
+// Returns undefined if the collection has an invalid totalItems, throws if it cannot be fetched
+export async function fetchCollectionTotalItems (url: string) {
+  const { body } = await fetchAP<ActivityPubOrderedCollection<unknown>>(url, { preventCrossHostRedirect: false })
+
+  const totalItems = body?.totalItems
+
+  // Some implementations hide counts
+  if (totalItems === undefined || totalItems === null) {
+    logger.debug('Cannot get total items of collection %s: totalItems is missing', url)
+    return undefined
+  }
+
+  // Counts are stored in INTEGER columns
+  if (!validator.default.isInt(totalItems + '', { min: 0, max: 2147483647 })) {
+    logger.warn('Cannot get total items of collection %s: totalItems is not a positive 32-bit integer', url, { totalItems })
+    return undefined
+  }
+
+  return parseInt(totalItems + '', 10)
 }

@@ -2,10 +2,9 @@ import { AllowNull, BelongsTo, Column, CreatedAt, DefaultScope, ForeignKey, Is, 
 import { VideoModel } from './video.js'
 import { ResultList, VideoPassword } from '@peertube/peertube-models'
 import { SequelizeModel, getSort, throwIfNotValid } from '../shared/index.js'
-import { Transaction } from 'sequelize'
+import { Op, Transaction } from 'sequelize'
 import { MVideoPassword } from '@server/types/models/index.js'
 import { isPasswordValid } from '@server/helpers/custom-validators/videos.js'
-import { pick } from '@peertube/peertube-core-utils'
 
 @DefaultScope(() => ({
   include: [
@@ -119,10 +118,13 @@ export class VideoPasswordModel extends SequelizeModel<VideoPasswordModel> {
 
   static async isACorrectPassword (options: {
     videoId: number
-    password: string
+    passwords: string[]
   }) {
     const query = {
-      where: pick(options, [ 'videoId', 'password' ])
+      where: {
+        videoId: options.videoId,
+        password: { [Op.in]: options.passwords }
+      }
     }
     return VideoPasswordModel.findOne(query)
   }

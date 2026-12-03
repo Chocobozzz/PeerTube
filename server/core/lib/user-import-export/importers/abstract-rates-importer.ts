@@ -1,16 +1,14 @@
-import { AbstractUserImporter } from './abstract-user-importer.js'
+import { pick } from '@peertube/peertube-core-utils'
 import { VideoRateType } from '@peertube/peertube-models'
-import { loadOrCreateVideoIfAllowedForUser } from '@server/lib/model-loaders/video.js'
+import { isUrlValid } from '@server/helpers/custom-validators/urls.js'
 import { userRateVideo } from '@server/lib/rate.js'
 import { VideoModel } from '@server/models/video/video.js'
-import { isUrlValid } from '@server/helpers/custom-validators/activitypub/misc.js'
-import { pick } from '@peertube/peertube-core-utils'
+import { AbstractUserImporter } from './abstract-user-importer.js'
 
 export type SanitizedRateObject = { videoUrl: string }
 
-export abstract class AbstractRatesImporter <ROOT_OBJECT, OBJECT> extends AbstractUserImporter <ROOT_OBJECT, OBJECT, SanitizedRateObject> {
-
-  protected sanitizeRate <O extends { videoUrl: string }> (data: O) {
+export abstract class AbstractRatesImporter<ROOT_OBJECT, OBJECT> extends AbstractUserImporter<ROOT_OBJECT, OBJECT, SanitizedRateObject> {
+  protected sanitizeRate<O extends { videoUrl: string }> (data: O) {
     if (!isUrlValid(data.videoUrl)) return undefined
 
     return pick(data, [ 'videoUrl' ])
@@ -18,7 +16,7 @@ export abstract class AbstractRatesImporter <ROOT_OBJECT, OBJECT> extends Abstra
 
   protected async importRate (data: SanitizedRateObject, rateType: VideoRateType) {
     const videoUrl = data.videoUrl
-    const videoImmutable = await loadOrCreateVideoIfAllowedForUser(videoUrl)
+    const videoImmutable = await this.loadOrCreateVideoIfAllowed(videoUrl)
 
     if (!videoImmutable) {
       throw new Error(`Cannot get or create video ${videoUrl} to import user ${rateType}`)

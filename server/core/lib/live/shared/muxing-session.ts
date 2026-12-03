@@ -4,6 +4,7 @@ import {
   getLivePlaylistNameFromSegmentPath,
   isLivePlaylistPath,
   isLiveSegmentPath,
+  promiseMapSeries,
   wait
 } from '@peertube/peertube-core-utils'
 import {
@@ -20,10 +21,10 @@ import { createLogger } from '@server/helpers/logger.js'
 import { CONFIG } from '@server/initializers/config.js'
 import { MEMOIZE_TTL, P2P_MEDIA_LOADER_PEER_VERSION, VIDEO_LIVE } from '@server/initializers/constants.js'
 import { removeHLSFileObjectStorageByPath, storeHLSFileFromContent, storeHLSFileFromPath } from '@server/lib/object-storage/index.js'
+import { Hooks } from '@server/lib/plugins/hooks.js'
 import { VideoFileModel } from '@server/models/video/video-file.js'
 import { VideoStreamingPlaylistModel } from '@server/models/video/video-streaming-playlist.js'
 import { MStreamingPlaylistVideo, MUserId, MVideoLiveVideo } from '@server/types/models/index.js'
-import Bluebird from 'bluebird'
 import { FfprobeData } from 'fluent-ffmpeg'
 import { ensureDir } from 'fs-extra/esm'
 import { appendFile, readdir, readFile, stat } from 'fs/promises'
@@ -452,7 +453,7 @@ class MuxingSession extends TypedEventEmitter<MuxingSessionEvents> {
     return this.getSegmentProcessingQueue(playlistId)
       .add(() =>
         // Catch per segment: mapSeries would abandon the next ones, and the cleanup is the last chance to process them
-        Bluebird.mapSeries(segmentPaths, segmentPath => {
+        promiseMapSeries(segmentPaths, segmentPath => {
           return this.processSegment(segmentPath)
             .catch(err => {
               if (this.aborted) return
@@ -516,8 +517,16 @@ class MuxingSession extends TypedEventEmitter<MuxingSessionEvents> {
       throw err
     }
 
+    Hooks.runAction('action:live.video.segment.created', {
+      video: this.videoLive.Video,
+      segmentPath,
+      playlistId: getLivePlaylistIdFromSegmentPath(segmentPath)
+    })
+
     // Master playlist and segment JSON file are created, live is ready
-    if (this.masterPlaylistCreated && !this.liveReady) {
+    // Unless the session is already ending (segments processed by the cleanup)
+    // Or publishing the live would race with the after cleanup handler, and could overwrite the ended state of the live
+    if (this.masterPlaylistCreated && !this.liveReady && !this.aborted && !this.cleanupScheduled) {
       this.liveReady = true
 
       this.emit('live-ready', { videoUUID: this.videoUUID })

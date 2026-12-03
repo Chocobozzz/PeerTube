@@ -37,6 +37,9 @@ export async function clickOnRadio (name: string) {
 // ---------------------------------------------------------------------------
 
 export async function selectCustomSelect (id: string, valueLabel: string) {
+  // If we just selected a value in this dropdown, wait for the end of its closing animation
+  await $(`[formcontrolname=${id}] li[role=option]`).waitForExist({ reverse: true })
+
   const wrapper = $(`[formcontrolname=${id}] span[role=combobox]`)
 
   await wrapper.waitForExist()
@@ -64,6 +67,13 @@ export async function selectCustomSelect (id: string, valueLabel: string) {
   })
 
   return (await getOption()).click()
+}
+
+// waitForDisplayed() keeps the element found on the first try: if the element is rendered again by Angular,
+// Firefox does not throw a stale element error, so it never becomes displayed.
+// So find the element on each try instead
+export function waitForDisplayedFresh (getElement: () => ChainablePromiseElement) {
+  return browser.waitUntil(() => getElement().isDisplayed())
 }
 
 export async function findParentElement (

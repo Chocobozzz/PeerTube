@@ -1,22 +1,30 @@
 import { sortBy, uniqify, uuidRegex } from '@peertube/peertube-core-utils'
-import { ffprobePromise, getVideoStreamDimensionsInfo } from '@peertube/peertube-ffmpeg'
+import { ffprobePromise, getVideoStreamDimensionsInfo, hasAudioStream } from '@peertube/peertube-ffmpeg'
 import { FileStorage, VideoResolution } from '@peertube/peertube-models'
 import { sha256 } from '@peertube/peertube-node-utils'
 import { ApplicationModel } from '@server/models/application/application.js'
 import { VideoCaptionModel } from '@server/models/video/video-caption.js'
-import { MStreamingPlaylist, MStreamingPlaylistFilesVideo, MVideo, MVideoCaption } from '@server/types/models/index.js'
+import {
+  MStreamingPlaylist,
+  MStreamingPlaylistFilesVideo,
+  MStreamingPlaylistVideo,
+  MVideo,
+  MVideoCaption,
+  MVideoFileStreamingPlaylistVideo
+} from '@server/types/models/index.js'
+import { FfprobeData } from 'fluent-ffmpeg'
 import { ensureDir, move, outputJSON, remove } from 'fs-extra/esm'
 import { open, readFile, stat, writeFile } from 'fs/promises'
 import flatten from 'lodash-es/flatten.js'
 import PQueue from 'p-queue'
 import { basename, dirname, join } from 'path'
+import { runTransaction } from '../helpers/database-utils.js'
 import { getAudioStreamCodec, getVideoStreamCodec } from '../helpers/ffmpeg/index.js'
 import { createLogger } from '../helpers/logger.js'
 import { doRequest, doRequestAndSaveToFile } from '../helpers/requests.js'
 import { generateRandomString } from '../helpers/utils.js'
 import { CONFIG } from '../initializers/config.js'
 import { P2P_MEDIA_LOADER_PEER_VERSION, REQUEST_TIMEOUTS } from '../initializers/constants.js'
-import { sequelizeTypescript } from '../initializers/database.js'
 import { VideoFileModel } from '../models/video/video-file.js'
 import { VideoStreamingPlaylistModel } from '../models/video/video-streaming-playlist.js'
 import { storeHLSFileFromContent } from './object-storage/index.js'
@@ -45,7 +53,7 @@ export async function updateStreamingPlaylistsInfohashesIfNeeded () {
   // Use separate SQL queries, because we could have many videos to update
   for (const playlistId of playlistsToUpdateIds) {
     try {
-      await sequelizeTypescript.transaction(async t => {
+      await runTransaction(async t => {
         const playlist = await VideoStreamingPlaylistModel.loadWithVideo(playlistId, t)
         const videoFiles = await VideoFileModel.listByStreamingPlaylist(playlistId, t)
 
@@ -60,19 +68,59 @@ export async function updateStreamingPlaylistsInfohashesIfNeeded () {
   }
 }
 
-export async function updateM3U8AndShaPlaylist (video: MVideo, playlist: MStreamingPlaylist) {
+// Local copies of some files of the playlist, keyed by video filename, to not re-download them from object storage
+export type LocalHLSFiles = {
+  [videoFilename: string]: {
+    videoPath: string
+    resolutionPlaylistPath: string
+  }
+}
+
+export async function updateM3U8AndShaPlaylistUnderLock (video: MVideo, playlist: MStreamingPlaylist, localFiles: LocalHLSFiles = {}) {
   try {
-    let playlistWithFiles = await updateMasterHLSPlaylist(video, playlist)
-    playlistWithFiles = await updateSha256VODSegments(video, playlist)
-
-    // Refresh playlist, operations can take some time
-    playlistWithFiles = await VideoStreamingPlaylistModel.loadWithVideoAndFiles(playlist.id)
-    await playlistWithFiles.buildAndSetInfoHashes(video, playlistWithFiles.VideoFiles)
-    await playlistWithFiles.save()
-
-    video.setHLSPlaylist(playlistWithFiles)
+    await updateM3U8AndShaPlaylistUnderLockOrThrow(video, playlist, localFiles)
   } catch (err) {
     logger.warn('Cannot update playlist after file change. Maybe due to concurrent transcoding', { err })
+  }
+}
+
+export async function updateM3U8AndShaPlaylistUnderLockOrThrow (
+  video: MVideo,
+  playlist: MStreamingPlaylist,
+  localFiles: LocalHLSFiles = {}
+) {
+  let playlistWithFiles = await updateMasterHLSPlaylist(video, playlist, localFiles)
+  playlistWithFiles = await updateSha256VODSegments(video, playlist, localFiles)
+
+  // Refresh playlist, operations can take some time
+  playlistWithFiles = await VideoStreamingPlaylistModel.loadWithVideoAndFiles(playlist.id)
+  await playlistWithFiles.buildAndSetInfoHashes(video, playlistWithFiles.VideoFiles)
+  await playlistWithFiles.save()
+
+  video.setHLSPlaylist(playlistWithFiles)
+}
+
+export async function copySha256Segments (options: {
+  sourcePlaylist: MStreamingPlaylistVideo
+  playlist: MStreamingPlaylist
+  video: MVideo
+
+  // Source filename -> filename of the copy
+  filenames: Map<string, string>
+}) {
+  const { sourcePlaylist, playlist, video, filenames } = options
+
+  const sourceJSON = await readPreviousSha256Segments(sourcePlaylist)
+
+  const json: SegmentsSha256 = {}
+  for (const [ sourceFilename, filename ] of filenames) {
+    if (sourceJSON[sourceFilename]) json[filename] = sourceJSON[sourceFilename]
+  }
+
+  if (playlist.storage === FileStorage.OBJECT_STORAGE) {
+    await storeHLSFileFromContent({ video, pathOrFilename: playlist.segmentsSha256Filename, content: JSON.stringify(json) })
+  } else {
+    await outputJSON(VideoPathManager.Instance.getFSHLSOutputPath(video, playlist.segmentsSha256Filename), json)
   }
 }
 
@@ -81,7 +129,11 @@ export async function updateM3U8AndShaPlaylist (video: MVideo, playlist: MStream
 // Avoid concurrency issues when updating streaming playlist files
 const playlistFilesQueue = new PQueue({ concurrency: 1 })
 
-function updateMasterHLSPlaylist (video: MVideo, playlistArg: MStreamingPlaylist): Promise<MStreamingPlaylistFilesVideo> {
+function updateMasterHLSPlaylist (
+  video: MVideo,
+  playlistArg: MStreamingPlaylist,
+  localFiles: LocalHLSFiles
+): Promise<MStreamingPlaylistFilesVideo> {
   return playlistFilesQueue.add(async () => {
     const playlist = await VideoStreamingPlaylistModel.loadWithVideoAndFiles(playlistArg.id)
     const captions = await VideoCaptionModel.listVideoCaptions(video.id)
@@ -107,14 +159,15 @@ function updateMasterHLSPlaylist (video: MVideo, playlistArg: MStreamingPlaylist
     for (const file of sortBy(playlist.VideoFiles, 'resolution')) {
       const playlistFilename = getHLSResolutionPlaylistFilename(file.filename)
 
-      await VideoPathManager.Instance.makeAvailableVideoFile(file.withVideoOrPlaylist(playlist), async videoFilePath => {
-        const probe = await ffprobePromise(videoFilePath)
+      await withVideoFileProbe({ file: file.withVideoOrPlaylist(playlist), localFiles }, async ({ videoFilePath, probe }) => {
+        // Every helper below is given `probe`, so it never actually reads this path: safe to fall back to a name that does not resolve
+        const path = videoFilePath ?? file.filename
 
         if (splitAudioAndVideo && file.resolution === VideoResolution.H_NOVIDEO) {
-          separatedAudioCodec = await getAudioStreamCodec(videoFilePath, probe)
+          separatedAudioCodec = await getAudioStreamCodec(path, probe)
         }
 
-        const size = await getVideoStreamDimensionsInfo(videoFilePath, probe)
+        const size = await getVideoStreamDimensionsInfo(path, probe)
 
         const bandwidth = 'BANDWIDTH=' + video.getBandwidthBits(file)
         const resolution = file.resolution === VideoResolution.H_NOVIDEO
@@ -124,12 +177,17 @@ function updateMasterHLSPlaylist (video: MVideo, playlistArg: MStreamingPlaylist
         let line = `#EXT-X-STREAM-INF:${bandwidth}${resolution}`
         if (file.fps) line += ',FRAME-RATE=' + file.fps
 
-        const codecs = await Promise.all([
-          getVideoStreamCodec(videoFilePath, probe),
-          separatedAudioCodec || getAudioStreamCodec(videoFilePath, probe)
+        const [ videoCodec, audioCodec, hasAudio ] = await Promise.all([
+          getVideoStreamCodec(path, probe),
+          separatedAudioCodec || getAudioStreamCodec(path, probe),
+          splitAudioAndVideo || hasAudioStream(path, probe)
         ])
 
-        line += `,CODECS="${codecs.filter(c => !!c).join(',')}"`
+        // Omit CODECS it if one of the codec is unknown to not break players
+        const codecs = [ videoCodec, audioCodec ].filter(c => !!c)
+        if (codecs.length !== 0 && (audioCodec || !hasAudio)) {
+          line += `,CODECS="${codecs.join(',')}"`
+        }
 
         if (splitAudioAndVideo) line += `,AUDIO="audio"`
         if (extMediaSubtitle.length !== 0) line += `,SUBTITLES="subtitles"`
@@ -178,33 +236,40 @@ function updateMasterHLSPlaylist (video: MVideo, playlistArg: MStreamingPlaylist
 
 // ---------------------------------------------------------------------------
 
-function updateSha256VODSegments (video: MVideo, playlistArg: MStreamingPlaylist): Promise<MStreamingPlaylistFilesVideo> {
+function updateSha256VODSegments (
+  video: MVideo,
+  playlistArg: MStreamingPlaylist,
+  localFiles: LocalHLSFiles
+): Promise<MStreamingPlaylistFilesVideo> {
   return playlistFilesQueue.add(async () => {
-    const json: { [filename: string]: { [range: string]: string } } = {}
+    const json: SegmentsSha256 = {}
 
     const playlist = await VideoStreamingPlaylistModel.loadWithVideoAndFiles(playlistArg.id)
 
+    // A video file never changes once generated (a new file has a new filename)
+    // So reuse the hashes of the previous JSON file, instead of downloading every file from object storage to hash it again
+    const previousJSON = await readPreviousSha256Segments(playlist)
+
     // For all the resolutions available for this video
     for (const file of playlist.VideoFiles) {
-      const rangeHashes: { [range: string]: string } = {}
+      const videoFilename = file.filename
+
+      const local = localFiles[videoFilename]
+      if (local) {
+        json[videoFilename] = await hashSegments(local.videoPath, local.resolutionPlaylistPath)
+        continue
+      }
+
+      if (previousJSON[videoFilename]) {
+        json[videoFilename] = previousJSON[videoFilename]
+        continue
+      }
+
       const fileWithPlaylist = file.withVideoOrPlaylist(playlist)
 
       await VideoPathManager.Instance.makeAvailableVideoFile(fileWithPlaylist, videoPath => {
         return VideoPathManager.Instance.makeAvailableResolutionPlaylistFile(fileWithPlaylist, async resolutionPlaylistPath => {
-          const playlistContent = await readFile(resolutionPlaylistPath)
-          const ranges = getRangesFromPlaylist(playlistContent.toString())
-
-          const fd = await open(videoPath, 'r')
-          for (const range of ranges) {
-            const buf = Buffer.alloc(range.length)
-            await fd.read(buf, 0, range.length, range.offset)
-
-            rangeHashes[`${range.offset}-${range.offset + range.length - 1}`] = sha256(buf)
-          }
-          await fd.close()
-
-          const videoFilename = file.filename
-          json[videoFilename] = rangeHashes
+          json[videoFilename] = await hashSegments(videoPath, resolutionPlaylistPath)
         })
       })
     }
@@ -226,6 +291,66 @@ function updateSha256VODSegments (video: MVideo, playlistArg: MStreamingPlaylist
     }
 
     return playlist.save()
+  })
+}
+
+type SegmentsSha256 = { [filename: string]: { [range: string]: string } }
+
+async function readPreviousSha256Segments (playlist: MStreamingPlaylistVideo): Promise<SegmentsSha256> {
+  if (!playlist.segmentsSha256Filename) return {}
+
+  try {
+    return await VideoPathManager.Instance.makeAvailablePlaylistFile(playlist, playlist.segmentsSha256Filename, async path => {
+      return JSON.parse(await readFile(path, 'utf8'))
+    })
+  } catch (err) {
+    logger.debug(`Cannot read previous segments sha256 file of video ${playlist.Video.uuid}, hashing all segments.`, { err })
+
+    return {}
+  }
+}
+
+async function hashSegments (videoPath: string, resolutionPlaylistPath: string) {
+  const rangeHashes: { [range: string]: string } = {}
+
+  const playlistContent = await readFile(resolutionPlaylistPath)
+  const ranges = getRangesFromPlaylist(playlistContent.toString())
+
+  const fd = await open(videoPath, 'r')
+
+  try {
+    for (const range of ranges) {
+      const buf = Buffer.alloc(range.length)
+      await fd.read(buf, 0, range.length, range.offset)
+
+      rangeHashes[`${range.offset}-${range.offset + range.length - 1}`] = sha256(buf)
+    }
+  } finally {
+    await fd.close()
+  }
+
+  return rangeHashes
+}
+
+// The ffprobe output of a video file is saved in database: use it instead of downloading the file from object storage
+async function withVideoFileProbe (
+  options: {
+    file: MVideoFileStreamingPlaylistVideo
+    localFiles: LocalHLSFiles
+  },
+  cb: (options: { videoFilePath?: string, probe: FfprobeData }) => Promise<void>
+) {
+  const { file, localFiles } = options
+
+  const localPath = localFiles[file.filename]?.videoPath
+  if (localPath) return cb({ videoFilePath: localPath, probe: await ffprobePromise(localPath) })
+
+  if (file.metadata?.streams && file.metadata.format) {
+    return cb({ probe: file.metadata as FfprobeData })
+  }
+
+  return VideoPathManager.Instance.makeAvailableVideoFile(file, async videoFilePath => {
+    return cb({ videoFilePath, probe: await ffprobePromise(videoFilePath) })
   })
 }
 
@@ -267,6 +392,10 @@ export function downloadPlaylistSegments (playlistUrl: string, destinationDir: s
 
         await doRequestAndSaveToFile(fileUrl, destPath, { bodyKBLimit: remainingBodyKBLimit, timeout: REQUEST_TIMEOUTS.REDUNDANCY })
 
+        if (await isHLSFileValid(destPath) !== true) {
+          throw new Error(`Downloaded HLS file ${fileUrl} is not a valid HLS file`)
+        }
+
         const { size } = await stat(destPath)
         remainingBodyKBLimit -= size / 1000
 
@@ -290,20 +419,61 @@ export function downloadPlaylistSegments (playlistUrl: string, destinationDir: s
       .catch(err => logger.error('Cannot delete path on HLS download error.', { err }))
   }
 
-  async function fetchUniqUrls (playlistUrl: string) {
-    const { body } = await doRequest(playlistUrl)
+  async function fetchUniqUrls (subPlaylistUrl: string) {
+    const { body } = await doRequest(subPlaylistUrl)
 
     if (!body) return []
 
     const urls = body.split('\n')
+      .map(line => {
+        if (!line.startsWith('#EXT-X-MEDIA:') || !line.includes('TYPE=AUDIO')) return line
+
+        // With split audio/video, the audio playlist is only referenced in #EXT-X-MEDIA:TYPE=AUDIO
+        return line.match(/URI="([^"]+)"/)?.[1] ?? ''
+      })
       .filter(line => line.endsWith('.m3u8') || line.endsWith('.mp4'))
       .map(url => {
         if (url.startsWith('http://') || url.startsWith('https://')) return url
 
-        return `${dirname(playlistUrl)}/${url}`
+        return `${dirname(subPlaylistUrl)}/${url}`
       })
 
+    // The origin must not make us download (and then serve) files of another host
+    const masterHost = new URL(playlistUrl).host.toLowerCase()
+    const otherHostUrl = urls.find(u => new URL(u).host.toLowerCase() !== masterHost)
+    if (otherHostUrl) {
+      throw new Error(`HLS file ${otherHostUrl} is not on the same host as the master playlist ${playlistUrl}`)
+    }
+
     return uniqify(urls)
+  }
+}
+
+// Top level boxes that can start an ISO BMFF (fragmented MP4) file
+const MP4_FIRST_BOXES = new Set([ 'ftyp', 'styp', 'sidx', 'moov', 'moof', 'mdat', 'free', 'skip', 'wide', 'pdin' ])
+
+async function isHLSFileValid (path: string) {
+  if (path.endsWith('.m3u8')) {
+    return (await readFileHeader(path, 7)).toString('latin1') === '#EXTM3U'
+  }
+
+  // The first 4 bytes are the box size, then the box type
+  const header = await readFileHeader(path, 8)
+  if (header.length < 8) return false
+
+  return MP4_FIRST_BOXES.has(header.subarray(4, 8).toString('latin1'))
+}
+
+async function readFileHeader (path: string, length: number) {
+  const handle = await open(path, 'r')
+
+  try {
+    const buffer = Buffer.alloc(length)
+    const { bytesRead } = await handle.read(buffer, 0, length, 0)
+
+    return buffer.subarray(0, bytesRead)
+  } finally {
+    await handle.close()
   }
 }
 

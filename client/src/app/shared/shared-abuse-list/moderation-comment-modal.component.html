@@ -11,7 +11,7 @@
     <form novalidate [formGroup]="form" (ngSubmit)="banUser()">
       <div class="form-group">
         <textarea
-          formControlName="moderationComment" ngbAutofocus i18-placeholder placeholder="Comment this report…"
+          formControlName="moderationComment" ngbAutofocus i18n-placeholder placeholder="Comment this report…"
           [ngClass]="{ 'input-error': formErrors['moderationComment'] }" class="form-control">
         </textarea>
 

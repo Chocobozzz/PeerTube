@@ -1,6 +1,8 @@
 import {
   NSFWFlag,
+  VideoAIUsage,
   VideoChannelActivityAction,
+  VideoCommercialContent,
   VideoEmbedPrivacyPolicy,
   VideoImportCreate,
   VideoImportPayload,
@@ -14,8 +16,9 @@ import { isResolvingToUnicastOnly } from '@server/helpers/dns.js'
 import { guessLanguageFromReq, t } from '@server/helpers/i18n.js'
 import { createLogger } from '@server/helpers/logger.js'
 import { YoutubeDlImportError, YoutubeDlImportErrorCode, YoutubeDLInfo, YoutubeDLWrapper } from '@server/helpers/youtube-dl/index.js'
+import { getYoutubeDLCookiesPathIfEnabled } from '@server/lib/youtube-dl-cookies.js'
 import { CONFIG } from '@server/initializers/config.js'
-import { sequelizeTypescript } from '@server/initializers/database.js'
+import { runTransaction } from '@server/helpers/database-utils.js'
 import { Hooks } from '@server/lib/plugins/hooks.js'
 import { ServerConfigManager } from '@server/lib/server-config-manager.js'
 import { autoBlacklistVideoIfNeeded } from '@server/lib/video-blacklist.js'
@@ -59,7 +62,7 @@ export async function insertFromImportIntoDB (parameters: {
 }): Promise<MVideoImportFormattable> {
   const { video, thumbnails, videoChannel, tags, videoImportAttributes, user, videoPasswords } = parameters
 
-  const videoImport = await sequelizeTypescript.transaction(async t => {
+  const videoImport = await runTransaction(async t => {
     const sequelizeOptions = { transaction: t }
 
     const videoCreated = await video.save(
@@ -125,6 +128,9 @@ export async function buildVideoFromImport ({ channelId, importData, importDataO
     licence: importDataOverride.licence ?? importData.licence ?? CONFIG.DEFAULTS.PUBLISH.LICENCE,
     language: importDataOverride.language || importData.language,
     commentsPolicy: importDataOverride.commentsPolicy ?? CONFIG.DEFAULTS.PUBLISH.COMMENTS_POLICY,
+    recommendationScope: importDataOverride.recommendationScope ?? CONFIG.DEFAULTS.PUBLISH.RECOMMENDATION_SCOPE,
+    aiUsage: importDataOverride.aiUsage ?? VideoAIUsage.NOT_SPECIFIED,
+    commercialContent: importDataOverride.commercialContent ?? VideoCommercialContent.NONE,
     downloadEnabled: importDataOverride.downloadEnabled ?? CONFIG.DEFAULTS.PUBLISH.DOWNLOAD_ENABLED,
     waitTranscoding: importDataOverride.waitTranscoding ?? true,
     embedPrivacyPolicy: VideoEmbedPrivacyPolicy.ALL_ALLOWED,
@@ -162,6 +168,7 @@ export async function buildYoutubeDLImport (options: {
   importDataOverride: Partial<VideoImportCreate>
 
   channelSync?: MChannelSync
+  fromChannelImport?: boolean // default false
   thumbnailFilePath?: string
 
   skipPublishedBeforeOrEq?: Date
@@ -173,6 +180,7 @@ export async function buildYoutubeDLImport (options: {
     targetUrl,
     channel,
     channelSync,
+    fromChannelImport = false,
     importDataOverride,
     thumbnailFilePath,
     user,
@@ -188,7 +196,8 @@ export async function buildYoutubeDLImport (options: {
   const youtubeDL = new YoutubeDLWrapper(
     targetUrl,
     ServerConfigManager.Instance.getEnabledResolutions('vod'),
-    CONFIG.TRANSCODING.ALWAYS_TRANSCODE_ORIGINAL_RESOLUTION
+    CONFIG.TRANSCODING.ALWAYS_TRANSCODE_ORIGINAL_RESOLUTION,
+    await getYoutubeDLCookiesPathIfEnabled()
   )
 
   // Get video infos
@@ -246,7 +255,7 @@ export async function buildYoutubeDLImport (options: {
     })
 
     try {
-      await sequelizeTypescript.transaction(async transaction => {
+      await runTransaction(async transaction => {
         // Priority to explicitly set description
         if (importDataOverride.description) {
           const inserted = await replaceChaptersFromDescriptionIfNeeded({
@@ -285,7 +294,8 @@ export async function buildYoutubeDLImport (options: {
         fileExt,
         generateTranscription: importDataOverride.generateTranscription ?? true,
         // If part of a sync process, there is a parent job that will aggregate children results
-        preventException: !!channelSync
+        preventException: !!channelSync,
+        fromChannelImport
       }
 
       videoImport.payload = payload

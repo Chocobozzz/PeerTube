@@ -31,7 +31,7 @@
               </div>
 
               <div class="actor-handle">
-                <span>&#64;{{ account.nameWithHost }}</span>
+                <span>&#64;{{ account.nameWithHost | displayHandle }}</span>
 
                 <my-copy-button
                   [value]="account.nameWithHostForced"
@@ -98,7 +98,7 @@
         (inputDisplayChanged)="onSearchInputDisplayChanged($event)"
         name="search-videos"
         i18n-iconTitle
-        icon-title="Search account videos"
+        iconTitle="Search account videos"
         i18n-placeholder
         placeholder="Search account videos"
       ></my-simple-search-input>

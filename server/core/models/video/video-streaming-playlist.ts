@@ -8,9 +8,9 @@ import {
   type VideoStreamingPlaylistType_Type
 } from '@peertube/peertube-models'
 import { generateP2PMediaLoaderHash } from '@peertube/peertube-node-utils'
+import { runTransaction } from '@server/helpers/database-utils.js'
 import { createLogger } from '@server/helpers/logger.js'
 import { CONFIG } from '@server/initializers/config.js'
-import { sequelizeTypescript } from '@server/initializers/database.js'
 import {
   buildObjectStorageHLSPrivateFileUrl,
   buildObjectStoragePublicFileUrl,
@@ -42,9 +42,6 @@ const logger = createLogger()
 @Table({
   tableName: 'videoStreamingPlaylist',
   indexes: [
-    {
-      fields: [ 'videoId' ]
-    },
     {
       fields: [ 'videoId', 'type' ],
       unique: true
@@ -257,7 +254,9 @@ export class VideoStreamingPlaylistModel extends SequelizeModel<VideoStreamingPl
       playlist = new VideoStreamingPlaylistModel({
         p2pMediaLoaderPeerVersion: P2P_MEDIA_LOADER_PEER_VERSION,
         type: VideoStreamingPlaylistType.HLS,
-        storage: FileStorage.FILE_SYSTEM,
+        storage: CONFIG.OBJECT_STORAGE.ENABLED
+          ? FileStorage.OBJECT_STORAGE
+          : FileStorage.FILE_SYSTEM,
         playlistFilename: generateHLSMasterPlaylistFilename(video.isLive),
         segmentsSha256Filename: generateHlsSha256SegmentsFilename(video.isLive),
         videoId: video.id
@@ -272,7 +271,7 @@ export class VideoStreamingPlaylistModel extends SequelizeModel<VideoStreamingPl
   static doesOwnedVideoUUIDExist (videoUUID: string, storage: FileStorageType) {
     const query = `SELECT 1 FROM "videoStreamingPlaylist" ` +
       `INNER JOIN "video" ON "video"."id" = "videoStreamingPlaylist"."videoId" ` +
-      `AND "video"."remote" IS FALSE AND "video"."uuid" = $videoUUID ` +
+      `AND "video"."remote" = false AND "video"."uuid" = $videoUUID ` +
       `AND "storage" = $storage LIMIT 1`
 
     return doesExist({ sequelize: this.sequelize, query, bind: { videoUUID, storage } })
@@ -290,7 +289,7 @@ export class VideoStreamingPlaylistModel extends SequelizeModel<VideoStreamingPl
     // Keep the delete + insert atomic even when the caller has no transaction
     const infoHashes = transaction
       ? await replace(transaction)
-      : await sequelizeTypescript.transaction(replace)
+      : await runTransaction(replace)
 
     this.InfoHashes = infoHashes
   }
@@ -373,10 +372,6 @@ export class VideoStreamingPlaylistModel extends SequelizeModel<VideoStreamingPl
     if (this.type === VideoStreamingPlaylistType.HLS) return 'hls'
 
     return 'unknown'
-  }
-
-  getTrackerUrls (baseUrlHttp: string, baseUrlWs: string) {
-    return [ baseUrlWs + '/tracker/socket', baseUrlHttp + '/tracker/announce' ]
   }
 
   hasSameUniqueKeysThan (other: MStreamingPlaylist) {

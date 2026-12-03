@@ -9,13 +9,13 @@ import {
 } from '@peertube/peertube-models'
 import { uuidToShort } from '@peertube/peertube-node-utils'
 import { exists, isArray } from '@server/helpers/custom-validators/misc.js'
-import { retryTransactionWrapper } from '@server/helpers/database-utils.js'
+import { retryTransactionWrapper, runTransaction } from '@server/helpers/database-utils.js'
 import { createReqFiles } from '@server/helpers/express-utils.js'
 import { getFormattedObjects } from '@server/helpers/utils.js'
 import { getVideoThumbnailFile } from '@server/helpers/video.js'
 import { ASSETS_PATH, MIMETYPES } from '@server/initializers/constants.js'
-import { sequelizeTypescript } from '@server/initializers/database.js'
 import { scheduleVideoFederation } from '@server/lib/activitypub/videos/index.js'
+import { auditLog, buildVideoAuditEntity, buildVideoLiveAuditEntity, getAuditActorFromRes } from '@server/lib/audit-log/index.js'
 import { LocalVideoCreator } from '@server/lib/local-video-creator.js'
 import { Hooks } from '@server/lib/plugins/hooks.js'
 import { checkCanManageVideo } from '@server/middlewares/validators/shared/videos.js'
@@ -30,7 +30,7 @@ import { VideoChannelActivityModel } from '@server/models/video/video-channel-ac
 import { VideoLiveReplaySettingModel } from '@server/models/video/video-live-replay-setting.js'
 import { VideoLiveScheduleModel } from '@server/models/video/video-live-schedule.js'
 import { VideoLiveSessionModel } from '@server/models/video/video-live-session.js'
-import { MVideoLive } from '@server/types/models/index.js'
+import { MVideo, MVideoLive, MVideoLiveWithSettingSchedules } from '@server/types/models/index.js'
 import express from 'express'
 import { Transaction } from 'sequelize'
 import { createLogger } from '../../../helpers/logger.js'
@@ -138,8 +138,16 @@ async function updateLiveVideo (req: express.Request, res: express.Response) {
   const videoLive = res.locals.videoLive
 
   return logger.withContext([ video.uuid ], async () => {
+    const oldLiveAuditEntity = auditLog.snapshot(() => buildLiveAuditEntity(video, videoLive, videoLive.ReplaySetting?.privacy))
+
+    // A retried transaction must start from the DB state, not from the values set by the rolled back attempt
+    const { replaySettingId: oldReplaySettingId, saveReplay: oldSaveReplay } = videoLive
+
     await retryTransactionWrapper(() => {
-      return sequelizeTypescript.transaction(async t => {
+      return runTransaction(async t => {
+        videoLive.replaySettingId = oldReplaySettingId
+        videoLive.saveReplay = oldSaveReplay
+
         const newReplaySettingModel = await updateReplaySettings(videoLive, body, t)
 
         if (newReplaySettingModel) videoLive.replaySettingId = newReplaySettingModel.id
@@ -159,6 +167,13 @@ async function updateLiveVideo (req: express.Request, res: express.Response) {
         }
 
         video.VideoLive = await videoLive.save({ transaction: t })
+
+        auditLog.update(
+          getAuditActorFromRes(res),
+          () => buildLiveAuditEntity(video, videoLive, newReplaySettingModel?.privacy),
+          oldLiveAuditEntity,
+          { transaction: t }
+        )
 
         await VideoChannelActivityModel.addVideoActivity({
           action: VideoChannelActivityAction.UPDATE,
@@ -227,7 +242,7 @@ async function addLiveVideo (req: express.Request, res: express.Response) {
         isLive: true,
         inputFilename: null
       },
-      videoFile: undefined,
+      fileInput: undefined,
       user: res.locals.oauth.token.User,
 
       thumbnail: thumbnailfile
@@ -245,6 +260,8 @@ async function addLiveVideo (req: express.Request, res: express.Response) {
 
     const { video } = await localVideoCreator.create()
 
+    auditLog.create(getAuditActorFromRes(res), () => buildVideoAuditEntity(video.toFormattedDetailsJSON()))
+
     logger.info('Video live %s with uuid %s created.', videoInfo.name, video.uuid)
 
     Hooks.runAction('action:api.live-video.created', { video, req, res })
@@ -256,5 +273,17 @@ async function addLiveVideo (req: express.Request, res: express.Response) {
         uuid: video.uuid
       }
     })
+  })
+}
+
+function buildLiveAuditEntity (video: MVideo, videoLive: MVideoLiveWithSettingSchedules, replayPrivacy: number) {
+  return buildVideoLiveAuditEntity({
+    video,
+    saveReplay: videoLive.saveReplay,
+    replayPrivacy: replayPrivacy ?? null,
+    permanentLive: videoLive.permanentLive,
+    latencyMode: videoLive.latencyMode,
+    dvrWindow: videoLive.dvrWindow,
+    schedules: videoLive.LiveSchedules
   })
 }

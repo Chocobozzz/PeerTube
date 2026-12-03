@@ -14,11 +14,18 @@ export class PlayerPage {
 
   waitUntilPlaylistInfo (text: string, maxTime: number) {
     return browser.waitUntil(async () => {
-      // Without this we have issues on iphone
-      await $('.video-js').click()
+      // The next video may not be autoplayed (on iOS for example)
+      // Don't click if the video is playing: it would pause it
+      if (await $('.video-js.vjs-paused:not(.vjs-ended)').isExisting()) {
+        await $('.video-js').click()
+      }
 
-      return (await $('.video-js .vjs-playlist-info').getText()).includes(text)
-    }, { timeout: maxTime })
+      // Use textContent because the control bar is hidden when the user is inactive
+      // Read it using a script: getProperty() is not implemented on iOS
+      const playlistInfo = await browser.execute(() => document.querySelector('.video-js .vjs-playlist-info')?.textContent || '')
+
+      return playlistInfo.includes(text)
+    }, { timeout: maxTime, interval: 1000 })
   }
 
   waitUntilPlayerWrapper () {

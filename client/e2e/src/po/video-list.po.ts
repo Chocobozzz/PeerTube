@@ -1,4 +1,4 @@
-import { browserSleep, findParentElement, go } from '../utils'
+import { browserSleep, findParentElement, FIXTURE_INSTANCE_URL, go } from '../utils'
 
 export class VideoListPage {
   constructor (private isMobileDevice: boolean, private isSafari: boolean) {
@@ -9,7 +9,7 @@ export class VideoListPage {
 
     // We did not upload a file on a mobile device
     if (this.isMobileDevice === true || this.isSafari === true) {
-      url = 'https://peertube2.cpy.re/videos/browse?scope=local'
+      url = FIXTURE_INSTANCE_URL + '/videos/browse?scope=local'
     } else {
       url = '/videos/browse'
     }

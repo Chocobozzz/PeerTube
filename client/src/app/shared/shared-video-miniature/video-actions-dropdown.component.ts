@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, OnChanges, booleanAttribute, inject, input, output, viewChild } from '@angular/core'
 import { AuthService, ConfirmService, Notifier, ScreenService, ServerService } from '@app/core'
+import { getDisplayHandle } from '@app/helpers'
 import { NgbDropdown, NgbDropdownAnchor, NgbDropdownMenu } from '@ng-bootstrap/ng-bootstrap'
 import { UserRight, VideoCaption, VideoState } from '@peertube/peertube-models'
 import { of } from 'rxjs'
@@ -372,7 +373,7 @@ export class VideoActionsDropdownComponent implements OnChanges {
     this.blocklistService.blockAccountByUser(params)
       .subscribe({
         next: () => {
-          this.notifier.success($localize`Account ${params.nameWithHost} muted.`)
+          this.notifier.success($localize`Account ${getDisplayHandle(params.nameWithHost)} muted.`)
           this.muted.emit()
         },
 
@@ -388,7 +389,7 @@ export class VideoActionsDropdownComponent implements OnChanges {
         next: () => {
           this.unmuted.emit()
 
-          this.notifier.success($localize`Account ${params.nameWithHost} unmuted.`)
+          this.notifier.success($localize`Account ${getDisplayHandle(params.nameWithHost)} unmuted.`)
         },
 
         error: err => this.notifier.handleError(err)
@@ -500,7 +501,10 @@ export class VideoActionsDropdownComponent implements OnChanges {
   runTranscoding (video: Video, type: 'hls' | 'web-video') {
     this.videoService.runTranscoding({ videos: [ video ], type })
       .subscribe({
-        next: () => {
+        next: result => {
+          if (result.failures.length !== 0) return this.notifier.handleError(result.failures[0].error)
+          if (!result.success) return
+
           this.notifier.success($localize`Transcoding job created for "${video.name}".`)
           this.transcodingCreated.emit()
         },
@@ -513,8 +517,9 @@ export class VideoActionsDropdownComponent implements OnChanges {
     this.videoCaptionService.generateCaption({ videos: [ video ] })
       .subscribe({
         next: result => {
+          if (result.failures.length !== 0) return this.notifier.handleError(result.failures[0].error)
+
           if (result.success) this.notifier.success($localize`Transcription job created for "${video.name}".`)
-          else if (result.alreadyBeingTranscribed) this.notifier.info($localize`This video is already being transcribed.`)
           else if (result.alreadyHasCaptions) this.notifier.info($localize`This video already has captions.`)
         },
 

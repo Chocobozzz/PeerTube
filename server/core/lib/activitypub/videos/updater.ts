@@ -40,11 +40,19 @@ export class APVideoUpdater extends APVideoAbstractBuilder {
     this.oldVideoChannel = this.video.VideoChannel
   }
 
-  async update (overrideTo?: string[]) {
-    return logger.withContext([ this.video.uuid, this.video.url ], () => this.runUpdate(overrideTo))
+  async update (options: {
+    overrideTo?: string[]
+    isLatestStateFromOrigin?: boolean
+  } = {}) {
+    return logger.withContext([ this.video.uuid, this.video.url ], () => this.runUpdate(options))
   }
 
-  private async runUpdate (overrideTo?: string[]) {
+  private async runUpdate (options: {
+    overrideTo?: string[]
+    isLatestStateFromOrigin?: boolean
+  }) {
+    const { overrideTo, isLatestStateFromOrigin = false } = options
+
     logger.debug(
       'Updating remote video "%s".',
       this.videoObject.uuid,
@@ -59,6 +67,18 @@ export class APVideoUpdater extends APVideoAbstractBuilder {
       return undefined
     }
 
+    // Use `<` date comparison because origin may send multiple activities with the same updated attribute
+    // PeerTube doesn't update the `updatedAt` video attribute on some updates (e.g., likes count)
+    if (!isLatestStateFromOrigin && this.video.remoteUpdatedAt && new Date(this.videoObject.updated) < this.video.remoteUpdatedAt) {
+      logger.info(
+        'Skip update of remote video %s with an object older than the stored one.',
+        this.videoObject.id,
+        { updated: this.videoObject.updated, remoteUpdatedAt: this.video.remoteUpdatedAt }
+      )
+
+      return undefined
+    }
+
     const oldInputFileUpdatedAt = this.video.inputFileUpdatedAt
 
     try {
@@ -68,6 +88,7 @@ export class APVideoUpdater extends APVideoAbstractBuilder {
 
       const oldState = this.video.state
       const oldVideo = { name: this.video.name, description: this.video.description }
+      const wasLive = this.video.isLive
 
       const videoUpdated = await this.updateVideo(channelActor.VideoChannel, undefined, overrideTo)
 
@@ -84,7 +105,11 @@ export class APVideoUpdater extends APVideoAbstractBuilder {
         this.setOrDeleteLive(videoUpdated)
       ])
 
-      const rebuildAutomaticTags = this.automaticTagsNeedRebuild({ video: videoUpdated, oldVideo })
+      // A live replaced by its replay gets its first files
+      const isNewFile = (wasLive && !videoUpdated.isLive) ||
+        (!!videoUpdated.inputFileUpdatedAt && videoUpdated.inputFileUpdatedAt.getTime() !== oldInputFileUpdatedAt?.getTime())
+
+      const rebuildAutomaticTags = isNewFile || this.automaticTagsNeedRebuild({ video: videoUpdated, oldVideo })
 
       await runInReadCommittedTransaction(t => this.setCaptions(videoUpdated, t))
 
@@ -98,12 +123,18 @@ export class APVideoUpdater extends APVideoAbstractBuilder {
         user: undefined,
         isRemote: true,
         isNew: false,
-        isNewFile: oldInputFileUpdatedAt !== videoUpdated.inputFileUpdatedAt,
+        isNewFile,
         transaction: undefined
       })
 
       if (rebuildAutomaticTags) {
-        createVideoAutomaticTagsJob({ video: videoUpdated, moderation: 'apply' })
+        createVideoAutomaticTagsJob({
+          video: videoUpdated,
+          moderation: 'apply',
+          trigger: isNewFile
+            ? 'new-file'
+            : 'metadata'
+        })
       }
 
       await updateVideoRates(videoUpdated, this.videoObject)
@@ -149,6 +180,9 @@ export class APVideoUpdater extends APVideoAbstractBuilder {
     this.video.nsfwSummary = videoData.nsfwSummary
     this.video.nsfwFlags = videoData.nsfwFlags
     this.video.commentsPolicy = videoData.commentsPolicy
+    this.video.recommendationScope = videoData.recommendationScope
+    this.video.aiUsage = videoData.aiUsage
+    this.video.commercialContent = videoData.commercialContent
     this.video.downloadEnabled = videoData.downloadEnabled
     this.video.waitTranscoding = videoData.waitTranscoding
     this.video.state = videoData.state
@@ -164,6 +198,7 @@ export class APVideoUpdater extends APVideoAbstractBuilder {
     this.video.isLive = videoData.isLive
     this.video.aspectRatio = videoData.aspectRatio
     this.video.embedPrivacyPolicy = videoData.embedPrivacyPolicy
+    this.video.remoteUpdatedAt = videoData.remoteUpdatedAt
 
     // Ensures we update the updatedAt attribute, even if main attributes did not change
     this.video.changed('updatedAt', true)

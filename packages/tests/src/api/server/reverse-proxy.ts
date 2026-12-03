@@ -1,9 +1,15 @@
 /* oxlint-disable @typescript-eslint/no-unused-expressions,@typescript-eslint/require-await */
 
-import { expect } from 'chai'
 import { wait } from '@peertube/peertube-core-utils'
 import { HttpStatusCode } from '@peertube/peertube-models'
-import { cleanupTests, createSingleServer, PeerTubeServer, setAccessTokensToServers } from '@peertube/peertube-server-commands'
+import {
+  cleanupTests,
+  createSingleServer,
+  makeGetRequest,
+  PeerTubeServer,
+  setAccessTokensToServers
+} from '@peertube/peertube-server-commands'
+import { expect } from 'chai'
 
 describe('Test application behind a reverse proxy', function () {
   let server: PeerTubeServer
@@ -21,6 +27,10 @@ describe('Test application behind a reverse proxy', function () {
         },
         signup: {
           max: 3,
+          window: 5000
+        },
+        signup_conflict: {
+          max: 5,
           window: 5000
         },
         login: {
@@ -128,6 +138,37 @@ describe('Test application behind a reverse proxy', function () {
     await server.registrations.register({ username: 'test43', expectedStatus: HttpStatusCode.OK_200 })
   })
 
+  it('Should rate limit signup conflicts', async function () {
+    this.timeout(30000)
+
+    await wait(7000)
+
+    // Other failures are not taken into account
+    for (let i = 0; i < 10; i++) {
+      await server.registrations.register({ username: 'test' + i, password: 'a', expectedStatus: HttpStatusCode.BAD_REQUEST_400 })
+    }
+
+    // Do not allow to know if an email is registered
+    for (let i = 0; i < 5; i++) {
+      await server.registrations.register({
+        username: 'unknown_user_' + i,
+        email: 'test43@example.com',
+        expectedStatus: HttpStatusCode.CONFLICT_409
+      })
+    }
+
+    await server.registrations.register({
+      username: 'unknown_user_5',
+      email: 'test43@example.com',
+      expectedStatus: HttpStatusCode.TOO_MANY_REQUESTS_429
+    })
+    await server.registrations.register({ username: 'test44', expectedStatus: HttpStatusCode.TOO_MANY_REQUESTS_429 })
+
+    await wait(7000)
+
+    await server.registrations.register({ username: 'test44', expectedStatus: HttpStatusCode.OK_200 })
+  })
+
   it('Should rate limit API calls', async function () {
     this.timeout(30000)
 
@@ -141,7 +182,15 @@ describe('Test application behind a reverse proxy', function () {
       }
     }
 
-    await server.videos.get({ id: videoId, expectedStatus: HttpStatusCode.TOO_MANY_REQUESTS_429 })
+    const res = await makeGetRequest({
+      url: server.url,
+      path: '/api/v1/videos/' + videoId,
+      expectedStatus: HttpStatusCode.TOO_MANY_REQUESTS_429
+    })
+
+    expect(res.headers['content-type']).to.contain('application/problem+json')
+    expect(res.body.status).to.equal(HttpStatusCode.TOO_MANY_REQUESTS_429)
+    expect(res.body.detail).to.equal('Too many requests, please try again later.')
   })
 
   it('Should rate limit API calls with a user but not with an admin', async function () {

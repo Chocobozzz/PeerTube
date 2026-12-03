@@ -17,6 +17,8 @@ export class PeerTubeEmbedApi {
   private videoElPlayListener: () => void
   private videoElPauseListener: () => void
   private videoElEndedListener: () => void
+  private videoElVolumeChangeListener: () => void
+  private resolutionsListener: () => void
   private videoElInterval: any
 
   constructor (private readonly embed: PeerTubeEmbed) {
@@ -162,17 +164,19 @@ export class PeerTubeEmbedApi {
     // ---------------------------------------------------------------------------
 
     // PeerTube specific capabilities
-    this.player.peertubeResolutions().on('resolutions-added', () => this.loadResolutions())
-    this.player.peertubeResolutions().on('resolutions-changed', () => this.loadResolutions())
+    this.resolutionsListener = () => this.loadResolutions()
+    this.player.peertubeResolutions().on('resolutions-added', this.resolutionsListener)
+    this.player.peertubeResolutions().on('resolutions-changed', this.resolutionsListener)
 
     this.loadResolutions()
 
-    this.player.on('volumechange', () => {
+    this.videoElVolumeChangeListener = () => {
       this.channel.notify({
         method: 'volumeChange',
         params: this.player.volume()
       })
-    })
+    }
+    this.player.on('volumechange', this.videoElVolumeChangeListener)
   }
 
   private disposeStateTracking () {
@@ -181,6 +185,12 @@ export class PeerTubeEmbedApi {
     if (this.videoElPlayListener) this.player.off('play', this.videoElPlayListener)
     if (this.videoElPauseListener) this.player.off('pause', this.videoElPauseListener)
     if (this.videoElEndedListener) this.player.off('ended', this.videoElEndedListener)
+    if (this.videoElVolumeChangeListener) this.player.off('volumechange', this.videoElVolumeChangeListener)
+
+    if (this.resolutionsListener) {
+      this.player.peertubeResolutions().off('resolutions-added', this.resolutionsListener)
+      this.player.peertubeResolutions().off('resolutions-changed', this.resolutionsListener)
+    }
 
     clearInterval(this.videoElInterval)
   }

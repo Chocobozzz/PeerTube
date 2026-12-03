@@ -1,5 +1,5 @@
-import { forceNumber } from '@peertube/peertube-core-utils'
-import { NSFWFlag, VideosCommonQuery } from '@peertube/peertube-models'
+import { forceNumber, getAllAIUsages } from '@peertube/peertube-core-utils'
+import { HttpStatusCode, NSFWFlag, VideoAIUsageType, VideosCommonQuery } from '@peertube/peertube-models'
 import { getLowercaseExtension } from '@peertube/peertube-node-utils'
 import express, { RequestHandler } from 'express'
 import multer, { diskStorage } from 'multer'
@@ -88,6 +88,23 @@ function buildNSFWFlagsExcluded (options: {
 }
 
 // ---------------------------------------------------------------------------
+// Extract AI usage filter to list videos
+// ---------------------------------------------------------------------------
+
+export function buildAIUsageFilters (options: {
+  req?: express.Request
+  res?: express.Response
+} = {}): { aiUsageOneOf: VideoAIUsageType[] } {
+  const query = options.req?.query.aiUsageOneOf as VideosCommonQuery['aiUsageOneOf']
+  if (query && query.length !== 0) return { aiUsageOneOf: query }
+
+  const hidden = options.res?.locals.oauth?.token.User.aiUsagesHidden
+  if (!hidden || hidden.length === 0) return { aiUsageOneOf: undefined }
+
+  return { aiUsageOneOf: getAllAIUsages().filter(v => !hidden.includes(v)) }
+}
+
+// ---------------------------------------------------------------------------
 
 export function cleanUpReqFiles (req: express.Request) {
   const filesObject = req.files
@@ -121,7 +138,10 @@ export function getHostWithPort (host: string) {
 export function createReqFiles (
   fieldNames: string[],
   mimeTypes: { [id: string]: string | string[] },
-  destination = CONFIG.STORAGE.TMP_DIR
+  destination = CONFIG.STORAGE.TMP_DIR,
+  // Called before storing each file, with the text fields sent before it in req.body
+  fileFilter?: (req: express.Request, file: Express.Multer.File, cb: (err: Error, result: boolean) => void) => void,
+  limits?: multer.Options['limits']
 ): RequestHandler {
   const storage = diskStorage({
     destination: (req, file, cb) => {
@@ -141,7 +161,15 @@ export function createReqFiles (
     })
   }
 
-  return multer({ storage, defParamCharset: 'utf8' }).fields(fields)
+  return multer({ storage, fileFilter: wrapFileFilter(fileFilter), limits, defParamCharset: 'utf8' }).fields(fields)
+}
+
+export function getMulterErrorStatus (err: unknown) {
+  if (!(err instanceof multer.MulterError)) return undefined
+
+  if (err.code === 'LIMIT_FILE_SIZE') return HttpStatusCode.PAYLOAD_TOO_LARGE_413
+
+  return HttpStatusCode.BAD_REQUEST_400
 }
 
 export function createAnyReqFiles (
@@ -158,7 +186,38 @@ export function createAnyReqFiles (
     }
   })
 
-  return multer({ storage, fileFilter }).any()
+  return multer({ storage, fileFilter: wrapFileFilter(fileFilter) }).any()
+}
+
+// Multer calls the file filter outside of any try/catch
+function wrapFileFilter (
+  fileFilter: (
+    req: express.Request,
+    file: Express.Multer.File,
+    cb: (err: Error, result: boolean) => void
+  ) => void
+) {
+  if (!fileFilter) return undefined
+
+  return (req: express.Request, file: Express.Multer.File, cb: (err: Error, result?: boolean) => void) => {
+    let called = false
+
+    const callbackOnce = (err: Error, result?: boolean) => {
+      if (called) return
+      called = true
+
+      cb(err, result)
+    }
+
+    try {
+      fileFilter(req, file, callbackOnce)
+    } catch (err) {
+      // Most likely an invalid request body
+      if (err && !err.status) err.status = HttpStatusCode.BAD_REQUEST_400
+
+      callbackOnce(err, false)
+    }
+  }
 }
 
 export function isUserAbleToSearchRemoteURI (res: express.Response) {

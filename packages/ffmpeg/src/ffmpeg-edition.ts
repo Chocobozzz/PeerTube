@@ -2,6 +2,7 @@ import { MutexInterface } from 'async-mutex'
 import { FilterSpecification } from 'fluent-ffmpeg'
 import { FFmpegCommandWrapper, FFmpegCommandWrapperOptions } from './ffmpeg-command-wrapper.js'
 import { ffprobePromise, getVideoStreamDimensionsInfo, getVideoStreamDuration, getVideoStreamFPS, hasAudioStream } from './ffprobe.js'
+import { toNumber } from './ffmpeg-utils.js'
 import { presetVOD } from './shared/presets.js'
 
 type BaseStudioOptions = {
@@ -29,6 +30,8 @@ export class FFmpegEdition {
     }
   ) {
     const { videoInputPath, separatedAudioInputPath, outputPath, inputFileMutexReleaser } = options
+
+    checkOptionalNumbersOrThrow('cut', [ options.start, options.end ])
 
     const mainProbe = await ffprobePromise(videoInputPath)
     const fps = await getVideoStreamFPS(videoInputPath, mainProbe)
@@ -75,6 +78,12 @@ export class FFmpegEdition {
     }
   ) {
     const { watermarkPath, videoInputPath, separatedAudioInputPath, outputPath, videoFilters, inputFileMutexReleaser } = options
+
+    checkOptionalNumbersOrThrow('watermark', [
+      videoFilters?.watermarkSizeRatio,
+      videoFilters?.horizontalMarginRatio,
+      videoFilters?.verticalMarginRatio
+    ], { required: true })
 
     const videoProbe = await ffprobePromise(videoInputPath)
     const fps = await getVideoStreamFPS(videoInputPath, videoProbe)
@@ -126,7 +135,10 @@ export class FFmpegEdition {
       chainComplexFilters: {
         complexFilters,
         lastVideoInput: 'v_overlay'
-      }
+      },
+
+      // The watermark is not 3D
+      ignoreInputStereo3D: true
     })
 
     await this.commandWrapper.runCommand()
@@ -160,17 +172,7 @@ export class FFmpegEdition {
       : videoInput
 
     const introInput = audioInput + 1
-    let introAudio = introInput
-
-    if (!introOutroHasAudio && mainHasAudio) {
-      const duration = await getVideoStreamDuration(introOutroPath, introOutroProbe)
-
-      command.input('anullsrc')
-      command.withInputFormat('lavfi')
-      command.withInputOption('-t ' + duration)
-
-      introAudio++
-    }
+    let introOutroAudio = `${introInput}:a`
 
     // Add black background to correctly scale intro/outro with padding
     const complexFilters: FilterSpecification[] = [
@@ -222,6 +224,19 @@ export class FFmpegEdition {
       }
     ]
 
+    if (!introOutroHasAudio && mainHasAudio) {
+      const duration = await getVideoStreamDuration(introOutroPath, introOutroProbe)
+
+      // Generate silence in the filter graph rather than using `withInputFormat` that causes issues with recent ffmpeg versions
+      complexFilters.push({
+        filter: 'anullsrc',
+        options: { d: duration },
+        outputs: 'intro-outro-silence'
+      })
+
+      introOutroAudio = 'intro-outro-silence'
+    }
+
     const concatFilter = {
       inputs: [], // Defined later as it depends on the presence of audio and the type (intro or outro)
       filter: 'concat',
@@ -239,7 +254,7 @@ export class FFmpegEdition {
     if (mainHasAudio) {
       mainFilterInputs.push(`${audioInput}:a`)
 
-      introOutroFilterInputs.push(`${introAudio}:a`)
+      introOutroFilterInputs.push(introOutroAudio)
     }
 
     if (type === 'intro') {
@@ -275,7 +290,10 @@ export class FFmpegEdition {
         complexFilters,
         lastVideoInput: 'concat',
         videoOutput: 'v_out'
-      }
+      },
+
+      // The intro/outro is not 3D
+      ignoreInputStereo3D: true
     })
 
     await this.commandWrapper.runCommand()
@@ -286,7 +304,12 @@ export class FFmpegEdition {
       segments: { start: number, end: number }[]
     }
   ) {
-    const { videoInputPath, separatedAudioInputPath, outputPath, inputFileMutexReleaser, segments } = options
+    const { videoInputPath, separatedAudioInputPath, outputPath, inputFileMutexReleaser } = options
+
+    const segments = (options.segments || []).map(s => ({
+      start: toPositiveNumberOrThrow('remove segments', s?.start),
+      end: toPositiveNumberOrThrow('remove segments', s?.end)
+    }))
 
     const mainProbe = await ffprobePromise(videoInputPath)
     const fps = await getVideoStreamFPS(videoInputPath, mainProbe)
@@ -402,5 +425,25 @@ export class FFmpegEdition {
     separatedAudioInputPath?: string
   }) {
     return [ options.videoInputPath, options.separatedAudioInputPath ].filter(i => !!i)
+  }
+}
+
+// ---------------------------------------------------------------------------
+
+function toPositiveNumberOrThrow (name: string, value: unknown) {
+  const num = toNumber(value)
+
+  if (!Number.isFinite(num) || num < 0) {
+    throw new Error(`Invalid ${name} option ${value}`)
+  }
+
+  return num
+}
+
+function checkOptionalNumbersOrThrow (name: string, values: unknown[], options: { required?: boolean } = {}) {
+  for (const value of values) {
+    if ((value === undefined || value === null) && options.required !== true) continue
+
+    toPositiveNumberOrThrow(name, value)
   }
 }

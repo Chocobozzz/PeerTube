@@ -64,6 +64,21 @@ const logger = createLogger()
       fields: [ 'actorId', 'targetActorId' ],
       unique: true
     },
+    // Used to count followers/following of local actors
+    {
+      name: 'actor_follow_actor_id_accepted',
+      fields: [ 'actorId' ],
+      where: {
+        state: 'accepted'
+      }
+    },
+    {
+      name: 'actor_follow_target_actor_id_accepted',
+      fields: [ 'targetActorId' ],
+      where: {
+        state: 'accepted'
+      }
+    },
     {
       fields: [ 'score' ]
     },
@@ -238,11 +253,54 @@ export class ActorFollowModel extends SequelizeModel<ActorFollowModel> {
     return doesExist({ sequelize: this.sequelize, query, bind: { actorId, followerActorId } })
   }
 
+  static isFollowedByLocalActor (actorId: number) {
+    const query = `SELECT 1 FROM "actorFollow" ` +
+      `INNER JOIN "actor" "follower" ON "follower"."id" = "actorFollow"."actorId" AND "follower"."serverId" IS NULL ` +
+      `WHERE "actorFollow"."targetActorId" = $actorId AND "actorFollow"."state" = 'accepted' ` +
+      `LIMIT 1`
+
+    return doesExist({ sequelize: this.sequelize, query, bind: { actorId } })
+  }
+
+  static isHostFollowedByLocalActor (host: string) {
+    const query = `SELECT 1 FROM "actorFollow" ` +
+      `INNER JOIN "actor" "follower" ON "follower"."id" = "actorFollow"."actorId" AND "follower"."serverId" IS NULL ` +
+      `INNER JOIN "actor" "following" ON "following"."id" = "actorFollow"."targetActorId" ` +
+      `INNER JOIN "server" ON "server"."id" = "following"."serverId" ` +
+      `WHERE "server"."host" = $host AND "actorFollow"."state" = 'accepted' ` +
+      `LIMIT 1`
+
+    return doesExist({ sequelize: this.sequelize, query, bind: { host } })
+  }
+
   static loadByActorAndTarget (actorId: number, targetActorId: number, t?: Transaction): Promise<MActorFollowActorsDefault> {
     const query = {
       where: {
         actorId,
         targetActorId
+      },
+      include: [
+        {
+          model: ActorModel,
+          required: true,
+          as: 'ActorFollower'
+        },
+        {
+          model: ActorModel,
+          required: true,
+          as: 'ActorFollowing'
+        }
+      ],
+      transaction: t
+    }
+
+    return ActorFollowModel.findOne(query)
+  }
+
+  static loadByUrl (url: string, t?: Transaction): Promise<MActorFollowActorsDefault> {
+    const query = {
+      where: {
+        url
       },
       include: [
         {
@@ -561,8 +619,9 @@ export class ActorFollowModel extends SequelizeModel<ActorFollowModel> {
       actorIds,
       t,
       columnUrl: 'sharedInboxUrl',
-      distinct: true
-    }).then(({ data, total }) => ({ total, data: data.map(d => d.selectionUrl) }))
+      distinct: true,
+      selectTotal: false
+    }).then(({ data }) => ({ data: data.map(d => d.selectionUrl) }))
   }
 
   static async listAcceptedFollowersForExport (targetActorId: number) {

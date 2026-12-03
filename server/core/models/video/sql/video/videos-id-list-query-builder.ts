@@ -1,5 +1,6 @@
 import { forceNumber } from '@peertube/peertube-core-utils'
 import {
+  VideoAIUsageType,
   VideoChannelCollaboratorState,
   VideoInclude,
   VideoIncludeType,
@@ -11,6 +12,7 @@ import {
 import { exists } from '@server/helpers/custom-validators/misc.js'
 import { WEBSERVER } from '@server/initializers/constants.js'
 import { buildSortDirectionAndField, throwOnInvalidSortColumnName } from '@server/models/shared/index.js'
+import { buildLikeSearch, canUseLikeSearch, hasTrigramChars, truncateSearch } from '@server/models/shared/query.js'
 import { MUserAccountId, MUserId } from '@server/types/models/index.js'
 import { Transaction } from 'sequelize'
 import validator from 'validator'
@@ -25,15 +27,32 @@ import { createSafeIn, parseRowCountResult } from '../../../shared/index.js'
 // Used to normalize ts_rank() into the [0, 1] range of word_similarity()
 const TS_RANK_NAME_MATCH = 0.61
 
-// to_tsquery() parses its argument as a tsquery expression: `&`, `|`, `!`, `<->`, parentheses and `:` weight markers
-// So raw user input like "rock & roll", "hello!" or "12:30" makes it throw a syntax error
-// Returns '' when the search holds no lexeme at all
+// Relevance scores are compared by steps of 0.1, so videos with close scores are sorted by publication date
+const SIMILARITY_STEPS = 10
+
+/**
+ * to_tsquery() parses its argument as a tsquery expression: `&`, `|`, `!`, `<->`, parentheses and `:` weight markers
+ * So raw user input like "rock & roll", "hello!" or "12:30" makes it throw a syntax error
+ * Returns '' when the search holds no lexeme at all
+ */
+
+// Each term is a GIN lookup, and a short prefix term (`a:*`) matches a large part of the lexemes: keep a limited number of distinct terms
+const TS_QUERY_MAX_TERMS = 10
+// And only use a prefix match on terms long enough to be selective
+const TS_QUERY_MIN_PREFIX_LENGTH = 3
+
 function buildTSQueryTerms (search: string) {
-  return search
-    .replace(/[^\p{L}\p{N}_]/gu, ' ')
-    .split(/\s+/)
-    .filter(term => term.length !== 0)
-    .map(term => `${term}:*`)
+  const terms = new Set<string>()
+
+  for (const term of search.replace(/[^\p{L}\p{N}_]/gu, ' ').split(/\s+/)) {
+    if (term.length === 0) continue
+
+    terms.add(term.toLowerCase())
+    if (terms.size >= TS_QUERY_MAX_TERMS) break
+  }
+
+  return Array.from(terms)
+    .map(term => term.length >= TS_QUERY_MIN_PREFIX_LENGTH ? `${term}:*` : term)
     .join(' & ')
 }
 
@@ -67,6 +86,8 @@ export type BuildVideosListQueryOptions = {
   licenceOneOf?: number[]
   languageOneOf?: string[]
 
+  aiUsageOneOf?: VideoAIUsageType[]
+
   tagsOneOf?: string[]
   tagsAllOf?: string[]
 
@@ -77,6 +98,10 @@ export type BuildVideosListQueryOptions = {
   stateOneOf?: VideoStateType[]
 
   uuids?: string[]
+  excludeVideoIds?: number[]
+
+  // Inclusive
+  idRange?: { min: number, max: number }
 
   hasFiles?: boolean
   hasHLSFiles?: boolean
@@ -164,12 +189,7 @@ export class VideosIdListQueryBuilder extends AbstractRunQuery {
   getQuery (options: BuildVideosListQueryOptions) {
     this.buildIdsListQuery(options)
 
-    return {
-      query: this.query,
-      sort: this.sort,
-      replacements: this.replacements,
-      queryConfig: this.queryConfig
-    }
+    return { query: this.query, sort: this.sort, replacements: this.replacements }
   }
 
   private buildIdsListQuery (options: BuildVideosListQueryOptions) {
@@ -252,8 +272,6 @@ export class VideosIdListQueryBuilder extends AbstractRunQuery {
 
     // Only list published videos
     if (!(options.include & VideoInclude.NOT_PUBLISHED_STATE) && !options.stateOneOf) {
-      if (options.includeScheduledLive) this.joinLiveSchedules()
-
       this.whereStateAvailable({ includeScheduledLive: options.includeScheduledLive ?? false })
     } else if (options.stateOneOf) {
       this.whereStateOneOf(options.stateOneOf)
@@ -285,7 +303,10 @@ export class VideosIdListQueryBuilder extends AbstractRunQuery {
       this.whereChannelOneOf(options.channelNameOneOf)
     }
 
-    if (options.displayOnlyForFollower) {
+    // Every local video is displayed when the follower also accepts local videos: skip the costly follow constraint
+    const followConstraintIsNoop = options.isLocal === true && options.displayOnlyForFollower?.orLocalVideos === true
+
+    if (options.displayOnlyForFollower && !followConstraintIsNoop) {
       this.whereFollowerActorId({ ...options.displayOnlyForFollower, isCount: options.isCount === true, sortColumn })
     }
 
@@ -324,6 +345,14 @@ export class VideosIdListQueryBuilder extends AbstractRunQuery {
       this.whereUUIDs(options.uuids)
     }
 
+    if (options.excludeVideoIds && options.excludeVideoIds.length !== 0) {
+      this.whereExcludeVideoIds(options.excludeVideoIds)
+    }
+
+    if (options.idRange) {
+      this.whereIdRange(options.idRange)
+    }
+
     if (options.nsfw === true) {
       this.whereNSFW(options.nsfwFlagsExcluded)
     } else if (options.nsfw === false) {
@@ -348,6 +377,10 @@ export class VideosIdListQueryBuilder extends AbstractRunQuery {
 
     if (options.languageOneOf) {
       this.whereLanguageOneOf(options.languageOneOf)
+    }
+
+    if (options.aiUsageOneOf && options.aiUsageOneOf.length !== 0) {
+      this.whereAIUsageOneOf(options.aiUsageOneOf)
     }
 
     if (options.historyOfUser) {
@@ -440,12 +473,11 @@ export class VideosIdListQueryBuilder extends AbstractRunQuery {
 
     for (const queryOption of queryOptions) {
       const builder = new VideosIdListQueryBuilder(this.sequelize)
-      const { query, replacements, queryConfig } = builder.getQuery(queryOption)
+      const { query, replacements } = builder.getQuery(queryOption)
 
       queries.push('(' + query + ')')
 
       this.replacements = { ...this.replacements, ...replacements }
-      this.queryConfig = this.queryConfig || queryConfig
     }
 
     return queries.join(' UNION')
@@ -466,13 +498,6 @@ export class VideosIdListQueryBuilder extends AbstractRunQuery {
     )
 
     this.replacements.videoPlaylistId = playlistId
-  }
-
-  private joinLiveSchedules () {
-    this.joins.push(
-      'LEFT JOIN "videoLive" ON "video"."id" = "videoLive"."videoId"',
-      'LEFT JOIN "videoLiveSchedule" ON "videoLiveSchedule"."liveVideoId" = "videoLive"."id"'
-    )
   }
 
   private joinChannel () {
@@ -513,7 +538,14 @@ export class VideosIdListQueryBuilder extends AbstractRunQuery {
     or.push(`("video"."state" = ${VideoState.TO_TRANSCODE} AND "video"."waitTranscoding" IS false)`)
 
     if (options.includeScheduledLive) {
-      or.push(`("video"."state" = ${VideoState.WAITING_FOR_LIVE} AND "videoLiveSchedule"."startAt" > NOW())`)
+      // Use EXISTS instead of a join: a live can have multiple schedules and we don't want duplicate videos
+      or.push(
+        `("video"."state" = ${VideoState.WAITING_FOR_LIVE} AND EXISTS (` +
+          'SELECT 1 FROM "videoLive" ' +
+          'INNER JOIN "videoLiveSchedule" ON "videoLiveSchedule"."liveVideoId" = "videoLive"."id" ' +
+          'WHERE "videoLive"."videoId" = "video"."id" AND "videoLiveSchedule"."startAt" > NOW()' +
+          '))'
+      )
     }
 
     this.and.push(`(${or.join(' OR ')})`)
@@ -532,9 +564,9 @@ export class VideosIdListQueryBuilder extends AbstractRunQuery {
   }
 
   private whereLocal (isLocal: boolean) {
-    const isRemote = isLocal ? 'FALSE' : 'TRUE'
+    const isRemote = isLocal ? 'false' : 'true'
 
-    this.and.push('"video"."remote" IS ' + isRemote)
+    this.and.push('"video"."remote" = ' + isRemote)
   }
 
   private whereHost (host: string) {
@@ -609,7 +641,7 @@ export class VideosIdListQueryBuilder extends AbstractRunQuery {
         `  WHERE "accountActor"."id" IN (${targetActorIdQuery}) `
 
       if (options.orLocalVideos) {
-        cteQuery += 'UNION SELECT "video"."id" FROM "video" WHERE "remote" IS FALSE'
+        cteQuery += 'UNION SELECT "video"."id" FROM "video" WHERE "remote" = false'
       }
 
       cteQuery += ')'
@@ -620,9 +652,9 @@ export class VideosIdListQueryBuilder extends AbstractRunQuery {
     } else {
       this.joinChannel()
 
-      let query = ''
-
-      query = '(' +
+      // PostgreSQL evaluates OR operands in order: check the cheap local condition first to skip the EXISTS subquery for local videos
+      const query = '(' +
+        (options.orLocalVideos ? '"video"."remote" = false OR ' : '') +
         '  EXISTS (' + // Videos shared by actors (instances, channels) we follow
         '    SELECT 1 FROM "videoShare" ' +
         '    INNER JOIN "actorFollow" "actorFollowShare" ON "actorFollowShare"."targetActorId" = "videoShare"."actorId" ' +
@@ -639,13 +671,9 @@ export class VideosIdListQueryBuilder extends AbstractRunQuery {
         '    AND "actorFollow"."actorId" = :followerActorId ' +
         '    AND "actorFollow"."state" = \'accepted\'' +
         '    LIMIT 1' +
-        '  )'
+        '  )' +
+        ')'
 
-      if (options.orLocalVideos) {
-        query += '  OR "video"."remote" IS FALSE'
-      }
-
-      query += ')'
       this.and.push(query)
     }
 
@@ -684,8 +712,9 @@ export class VideosIdListQueryBuilder extends AbstractRunQuery {
     const tagsOneOfLower = tagsOneOf.map(t => t.toLowerCase())
 
     this.cte.push(
+      // DISTINCT so a video matching multiple tags is not listed multiple times
       '"tagsOneOf" AS (' +
-        '  SELECT "videoTag"."videoId" AS "videoId" FROM "videoTag" ' +
+        '  SELECT DISTINCT "videoTag"."videoId" AS "videoId" FROM "videoTag" ' +
         '  INNER JOIN "tag" ON "tag"."id" = "videoTag"."tagId" ' +
         '  WHERE lower("tag"."name") IN (' + createSafeIn(this.sequelize, tagsOneOfLower) + ') ' +
         ')'
@@ -737,6 +766,17 @@ export class VideosIdListQueryBuilder extends AbstractRunQuery {
     this.and.push('"video"."uuid" IN (' + createSafeIn(this.sequelize, uuids) + ')')
   }
 
+  private whereExcludeVideoIds (excludeVideoIds: number[]) {
+    this.and.push('"video"."id" NOT IN (:excludeVideoIds)')
+    this.replacements.excludeVideoIds = excludeVideoIds
+  }
+
+  private whereIdRange (idRange: { min: number, max: number }) {
+    this.and.push('"video"."id" BETWEEN :idRangeMin AND :idRangeMax')
+    this.replacements.idRangeMin = idRange.min
+    this.replacements.idRangeMax = idRange.max
+  }
+
   private whereCategoryOneOf (categoryOneOf: number[]) {
     this.and.push('"video"."category" IN (:categoryOneOf)')
     this.replacements.categoryOneOf = categoryOneOf
@@ -745,6 +785,11 @@ export class VideosIdListQueryBuilder extends AbstractRunQuery {
   private whereLicenceOneOf (licenceOneOf: number[]) {
     this.and.push('"video"."licence" IN (:licenceOneOf)')
     this.replacements.licenceOneOf = licenceOneOf
+  }
+
+  private whereAIUsageOneOf (aiUsageOneOf: VideoAIUsageType[]) {
+    this.and.push('"video"."aiUsage" IN (:aiUsageOneOf)')
+    this.replacements.aiUsageOneOf = aiUsageOneOf
   }
 
   private whereLanguageOneOf (languageOneOf: string[]) {
@@ -774,7 +819,7 @@ export class VideosIdListQueryBuilder extends AbstractRunQuery {
   }
 
   private whereNSFW (nsfwFlagsExcluded?: number) {
-    let filter = '"video"."nsfw" IS TRUE'
+    let filter = '"video"."nsfw" = true'
 
     if (nsfwFlagsExcluded) {
       filter += ' AND "video"."nsfwFlags" & :nsfwFlagsExcluded = 0'
@@ -785,7 +830,7 @@ export class VideosIdListQueryBuilder extends AbstractRunQuery {
   }
 
   private whereSFW (nsfwFlagsIncluded?: number) {
-    let filter = '"video"."nsfw" IS FALSE'
+    let filter = '"video"."nsfw" = false'
 
     if (nsfwFlagsIncluded) {
       filter = `(${filter} OR "video"."nsfwFlags" & :nsfwFlagsIncluded != 0)`
@@ -801,11 +846,11 @@ export class VideosIdListQueryBuilder extends AbstractRunQuery {
   }
 
   private whereLive () {
-    this.and.push('"video"."isLive" IS TRUE')
+    this.and.push('"video"."isLive" = true')
   }
 
   private whereVOD () {
-    this.and.push('"video"."isLive" IS FALSE')
+    this.and.push('"video"."isLive" = false')
   }
 
   private whereNotBlocked (serverAccountId: number, user?: MUserAccountId) {
@@ -831,86 +876,111 @@ export class VideosIdListQueryBuilder extends AbstractRunQuery {
     isCount?: boolean
     search?: string
   }) {
-    const { search, isCount } = options
+    const { isCount } = options
 
-    if (!search) {
+    if (!options.search) {
       if (!isCount) this.attributes.push('0 as similarity')
 
       return
     }
 
+    const search = truncateSearch(options.search)
+
     const escapedSearch = this.sequelize.escape(search)
-    const escapedLikeSearch = this.sequelize.escape('%' + search + '%')
 
-    this.queryConfig = 'SET pg_trgm.word_similarity_threshold = 0.40;'
-
-    // A search made only of punctuation ("!!!", "...") has no lexeme to look for: skip the full text search
     const tsQueryTerms = buildTSQueryTerms(search)
+    // A search made only of punctuation ("!!!", "...") has no lexeme to look for: skip the full text search
     const hasFTS = tsQueryTerms !== ''
+
+    const searchExpr = `lower(immutable_unaccent(${escapedSearch}))`
+    const nameExpr = 'lower(immutable_unaccent("video"."name"))'
+
+    // Trigrams are only extracted from letters and digits: without them, the trigram index cannot be used and PG would scan all videos
+    let trigramMatch: string
+
+    if (hasTrigramChars(search)) {
+      trigramMatch = `${searchExpr} <% ${nameExpr}`
+
+      if (canUseLikeSearch(search)) {
+        const escapedLikeSearch = this.sequelize.escape(buildLikeSearch(search))
+
+        trigramMatch += ` OR ${nameExpr} LIKE lower(immutable_unaccent(${escapedLikeSearch}))`
+      }
+
+      trigramMatch = `(${trigramMatch})`
+    }
+
+    /**
+     * Every match is a condition on the video row itself so PG can combine indexes (BitmapOr)
+     * Don't use LEFT JOIN that would force full scan of video table
+     * Don't use a join on a list of matching ids that would force PG to compute this list even for broad searches
+     */
+    const matchConditions: string[] = []
+
+    if (validator.default.isUUID(search)) {
+      matchConditions.push(`"video"."uuid" = ${escapedSearch}`)
+    }
+
+    if (trigramMatch) matchConditions.push(trigramMatch)
 
     if (hasFTS) {
       this.cte.push(
         // Build the tsquery once instead of once per referencing expression
-        `"tsQuery" AS (SELECT to_tsquery('simple', immutable_unaccent(${this.sequelize.escape(tsQueryTerms)})) AS "query")`,
-        '"ftsSearch" AS (' +
-          '  SELECT "videoSearch"."videoId" AS "id", ' +
-          // ts_rank tops out at ~0.61 for a name-only match while word_similarity returns 1 for the same match.
-          // Normalize by that constant so both CTE similarities share a [0, 1]
-          // A description-only match scores ~0.4, i.e. below any name match
-          `  LEAST(ts_rank("videoSearch"."searchVector", "tsQuery"."query") / ${TS_RANK_NAME_MATCH}, 1) AS similarity ` +
-          '  FROM "videoSearch", "tsQuery" ' +
-          '  WHERE "videoSearch"."searchVector" @@ "tsQuery"."query"' +
-          ')'
+        `"tsQuery" AS (SELECT to_tsquery('simple', immutable_unaccent(${this.sequelize.escape(tsQueryTerms)})) AS "query")`
       )
 
-      this.joins.push('LEFT JOIN "ftsSearch" ON "video"."id" = "ftsSearch"."id"')
+      matchConditions.push(
+        '"video"."id" = ANY(ARRAY(' +
+          'SELECT "videoSearch"."videoId" FROM "videoSearch", "tsQuery" WHERE "videoSearch"."searchVector" @@ "tsQuery"."query"' +
+          '))'
+      )
     }
 
-    this.cte.push(
-      '"trigramSearch" AS (' +
-        '  SELECT "video"."id", ' +
-        `  word_similarity(lower(immutable_unaccent(${escapedSearch})), lower(immutable_unaccent("video"."name"))) AS similarity ` +
-        '  FROM "video" ' +
-        '  WHERE lower(immutable_unaccent(' + escapedSearch + ')) <% lower(immutable_unaccent("video"."name")) OR ' +
-        '        lower(immutable_unaccent("video"."name")) LIKE lower(immutable_unaccent(' + escapedLikeSearch + '))' +
-        ')'
+    matchConditions.push(
+      '"video"."id" = ANY(ARRAY(' +
+        'SELECT "videoTag"."videoId" FROM "videoTag" INNER JOIN "tag" ON "tag"."id" = "videoTag"."tagId" ' +
+        `WHERE lower("tag"."name") = lower(${escapedSearch})` +
+        '))'
     )
 
-    this.joins.push('LEFT JOIN "trigramSearch" ON "video"."id" = "trigramSearch"."id"')
+    this.and.push('(' + matchConditions.join(' OR ') + ')')
 
-    let base = '(' +
-      (hasFTS
-        ? '  "ftsSearch"."id" IS NOT NULL OR '
-        : '') +
-      '  "trigramSearch"."id" IS NOT NULL OR ' +
-      '  EXISTS (' +
-      '    SELECT 1 FROM "videoTag" ' +
-      '    INNER JOIN "tag" ON "tag"."id" = "videoTag"."tagId" ' +
-      `    WHERE lower("tag"."name") = lower(${escapedSearch}) ` +
-      '    AND "video"."id" = "videoTag"."videoId"' +
-      '  )'
+    if (isCount) return
 
-    if (validator.default.isUUID(search)) {
-      base += ` OR "video"."uuid" = ${escapedSearch}`
+    // Only rows matched by the trigram condition get the trigram similarity: exact tag and UUID matches don't add similarity
+    // Computing word_similarity once in a scalar subquery doesn't save much on broad searches: not worth the complexity
+    const trigramSimilarity = trigramMatch
+      ? `CASE WHEN ${trigramMatch} THEN word_similarity(${searchExpr}, ${nameExpr}) ELSE 0 END`
+      : '0'
+
+    let attribute: string
+
+    if (hasFTS) {
+      this.joins.push(
+        'LEFT JOIN "videoSearch" ON "videoSearch"."videoId" = "video"."id" ' +
+          'AND "videoSearch"."searchVector" @@ (SELECT "query" FROM "tsQuery")'
+      )
+
+      // ts_rank tops out at ~0.61 for a name-only match while word_similarity returns 1 for the same match.
+      // Normalize by that constant so both similarities share a [0, 1]
+      // A description-only match scores ~0.4, so below any name match
+      // COALESCE before LEAST, which ignores NULL arguments: a video without full text match must get 0, not 1
+      const ftsSimilarity =
+        `LEAST(COALESCE(ts_rank("videoSearch"."searchVector", (SELECT "query" FROM "tsQuery")), 0) / ${TS_RANK_NAME_MATCH}, 1)`
+
+      attribute = `GREATEST(${ftsSimilarity}, ${trigramSimilarity})`
+    } else {
+      attribute = trigramSimilarity
     }
-
-    base += ')'
-
-    this.and.push(base)
-
-    let attribute = hasFTS
-      ? 'GREATEST(COALESCE("ftsSearch"."similarity", 0), COALESCE("trigramSearch"."similarity", 0))'
-      : 'COALESCE("trigramSearch"."similarity", 0)'
 
     if (this.group) attribute = `AVG(${attribute})`
 
-    if (!isCount) {
-      this.attributes.push(`${attribute} as similarity`)
-    }
+    // Floor instead of round, so a close match cannot tie with a full match (score of 1)
+    this.attributes.push(`FLOOR(${attribute} * ${SIMILARITY_STEPS}) as similarity`)
   }
 
   private whereNotBlacklisted () {
-    this.and.push('"video"."id" NOT IN (SELECT "videoBlacklist"."videoId" FROM "videoBlacklist")')
+    this.and.push('NOT EXISTS (SELECT 1 FROM "videoBlacklist" WHERE "videoBlacklist"."videoId" = "video"."id")')
   }
 
   private whereStartDate (startDate: string) {
@@ -966,6 +1036,7 @@ export class VideosIdListQueryBuilder extends AbstractRunQuery {
     let videoAttributesForSort: string[] = []
 
     if (column === 'originallyPublishedAt') {
+      // Keep in sync with the "video_published_at_for_order" index of VideoModel
       this.attributes.push(
         `COALESCE("video"."originallyPublishedAt", "video"."publishedAt") AS "publishedAtForOrder"`
       )
@@ -975,7 +1046,7 @@ export class VideosIdListQueryBuilder extends AbstractRunQuery {
       this.attributes.push(
         '(' +
           'CASE ' +
-          `  WHEN "video"."remote" IS TRUE THEN 0 ` + // Consider remote videos with size of 0
+          `  WHEN "video"."remote" = true THEN 0 ` + // Consider remote videos with size of 0
           '  ELSE (' +
           `    (SELECT COALESCE(SUM(size), 0) FROM "videoFile" WHERE "videoFile"."videoId" = "video"."id")` +
           '    + ' +
@@ -1050,7 +1121,7 @@ export class VideosIdListQueryBuilder extends AbstractRunQuery {
       this.attributes.push(attribute)
       videoAttributesForSort = [ '"likes"', '"dislikes"', '"views"', '"comments"', '"publishedAt"' ]
     } else if (column === 'match') {
-      videoAttributesForSort = []
+      videoAttributesForSort = [ '"publishedAt"' ]
     } else {
       videoAttributesForSort = [ `"${column}"` ]
     }
@@ -1078,9 +1149,11 @@ export class VideosIdListQueryBuilder extends AbstractRunQuery {
     }
 
     let firstSort: string
+    let secondarySort = ''
 
     if (column === 'match') { // Search
       firstSort = '"similarity"'
+      secondarySort = '"video"."publishedAt" DESC, '
     } else if (column === 'originallyPublishedAt') {
       firstSort = '"publishedAtForOrder"'
     } else if (column === 'localVideoFilesSize') {
@@ -1093,7 +1166,7 @@ export class VideosIdListQueryBuilder extends AbstractRunQuery {
       firstSort = `"video"."${column}"`
     }
 
-    this.sort = `ORDER BY ${firstSort} ${direction}, "video"."id" ASC`
+    this.sort = `ORDER BY ${firstSort} ${direction}, ${secondarySort}"video"."id" ASC`
   }
 
   private setLimit (countArg: number) {

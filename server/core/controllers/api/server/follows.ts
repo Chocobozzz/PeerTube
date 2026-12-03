@@ -1,9 +1,11 @@
-import express from 'express'
 import { HttpStatusCode, ServerFollowCreate, UserRight } from '@peertube/peertube-models'
+import { auditLog, buildFollowAuditEntity, getAuditActorFromRes } from '@server/lib/audit-log/index.js'
+import { MActorFollowActorsDefault } from '@server/types/models/index.js'
 import { getServerActor } from '@server/models/application/application.js'
+import express from 'express'
 import { createLogger } from '../../../helpers/logger.js'
 import { getFormattedObjects } from '../../../helpers/utils.js'
-import { sequelizeTypescript } from '../../../initializers/database.js'
+import { runTransaction } from '../../../helpers/database-utils.js'
 import { autoFollowBackIfNeeded } from '../../../lib/activitypub/follow.js'
 import { sendAccept, sendReject, sendUndoFollow } from '../../../lib/activitypub/send/index.js'
 import { JobQueue } from '../../../lib/job-queue/index.js'
@@ -32,6 +34,7 @@ import { ActorFollowModel } from '../../../models/actor/actor-follow.js'
 const logger = createLogger()
 
 const serverFollowsRouter = express.Router()
+
 serverFollowsRouter.get(
   '/following',
   listFollowsValidator,
@@ -136,6 +139,7 @@ async function listFollowers (req: express.Request, res: express.Response) {
 async function addFollow (req: express.Request, res: express.Response) {
   const { hosts, handles } = req.body as ServerFollowCreate
   const follower = await getServerActor()
+  const auditActor = getAuditActorFromRes(res)
 
   for (const host of hosts) {
     const payload = {
@@ -144,6 +148,11 @@ async function addFollow (req: express.Request, res: express.Response) {
     }
 
     JobQueue.Instance.createJobAsync({ type: 'activitypub-follow', payload })
+
+    auditLog.create(
+      auditActor,
+      () => buildFollowAuditEntity({ id: null, follower: follower.getFullIdentifier(), following: host, state: 'pending' })
+    )
   }
 
   for (const handle of handles) {
@@ -156,6 +165,11 @@ async function addFollow (req: express.Request, res: express.Response) {
     }
 
     JobQueue.Instance.createJobAsync({ type: 'activitypub-follow', payload })
+
+    auditLog.create(
+      auditActor,
+      () => buildFollowAuditEntity({ id: null, follower: follower.getFullIdentifier(), following: handle, state: 'pending' })
+    )
   }
 
   return res.status(HttpStatusCode.NO_CONTENT_204).end()
@@ -164,7 +178,7 @@ async function addFollow (req: express.Request, res: express.Response) {
 async function removeFollowing (req: express.Request, res: express.Response) {
   const follow = res.locals.follow
 
-  await sequelizeTypescript.transaction(async t => {
+  await runTransaction(async t => {
     if (follow.state === 'accepted') sendUndoFollow(follow, t)
 
     // Disable redundancy on unfollowed instances
@@ -179,14 +193,19 @@ async function removeFollowing (req: express.Request, res: express.Response) {
     await follow.destroy({ transaction: t })
   })
 
+  auditLog.delete(getAuditActorFromRes(res), () => buildFollowEntityOf(follow))
+
   return res.status(HttpStatusCode.NO_CONTENT_204).end()
 }
 
 async function rejectFollower (req: express.Request, res: express.Response) {
   const follow = res.locals.follow
+  const oldFollowAuditEntity = auditLog.snapshot(() => buildFollowEntityOf(follow))
 
   follow.state = 'rejected'
   await follow.save()
+
+  auditLog.update(getAuditActorFromRes(res), () => buildFollowEntityOf(follow), oldFollowAuditEntity)
 
   sendReject(follow.url, follow.ActorFollower, follow.ActorFollowing)
 
@@ -202,18 +221,32 @@ async function removeFollower (req: express.Request, res: express.Response) {
 
   await follow.destroy()
 
+  auditLog.delete(getAuditActorFromRes(res), () => buildFollowEntityOf(follow))
+
   return res.status(HttpStatusCode.NO_CONTENT_204).end()
 }
 
 async function acceptFollower (req: express.Request, res: express.Response) {
   const follow = res.locals.follow
+  const oldFollowAuditEntity = auditLog.snapshot(() => buildFollowEntityOf(follow))
 
   sendAccept(follow)
 
   follow.state = 'accepted'
   await follow.save()
 
+  auditLog.update(getAuditActorFromRes(res), () => buildFollowEntityOf(follow), oldFollowAuditEntity)
+
   await autoFollowBackIfNeeded(follow)
 
   return res.status(HttpStatusCode.NO_CONTENT_204).end()
+}
+
+function buildFollowEntityOf (follow: MActorFollowActorsDefault) {
+  return buildFollowAuditEntity({
+    id: follow.id,
+    follower: follow.ActorFollower.getFullIdentifier(),
+    following: follow.ActorFollowing.getFullIdentifier(),
+    state: follow.state
+  })
 }

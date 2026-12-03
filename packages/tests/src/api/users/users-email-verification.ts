@@ -2,7 +2,7 @@
 
 import { expect } from 'chai'
 import { MockSmtpServer } from '@tests/shared/mock-servers/mock-email.js'
-import { HttpStatusCode } from '@peertube/peertube-models'
+import { HttpStatusCode, UserRole, UserSignupClient } from '@peertube/peertube-models'
 import {
   cleanupTests,
   ConfigCommand,
@@ -64,6 +64,8 @@ describe('Test users email verification', function () {
 
     verificationString = verificationStringMatches[1]
     expect(verificationString).to.have.length.above(2)
+
+    expect(email['text']).to.not.contain('signupClient')
 
     const userIdMatches = /userId=([0-9]+)/.exec(email['text'])
     expect(userIdMatches).not.to.be.null
@@ -170,6 +172,74 @@ describe('Test users email verification', function () {
     expect(me.pendingEmail).to.equal('attacker-target@example.com')
   })
 
+  it('Should revoke a reset password link sent to the previous email once the pending email is verified', async function () {
+    this.timeout(30000)
+
+    let resetVerificationString: string
+    let changeVerificationString: string
+
+    {
+      await server.users.askResetPassword({ email: 'updated@example.com' })
+
+      await waitJobs(server)
+      expectedEmailsLength++
+      expect(emails).to.have.lengthOf(expectedEmailsLength)
+
+      resetVerificationString = /verificationString=([a-z0-9]+)/.exec(emails[expectedEmailsLength - 1]['text'])[1]
+    }
+
+    {
+      await server.users.updateMe({
+        token: userAccessToken,
+        email: 'reset-link-revoked@example.com',
+        currentPassword: user1.password
+      })
+
+      await waitJobs(server)
+      expectedEmailsLength++
+      expect(emails).to.have.lengthOf(expectedEmailsLength)
+
+      changeVerificationString = /verificationString=([a-z0-9]+)/.exec(emails[expectedEmailsLength - 1]['text'])[1]
+    }
+
+    await server.users.verifyEmail({ userId, verificationString: changeVerificationString, isPendingEmail: true })
+
+    await server.users.resetPassword({
+      userId,
+      verificationString: resetVerificationString,
+      password: 'super_password_reset',
+      expectedStatus: HttpStatusCode.FORBIDDEN_403
+    })
+
+    await server.login.login({ user: user1 })
+  })
+
+  it('Should not verify an email with a verification string sent to another email', async function () {
+    this.timeout(30000)
+
+    await server.registrations.register({ username: 'user_email_changed', password: 'super password' })
+
+    await waitJobs(server)
+    expectedEmailsLength++
+    expect(emails).to.have.lengthOf(expectedEmailsLength)
+
+    const text = emails[expectedEmailsLength - 1]['text'] as string
+    const [ , changedUserId, changedVerificationString ] = /userId=(\d+)&verificationString=([a-z0-9]+)/.exec(text)
+
+    // The email of the user changes before the link is used: the link must not verify the new email
+    await server.users.update({ userId: +changedUserId, email: 'user_email_changed_new@example.com' })
+
+    await server.users.verifyEmail({
+      userId: +changedUserId,
+      verificationString: changedVerificationString,
+      expectedStatus: HttpStatusCode.FORBIDDEN_403
+    })
+
+    const user = await server.users.get({ userId: +changedUserId })
+    expect(user.email).to.equal('user_email_changed_new@example.com')
+    expect(user.emailVerified).to.be.false
+  })
+
   it('Should register user not requiring email verification if setting not enabled', async function () {
     this.timeout(5000)
     await server.config.updateExistingConfig({
@@ -201,6 +271,121 @@ describe('Test users email verification', function () {
     })
 
     await server.login.getAccessToken(user2)
+  })
+
+  describe('Administrators', function () {
+    const adminUser = { username: 'user_admin', password: 'super password' }
+    let adminUserId: number
+    let adminUserToken: string
+
+    before(async function () {
+      await server.registrations.register(adminUser)
+      await waitJobs(server)
+      expectedEmailsLength++
+
+      const { data } = await server.users.list({ search: adminUser.username })
+      adminUserId = data[0].id
+      expect(data[0].emailVerified).to.be.false
+
+      await server.login.login({ user: adminUser, expectedStatus: HttpStatusCode.BAD_REQUEST_400 })
+    })
+
+    it('Should allow login of an administrator with an unverified email', async function () {
+      await server.users.update({ userId: adminUserId, role: UserRole.ADMINISTRATOR })
+
+      adminUserToken = await server.login.getAccessToken(adminUser)
+    })
+
+    it('Should update the administrator email without verification', async function () {
+      await server.users.updateMe({
+        token: adminUserToken,
+        email: 'admin-updated@example.com',
+        currentPassword: adminUser.password
+      })
+
+      await waitJobs(server)
+      expect(emails).to.have.lengthOf(expectedEmailsLength)
+
+      const me = await server.users.getMyInfo({ token: adminUserToken })
+      expect(me.email).to.equal('admin-updated@example.com')
+      expect(me.pendingEmail).to.be.null
+    })
+
+    it('Should require verification again once the user is not an administrator anymore', async function () {
+      await server.users.update({ userId: adminUserId, role: UserRole.USER })
+
+      const { code } = await server.login.login({ user: adminUser, expectedStatus: HttpStatusCode.BAD_REQUEST_400 })
+      expect(code).to.equal('email_not_verified')
+    })
+  })
+
+  describe('Signup client', function () {
+    function getLastEmailText () {
+      return emails[emails.length - 1]['text'] as string
+    }
+
+    it('Should add the signup client in the verification email links of a direct registration', async function () {
+      const verifyRegex = /\/verify-account\/email\?userId=\d+&verificationString=[a-z0-9]+&signupClient=peertube-app&username=user_app_1/
+
+      await server.registrations.register({ username: 'user_app_1', signupClient: UserSignupClient.PEERTUBE_APP })
+      await waitJobs(server)
+
+      expect(getLastEmailText()).to.match(verifyRegex)
+
+      await server.users.askSendVerifyEmail({ email: 'user_app_1@example.com' })
+      await waitJobs(server)
+
+      expect(getLastEmailText()).to.match(verifyRegex)
+    })
+
+    it('Should add the signup client in the verification and accepted email links of a registration request', async function () {
+      await server.config.updateExistingConfig({
+        newConfig: {
+          signup: {
+            requiresApproval: true
+          }
+        }
+      })
+
+      await server.registrations.requestRegistration({
+        username: 'user_app_2',
+        registrationReason: 'reason',
+        signupClient: UserSignupClient.PEERTUBE_APP
+      })
+      await waitJobs(server)
+
+      const verifyRegex =
+        /\/verify-account\/email\?registrationId=(\d+)&verificationString=([a-z0-9]+)&signupClient=peertube-app&username=user_app_2/
+      expect(getLastEmailText()).to.match(verifyRegex)
+
+      await server.registrations.askSendVerifyEmail({ email: 'user_app_2@example.com' })
+      await waitJobs(server)
+
+      const [ , registrationId, registrationVerificationString ] = verifyRegex.exec(getLastEmailText())
+
+      await server.registrations.verifyEmail({ registrationId: +registrationId, verificationString: registrationVerificationString })
+      await server.registrations.accept({ id: +registrationId, moderationResponse: 'welcome' })
+      await waitJobs(server)
+
+      expect(getLastEmailText()).to.contain(`${server.url}/login?signupClient=peertube-app&username=user_app_2`)
+    })
+
+    it('Should not add the signup client in the accepted email link of a web registration request', async function () {
+      await server.registrations.requestRegistration({ username: 'user_web_3', registrationReason: 'reason' })
+      await waitJobs(server)
+
+      const [ , registrationId, registrationVerificationString ] = /registrationId=(\d+)&verificationString=([a-z0-9]+)/.exec(
+        getLastEmailText()
+      )
+      expect(getLastEmailText()).to.not.contain('signupClient')
+
+      await server.registrations.verifyEmail({ registrationId: +registrationId, verificationString: registrationVerificationString })
+      await server.registrations.accept({ id: +registrationId, moderationResponse: 'welcome' })
+      await waitJobs(server)
+
+      expect(getLastEmailText()).to.contain(`${server.url}/login`)
+      expect(getLastEmailText()).to.not.contain('signupClient')
+    })
   })
 
   after(async function () {

@@ -371,6 +371,36 @@ describe('Test live', function () {
       }
     })
 
+    it('Should not duplicate a live that has multiple schedules', async function () {
+      const schedules = [
+        { startAt: new Date(Date.now() + 3600000).toISOString() },
+        { startAt: new Date(Date.now() + 7200000).toISOString() }
+      ]
+
+      await servers[0].live.update({ videoId: liveVideoUUID, fields: { schedules } })
+      await waitJobs(servers)
+
+      const handle = servers[0].store.channel.name + '@' + servers[0].store.channel.host
+
+      for (const server of servers) {
+        for (const sort of [ '-publishedAt', '-trending' ]) {
+          const { total, data } = await server.videos.list({ includeScheduledLive: true, sort })
+
+          expect(total).to.equal(1)
+          expect(data).to.have.lengthOf(1)
+          expect(data[0].uuid).to.equal(liveVideoUUID)
+          expect(data[0].liveSchedules).to.have.lengthOf(2)
+        }
+
+        {
+          const { total, data } = await server.videos.listByChannel({ handle, includeScheduledLive: true })
+
+          expect(total).to.equal(1)
+          expect(data).to.have.lengthOf(1)
+        }
+      }
+    })
+
     it('Should not list scheduled lives of the past', async function () {
       const newSchedule = new Date(Date.now() - 1).toISOString()
 
@@ -566,6 +596,20 @@ describe('Test live', function () {
       await testFfmpegStreamError(command, true)
     })
 
+    it('Should stop the stream of the owner when blocking them', async function () {
+      this.timeout(120000)
+
+      const { token, userId, userChannelId } = await servers[0].users.generate('user_streaming_blocked')
+      liveVideo = await createLiveWrapper(token, userChannelId)
+
+      const command = sendRTMPStream({ rtmpBaseUrl: rtmpUrl + '/live', streamKey: liveVideo.streamKey })
+      await commands[0].waitUntilPublished({ videoId: liveVideo.uuid })
+
+      await servers[0].users.banUser({ userId })
+
+      await testFfmpegStreamError(command, true)
+    })
+
     it('Should not allow a stream on a live that was deleted', async function () {
       this.timeout(60000)
 
@@ -671,7 +715,7 @@ describe('Test live', function () {
       const video = await servers[0].videos.get({ id: liveVideoId })
 
       const masterPlaylist = video.streamingPlaylists[0].playlistUrl
-      const probe = await ffprobePromise(masterPlaylist)
+      const probe = await ffprobePromise(masterPlaylist, { disableFormatWhitelist: true })
 
       const bitrates = probe.streams.map(s => parseInt(s.tags.variant_bitrate))
       for (const bitrate of bitrates) {

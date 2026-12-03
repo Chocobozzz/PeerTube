@@ -1,15 +1,29 @@
-import { buildAspectRatio, forceNumber } from '@peertube/peertube-core-utils'
-import { VideoResolution } from '@peertube/peertube-models'
+import { buildAspectRatio, forceNumber, pick, redactUrlSecrets } from '@peertube/peertube-core-utils'
+import { VideoResolution, VideoStereo3D } from '@peertube/peertube-models'
 import ffmpeg, { FfprobeData } from 'fluent-ffmpeg'
+import { buildInputFormatWhitelistOptions } from './ffmpeg-utils.js'
 
 /**
  * Helpers to run ffprobe and extract data from the JSON output
  */
 
-export function ffprobePromise (path: string) {
+export function ffprobePromise (
+  input: string,
+  options: {
+    // Only for tests that probe HLS playlists of the instance: inputs are restricted to some formats otherwise
+    disableFormatWhitelist?: boolean
+  } = {}
+) {
   return new Promise<FfprobeData>((res, rej) => {
-    ffmpeg.ffprobe(path, [ '-show_chapters' ], (err, data) => {
-      if (err) return rej(err)
+    const formatWhitelistOptions = buildInputFormatWhitelistOptions(input, pick(options, [ 'disableFormatWhitelist' ]))
+
+    ffmpeg.ffprobe(input, [ '-show_chapters', ...formatWhitelistOptions ], (err, data) => {
+      if (err) {
+        // The input can be a pre-signed URL or a RTMP URL containing the stream key: don't leak them in logs
+        err.message = redactUrlSecrets(err.message)
+
+        return rej(err)
+      }
 
       return res(data)
     })
@@ -95,27 +109,37 @@ export async function getAudioStream (videoPath: string, existingProbe?: Ffprobe
   return { absolutePath: data.format.filename }
 }
 
-export function getCopyInfoOrMaxAudioKBitrate (type: string, bitrate: number) {
-  const maxKBitrate = 384
+const MAX_AUDIO_KBITRATE = 384
+// Viewers of low resolutions are likely on slow connections
+const MAX_LOW_RESOLUTION_AUDIO_KBITRATE = 128
+
+export function getTargetAudioKBitrate (options: {
+  type: string
+  bitrate: number
+  // Target video resolution, 0 for audio only output
+  resolution: number
+}) {
+  const { type, bitrate, resolution } = options
+
+  const maxKBitrate = resolution && resolution < VideoResolution.H_480P
+    ? MAX_LOW_RESOLUTION_AUDIO_KBITRATE
+    : MAX_AUDIO_KBITRATE
 
   // If we did not manage to get the bitrate, use an average value
   if (!bitrate) {
     // We expect uploader wants a high quality audio if the input is in FLAC format
     if (type === 'flac') return maxKBitrate
 
-    return 256
+    return Math.min(maxKBitrate, 256)
   }
 
-  const kBitrate = Math.round(bitrate / 1000)
+  return Math.min(maxKBitrate, Math.round(bitrate / 1000))
+}
 
-  if (type === 'aac') {
-    if (kBitrate > maxKBitrate) return maxKBitrate
+export function isAudioBitrateCopyable (bitrate: number) {
+  if (!bitrate) return false
 
-    // We interpret it as a signal to copy the audio stream as is
-    return -1
-  }
-
-  return Math.min(maxKBitrate, kBitrate)
+  return Math.round(bitrate / 1000) <= MAX_AUDIO_KBITRATE
 }
 
 // ---------------------------------------------------------------------------
@@ -152,6 +176,68 @@ export async function getVideoStreamDimensionsInfo (path: string, existingProbe?
     isPortraitMode: videoStream.height > videoStream.width,
     hasRotation: rotation !== undefined && rotation !== '0'
   }
+}
+
+// Names of av_stereo3d_type_name()
+const stereo3DTypes = new Set([
+  'side by side',
+  'top and bottom',
+  'frame alternate',
+  'checkerboard',
+  'side by side (quincunx subsampling)',
+  'interleaved lines',
+  'interleaved columns',
+  'unspecified'
+])
+
+/**
+ * The 3D packing that the container declares for the video stream (Matroska's StereoMode, the st3d box of MP4),
+ * `inverted` when the right eye comes first. The frame packing SEI of H.264 is in the frames and ffprobe does not tell it here.
+ */
+export async function getVideoStreamStereo3D (path: string, existingProbe?: FfprobeData): Promise<VideoStereo3D> {
+  const videoStream = await getVideoStream(path, existingProbe)
+
+  // fluent-ffmpeg merges the side data blocks of the stream into the stream: only the "Stereo 3D" one has `inverted`
+  if (videoStream?.inverted === undefined) return undefined
+
+  // But another block may have overwritten `type`
+  const type = videoStream.type + ''
+  if (!stereo3DTypes.has(type)) return undefined
+
+  return rotateStereo3D({ type, inverted: forceNumber(videoStream.inverted) === 1 }, forceNumber(videoStream.rotation || 0))
+}
+
+function rotateStereo3D (stereo3D: VideoStereo3D, rotation: number): VideoStereo3D {
+  const angle = ((rotation % 360) + 360) % 360
+  if (angle === 0) return stereo3D
+
+  const { type, inverted } = stereo3D
+
+  if (type !== 'side by side' && type !== 'top and bottom') {
+    // A rotation does not change alternate frames, and we don't need to know how it changes the other packings
+    return type === 'frame alternate'
+      ? stereo3D
+      : { type: 'unspecified', inverted: false }
+  }
+
+  if (angle === 180) return { type, inverted: !inverted }
+
+  if (angle === 90) {
+    // The left half goes to the bottom, the top half to the left
+    return type === 'side by side'
+      ? { type: 'top and bottom', inverted: !inverted }
+      : { type: 'side by side', inverted }
+  }
+
+  if (angle === 270) {
+    // The left half goes to the top, the top half to the right
+    return type === 'side by side'
+      ? { type: 'top and bottom', inverted }
+      : { type: 'side by side', inverted: !inverted }
+  }
+
+  // ffmpeg does not keep the views in halves of the frame
+  return { type: 'unspecified', inverted: false }
 }
 
 export async function getVideoStreamFPS (path: string, existingProbe?: FfprobeData) {
@@ -210,13 +296,13 @@ export async function hasVideoStream (path: string, existingProbe?: FfprobeData)
 // ---------------------------------------------------------------------------
 
 export async function getChaptersFromContainer (options: {
-  path: string
+  ffmpegInput: string
   maxTitleLength: number
   ffprobe?: FfprobeData
 }) {
-  const { path, maxTitleLength, ffprobe } = options
+  const { ffmpegInput, maxTitleLength, ffprobe } = options
 
-  const metadata = ffprobe || await ffprobePromise(path)
+  const metadata = ffprobe || await ffprobePromise(ffmpegInput)
 
   if (!Array.isArray(metadata?.chapters)) return []
 

@@ -9,6 +9,8 @@ export class UserSettingsExporter extends AbstractUserExporter<UserSettingsExpor
 
         nsfwPolicy: this.user.nsfwPolicy,
 
+        aiUsagesHidden: this.user.aiUsagesHidden,
+
         autoPlayVideo: this.user.autoPlayVideo,
         autoPlayNextVideo: this.user.autoPlayNextVideo,
         autoPlayNextVideoPlaylist: this.user.autoPlayNextVideoPlaylist,
@@ -17,6 +19,8 @@ export class UserSettingsExporter extends AbstractUserExporter<UserSettingsExpor
 
         videosHistoryEnabled: this.user.videosHistoryEnabled,
         videoLanguages: this.user.videoLanguages,
+        videoCategories: this.user.videoCategories,
+        videoLive: this.user.videoLive,
         language: this.user.language,
 
         theme: this.user.theme,

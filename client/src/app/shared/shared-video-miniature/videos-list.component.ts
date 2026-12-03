@@ -283,8 +283,11 @@ export class VideosListComponent implements OnInit {
 
   private loadUserSettings (user: User) {
     this.filters.setNSFWPolicy(user)
+    this.filters.setAIUsagesHidden(user)
 
     this.filters.setDefaultLanguages(user.videoLanguages)
+    this.filters.setDefaultCategories(user.videoCategories)
+    this.filters.setDefaultLive(user.videoLive)
   }
 
   private reloadSyndicationItems () {
@@ -317,11 +320,17 @@ export class VideosListComponent implements OnInit {
 
         this.user = user
 
+        let filtersChanged = false
+
         if (this.loadUserVideoPreferences()) {
           this.loadUserSettings(user)
+
+          // Apply new default values, URL query params still have priority
+          filtersChanged = this.filters.load(this.route.snapshot.queryParams)
         }
 
-        if (this.hasDoneFirstQuery) {
+        // Videos are reloaded by the filters change callback if needed
+        if (this.hasDoneFirstQuery && !filtersChanged) {
           this.reloadVideos()
         }
       })

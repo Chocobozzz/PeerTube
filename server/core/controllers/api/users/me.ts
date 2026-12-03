@@ -9,19 +9,21 @@ import {
   VideoInclude
 } from '@peertube/peertube-models'
 import { AttributesOnly } from '@peertube/peertube-typescript-utils'
-import { UserAuditView, auditLoggerFactory, getAuditIdFromRes } from '@server/helpers/audit-logger.js'
+import { retryTransactionWrapper, runTransaction } from '@server/helpers/database-utils.js'
 import { pickCommonVideoQuery } from '@server/helpers/query.js'
+import { auditLog, buildUserAuditEntity, getAuditActorFromRes } from '@server/lib/audit-log/index.js'
 import { Hooks } from '@server/lib/plugins/hooks.js'
+import { Redis } from '@server/lib/redis/index.js'
+import { OAuthTokenModel } from '@server/models/oauth/oauth-token.js'
 import { guessAdditionalAttributesFromQuery } from '@server/models/video/formatter/video-api-format.js'
 import { VideoCommentModel } from '@server/models/video/video-comment.js'
 import express from 'express'
 import 'multer'
 import { createReqFiles, getCountVideos } from '../../../helpers/express-utils.js'
 import { getFormattedObjects } from '../../../helpers/utils.js'
-import { CONFIG } from '../../../initializers/config.js'
 import { MIMETYPES } from '../../../initializers/constants.js'
-import { sequelizeTypescript } from '../../../initializers/database.js'
 import { sendUpdateActor } from '../../../lib/activitypub/send/index.js'
+import { isEmailVerificationRequiredFor } from '../../../lib/auth/auth-utils.js'
 import { deleteLocalActorImageFile, updateLocalActorImageFiles } from '../../../lib/local-actor.js'
 import { getOriginalVideoFileTotalDailyFromUser, getOriginalVideoFileTotalFromUser, sendVerifyUserChangeEmail } from '../../../lib/user.js'
 import {
@@ -39,29 +41,55 @@ import { updateAvatarValidator } from '../../../middlewares/validators/actor-ima
 import {
   commonVideosFiltersValidatorFactory,
   deleteMeValidator,
-  listMyVideoImportsValidator,
   listCommentsOnUserVideosValidator,
+  listMyVideoImportsValidator,
   listMyVideosValidator,
+  usersNewFeatureInfoReadValidator,
+  videoCommentsValidator,
   videoImportsSortValidator,
-  videosSortValidator,
-  usersNewFeatureInfoReadValidator
+  videosSortValidator
 } from '../../../middlewares/validators/index.js'
 import { AccountVideoRateModel } from '../../../models/account/account-video-rate.js'
 import { AccountModel } from '../../../models/account/account.js'
 import { UserModel } from '../../../models/user/user.js'
 import { VideoImportModel } from '../../../models/video/video-import.js'
 import { VideoModel } from '../../../models/video/video.js'
-import { retryTransactionWrapper } from '@server/helpers/database-utils.js'
-import { OAuthTokenModel } from '@server/models/oauth/oauth-token.js'
-
-const auditLogger = auditLoggerFactory('users')
 
 const reqAvatarFile = createReqFiles([ 'avatarfile' ], MIMETYPES.IMAGE.MIMETYPE_EXT)
 
 const meRouter = express.Router()
 
-meRouter.get('/me', authenticate, asyncMiddleware(getMyInformation))
 meRouter.delete('/me', authenticate, deleteMeValidator, asyncMiddleware(deleteMe))
+
+meRouter.post(
+  '/me/avatar/pick',
+  authenticate,
+  reqAvatarFile,
+  updateAvatarValidator,
+  asyncRetryTransactionMiddleware(updateMyAvatar)
+)
+
+meRouter.delete(
+  '/me/avatar',
+  authenticate,
+  asyncRetryTransactionMiddleware(deleteMyAvatar)
+)
+
+meRouter.get('/me', authenticate, asyncMiddleware(getMyInformation))
+
+meRouter.put(
+  '/me',
+  authenticate,
+  asyncMiddleware(usersUpdateMeValidator),
+  asyncMiddleware(updateMe)
+)
+
+meRouter.post(
+  '/me/new-feature-info/read',
+  authenticate,
+  usersNewFeatureInfoReadValidator,
+  asyncMiddleware(usersNewFeatureInfoRead)
+)
 
 meRouter.get('/me/video-quota-used', authenticate, asyncMiddleware(getMyVideoQuotaUsed))
 
@@ -80,8 +108,8 @@ meRouter.get(
   '/me/videos/comments',
   authenticate,
   paginationValidator,
-  videosSortValidator,
-  setDefaultVideosSort,
+  videoCommentsValidator,
+  setDefaultSort,
   setDefaultPagination,
   asyncMiddleware(listCommentsOnUserVideosValidator),
   asyncMiddleware(listCommentsOnUserVideos)
@@ -106,33 +134,7 @@ meRouter.get(
   asyncMiddleware(getMyVideoRating)
 )
 
-meRouter.put(
-  '/me',
-  authenticate,
-  asyncMiddleware(usersUpdateMeValidator),
-  asyncRetryTransactionMiddleware(updateMe)
-)
-
-meRouter.post(
-  '/me/avatar/pick',
-  authenticate,
-  reqAvatarFile,
-  updateAvatarValidator,
-  asyncRetryTransactionMiddleware(updateMyAvatar)
-)
-
-meRouter.delete(
-  '/me/avatar',
-  authenticate,
-  asyncRetryTransactionMiddleware(deleteMyAvatar)
-)
-
-meRouter.post(
-  '/me/new-feature-info/read',
-  authenticate,
-  usersNewFeatureInfoReadValidator,
-  asyncMiddleware(usersNewFeatureInfoRead)
-)
+// ---------------------------------------------------------------------------
 
 // ---------------------------------------------------------------------------
 
@@ -223,7 +225,18 @@ async function listMyVideoImports (req: express.Request, res: express.Response) 
       ? user.Account.id
       : undefined,
 
-    ...pick(req.query, [ 'id', 'videoId', 'targetUrl', 'start', 'count', 'sort', 'search', 'videoChannelSyncId', 'includeCollaborations', 'stateOneOf' ])
+    ...pick(req.query, [
+      'id',
+      'videoId',
+      'targetUrl',
+      'start',
+      'count',
+      'sort',
+      'search',
+      'videoChannelSyncId',
+      'includeCollaborations',
+      'stateOneOf'
+    ])
   })
 
   return res.json(getFormattedObjects(resultList.data, resultList.total))
@@ -271,10 +284,10 @@ async function getMyVideoRating (req: express.Request, res: express.Response) {
 async function deleteMe (req: express.Request, res: express.Response) {
   const user = await UserModel.loadByIdWithChannels(res.locals.oauth.token.User.id)
 
-  auditLogger.delete(getAuditIdFromRes(res), new UserAuditView(user.toFormattedJSON()))
+  auditLog.delete(getAuditActorFromRes(res), () => buildUserAuditEntity(user))
 
   await retryTransactionWrapper(() => {
-    return sequelizeTypescript.transaction(t => {
+    return runTransaction(t => {
       return user.destroy({ transaction: t })
     })
   })
@@ -289,6 +302,7 @@ async function updateMe (req: express.Request, res: express.Response) {
   let sendVerificationEmail = false
 
   const user = res.locals.oauth.token.user
+  const oldUserAuditEntity = await auditLog.snapshot(() => loadUserAuditEntity(user.id))
 
   const keysToUpdate: (keyof UserUpdateMe & keyof AttributesOnly<UserModel>)[] = [
     'password',
@@ -297,12 +311,15 @@ async function updateMe (req: express.Request, res: express.Response) {
     'nsfwFlagsHidden',
     'nsfwFlagsWarned',
     'nsfwFlagsBlurred',
+    'aiUsagesHidden',
     'p2pEnabled',
     'autoPlayVideo',
     'autoPlayNextVideo',
     'autoPlayNextVideoPlaylist',
     'videosHistoryEnabled',
     'videoLanguages',
+    'videoCategories',
+    'videoLive',
     'language',
     'theme',
     'noInstanceConfigWarningModal',
@@ -316,34 +333,60 @@ async function updateMe (req: express.Request, res: express.Response) {
   }
 
   if (body.email !== undefined) {
-    if (CONFIG.SIGNUP.REQUIRES_EMAIL_VERIFICATION) {
+    if (isEmailVerificationRequiredFor(user)) {
       user.pendingEmail = body.email
       sendVerificationEmail = true
     } else {
       user.email = body.email
+      user.pendingEmail = null
     }
   }
 
-  await sequelizeTypescript.transaction(async t => {
-    if (body.password !== undefined) {
-      await OAuthTokenModel.deleteUserToken({
-        userId: user.id,
-        accessTokenException: res.locals.oauth.token.accessToken,
-        transaction: t
+  const changedKeys = user.changed() || []
+
+  await retryTransactionWrapper(async () => {
+    try {
+      await runTransaction(async t => {
+        if (body.password !== undefined) {
+          await OAuthTokenModel.deleteUserToken({
+            userId: user.id,
+            accessTokenException: res.locals.oauth.token.accessToken,
+            transaction: t
+          })
+        }
+
+        await user.save({ transaction: t })
+
+        if (body.displayName === undefined && body.description === undefined) return
+
+        const userAccount = await AccountModel.load(user.Account.id, t)
+
+        if (body.displayName !== undefined) userAccount.name = body.displayName
+        if (body.description !== undefined) userAccount.description = body.description
+        await userAccount.save({ transaction: t })
+
+        await sendUpdateActor(userAccount, t)
       })
+    } catch (err) {
+      // The password has been hashed by the save hook, restore the clear one so it is hashed only once
+      if (body.password !== undefined) user.password = body.password
+
+      for (const key of changedKeys) {
+        user.changed(key as keyof UserModel, true)
+      }
+
+      throw err
     }
+  })
 
-    await user.save({ transaction: t })
+  if (body.password !== undefined || changedKeys.includes('email')) {
+    await Redis.Instance.removePasswordVerificationString(user.id)
+  }
 
-    if (body.displayName === undefined && body.description === undefined) return
-
-    const userAccount = await AccountModel.load(user.Account.id, t)
-
-    if (body.displayName !== undefined) userAccount.name = body.displayName
-    if (body.description !== undefined) userAccount.description = body.description
-    await userAccount.save({ transaction: t })
-
-    await sendUpdateActor(userAccount, t)
+  auditLog.update(getAuditActorFromRes(res), () => loadUserAuditEntity(user.id), oldUserAuditEntity, {
+    secretChanges: body.password !== undefined
+      ? [ 'password' ]
+      : []
   })
 
   if (sendVerificationEmail === true) {
@@ -358,6 +401,7 @@ async function updateMyAvatar (req: express.Request, res: express.Response) {
   const user = res.locals.oauth.token.user
 
   const userAccount = await AccountModel.load(user.Account.id)
+  const oldUserAuditEntity = await auditLog.snapshot(() => loadUserAuditEntity(user.id))
 
   const avatars = await updateLocalActorImageFiles({
     accountOrChannel: userAccount,
@@ -365,6 +409,8 @@ async function updateMyAvatar (req: express.Request, res: express.Response) {
     type: ActorImageType.AVATAR,
     sendActorUpdate: true
   })
+
+  auditLog.update(getAuditActorFromRes(res), () => loadUserAuditEntity(user.id), oldUserAuditEntity)
 
   return res.json({
     avatars: avatars.map(avatar => avatar.toFormattedJSON())
@@ -375,7 +421,11 @@ async function deleteMyAvatar (req: express.Request, res: express.Response) {
   const user = res.locals.oauth.token.user
 
   const userAccount = await AccountModel.load(user.Account.id)
+  const oldUserAuditEntity = await auditLog.snapshot(() => loadUserAuditEntity(user.id))
+
   await deleteLocalActorImageFile(userAccount, ActorImageType.AVATAR)
+
+  auditLog.update(getAuditActorFromRes(res), () => loadUserAuditEntity(user.id), oldUserAuditEntity)
 
   return res.json({ avatars: [] })
 }
@@ -388,4 +438,10 @@ async function usersNewFeatureInfoRead (req: express.Request, res: express.Respo
   await user.save()
 
   return res.status(HttpStatusCode.NO_CONTENT_204).end()
+}
+
+async function loadUserAuditEntity (userId: number) {
+  const user = await UserModel.loadByIdFull(userId)
+
+  return buildUserAuditEntity(user)
 }

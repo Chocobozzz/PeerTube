@@ -4,16 +4,17 @@ import { VideojsPlayer, type VideojsPlugin } from '../../types'
 const Plugin = videojs.getPlugin('plugin') as typeof VideojsPlugin
 
 class VideoFlipHorizontallyPlugin extends Plugin {
+  declare private onFlipOn: () => void
+  declare private onFlipOff: () => void
+
   constructor (player: VideojsPlayer) {
     super(player)
 
-    player.on('video-flip-horizontally-on', () => {
-      this.player.addClass('vjs-video-flip-horizontally')
-    })
+    this.onFlipOn = () => this.player.addClass('vjs-video-flip-horizontally')
+    this.onFlipOff = () => this.player.removeClass('vjs-video-flip-horizontally')
 
-    player.on('video-flip-horizontally-off', () => {
-      this.player.removeClass('vjs-video-flip-horizontally')
-    })
+    player.on('video-flip-horizontally-on', this.onFlipOn)
+    player.on('video-flip-horizontally-off', this.onFlipOff)
   }
 
   enableFlip () {
@@ -33,6 +34,9 @@ class VideoFlipHorizontallyPlugin extends Plugin {
   }
 
   dispose (): void {
+    this.player.off('video-flip-horizontally-on', this.onFlipOn)
+    this.player.off('video-flip-horizontally-off', this.onFlipOff)
+
     this.player.removeClass('vjs-video-flip-horizontally')
 
     super.dispose()

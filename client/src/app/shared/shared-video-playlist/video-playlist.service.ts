@@ -8,8 +8,8 @@ import {
   CachedVideoExistInPlaylist,
   CachedVideosExistInPlaylists,
   ResultList,
-  Video,
   VideoPlaylistElement as ServerVideoPlaylistElement,
+  Video,
   VideoChannelSummary,
   VideoExistInPlaylist,
   VideoPlaylistCreate,
@@ -63,18 +63,16 @@ export class VideoPlaylistService {
   private myAccountPlaylistCacheRunning: Observable<ResultList<CachedPlaylist>>
   private myAccountPlaylistCacheSubject = new Subject<ResultList<CachedPlaylist>>()
 
+  // Caches belong to the logged in user: a response of a request made for another user must not fill them
+  private cacheGeneration = 0
+
   constructor () {
+    this.auth.loginChangedSource.subscribe(() => this.resetCaches())
+
     this.videoExistsInPlaylistObservable = merge(
       buildBulkObservable({
         time: 200,
-        bulkGet: (videoIds: number[]) => {
-          // We added a delay to the request, so ensure the user is still logged in
-          if (this.auth.isLoggedIn()) {
-            return this.doVideosExistInPlaylist(videoIds)
-          }
-
-          return of({})
-        },
+        bulkGet: (videoIds: number[]) => this.doVideosExistInPlaylistOfCurrentUser(videoIds),
         notifierObservable: this.videoExistsInPlaylistNotifier
       }).pipe(map(({ response }) => response)),
       this.videoExistsInPlaylistCacheSubject
@@ -152,7 +150,8 @@ export class VideoPlaylistService {
       search
     }).pipe(
       tap(result => {
-        if (!search) {
+        // The cache may have been reset during the request
+        if (!search && this.myAccountPlaylistCacheRunning === obs) {
           this.myAccountPlaylistCacheRunning = undefined
           this.myAccountPlaylistCache = result
         }
@@ -451,6 +450,15 @@ export class VideoPlaylistService {
       )
   }
 
+  private resetCaches () {
+    this.cacheGeneration++
+
+    this.videoExistsCache = {}
+
+    this.myAccountPlaylistCache = undefined
+    this.myAccountPlaylistCacheRunning = undefined
+  }
+
   doVideosExistInPlaylist (videoIds: number[]): Observable<VideosExistInPlaylists> {
     const url = VideoPlaylistService.MY_VIDEO_PLAYLIST_URL + 'videos-exist'
 
@@ -459,5 +467,16 @@ export class VideoPlaylistService {
 
     return this.authHttp.get<VideoExistInPlaylist>(url, { params, context: new HttpContext().set(NGX_LOADING_BAR_IGNORED, true) })
       .pipe(catchError(err => this.restExtractor.handleError(err)))
+  }
+
+  private doVideosExistInPlaylistOfCurrentUser (videoIds: number[]): Observable<VideosExistInPlaylists> {
+    if (!this.auth.isLoggedIn()) return of({})
+
+    const generation = this.cacheGeneration
+
+    return this.doVideosExistInPlaylist(videoIds)
+      .pipe(
+        switchMap(result => generation === this.cacheGeneration ? of(result) : this.doVideosExistInPlaylistOfCurrentUser(videoIds))
+      )
   }
 }

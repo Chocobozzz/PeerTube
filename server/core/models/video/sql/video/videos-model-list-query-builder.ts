@@ -76,12 +76,11 @@ export class VideosModelListQueryBuilder extends AbstractVideoQueryBuilder {
 
   private buildInnerQuery (options: BuildVideosListQueryOptions) {
     const idsQueryBuilder = new VideosIdListQueryBuilder(this.sequelize)
-    const { query, sort, replacements, queryConfig } = idsQueryBuilder.getQuery(options)
+    const { query, sort, replacements } = idsQueryBuilder.getQuery(options)
 
     this.replacements = replacements
     this.innerQuery = query
     this.innerSort = sort
-    this.queryConfig = queryConfig
   }
 
   private buildMainQuery (options: BuildVideosListQueryOptions, serverActor: MActorAccount) {
@@ -94,6 +93,7 @@ export class VideosModelListQueryBuilder extends AbstractVideoQueryBuilder {
     this.includeChannels()
     this.includeAccounts()
     this.includeThumbnailsJSON()
+    this.includeCaptionLanguagesJSON()
 
     if (options.user) {
       this.includeUserHistory(options.user.id)

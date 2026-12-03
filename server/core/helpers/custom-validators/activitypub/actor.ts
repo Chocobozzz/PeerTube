@@ -1,11 +1,17 @@
 import { arrayify } from '@peertube/peertube-core-utils'
 import { ActivityPubActor } from '@peertube/peertube-models'
-import { peertubeTruncate } from '@server/helpers/core-utils.js'
+import { peertubeTruncate } from '@peertube/peertube-node-utils'
 import validator from 'validator'
-import { CONSTRAINTS_FIELDS } from '../../../initializers/constants.js'
+import { ACTIVITY_PUB, CONSTRAINTS_FIELDS, WEBSERVER } from '../../../initializers/constants.js'
 import { exists, isArray, isDateValid } from '../misc.js'
 import { isHostValid } from '../servers.js'
-import { isActivityPubHTMLUrlValid, isActivityPubUrlValid, isBaseActivityValid, setValidAttributedTo } from './misc.js'
+import {
+  isActivityPubHTMLUrlValid,
+  isActivityPubUrlValid,
+  isBaseActivityValid,
+  setValidAttributedTo,
+  setValidRemoteSupport
+} from './misc.js'
 
 export function isActorEndpointsObjectValid (endpointObject: any) {
   if (endpointObject?.sharedInbox) {
@@ -80,9 +86,34 @@ export function sanitizeAndCheckActorObject (actor: ActivityPubActor) {
     (!actor.outbox || isActivityPubUrlValid(actor.outbox)) &&
     (!actor.following || isActivityPubUrlValid(actor.following)) &&
     (!actor.followers || isActivityPubUrlValid(actor.followers)) &&
+    areActorUrlsOnActorHost(actor) &&
     // If this is a group (a channel), it should be attributed to an account
     // In PeerTube we use this to attach a video channel to a specific account
     (actor.type !== 'Group' || actor.attributedTo.length !== 0)
+}
+
+function areActorUrlsOnActorHost (actor: ActivityPubActor) {
+  // Collections describe the actor: they must be served by its host
+  const collectionUrls = [ actor.outbox, actor.following, actor.followers ].filter(url => !!url)
+
+  // Inboxes may be served by another host (shared inbox on a dedicated host, bridges like Bridgy Fed...)
+  const inboxUrls = [ actor.inbox, actor.endpoints?.sharedInbox ].filter(url => !!url)
+
+  try {
+    const actorHost = getUrlHost(actor.id)
+    const localHost = WEBSERVER.HOST.toLowerCase()
+
+    if (actorHost === localHost) return false
+
+    return collectionUrls.every(url => getUrlHost(url) === actorHost) &&
+      inboxUrls.every(url => getUrlHost(url) !== localHost)
+  } catch {
+    return false
+  }
+}
+
+function getUrlHost (url: string) {
+  return new URL(url).host.toLowerCase()
 }
 
 export function isValidActorHandle (handle: string) {
@@ -107,7 +138,10 @@ function normalizeActor (actor: ActivityPubActor) {
 
   setValidUrls(actor)
   setValidAttributedTo(actor)
+  setValidActorImages(actor, 'icon')
+  setValidActorImages(actor, 'image')
   setValidDescription(actor)
+  setValidRemoteSupport(actor, CONSTRAINTS_FIELDS.VIDEO_CHANNELS.SUPPORT)
   setValidEmail(actor)
 
   if (!isDateValid(actor.published)) actor.published = undefined
@@ -128,6 +162,36 @@ function setValidDescription (actor: ActivityPubActor) {
 function setValidEmail (actor: ActivityPubActor) {
   if (!actor.email) actor.email = null
   else if (!validator.default.isEmail(actor.email)) actor.email = null
+}
+
+function setValidActorImages (actor: any, field: 'icon' | 'image') {
+  if (!actor[field]) {
+    actor[field] = []
+    return
+  }
+
+  const dimensionOptions = { min: 0, max: ACTIVITY_PUB.MAX_ICON_DIMENSION }
+  const isDimensionValid = (value: any) => !exists(value) || validator.default.isInt(value + '', dimensionOptions)
+
+  // We store at most one image per width (or one image without width)
+  const existingWidths = new Set<string>()
+
+  actor[field] = arrayify(actor[field])
+    .slice(0, ACTIVITY_PUB.MAX_ACTOR_IMAGES)
+    .filter(image => {
+      const isValid = image?.type === 'Image' &&
+        isActivityPubUrlValid(image.url) &&
+        isDimensionValid(image.width) &&
+        isDimensionValid(image.height)
+
+      if (!isValid) return false
+
+      const widthKey = image.width ? image.width + '' : 'none'
+      if (existingWidths.has(widthKey)) return false
+      existingWidths.add(widthKey)
+
+      return true
+    })
 }
 
 function setValidUrls (actor: any) {

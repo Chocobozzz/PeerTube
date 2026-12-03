@@ -1,9 +1,12 @@
 import { signAsDraftToRequest } from '@misskey-dev/node-http-message-signatures'
+import { pipelinePromise } from '@peertube/peertube-node-utils'
 import { CONFIG } from '@server/initializers/config.js'
+import CacheableLookup from 'cacheable-lookup'
 import { createWriteStream } from 'fs'
 import { remove } from 'fs-extra/esm'
 import got, {
   Got,
+  NormalizedOptions,
   OptionsInit,
   OptionsOfBufferResponseBody,
   OptionsOfTextResponseBody,
@@ -12,12 +15,11 @@ import got, {
   RequestError,
   Response
 } from 'got'
-import { gotSsrf } from 'got-ssrf'
 import http from 'http'
 import https from 'https'
 import { HttpProxyAgent, HttpsProxyAgent } from '../helpers/hpagent.js'
 import { ACTIVITY_PUB, BINARY_CONTENT_TYPES, PEERTUBE_VERSION, REQUEST_TIMEOUTS, WEBSERVER } from '../initializers/constants.js'
-import { pipelinePromise } from './core-utils.js'
+import { buildUnicastOnlyLookup, getIPFromURLHostname, isResolvingToUnicastOnly, isUnicastIP } from './dns.js'
 import { createLogger } from './logger.js'
 import { getProxy, isProxyEnabled } from './proxy.js'
 
@@ -25,6 +27,9 @@ const logger = createLogger('request')
 
 export interface PeerTubeRequestError extends Error {
   statusCode?: number
+
+  // Network/TLS error code of the underlying got error (ENOTFOUND, CERT_HAS_EXPIRED...)
+  code?: string
 
   responseBody?: any
   responseHeaders?: any
@@ -35,7 +40,12 @@ export interface PeerTubeRequestError extends Error {
 }
 
 export type PeerTubeRequestOptions = {
+  // Timeout of the entire request, or only until the response headers are received if idleTimeout is set
   timeout?: number
+
+  // Socket inactivity timeout once the response is received, instead of a timeout of the entire request
+  idleTimeout?: number
+
   activityPub?: boolean
   bodyKBLimit?: number // 1MB
 
@@ -67,14 +77,12 @@ const unsafeSSRFGot = got.extend({
       const bodyKBLimit = options.context?.bodyKBLimit as number
       if (!bodyKBLimit) throw new Error('No KB limit for this request')
 
-      let controller: AbortController
-      let { signal } = options
+      // Always use our own controller to enforce the body limit, combined with the caller signal if any
+      const controller = new AbortController()
 
-      if (!signal) {
-        controller = new AbortController()
-        signal = controller.signal
-        options.signal = signal
-      }
+      options.signal = options.signal
+        ? AbortSignal.any([ options.signal, controller.signal ])
+        : controller.signal
 
       const promiseOrStream = next(options)
       const bodyLimit = bodyKBLimit * 1000
@@ -88,7 +96,7 @@ const unsafeSSRFGot = got.extend({
           if (options.isStream) {
             ;(promiseOrStream as Request).destroy(error)
           } else {
-            controller?.abort(error)
+            controller.abort(error)
           }
         }
       })
@@ -153,8 +161,36 @@ const unsafeSSRFGot = got.extend({
 })
 
 export const peertubeGot: Got = CONFIG.FEDERATION.PREVENT_SSRF
-  ? got.extend(gotSsrf, unsafeSSRFGot)
+  ? buildSSRFSafeGot(unsafeSSRFGot)
   : unsafeSSRFGot
+
+export function buildSSRFSafeGot (gotInstance: Got, dnsCache = new CacheableLookup()) {
+  // Node doesn't call the DNS lookup for IP hostnames, they must be checked before the request
+  const checkHost = async (options: NormalizedOptions) => {
+    const hostname = buildUrl(options.url).hostname
+
+    const ip = getIPFromURLHostname(hostname)
+    if (ip) {
+      if (!isUnicastIP(ip)) throw new Error(`Cannot request ${hostname}: not a unicast IP`)
+
+      return
+    }
+
+    // The proxy resolves the hostname and doesn't use our DNS lookup
+    if (isProxyEnabled() && await isResolvingToUnicastOnly(hostname) !== true) {
+      throw new Error(`Cannot request ${hostname}: it does not resolve to unicast IPs only`)
+    }
+  }
+
+  return gotInstance.extend({
+    dnsLookup: buildUnicastOnlyLookup(dnsCache.lookup.bind(dnsCache)),
+
+    hooks: {
+      beforeRequest: [ checkHost ],
+      beforeRedirect: [ checkHost ]
+    }
+  })
+}
 
 // ---------------------------------------------------------------------------
 
@@ -224,7 +260,8 @@ export function generateRequestStream (url: string, options: PeerTubeRequestOpti
 export function getProxyAgent () {
   if (!isProxyEnabled()) {
     return {
-      agent: { // Fix issue https://github.com/node-fetch/node-fetch/issues/1735 with Node 20
+      // keepAlive: false is required by the SSRF protection because they are shared with unsafeSSRFGot
+      agent: {
         http: new http.Agent({ keepAlive: false }),
         https: new https.Agent({ keepAlive: false })
       }
@@ -262,6 +299,7 @@ export function buildRequestError (error: RequestError) {
   const newError: PeerTubeRequestError = new Error(error.message)
   newError.name = error.name
   newError.stack = error.stack
+  newError.code = error.code
 
   if (error.response) {
     newError.responseBody = error.response.body
@@ -301,13 +339,22 @@ function buildGotOptions (options: PeerTubeRequestOptions): OptionsOfUnknownResp
     headers = { ...headers, accept: ACTIVITY_PUB.ACCEPT_HEADER }
   }
 
+  const timeout = options.timeout ?? REQUEST_TIMEOUTS.DEFAULT
+
   return {
     method: options.method,
     dnsCache: true,
     resolveBodyOnly: false,
-    timeout: {
-      request: options.timeout ?? REQUEST_TIMEOUTS.DEFAULT
-    },
+    timeout: options.idleTimeout
+      ? {
+        lookup: timeout,
+        connect: timeout,
+        secureConnect: timeout,
+        send: timeout,
+        response: timeout,
+        socket: options.idleTimeout
+      }
+      : { request: timeout },
     json: options.json,
     searchParams: options.searchParams,
     followRedirect: options.followRedirect,

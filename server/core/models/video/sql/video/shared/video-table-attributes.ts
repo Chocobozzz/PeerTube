@@ -80,6 +80,7 @@ export class VideoTableAttributes {
       'filename',
       'fileUrl',
       'torrentFilename',
+      'torrentStorage',
       'torrentUrl',
       'fps',
       'metadataUrl',
@@ -127,10 +128,6 @@ export class VideoTableAttributes {
 
   getTagAttributes () {
     return [ 'id', 'name' ]
-  }
-
-  getVideoTagAttributes () {
-    return [ 'videoId', 'tagId', 'createdAt', 'updatedAt' ]
   }
 
   getBlacklistedAttributes () {
@@ -195,15 +192,6 @@ export class VideoTableAttributes {
     return [ 'id', 'url' ]
   }
 
-  getVideoTrackerAttributes () {
-    return [
-      'videoId',
-      'trackerId',
-      'createdAt',
-      'updatedAt'
-    ]
-  }
-
   getVideoAutoTagAttributes () {
     return [ 'videoId', 'accountId', 'automaticTagId' ]
   }
@@ -235,6 +223,7 @@ export class VideoTableAttributes {
       'spriteDuration',
       'fileUrl',
       'cached',
+      'storage',
       'videoId',
       'createdAt',
       'updatedAt'
@@ -278,6 +267,7 @@ export class VideoTableAttributes {
       'type',
       'fileUrl',
       'cached',
+      'storage',
       'createdAt',
       'updatedAt'
     ]
@@ -321,6 +311,9 @@ export class VideoTableAttributes {
       'aspectRatio',
       'url',
       'commentsPolicy',
+      'recommendationScope',
+      'aiUsage',
+      'commercialContent',
       'downloadEnabled',
       'embedPrivacyPolicy',
       'waitTranscoding',
@@ -328,6 +321,7 @@ export class VideoTableAttributes {
       'publishedAt',
       'originallyPublishedAt',
       'inputFileUpdatedAt',
+      'remoteUpdatedAt',
       'firstPublishedAt',
       'sitemapContentUpdatedAt',
       'channelId',

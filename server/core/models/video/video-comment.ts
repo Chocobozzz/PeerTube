@@ -7,7 +7,7 @@ import {
   VideoCommentForAdminOrUser,
   VideoCommentObject
 } from '@peertube/peertube-models'
-import { afterCommitIfTransaction, retryTransactionWrapper } from '@server/helpers/database-utils.js'
+import { afterCommitIfTransaction, retryTransactionWrapper, runTransaction } from '@server/helpers/database-utils.js'
 import { createLogger } from '@server/helpers/logger.js'
 import { extractLocalMentions } from '@server/helpers/mentions.js'
 import { sequelizeTypescript } from '@server/initializers/database.js'
@@ -119,7 +119,9 @@ export enum ScopeNames {
   tableName: 'videoComment',
   indexes: [
     {
-      fields: [ 'videoId' ]
+      // Comment threads of a video are sorted by createdAt (with id tie-break)
+      name: 'video_comment_video_id_created_at_id',
+      fields: [ 'videoId', { name: 'createdAt', order: 'DESC' }, { name: 'id', order: 'ASC' } ]
     },
     {
       fields: [ 'videoId', 'originCommentId' ]
@@ -255,7 +257,7 @@ export class VideoCommentModel extends SequelizeModel<VideoCommentModel> {
   static async rebuildCommentsCount (videoId: number) {
     try {
       await retryTransactionWrapper(() => {
-        return sequelizeTypescript.transaction(async transaction => {
+        return runTransaction(async transaction => {
           const video = await VideoModel.load(videoId, transaction)
           if (!video) return
 
@@ -627,11 +629,13 @@ export class VideoCommentModel extends SequelizeModel<VideoCommentModel> {
     videoId?: number
     videoAccountOwnerId?: number
     videoChannelOwnerId?: number
+    isLocal?: boolean
+    onLocalVideo?: boolean
   }) {
     const blockerAccountIds = await VideoCommentModel.buildBlockerAccountIds({ user: null })
 
     const queryOptions: ListVideoCommentsOptions = {
-      ...pick(parameters, [ 'start', 'count', 'videoAccountOwnerId', 'videoId', 'videoChannelOwnerId' ]),
+      ...pick(parameters, [ 'start', 'count', 'videoAccountOwnerId', 'videoId', 'videoChannelOwnerId', 'isLocal', 'onLocalVideo' ]),
 
       selectType: 'feed',
 
@@ -758,7 +762,7 @@ export class VideoCommentModel extends SequelizeModel<VideoCommentModel> {
     const query = `SELECT "videoComment".url FROM "videoComment" ` +
       `INNER JOIN account ON account.id = "videoComment"."accountId" ` +
       `INNER JOIN actor ON actor."accountId" = "account"."id" AND actor."serverId" IS NOT NULL ` +
-      `INNER JOIN video ON video.id = "videoComment"."videoId" AND video.remote IS FALSE`
+      `INNER JOIN video ON video.id = "videoComment"."videoId" AND video.remote = false`
 
     return VideoCommentModel.sequelize.query<{ url: string }>(query, {
       type: QueryTypes.SELECT,
@@ -941,26 +945,25 @@ export class VideoCommentModel extends SequelizeModel<VideoCommentModel> {
     return blockerAccountIds
   }
 
-  private static buildBlockerAccountIdsAndCanSeeHeldForReview (options: {
+  static async canSeeHeldForReview (options: {
     video: MVideo
     user: MUserAccountId
   }) {
     const { video, user } = options
-    const blockerAccountIdsPromise = this.buildBlockerAccountIds(options)
 
-    let canSeeHeldForReviewPromise: Promise<boolean>
-    if (user) {
-      if (user.hasRight(UserRight.SEE_ALL_COMMENTS)) {
-        canSeeHeldForReviewPromise = Promise.resolve(true)
-      } else {
-        canSeeHeldForReviewPromise = VideoChannelModel.loadAndPopulateAccount(video.channelId)
-          .then(c => c.accountId === user.Account.id)
-      }
-    } else {
-      canSeeHeldForReviewPromise = Promise.resolve(false)
-    }
+    if (!user) return false
+    if (user.hasRight(UserRight.SEE_ALL_COMMENTS)) return true
 
-    return Promise.all([ blockerAccountIdsPromise, canSeeHeldForReviewPromise ])
+    const channel = await VideoChannelModel.loadAndPopulateAccount(video.channelId)
+
+    return channel.accountId === user.Account.id
+  }
+
+  private static buildBlockerAccountIdsAndCanSeeHeldForReview (options: {
+    video: MVideo
+    user: MUserAccountId
+  }) {
+    return Promise.all([ this.buildBlockerAccountIds(options), this.canSeeHeldForReview(options) ])
       .then(([ blockerAccountIds, canSeeHeldForReview ]) => ({ blockerAccountIds, canSeeHeldForReview }))
   }
 }

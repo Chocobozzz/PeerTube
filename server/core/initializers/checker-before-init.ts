@@ -1,5 +1,5 @@
 import { promisify0 } from '@peertube/peertube-core-utils'
-import { parseSemVersion } from '../helpers/core-utils.js'
+import { parseSemVersion } from '@peertube/peertube-node-utils'
 import { createLogger } from '../helpers/logger.js'
 import { getConfigModule } from './config.js'
 
@@ -31,6 +31,8 @@ export function checkMissedConfig () {
     'database.ssl_settings.ca',
     'database.ssl_settings.cert',
     'database.ssl_settings.key',
+    'database.read_replicas.max_lag',
+    'database.read_replicas.hosts',
     'smtp.hostname',
     'smtp.port',
     'smtp.username',
@@ -56,6 +58,8 @@ export function checkMissedConfig () {
     'log.rotation.enabled',
     'log.rotation.max_file_size',
     'log.rotation.max_files',
+    'log.audit.enabled',
+    'log.audit.max_age',
     'log.anonymize_ip',
     'log.tag_requests',
     'log.log_ping_requests',
@@ -67,7 +71,7 @@ export function checkMissedConfig () {
     'open_telemetry.metrics.prometheus_exporter.hostname',
     'open_telemetry.metrics.prometheus_exporter.port',
     'open_telemetry.tracing.enabled',
-    'open_telemetry.tracing.jaeger_exporter.endpoint',
+    'open_telemetry.tracing.otlp_exporter.endpoint',
     'open_telemetry.metrics.http_request_duration.enabled',
     'user.history.videos.enabled',
     'user.disable_root_auth',
@@ -91,6 +95,7 @@ export function checkMissedConfig () {
     'signup.filters.cidr.blacklist',
     'redundancy.videos.strategies',
     'redundancy.videos.check_interval',
+    'redundancy.videos.timeout',
     'transcoding.enabled',
     'transcoding.original_file.keep',
     'transcoding.threads',
@@ -115,6 +120,11 @@ export function checkMissedConfig () {
     'video_studio.enabled',
     'video_studio.remote_runners.enabled',
     'video_file.update.enabled',
+    'video_file.lifecycle.enabled',
+    'video_file.lifecycle.check_interval',
+    'video_file.lifecycle.dry_run',
+    'video_file.lifecycle.max_videos_per_run',
+    'video_file.lifecycle.policies',
     'remote_runners.stalled_jobs.vod',
     'remote_runners.stalled_jobs.live',
     'thumbnails.generation_from_video.frames_to_analyze',
@@ -140,6 +150,7 @@ export function checkMissedConfig () {
     'client.header.hide_instance_name',
     'defaults.publish.download_enabled',
     'defaults.publish.comments_policy',
+    'defaults.publish.recommendation_scope',
     'defaults.publish.privacy',
     'defaults.publish.licence',
     'defaults.player.auto_play',
@@ -179,6 +190,8 @@ export function checkMissedConfig () {
     'rates_limit.login.max',
     'rates_limit.signup.window',
     'rates_limit.signup.max',
+    'rates_limit.signup_conflict.window',
+    'rates_limit.signup_conflict.max',
     'rates_limit.ask_send_email.window',
     'rates_limit.ask_send_email.max',
     'rates_limit.confirm_token.window',
@@ -219,6 +232,29 @@ export function checkMissedConfig () {
     'object_storage.captions.bucket_name',
     'object_storage.captions.prefix',
     'object_storage.captions.base_url',
+    'object_storage.user_exports.bucket_name',
+    'object_storage.user_exports.prefix',
+    'object_storage.user_exports.base_url',
+    'object_storage.avatars.bucket_name',
+    'object_storage.avatars.prefix',
+    'object_storage.avatars.base_url',
+    'object_storage.thumbnails.bucket_name',
+    'object_storage.thumbnails.prefix',
+    'object_storage.thumbnails.base_url',
+    'object_storage.storyboards.bucket_name',
+    'object_storage.storyboards.prefix',
+    'object_storage.storyboards.base_url',
+    'object_storage.torrents.bucket_name',
+    'object_storage.torrents.prefix',
+    'object_storage.torrents.base_url',
+    'object_storage.uploads.bucket_name',
+    'object_storage.uploads.prefix',
+    'object_storage.uploads.base_url',
+    'object_storage.staging.bucket_name',
+    'object_storage.staging.prefix',
+    'object_storage.cache.bucket_name',
+    'object_storage.cache.prefix',
+    'object_storage.cache.base_url',
     'theme.default',
     'feeds.videos.count',
     'feeds.comments.count',
@@ -248,6 +284,8 @@ export function checkMissedConfig () {
     'live.rtmp.port',
     'live.rtmp.hostname',
     'live.rtmp.public_hostname',
+    'live.rtmp.ping',
+    'live.rtmp.ping_timeout',
     'live.rtmps.enabled',
     'live.rtmps.port',
     'live.rtmps.hostname',
@@ -302,6 +340,16 @@ export function checkMissedConfig () {
     }
   }
 
+  const lifecyclePolicies = config.get<any>('video_file.lifecycle.policies')
+
+  if (Array.isArray(lifecyclePolicies)) {
+    for (const p of lifecyclePolicies) {
+      if (!p?.name) miss.push('video_file.lifecycle.policies.name')
+      if (!p?.criteria) miss.push('video_file.lifecycle.policies.criteria')
+      if (!p?.action) miss.push('video_file.lifecycle.policies.action')
+    }
+  }
+
   const missingAlternatives = requiredAlternatives.filter(
     set => !set.find(alternative => !alternative.find(key => !config.has(key)))
   )
@@ -343,7 +391,7 @@ export function checkNodeVersion () {
     throw new Error(`Your NodeJS version ${v} is not supported. Please upgrade to NodeJS 22 or NodeJS 24`)
   }
 
-  if (major === 22 && minor < 12) {
-    throw new Error(`NodeJS >= v22.12 or NodeJS 24 is required`)
+  if (major === 22 && minor < 22) {
+    throw new Error(`NodeJS >= v22.22 or NodeJS 24 is required`)
   }
 }

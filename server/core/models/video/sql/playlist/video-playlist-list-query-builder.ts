@@ -1,11 +1,16 @@
 import { ActorImageType, VideoChannelCollaboratorState, VideoPlaylistPrivacy, VideoPlaylistType_Type } from '@peertube/peertube-models'
 import { WEBSERVER } from '@server/initializers/constants.js'
 import { AbstractListQuery, AbstractListQueryOptions } from '@server/models/shared/abstract-list-query.js'
+import { buildBlockedAccountSQL } from '@server/models/shared/sql/common-helpers.js'
 import { buildServerIdsFollowedBy, getPlaylistSort } from '@server/models/shared/index.js'
+import { buildLikeSearch, canUseLikeSearch, truncateSearch } from '@server/models/shared/query.js'
 import { Sequelize } from 'sequelize'
 import { VideoPlaylistTableAttributes } from './video-playlist-table-attributes.js'
 
 export interface ListVideoPlaylistsOptions extends AbstractListQueryOptions {
+  // Exclude accounts muted by these accounts (and accounts of servers they muted)
+  blockerAccountIds?: number[]
+
   followerActorId?: number
   type?: VideoPlaylistType_Type
 
@@ -132,25 +137,33 @@ export class VideoPlaylistListQueryBuilder extends AbstractListQuery {
     }
 
     if (this.options.withVideos === true) {
-      where.push(`(${this.getTotalVideosQuery()}) != 0`)
+      where.push(`EXISTS (SELECT 1 FROM "videoPlaylistElement" WHERE "videoPlaylistId" = "VideoPlaylistModel"."id")`)
     }
 
     if (this.options.search) {
-      const escapedSearch = this.sequelize.escape(this.options.search)
-      const escapedLikeSearch = this.sequelize.escape('%' + this.options.search + '%')
+      const search = truncateSearch(this.options.search)
+      const escapedSearch = this.sequelize.escape(search)
 
       this.subQueryAttributes.push(
         `word_similarity(lower(immutable_unaccent(${escapedSearch})), lower(immutable_unaccent("VideoPlaylistModel"."name"))) as similarity`
       )
 
-      where.push(
-        `(` +
-          `lower(immutable_unaccent(${escapedSearch})) <% lower(immutable_unaccent("VideoPlaylistModel"."name")) OR ` +
-          `lower(immutable_unaccent("VideoPlaylistModel"."name")) LIKE lower(immutable_unaccent(${escapedLikeSearch}))` +
-          `)`
-      )
+      let match = `lower(immutable_unaccent(${escapedSearch})) <% lower(immutable_unaccent("VideoPlaylistModel"."name"))`
+
+      if (canUseLikeSearch(search)) {
+        const escapedLikeSearch = this.sequelize.escape(buildLikeSearch(search))
+
+        match += ` OR lower(immutable_unaccent("VideoPlaylistModel"."name")) LIKE lower(immutable_unaccent(${escapedLikeSearch}))`
+      }
+
+      where.push(`(${match})`)
     } else {
       this.subQueryAttributes.push('0 as similarity')
+    }
+
+    // Accounts muted by the platform or by the user, and accounts of muted servers
+    if (this.options.blockerAccountIds && this.options.blockerAccountIds.length !== 0) {
+      where.push(`"VideoPlaylistModel"."ownerAccountId" NOT IN (${buildBlockedAccountSQL(this.options.blockerAccountIds)})`)
     }
 
     if (where.length !== 0) {

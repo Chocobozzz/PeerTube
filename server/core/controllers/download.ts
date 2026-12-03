@@ -3,17 +3,18 @@ import { FileStorage, HttpStatusCode, UserRight, VideoResolution, VideoStreaming
 import { exists } from '@server/helpers/custom-validators/misc.js'
 import { getAuthUser, parseRangeHeader, pipelineToResponse } from '@server/helpers/express-utils.js'
 import { createLogger } from '@server/helpers/logger.js'
-import { generateRequestStream } from '@server/helpers/requests.js'
 import { ThrottleStream } from '@server/helpers/stream-throttle.js'
 import { CONFIG } from '@server/initializers/config.js'
 import {
   generateHLSFilePresignedUrl,
   generateOriginalFilePresignedUrl,
+  generateTorrentPresignedUrl,
   generateUserExportPresignedUrl,
   generateWebVideoPresignedUrl
 } from '@server/lib/object-storage/index.js'
 import { getFSUserExportFilePath } from '@server/lib/paths.js'
 import { Hooks } from '@server/lib/plugins/hooks.js'
+import { proxifyRemoteTorrent } from '@server/lib/remote-torrent-proxy.js'
 import { VideoStatsManager } from '@server/lib/stats/video-stats-manager.js'
 import { VideoDownload } from '@server/lib/video-download.js'
 import { VideoPathManager } from '@server/lib/video-path-manager.js'
@@ -32,6 +33,7 @@ import { DOWNLOAD_PATHS, WEBSERVER } from '../initializers/constants.js'
 import {
   asyncMiddleware,
   buildRateLimiter,
+  checkVideoFollowConstraints,
   optionalAuthenticate,
   originalVideoFileDownloadValidator,
   userExportDownloadValidator,
@@ -68,6 +70,7 @@ downloadRouter.use(
 
 const downloadGenerateRateLimiter = buildRateLimiter({
   enabled: CONFIG.RATES_LIMIT.DOWNLOAD_GENERATE_VIDEO.ENABLED,
+  name: 'download-generate-video',
   windowMs: CONFIG.RATES_LIMIT.DOWNLOAD_GENERATE_VIDEO.WINDOW_MS,
   max: CONFIG.RATES_LIMIT.DOWNLOAD_GENERATE_VIDEO.MAX,
   skipFailedRequests: true
@@ -79,6 +82,7 @@ downloadRouter.use(
   optionalAuthenticate,
   asyncMiddleware(videosDownloadValidator),
   videosGenerateDownloadValidator,
+  asyncMiddleware(checkVideoFollowConstraints),
   asyncMiddleware(downloadGeneratedVideoFile)
 )
 
@@ -112,7 +116,8 @@ async function downloadTorrent (req: express.Request, res: express.Response) {
   const video = await VideoModel.loadFull(file.getVideo().id)
   if (!video) return res.sendStatus(HttpStatusCode.NOT_FOUND_404)
 
-  const path = video.isLocal()
+  // No local path when the torrent is not on our file system (remote video or object storage)
+  const path = video.isLocal() && file.torrentStorage === FileStorage.FILE_SYSTEM
     ? join(CONFIG.STORAGE.TORRENTS_DIR, file.torrentFilename)
     : undefined
 
@@ -136,16 +141,15 @@ async function downloadTorrent (req: express.Request, res: express.Response) {
   if (!checkAllowResult(res, allowParameters, allowedResult)) return
 
   if (video.isLocal()) {
+    if (file.torrentStorage === FileStorage.OBJECT_STORAGE) {
+      return redirectTorrentToObjectStorage({ res, file, downloadFilename })
+    }
+
     return res.download(path, downloadFilename)
   }
 
   // Proxify remote request without cache
-  res.type('application/x-bittorrent')
-  res.setHeader('Content-disposition', createContentDisposition(downloadFilename))
-
-  const remoteUrl = file.getRemoteTorrentUrl(video)
-
-  await pipelineToResponse({ streams: [ generateRequestStream(remoteUrl) ], res, logLabel: `torrent download of ${remoteUrl}` })
+  return proxifyRemoteTorrent({ res, remoteUrl: file.getRemoteTorrentUrl(video), downloadFilename })
 }
 
 // ---------------------------------------------------------------------------
@@ -568,6 +572,20 @@ async function redirectOriginalFileToObjectStorage (options: {
   const url = await generateOriginalFilePresignedUrl({ videoSource, downloadFilename })
 
   logger.debug('Generating pre-signed URL %s for original video file %s', url, videoSource.keptOriginalFilename)
+
+  return res.redirect(url)
+}
+
+async function redirectTorrentToObjectStorage (options: {
+  res: express.Response
+  downloadFilename: string
+  file: MVideoFile
+}) {
+  const { res, downloadFilename, file } = options
+
+  const url = await generateTorrentPresignedUrl({ file, downloadFilename })
+
+  logger.debug('Generating pre-signed URL %s for torrent %s', url, file.torrentFilename)
 
   return res.redirect(url)
 }

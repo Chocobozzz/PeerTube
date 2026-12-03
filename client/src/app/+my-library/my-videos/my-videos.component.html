@@ -118,12 +118,32 @@
       </td>
     }
 
+    @if (table.isColumnDisplayed('captions')) {
+      <td>
+        <my-video-caption-languages [video]="video"></my-video-caption-languages>
+      </td>
+    }
+
     @if (table.isColumnDisplayed('licence')) {
       <td>
         @if (video.licence?.id) {
           {{ video.licence.label }}
         }
       </td>
+    }
+
+    @if (table.isColumnDisplayed('aiUsage')) {
+      <td>
+        <my-video-ai-usage-badge [video]="video"></my-video-ai-usage-badge>
+      </td>
+    }
+
+    @if (table.isColumnDisplayed('recommendationScope')) {
+      <td>{{ video.recommendationScope.label }}</td>
+    }
+
+    @if (table.isColumnDisplayed('commercialContent')) {
+      <td>{{ video.commercialContent.label }}</td>
     }
 
     @if (table.isColumnDisplayed('playlists')) {

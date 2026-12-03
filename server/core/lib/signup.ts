@@ -1,4 +1,5 @@
 import ipaddr from 'ipaddr.js'
+import { IncomingHttpHeaders } from 'node:http'
 import { CONFIG } from '../initializers/config.js'
 import { UserModel } from '../models/user/user.js'
 
@@ -7,8 +8,10 @@ export type SignupMode = 'direct-registration' | 'request-registration'
 export async function isSignupAllowed (options: {
   signupMode: SignupMode
 
-  ip: string // For plugins
+  // For plugins
+  ip: string
   body?: any
+  headers?: IncomingHttpHeaders
 }): Promise<{ allowed: boolean, errorMessage?: string }> {
   const { signupMode } = options
 
@@ -34,7 +37,8 @@ export async function isSignupAllowed (options: {
 export function isSignupAllowedForCurrentIP (ip: string) {
   if (!ip) return false
 
-  const addr = ipaddr.parse(ip)
+  // Converts IPv4-mapped IPv6 addresses (::ffff:1.2.3.4, used by dual stack sockets) to IPv4 so they are checked against the IPv4 lists
+  const addr = ipaddr.process(ip)
   const excludeList = [ 'blacklist' ]
   let matched = ''
 
@@ -44,7 +48,7 @@ export function isSignupAllowedForCurrentIP (ip: string) {
   }
 
   if (addr.kind() === 'ipv4') {
-    const addrV4 = ipaddr.IPv4.parse(ip)
+    const addrV4 = addr as ipaddr.IPv4
     const rangeList = {
       whitelist: CONFIG.SIGNUP.FILTERS.CIDR.WHITELIST.filter(cidr => isIPV4Cidr(cidr))
         .map(cidr => ipaddr.IPv4.parseCIDR(cidr)),
@@ -53,7 +57,7 @@ export function isSignupAllowedForCurrentIP (ip: string) {
     }
     matched = ipaddr.subnetMatch(addrV4, rangeList, 'unknown')
   } else if (addr.kind() === 'ipv6') {
-    const addrV6 = ipaddr.IPv6.parse(ip)
+    const addrV6 = addr as ipaddr.IPv6
     const rangeList = {
       whitelist: CONFIG.SIGNUP.FILTERS.CIDR.WHITELIST.filter(cidr => isIPV6Cidr(cidr))
         .map(cidr => ipaddr.IPv6.parseCIDR(cidr)),

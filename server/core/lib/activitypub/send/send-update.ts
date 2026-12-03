@@ -1,4 +1,5 @@
 import { ActivityAudience, ActivityUpdate, ActivityUpdateObject, VideoPlaylistPrivacy } from '@peertube/peertube-models'
+import { InternalEventEmitter } from '@server/lib/internal-event-emitter.js'
 import { getServerActor } from '@server/models/application/application.js'
 import { PlayerSettingModel } from '@server/models/video/player-setting.js'
 import { MPlayerSetting } from '@server/types/models/video/player-setting.js'
@@ -30,6 +31,8 @@ export async function sendUpdateVideo (video: MVideoAP, transaction: Transaction
   logger.info('Creating job to update video %s.', video.url)
 
   const byActor = overriddenByActor || video.VideoChannel.Account.Actor
+
+  await video.bumpUpdatedAt(transaction)
 
   const url = getUpdateActivityPubUrl(video.url, video.updatedAt.toISOString())
 
@@ -97,6 +100,8 @@ export async function sendUpdateVideoPlaylist (videoPlaylist: MVideoPlaylistFull
 
   logger.info('Creating job to update video playlist %s.', videoPlaylist.url)
 
+  await videoPlaylist.bumpUpdatedAt(transaction)
+
   const url = getUpdateActivityPubUrl(videoPlaylist.url, videoPlaylist.updatedAt.toISOString())
 
   const object = await videoPlaylist.toActivityPubObject(null, transaction)
@@ -123,6 +128,8 @@ export async function sendUpdateVideoPlaylist (videoPlaylist: MVideoPlaylistFull
 }
 
 export async function sendUpdateVideoPlayerSettings (video: MVideoFull, settings: MPlayerSetting, transaction: Transaction) {
+  InternalEventEmitter.Instance.emit('local-video-federated', { video })
+
   if (!canVideoBeFederated(video)) return
 
   const byActor = video.VideoChannel.Account.Actor

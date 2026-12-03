@@ -85,11 +85,13 @@ import { ActionButtonsComponent, VideoWatchModalName } from './shared/action-but
 import { VideoCommentsComponent } from './shared/comment/video-comments.component'
 import { PrivacyConcernsComponent } from './shared/information/privacy-concerns.component'
 import { VideoAlertComponent } from './shared/information/video-alert.component'
+import { VideoAIUsageBadgeComponent } from '@app/shared/shared-main/video/video-ai-usage-badge.component'
 import { VideoAttributesComponent } from './shared/metadata/video-attributes.component'
 import { VideoDescriptionComponent } from './shared/metadata/video-description.component'
 import { VideoTranscriptionComponent } from './shared/player-widgets/video-transcription.component'
 import { VideoWatchPlaylistComponent } from './shared/player-widgets/video-watch-playlist.component'
 import { RecommendedVideosComponent } from './shared/recommendations/recommended-videos.component'
+import { DisplayHandlePipe } from '@app/shared/shared-main/common/display-handle.pipe'
 
 const debugLogger = debug('peertube:watch:VideoWatchComponent')
 
@@ -136,7 +138,9 @@ type URLOptions = {
     PrivacyConcernsComponent,
     PlayerStylesComponent,
     VideoWatchPlaylistComponent,
-    VideoTranscriptionComponent
+    VideoTranscriptionComponent,
+    DisplayHandlePipe,
+    VideoAIUsageBadgeComponent
   ]
 })
 export class VideoWatchComponent implements OnInit, OnDestroy {
@@ -544,8 +548,10 @@ export class VideoWatchComponent implements OnInit, OnDestroy {
       },
       error: async err => {
         if (err.body.code === ServerErrorCode.VIDEO_REQUIRES_PASSWORD || err.body.code === ServerErrorCode.INCORRECT_VIDEO_PASSWORD) {
-          const { confirmed, password } = await this.handleVideoPasswordError(err)
+          const { confirmed, reason, password } = await this.handleVideoPasswordError(err)
 
+          // The user already left the page using the browser history
+          if (reason === 'pop-state') return
           if (confirmed === false) return this.location.back()
 
           this.loadVideo({ ...options, videoPassword: password })
@@ -642,10 +648,10 @@ export class VideoWatchComponent implements OnInit, OnDestroy {
     })
   }
 
-  private async isDisplayCancelledBecauseNSFW (video: VideoDetails, loggedInOrAnonymousUser: User) {
-    if (!video.isNSFWHiddenForUser(loggedInOrAnonymousUser, this.serverConfig)) return false
+  private async confirmNSFWDisplay (video: VideoDetails, loggedInOrAnonymousUser: User): Promise<'display' | 'cancel' | 'pop-state'> {
+    if (!video.isNSFWHiddenForUser(loggedInOrAnonymousUser, this.serverConfig)) return 'display'
 
-    const res = await this.confirmService.confirm(
+    const reason = await this.confirmService.confirmWithReason(
       $localize`This video contains sensitive content. Are you sure you want to display the video page?`,
       $localize`Sensitive video`,
       {
@@ -660,7 +666,10 @@ export class VideoWatchComponent implements OnInit, OnDestroy {
       }
     )
 
-    return res === false
+    if (reason === 'confirm-button') return 'display'
+    if (reason === 'pop-state') return 'pop-state'
+
+    return 'cancel'
   }
 
   private async onVideoFetched (options: {
@@ -706,9 +715,10 @@ export class VideoWatchComponent implements OnInit, OnDestroy {
 
     this.restoreTranscriptionWidgetIfNeeded()
 
-    if (await this.isDisplayCancelledBecauseNSFW(video, loggedInOrAnonymousUser) === true) {
-      return this.location.back()
-    }
+    const nsfwResult = await this.confirmNSFWDisplay(video, loggedInOrAnonymousUser)
+    // The user already left the page using the browser history
+    if (nsfwResult === 'pop-state') return
+    if (nsfwResult === 'cancel') return this.location.back()
 
     this.restoreModalFromQueryParamIfNeeded()
 
@@ -1032,6 +1042,8 @@ export class VideoWatchComponent implements OnInit, OnDestroy {
         }
         : undefined,
 
+      commercialContent: video.commercialContent.id,
+
       videoCaptions: playerCaptions,
       videoChapters,
       storyboard,
@@ -1188,9 +1200,8 @@ export class VideoWatchComponent implements OnInit, OnDestroy {
   }
 
   private setMetaTags (video: Video) {
+    // Don't update the description: crawlers load this page directly and must keep the plain text one set by the server
     this.metaService.setTitle(video.name)
-
-    this.metaService.setDescription(video.description)
 
     if (this.playlist?.isLocal) {
       this.metaService.setRSSFeeds(

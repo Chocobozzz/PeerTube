@@ -1,14 +1,19 @@
 import { isStableOrUnstableVersionValid } from '@server/helpers/custom-validators/misc.js'
+import { getNodeABIVersion } from '@server/helpers/version.js'
 import { execa } from 'execa'
-import { outputJSON, pathExists, remove } from 'fs-extra/esm'
+import { outputJSON, pathExists, readJSON, remove } from 'fs-extra/esm'
 import { readFile, rename, writeFile } from 'fs/promises'
-import { join } from 'path'
+import { basename, join } from 'path'
 import { isNpmPluginNameValid } from '../../helpers/custom-validators/plugins.js'
 import { createLogger } from '../../helpers/logger.js'
 import { CONFIG } from '../../initializers/config.js'
 import { getLatestPluginVersion } from './plugin-index.js'
 
 const logger = createLogger()
+
+// Node ABI the native modules of a plugin directory were built for
+// In the directory so it's per process
+const NODE_ABI_FILE_NAME = '.peertube-node-abi'
 
 export async function installNpmPlugin (npmName: string, versionArg?: string) {
   // Security check
@@ -26,6 +31,10 @@ export async function installNpmPlugin (npmName: string, versionArg?: string) {
 }
 
 export async function installNpmPluginFromDisk (path: string) {
+  // pnpm does not copy again a local directory it already installed
+  const npmName = basename(path)
+  if (await isNpmPluginInstalled(npmName)) await removeNpmPlugin(npmName)
+
   await execPNPM([ 'add', 'file:' + path ])
 }
 
@@ -39,6 +48,35 @@ export async function rebuildNativePlugins () {
   await execPNPM([ 'rebuild' ])
 }
 
+export async function listInstalledNpmPlugins () {
+  const packageJSONPath = join(CONFIG.STORAGE.PLUGINS_DIR, 'package.json')
+
+  const packageJSON = await readJSON(packageJSONPath)
+    .catch(() => ({})) as { dependencies?: { [name: string]: string } }
+
+  return Object.keys(packageJSON.dependencies || {})
+}
+
+export async function rebuildNativePluginsIfABIChanged () {
+  const abiPath = join(CONFIG.STORAGE.PLUGINS_DIR, NODE_ABI_FILE_NAME)
+  const currentABI = getNodeABIVersion()
+
+  const storedABI = await readFile(abiPath, 'utf-8')
+    .then(content => content.trim())
+    .catch(() => undefined as string)
+
+  if (storedABI === currentABI) return
+
+  // No marker yet: pnpm built the native modules of this directory when it installed them, so there is nothing to redo
+  if (storedABI) {
+    logger.info('Node ABI changed from %s to %s, rebuilding native plugins.', storedABI, currentABI)
+
+    await rebuildNativePlugins()
+  }
+
+  await writeFile(abiPath, currentABI, 'utf-8')
+}
+
 // ---------------------------------------------------------------------------
 
 async function execPNPM (commands: string[]) {
@@ -47,8 +85,8 @@ async function execPNPM (commands: string[]) {
   try {
     return await runCommand()
   } catch (result) {
-    if (isPNPMUnexpectedStoreError(result)) {
-      logger.warn('Cannot exec pnpm because of an unexpected store location. Running pnpm install and retrying command.', { commands })
+    if (isPNPMIncompatibleModulesDirError(result)) {
+      logger.warn('Cannot exec pnpm because of an incompatible modules directory. Running pnpm install and retrying command.', { commands })
 
       const nodeModulesPath = join(CONFIG.STORAGE.PLUGINS_DIR, 'node_modules')
       const nodeModulesBackupPath = join(CONFIG.STORAGE.PLUGINS_DIR, 'node_modules.bak')
@@ -97,7 +135,7 @@ function getErrorFromExecaResult (result: unknown): Error {
   return new Error(message)
 }
 
-function isPNPMUnexpectedStoreError (result: unknown) {
+function isPNPMIncompatibleModulesDirError (result: unknown) {
   const execaResult = result as any
 
   const output = [
@@ -107,10 +145,22 @@ function isPNPMUnexpectedStoreError (result: unknown) {
     execaResult?.message
   ].filter(value => typeof value === 'string').join('\n')
 
+  // Thrown by PNPM >= 12.16 when node_modules was created with another node linker
+  if (output.includes('ERR_PNPM_NODE_LINKER_DIFF')) return true
+
+  // Only thrown by PNPM < 12, newer versions relink packages from the new store by themselves
+  // TODO: remove this check if PNPM >= 12 is guaranteed to be used
   return output.includes('ERR_PNPM_UNEXPECTED_STORE') || output.includes('Unexpected store location')
 }
 
 // ---------------------------------------------------------------------------
+
+async function isNpmPluginInstalled (npmName: string) {
+  const packageJSON = await readJSON(join(CONFIG.STORAGE.PLUGINS_DIR, 'package.json'))
+    .catch(() => ({})) as { dependencies?: { [name: string]: string } }
+
+  return !!packageJSON.dependencies?.[npmName]
+}
 
 function checkNpmPluginNameOrThrow (name: string) {
   if (!isNpmPluginNameValid(name)) throw new Error('Invalid NPM plugin name to install')

@@ -25,7 +25,10 @@ describe('Official plugin Akismet', function () {
       npmName: 'peertube-plugin-akismet'
     })
 
-    if (!process.env.AKISMET_KEY) throw new Error('Missing AKISMET_KEY from env')
+    // AKISMET_KEY is a repository secret: forks never have it (push/PR CI already skips this
+    // suite via test.yml), but a fork's own *schedule* trigger does run it against the fork's
+    // context, which has no access to the upstream secret. Skip instead of failing the build.
+    if (!process.env.AKISMET_KEY) return this.skip()
 
     await servers[0].plugins.updateSettings({
       npmName: 'peertube-plugin-akismet',
@@ -38,29 +41,44 @@ describe('Official plugin Akismet', function () {
   })
 
   describe('Local threads/replies', function () {
+    // The plugin never checks comments of administrators and moderators
+    let userToken: string
+
     before(async function () {
       const { uuid } = await servers[0].videos.quickUpload({ name: 'video 1' })
       videoUUID = uuid
+
+      userToken = await servers[0].users.generateUserAndToken('commenter')
     })
 
     it('Should not detect a thread as spam', async function () {
-      await servers[0].comments.createThread({ videoId: videoUUID, text: 'this is my comment' })
+      await servers[0].comments.createThread({ token: userToken, videoId: videoUUID, text: 'this is my comment' })
     })
 
     it('Should not detect a reply as spam', async function () {
-      await servers[0].comments.addReplyToLastThread({ text: 'this is my reply to your comment' })
+      await servers[0].comments.addReplyToLastThread({ token: userToken, text: 'this is my reply to your comment' })
     })
 
     it('Should detect a thread as spam', async function () {
       await servers[0].comments.createThread({
+        token: userToken,
         videoId: videoUUID,
         text: 'akismet-guaranteed-spam',
         expectedStatus: HttpStatusCode.FORBIDDEN_403
       })
     })
 
-    it('Should detect a thread as spam', async function () {
-      await servers[0].comments.addReplyToLastThread({ text: 'akismet-guaranteed-spam', expectedStatus: HttpStatusCode.FORBIDDEN_403 })
+    it('Should detect a reply as spam', async function () {
+      await servers[0].comments.addReplyToLastThread({
+        token: userToken,
+        text: 'akismet-guaranteed-spam',
+        expectedStatus: HttpStatusCode.FORBIDDEN_403
+      })
+    })
+
+    it('Should not check staff comments', async function () {
+      await servers[0].comments.createThread({ videoId: videoUUID, text: 'akismet-guaranteed-spam' })
+      await servers[0].comments.addReplyToLastThread({ text: 'akismet-guaranteed-spam' })
     })
   })
 

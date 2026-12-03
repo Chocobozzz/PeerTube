@@ -23,12 +23,7 @@ import {
   getLocalVideoLikesActivityPubUrl,
   getLocalVideoSharesActivityPubUrl
 } from '../../lib/activitypub/url.js'
-import {
-  apVideoChaptersSetCacheKey,
-  buildAPVideoChaptersGroupsCache,
-  cacheRoute,
-  cacheRouteFactory
-} from '../../middlewares/cache/cache.js'
+import { apVideoSetCacheGroup, buildAPVideoGroupsCache, cacheRoute, cacheRouteFactory } from '../../middlewares/cache/cache.js'
 import {
   activityPubRateLimiter,
   asyncMiddleware,
@@ -165,45 +160,53 @@ activityPubClientRouter.get(
   asyncMiddleware(videosShareValidator),
   asyncMiddleware(videoAnnounceController)
 )
+
+// ---------------------------------------------------------------------------
+
+const { middleware: videoSubResourcesCacheMiddleware, instance: videoSubResourcesApiCache } = cacheRouteFactory()
+
+for (const event of [ 'chapters-updated', 'local-video-federated', 'video-updated', 'video-deleted' ] as const) {
+  InternalEventEmitter.Instance.on(event, ({ video }) => {
+    if (video.remote) return
+
+    videoSubResourcesApiCache.clearGroupSafe(buildAPVideoGroupsCache({ videoUUID: video.uuid }))
+  })
+}
+
 activityPubClientRouter.get(
   '/videos/watch/:id/likes',
   executeIfActivityPub,
   activityPubRateLimiter,
+  videoSubResourcesCacheMiddleware(ROUTE_CACHE_LIFETIME.ACTIVITY_PUB.VIDEOS),
   asyncMiddleware(videoGetValidatorFactory('with-blacklist')),
+  apVideoSetCacheGroup,
   asyncMiddleware(videoLikesController)
 )
 activityPubClientRouter.get(
   '/videos/watch/:id/dislikes',
   executeIfActivityPub,
   activityPubRateLimiter,
+  videoSubResourcesCacheMiddleware(ROUTE_CACHE_LIFETIME.ACTIVITY_PUB.VIDEOS),
   asyncMiddleware(videoGetValidatorFactory('with-blacklist')),
+  apVideoSetCacheGroup,
   asyncMiddleware(videoDislikesController)
 )
 activityPubClientRouter.get(
   '/videos/watch/:id/player-settings',
   executeIfActivityPub,
   activityPubRateLimiter,
+  videoSubResourcesCacheMiddleware(ROUTE_CACHE_LIFETIME.ACTIVITY_PUB.VIDEOS),
   asyncMiddleware(videoGetValidatorFactory('with-blacklist')),
+  apVideoSetCacheGroup,
   asyncMiddleware(videoPlayerSettingsController)
 )
-
-// ---------------------------------------------------------------------------
-
-const { middleware: chaptersCacheRouteMiddleware, instance: chaptersApiCache } = cacheRouteFactory()
-
-InternalEventEmitter.Instance.on('chapters-updated', ({ video }) => {
-  if (video.remote) return
-
-  chaptersApiCache.clearGroupSafe(buildAPVideoChaptersGroupsCache({ videoId: video.uuid }))
-})
-
 activityPubClientRouter.get(
   '/videos/watch/:id/chapters',
   executeIfActivityPub,
   activityPubRateLimiter,
-  apVideoChaptersSetCacheKey,
-  chaptersCacheRouteMiddleware(ROUTE_CACHE_LIFETIME.ACTIVITY_PUB.VIDEOS),
+  videoSubResourcesCacheMiddleware(ROUTE_CACHE_LIFETIME.ACTIVITY_PUB.VIDEOS),
   asyncMiddleware(videoGetValidatorFactory('with-blacklist')),
+  apVideoSetCacheGroup,
   asyncMiddleware(videoChaptersController)
 )
 
@@ -269,7 +272,7 @@ activityPubClientRouter.get(
 )
 
 activityPubClientRouter.get(
-  '/videos/local-viewer/:localViewerId',
+  '/videos/local-viewer/:localViewerUUID',
   executeIfActivityPub,
   activityPubRateLimiter,
   asyncMiddleware(getVideoLocalViewerValidator),

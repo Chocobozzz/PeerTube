@@ -1,9 +1,10 @@
 import { AVAILABLE_LOCALES } from '@peertube/peertube-core-utils'
-import { UserRole } from '@peertube/peertube-models'
+import { UserRole, UserSignupClient } from '@peertube/peertube-models'
 import validator from 'validator'
 import { isEmailEnabled } from '../../initializers/config.js'
 import { CONSTRAINTS_FIELDS, NSFW_POLICY_TYPES } from '../../initializers/constants.js'
-import { exists, isArray, isBooleanValid } from './misc.js'
+import { exists, hasArrayLength, isArray, isArrayOf, isBooleanValid } from './misc.js'
+import { isBooleanBothQueryValid } from './search.js'
 
 const USERS_CONSTRAINTS_FIELDS = CONSTRAINTS_FIELDS.USERS
 
@@ -50,6 +51,11 @@ export function isUserEmailVerifiedValid (value: any) {
   return isBooleanValid(value)
 }
 
+const signupClients = new Set<string>(Object.values(UserSignupClient))
+export function isUserSignupClientValid (value: any) {
+  return exists(value) && signupClients.has(value)
+}
+
 const nsfwPolicies = new Set(Object.values(NSFW_POLICY_TYPES))
 export function isUserNSFWPolicyValid (value: any) {
   return exists(value) && nsfwPolicies.has(value)
@@ -69,6 +75,15 @@ export function isUserAutoPlayVideoValid (value: any) {
 
 export function isUserVideoLanguages (value: any) {
   return value === null || (isArray(value) && value.length < CONSTRAINTS_FIELDS.USERS.VIDEO_LANGUAGES.max)
+}
+
+// Don't check categories exist: plugins can add/remove categories
+export function isUserVideoCategories (value: any) {
+  return value === null || (isArrayOf(value, Number.isInteger) && hasArrayLength(value, USERS_CONSTRAINTS_FIELDS.VIDEO_CATEGORIES))
+}
+
+export function isUserVideoLive (value: any) {
+  return isBooleanBothQueryValid(value)
 }
 
 export function isUserLanguage (value: any) {

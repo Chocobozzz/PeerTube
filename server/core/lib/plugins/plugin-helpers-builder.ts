@@ -1,10 +1,20 @@
+import {
+  auditLog,
+  buildAccountBlockAuditEntity,
+  buildServerBlockAuditEntity,
+  buildVideoAuditEntity,
+  buildVideoBlockAuditEntity,
+  getAuditPluginActor
+} from '@server/lib/audit-log/index.js'
 import { ffprobePromise } from '@peertube/peertube-ffmpeg'
 import { FileStorage, VideoBlacklistCreate } from '@peertube/peertube-models'
 import { Awaitable } from '@peertube/peertube-typescript-utils'
 import { toCompleteUUID } from '@server/helpers/custom-validators/misc.js'
+import { retryTransactionWrapper, runTransaction } from '@server/helpers/database-utils.js'
 import { buildWinstonLogger, createLogger } from '@server/helpers/logger.js'
 import { CONFIG } from '@server/initializers/config.js'
 import { WEBSERVER } from '@server/initializers/constants.js'
+import { getProcessRole } from '@server/initializers/process-role.js'
 import { sequelizeTypescript } from '@server/initializers/database.js'
 import { AccountModel } from '@server/models/account/account.js'
 import { getServerAccount, getServerActor } from '@server/models/application/application.js'
@@ -29,6 +39,7 @@ import { PeerTubeSocket } from '../peertube-socket.js'
 import { ServerConfigManager } from '../server-config-manager.js'
 import { blacklistVideo, unblacklistVideo } from '../video-blacklist.js'
 import { VideoPathManager } from '../video-path-manager.js'
+import { PluginPrimaryRPC } from './plugin-primary-rpc.js'
 
 const logger = createLogger('plugin')
 
@@ -41,15 +52,15 @@ function buildPluginHelpers (httpServer: Server, pluginModel: MPlugin, npmName: 
 
     config: buildConfigHelpers(),
 
-    server: buildServerHelpers(httpServer),
+    server: buildServerHelpers(httpServer, npmName),
 
-    moderation: buildModerationHelpers(),
+    moderation: buildModerationHelpers(npmName),
 
     plugin: buildPluginRelatedHelpers(pluginModel, npmName),
 
-    socket: buildSocketHelpers(),
+    socket: buildSocketHelpers(npmName),
 
-    user: buildUserHelpers(),
+    user: buildUserHelpers(npmName),
 
     automaticTags: buildAutomaticTagsHelpers(),
 
@@ -73,11 +84,17 @@ function buildDatabaseHelpers () {
   }
 }
 
-function buildServerHelpers (httpServer: Server) {
+function buildServerHelpers (httpServer: Server, npmName: string) {
   return {
     getHTTPServer: () => httpServer,
 
-    getServerActor: () => getServerActor()
+    getServerActor: () => getServerActor(),
+
+    getProcessRole: () => getProcessRole(),
+
+    callPrimary: (options: { name: string, payload?: any, timeout?: number }) => {
+      return PluginPrimaryRPC.Instance.call({ ...options, npmName }) as Promise<any>
+    }
   }
 }
 
@@ -96,10 +113,13 @@ function buildVideosHelpers (npmName: string) {
     },
 
     removeVideo: (id: number) => {
-      return sequelizeTypescript.transaction(async t => {
+      return runTransaction(async t => {
         const video = await VideoModel.loadFull(id, t)
 
+        const videoAuditEntity = auditLog.snapshot(() => buildVideoAuditEntity(video.toFormattedDetailsJSON()))
         await video.destroy({ transaction: t })
+
+        auditLog.delete(getAuditPluginActor(npmName), videoAuditEntity, { transaction: t })
       })
     },
 
@@ -108,7 +128,7 @@ function buildVideosHelpers (npmName: string) {
       if (!video) return
 
       await logger.withContext([ npmName, video.uuid ], async () => {
-        const updater = new LocalVideoUpdater({ video, user: null })
+        const updater = new LocalVideoUpdater({ video, user: null, auditActor: getAuditPluginActor(npmName) })
         await updater.update(options.attributes)
       })
     },
@@ -181,7 +201,7 @@ function buildVideosHelpers (npmName: string) {
         width: t.width,
         height: t.height,
         url: t.getLocalFileUrl(),
-        path: t.isLocal()
+        path: t.isLocal() && t.storage === FileStorage.FILE_SYSTEM
           ? t.getFSPath()
           : null
       }))
@@ -201,7 +221,9 @@ function buildVideosHelpers (npmName: string) {
   }
 }
 
-function buildModerationHelpers () {
+function buildModerationHelpers (npmName: string) {
+  const auditActor = getAuditPluginActor(npmName)
+
   return {
     blockServer: async (options: { byAccountId: number, hostToBlock: string }) => {
       const serverToBlock = await ServerModel.loadOrCreateByHost(options.hostToBlock)
@@ -212,6 +234,8 @@ function buildModerationHelpers () {
         targetServer: serverToBlock,
         removeNotificationOfUserId: user?.id
       })
+
+      auditLog.create(auditActor, () => buildServerBlockAuditEntity({ byAccountId: options.byAccountId, targetServer: serverToBlock }))
     },
 
     unblockServer: async (options: { byAccountId: number, hostToUnblock: string }) => {
@@ -219,6 +243,15 @@ function buildModerationHelpers () {
       if (!serverBlock) return
 
       await removeServerFromBlocklist(serverBlock)
+
+      auditLog.delete(
+        auditActor,
+        () =>
+          buildServerBlockAuditEntity({
+            byAccountId: options.byAccountId,
+            targetServer: { id: serverBlock.targetServerId, host: options.hostToUnblock }
+          })
+      )
     },
 
     blockAccount: async (options: { byAccountId: number, handleToBlock: string }) => {
@@ -232,6 +265,15 @@ function buildModerationHelpers () {
         targetAccount: accountToBlock,
         removeNotificationOfUserId: user?.id
       })
+
+      auditLog.create(
+        auditActor,
+        () =>
+          buildAccountBlockAuditEntity({
+            byAccountId: options.byAccountId,
+            targetAccount: { id: accountToBlock.id, handle: accountToBlock.Actor.getFullIdentifier() }
+          })
+      )
     },
 
     unblockAccount: async (options: { byAccountId: number, handleToUnblock: string }) => {
@@ -242,6 +284,15 @@ function buildModerationHelpers () {
       if (!accountBlock) return
 
       await removeAccountFromBlocklist(accountBlock)
+
+      auditLog.delete(
+        auditActor,
+        () =>
+          buildAccountBlockAuditEntity({
+            byAccountId: options.byAccountId,
+            targetAccount: { id: targetAccount.id, handle: targetAccount.Actor.getFullIdentifier() }
+          })
+      )
     },
 
     blacklistVideo: async (options: { videoIdOrUUID: number | string, createOptions: VideoBlacklistCreate }) => {
@@ -249,7 +300,9 @@ function buildModerationHelpers () {
       if (!video) return
 
       await logger.withContext([ video.uuid ], async () => {
-        await blacklistVideo(video, options.createOptions)
+        const videoBlock = await blacklistVideo(video, options.createOptions)
+
+        auditLog.create(auditActor, () => buildVideoBlockAuditEntity({ video, videoBlock }))
       })
     },
 
@@ -261,6 +314,8 @@ function buildModerationHelpers () {
       if (!videoBlacklist) return
 
       await unblacklistVideo(videoBlacklist, video)
+
+      auditLog.delete(auditActor, () => buildVideoBlockAuditEntity({ video, videoBlock: videoBlacklist }))
     }
   }
 }
@@ -293,9 +348,19 @@ function buildPluginRelatedHelpers (plugin: MPlugin, npmName: string) {
   }
 }
 
-function buildSocketHelpers () {
+function buildSocketHelpers (npmName: string) {
   return {
     sendNotification: (userId: number, notification: UserNotificationModelForApi) => {
+      if (typeof notification?.toFormattedJSON !== 'function') {
+        logger.error(
+          'Plugin %s tried to send a notification that is not a user notification model, ignoring it.',
+          npmName,
+          { userId }
+        )
+
+        return
+      }
+
       PeerTubeSocket.Instance.sendNotification(userId, notification)
     },
     sendVideoLiveNewState: (video: MVideo) => {
@@ -304,7 +369,7 @@ function buildSocketHelpers () {
   }
 }
 
-function buildUserHelpers () {
+function buildUserHelpers (npmName: string) {
   return {
     loadById: (id: number) => {
       return UserModel.loadByIdFull(id)
@@ -315,6 +380,21 @@ function buildUserHelpers () {
       if (!user) return undefined
 
       return UserModel.loadByIdFull(user.id)
+    },
+
+    removeUser: async (id: number) => {
+      const user = await UserModel.loadByIdFull(id)
+      if (!user) return
+
+      if (user.username === 'root') throw new Error('Cannot remove the root user')
+
+      await logger.withContext([ npmName, user.username ], async () => {
+        await retryTransactionWrapper(() => {
+          return runTransaction(t => user.destroy({ transaction: t }))
+        })
+
+        logger.info(`Removed user ${user.username} by plugin ${npmName}.`)
+      })
     }
   }
 }

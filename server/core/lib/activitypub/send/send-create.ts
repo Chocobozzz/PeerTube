@@ -6,6 +6,7 @@ import {
   VideoCommentObject,
   VideoPlaylistPrivacy
 } from '@peertube/peertube-models'
+import { afterCommitIfTransaction } from '@server/helpers/database-utils.js'
 import { AccountModel } from '@server/models/account/account.js'
 import { getServerActor } from '@server/models/application/application.js'
 import { VideoModel } from '@server/models/video/video.js'
@@ -13,6 +14,7 @@ import { Transaction } from 'sequelize'
 import { createLogger } from '../../../helpers/logger.js'
 import { VideoCommentModel } from '../../../models/video/video-comment.js'
 import {
+  MActorAudience,
   MActorLight,
   MCommentOwnerVideoReply,
   MLocalVideoViewerWithWatchSections,
@@ -119,7 +121,7 @@ export function sendCreateVideoPlaylist (playlist: MVideoPlaylistFull, transacti
 export async function sendCreateVideoCommentIfNeeded (comment: MCommentOwnerVideoReply, transaction: Transaction) {
   return logger.withContext([ comment.url ], async () => {
     if (comment.Video.isLocal()) {
-      const videoWithBlacklist = await VideoModel.loadWithBlacklist(comment.Video.id)
+      const videoWithBlacklist = await VideoModel.loadWithBlacklist(comment.Video.id, transaction)
 
       if (!canVideoBeFederated(videoWithBlacklist)) {
         logger.debug(`Do not send comment ${comment.url} on a video that cannot be federated`)
@@ -185,7 +187,7 @@ export async function sendCreateVideoCommentIfNeeded (comment: MCommentOwnerVide
     }
 
     // Send to origin
-    return transaction.afterCommit(() => {
+    return afterCommitIfTransaction(transaction, () => {
       return unicastTo({
         data: createActivity,
         byActor,
@@ -198,7 +200,7 @@ export async function sendCreateVideoCommentIfNeeded (comment: MCommentOwnerVide
 
 export function buildCreateActivity<T extends ActivityCreateObject> (
   url: string,
-  byActor: MActorLight,
+  byActor: MActorAudience,
   object: T,
   audience?: ActivityAudience
 ): ActivityCreate<T> {
