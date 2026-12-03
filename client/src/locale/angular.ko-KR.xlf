@@ -851,18 +851,18 @@
         <source>PeerTube considers video "<x id="PH" equiv-text="video.name"/>" is already being transcoded.</source>
         <target state="translated">PeerTube는 동영상 "<x id="PH" equiv-text="video.name"/>"이 이미 트랜스코딩 중이라고 판단합니다</target>
         
-      <context-group purpose="location"><context context-type="sourcefile">src/app/shared/shared-main/video/video.service.ts</context><context context-type="linenumber">491</context></context-group></trans-unit>
+      <context-group purpose="location"><context context-type="sourcefile">src/app/shared/shared-main/video/video.service.ts</context><context context-type="linenumber">493</context></context-group></trans-unit>
       <trans-unit id="5630101530611188113" datatype="html" xml:space="preserve">
         <source>If you think PeerTube is wrong (video in broken state after a crash etc.), you can force transcoding on this video.</source>
         <target state="translated">PeerTube에 문제가 있다고 생각되는 경우(충돌 후 동영상이 손상된 상태 등), 해당 영상에 대해 강제 트랜스코딩을 실행할 수 있습니다</target>
         
-      <context-group purpose="location"><context context-type="sourcefile">src/app/shared/shared-main/video/video.service.ts</context><context context-type="linenumber">492</context></context-group></trans-unit>
+      <context-group purpose="location"><context context-type="sourcefile">src/app/shared/shared-main/video/video.service.ts</context><context context-type="linenumber">494</context></context-group></trans-unit>
       <trans-unit id="7156954400387104530" datatype="html">
         <source> Do you still want to run transcoding?</source>
         <target state="new"> Do you still want to run transcoding?</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-main/video/video.service.ts</context>
-          <context context-type="linenumber">493</context>
+          <context context-type="linenumber">495</context>
         </context-group>
       </trans-unit>
       <trans-unit id="4729525992281375617" datatype="html">
@@ -870,7 +870,7 @@
         <target state="new">PeerTube considers {count, plural, =1 {1 video is} other {<x id="count"/> videos are}} already being transcoded.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-main/video/video.service.ts</context>
-          <context context-type="linenumber">497</context>
+          <context context-type="linenumber">499</context>
         </context-group>
       </trans-unit>
       <trans-unit id="8286107468499221380" datatype="html">
@@ -878,7 +878,7 @@
         <target state="new"> If you think PeerTube is wrong (videos in broken state after a crash etc.), you can force transcoding on these videos.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-main/video/video.service.ts</context>
-          <context context-type="linenumber">500</context>
+          <context context-type="linenumber">502</context>
         </context-group>
       </trans-unit>
       <trans-unit id="76759851359794182" datatype="html">
@@ -886,14 +886,14 @@
         <target state="new"> Otherwise they will be skipped. Do you want to force transcoding?</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-main/video/video.service.ts</context>
-          <context context-type="linenumber">501</context>
+          <context context-type="linenumber">503</context>
         </context-group>
       </trans-unit>
       <trans-unit id="3524359509497681458" datatype="html" xml:space="preserve">
         <source>Force transcoding</source>
         <target state="translated">강제 트랜스코딩</target>
         
-      <context-group purpose="location"><context context-type="sourcefile">src/app/shared/shared-main/video/video.service.ts</context><context context-type="linenumber">488</context></context-group></trans-unit>
+      <context-group purpose="location"><context context-type="sourcefile">src/app/shared/shared-main/video/video.service.ts</context><context context-type="linenumber">490</context></context-group></trans-unit>
       <trans-unit id="4873265433447388314" datatype="html" xml:space="preserve">
         <source>{viewers, plural, =0 {No viewers} =1 {1 viewer} other {<x id="viewers"/> viewers}}</source>
         <target state="translated">{viewers, plural, =0 {시청자 없음} =1 {시청자 1명} other {시청자 <x id="viewers"/>명}}</target>
@@ -14170,11 +14170,8 @@ The link will expire within 1 hour.</source>
       <trans-unit id="1311667768861466464" datatype="html" xml:space="preserve">
         <source>Search account videos</source>
         <target state="translated">계정 동영상 검색</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/+accounts/accounts.component.html</context>
-          <context context-type="linenumber">103</context>
-        </context-group>
-      </trans-unit>
+        
+      <context-group purpose="location"><context context-type="sourcefile">src/app/+accounts/accounts.component.html</context><context context-type="linenumber">101</context></context-group><context-group purpose="location"><context context-type="sourcefile">src/app/+accounts/accounts.component.html</context><context context-type="linenumber">103</context></context-group></trans-unit>
       <trans-unit id="3666829335406793239" datatype="html" xml:space="preserve">
         <source>This account does not have channels.</source>
         <target state="translated">이 계정에는 채널이 없습니다</target>
@@ -22063,6 +22060,14 @@ Ensure you have correctly configured PeerTube (config/ directory), in particular
         <target state="translated">모더레이션팀과 소통하기 위한 메시지 추가</target>
         
       <context-group purpose="location"><context context-type="sourcefile">src/app/shared/shared-abuse-list/abuse-message-modal.component.ts</context><context context-type="linenumber">109</context></context-group></trans-unit>
+      <trans-unit id="5769690799583650146" datatype="html">
+        <source>Comment this report…</source>
+        <target state="new">Comment this report…</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/shared-abuse-list/moderation-comment-modal.component.html</context>
+          <context context-type="linenumber">14,15</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="2115560910818570035" datatype="html" xml:space="preserve">
         <source>This comment will be set on all selected reports and can only be seen by moderators.</source>
         <target state="translated">이 댓글은 선택한 모든 신고에 설정되며 모더레이터만 볼 수 있습니다</target>
@@ -22094,6 +22099,14 @@ Ensure you have correctly configured PeerTube (config/ directory), in particular
         <target state="translated">{count, plural, =1 {댓글이 수정되었습니다} other {<x id="count"/>개의 댓글이 수정되었습니다}}</target>
         
       <context-group purpose="location"><context context-type="sourcefile">src/app/shared/shared-abuse-list/moderation-comment-modal.component.ts</context><context context-type="linenumber">83</context></context-group></trans-unit>
+      <trans-unit id="3321250177023376249" datatype="html">
+        <source>Change your avatar</source>
+        <target state="new">Change your avatar</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/shared-actor-image-edit/actor-avatar-edit.component.html</context>
+          <context context-type="linenumber">8</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="4991892477258601737" datatype="html" xml:space="preserve">
         <source>Instance <x id="PH"/> muted by the instance.</source>
         <target state="translated">인스턴스 <x id="PH"/>이 뮤트되었습니다</target>
@@ -24153,87 +24166,87 @@ Ensure you have correctly configured PeerTube (config/ directory), in particular
         <source>Only I can see this video</source>
         <target state="translated">이 동영상은 나만 볼 수 있습니다</target>
         
-      <context-group purpose="location"><context context-type="sourcefile">src/app/shared/shared-main/video/video.service.ts</context><context context-type="linenumber">601</context></context-group></trans-unit>
+      <context-group purpose="location"><context context-type="sourcefile">src/app/shared/shared-main/video/video.service.ts</context><context context-type="linenumber">603</context></context-group></trans-unit>
       <trans-unit id="6767380569816110388" datatype="html" xml:space="preserve">
         <source>Only shareable via a private link</source>
         <target state="translated">비공개 링크로만 공유 가능</target>
         
-      <context-group purpose="location"><context context-type="sourcefile">src/app/shared/shared-main/video/video.service.ts</context><context context-type="linenumber">602</context></context-group></trans-unit>
+      <context-group purpose="location"><context context-type="sourcefile">src/app/shared/shared-main/video/video.service.ts</context><context context-type="linenumber">604</context></context-group></trans-unit>
       <trans-unit id="6828965264297239528" datatype="html" xml:space="preserve">
         <source>Anyone can see this video</source>
         <target state="translated">이 동영상은 누구나 볼 수 있습니다</target>
         
-      <context-group purpose="location"><context context-type="sourcefile">src/app/shared/shared-main/video/video.service.ts</context><context context-type="linenumber">603</context></context-group></trans-unit>
+      <context-group purpose="location"><context context-type="sourcefile">src/app/shared/shared-main/video/video.service.ts</context><context context-type="linenumber">605</context></context-group></trans-unit>
       <trans-unit id="5731228558519519588" datatype="html" xml:space="preserve">
         <source>Only users of this platform can see this video</source>
         <target state="translated">이 동영상은 플랫폼 유저만 볼 수 있습니다</target>
         
-      <context-group purpose="location"><context context-type="sourcefile">src/app/shared/shared-main/video/video.service.ts</context><context context-type="linenumber">604</context></context-group></trans-unit>
+      <context-group purpose="location"><context context-type="sourcefile">src/app/shared/shared-main/video/video.service.ts</context><context context-type="linenumber">606</context></context-group></trans-unit>
       <trans-unit id="6173113330681958102" datatype="html" xml:space="preserve">
         <source>Only users with the appropriate password can see this video</source>
         <target state="translated">이 동영상은 비밀번호를 입력한 유저만 볼 수 있습니다</target>
         
-      <context-group purpose="location"><context context-type="sourcefile">src/app/shared/shared-main/video/video.service.ts</context><context context-type="linenumber">605</context></context-group></trans-unit>
+      <context-group purpose="location"><context context-type="sourcefile">src/app/shared/shared-main/video/video.service.ts</context><context context-type="linenumber">607</context></context-group></trans-unit>
       <trans-unit id="8976313793734636314" datatype="html" xml:space="preserve">
         <source>CC-BY</source>
         <target state="translated">CC-BY</target>
         
-      <context-group purpose="location"><context context-type="sourcefile">src/app/shared/shared-main/video/video.service.ts</context><context context-type="linenumber">624</context></context-group></trans-unit>
+      <context-group purpose="location"><context context-type="sourcefile">src/app/shared/shared-main/video/video.service.ts</context><context context-type="linenumber">626</context></context-group></trans-unit>
       <trans-unit id="1256008580886882898" datatype="html" xml:space="preserve">
         <source>CC-BY-SA</source>
         <target state="translated">CC-BY-SA</target>
         
-      <context-group purpose="location"><context context-type="sourcefile">src/app/shared/shared-main/video/video.service.ts</context><context context-type="linenumber">625</context></context-group></trans-unit>
+      <context-group purpose="location"><context context-type="sourcefile">src/app/shared/shared-main/video/video.service.ts</context><context context-type="linenumber">627</context></context-group></trans-unit>
       <trans-unit id="8077240690934035882" datatype="html" xml:space="preserve">
         <source>CC-BY-ND</source>
         <target state="translated">CC-BY-ND</target>
         
-      <context-group purpose="location"><context context-type="sourcefile">src/app/shared/shared-main/video/video.service.ts</context><context context-type="linenumber">626</context></context-group></trans-unit>
+      <context-group purpose="location"><context context-type="sourcefile">src/app/shared/shared-main/video/video.service.ts</context><context context-type="linenumber">628</context></context-group></trans-unit>
       <trans-unit id="5730960273819949495" datatype="html" xml:space="preserve">
         <source>CC-BY-NC</source>
         <target state="translated">CC-BY-NC</target>
         
-      <context-group purpose="location"><context context-type="sourcefile">src/app/shared/shared-main/video/video.service.ts</context><context context-type="linenumber">627</context></context-group></trans-unit>
+      <context-group purpose="location"><context context-type="sourcefile">src/app/shared/shared-main/video/video.service.ts</context><context context-type="linenumber">629</context></context-group></trans-unit>
       <trans-unit id="893990935328461810" datatype="html" xml:space="preserve">
         <source>CC-BY-NC-SA</source>
         <target state="translated">CC-BY-NC-SA</target>
         
-      <context-group purpose="location"><context context-type="sourcefile">src/app/shared/shared-main/video/video.service.ts</context><context context-type="linenumber">628</context></context-group></trans-unit>
+      <context-group purpose="location"><context context-type="sourcefile">src/app/shared/shared-main/video/video.service.ts</context><context context-type="linenumber">630</context></context-group></trans-unit>
       <trans-unit id="5533720746883435346" datatype="html" xml:space="preserve">
         <source>CC-BY-NC-ND</source>
         <target state="translated">CC-BY-NC-ND</target>
         
-      <context-group purpose="location"><context context-type="sourcefile">src/app/shared/shared-main/video/video.service.ts</context><context context-type="linenumber">629</context></context-group></trans-unit>
+      <context-group purpose="location"><context context-type="sourcefile">src/app/shared/shared-main/video/video.service.ts</context><context context-type="linenumber">631</context></context-group></trans-unit>
       <trans-unit id="3796514789644247978" datatype="html" xml:space="preserve">
         <source>Public domain mark</source>
         <target state="translated">공개 도메인 마크</target>
         
-      <context-group purpose="location"><context context-type="sourcefile">src/app/shared/shared-main/video/video.service.ts</context><context context-type="linenumber">631</context></context-group></trans-unit>
+      <context-group purpose="location"><context context-type="sourcefile">src/app/shared/shared-main/video/video.service.ts</context><context context-type="linenumber">633</context></context-group></trans-unit>
       <trans-unit id="342764856805181985" datatype="html" xml:space="preserve">
         <source>You are the owner of the content or you have the rights of the copyright holders</source>
         <target state="translated">콘텐츠의 소유자이거나 저작권자로부터 권리를 보유하고 있습니다</target>
         
-      <context-group purpose="location"><context context-type="sourcefile">src/app/shared/shared-main/video/video.service.ts</context><context context-type="linenumber">632</context></context-group></trans-unit>
+      <context-group purpose="location"><context context-type="sourcefile">src/app/shared/shared-main/video/video.service.ts</context><context context-type="linenumber">634</context></context-group></trans-unit>
       <trans-unit id="7556792076818503558" datatype="html" xml:space="preserve">
         <source>violence</source>
         <target state="translated">폭력</target>
         
-      <context-group purpose="location"><context context-type="sourcefile">src/app/shared/shared-main/video/video.service.ts</context><context context-type="linenumber">650</context></context-group></trans-unit>
+      <context-group purpose="location"><context context-type="sourcefile">src/app/shared/shared-main/video/video.service.ts</context><context context-type="linenumber">652</context></context-group></trans-unit>
       <trans-unit id="8977658296907974818" datatype="html" xml:space="preserve">
         <source>explicit sex</source>
         <target state="translated">노골적인 성적 콘텐츠</target>
         
-      <context-group purpose="location"><context context-type="sourcefile">src/app/shared/shared-main/video/video.service.ts</context><context context-type="linenumber">654</context></context-group></trans-unit>
+      <context-group purpose="location"><context context-type="sourcefile">src/app/shared/shared-main/video/video.service.ts</context><context context-type="linenumber">656</context></context-group></trans-unit>
       <trans-unit id="2249128431249193118" datatype="html" xml:space="preserve">
         <source>This video contains sensitive content</source>
         <target state="translated">이 동영상에는 민감한 콘텐츠가 포함되어 있습니다</target>
         
-      <context-group purpose="location"><context context-type="sourcefile">src/app/shared/shared-main/video/video.service.ts</context><context context-type="linenumber">658</context></context-group></trans-unit>
+      <context-group purpose="location"><context context-type="sourcefile">src/app/shared/shared-main/video/video.service.ts</context><context context-type="linenumber">660</context></context-group></trans-unit>
       <trans-unit id="4189036340433233769" datatype="html" xml:space="preserve">
         <source>This video contains sensitive content: <x id="PH" equiv-text="flags.join(' - ')"/></source>
         <target state="translated">이 동영상에는 민감한 콘텐츠가 포함되어 있습니다: <x id="PH" equiv-text="flags.join(' - ')"/></target>
         
-      <context-group purpose="location"><context context-type="sourcefile">src/app/shared/shared-main/video/video.service.ts</context><context context-type="linenumber">661</context></context-group></trans-unit>
+      <context-group purpose="location"><context context-type="sourcefile">src/app/shared/shared-main/video/video.service.ts</context><context context-type="linenumber">663</context></context-group></trans-unit>
       <trans-unit id="1219739004043110649" datatype="html" xml:space="preserve">
         <source>Your video is not uploaded yet, are you sure you want to leave this page?</source>
         <target state="translated">동영상이 아직 업로드되지 않았습니다. 이 페이지를 떠나시겠습니까?</target>
@@ -24602,7 +24615,7 @@ Ensure you have correctly configured PeerTube (config/ directory), in particular
         <source>When active, the next video is automatically played after the current one.</source>
         <target state="translated">활성화하면 현재 동영상이 끝난 후 다음 동영상이 자동 재생됩니다</target>
         
-      <context-group purpose="location"><context context-type="sourcefile">src/app/+video-watch/shared/recommendations/recommended-videos.component.ts</context><context context-type="linenumber">51</context></context-group></trans-unit>
+      <context-group purpose="location"><context context-type="sourcefile">src/app/+video-watch/shared/recommendations/recommended-videos.component.ts</context><context context-type="linenumber">52</context></context-group></trans-unit>
       <trans-unit id="9065310971920830281" datatype="html" xml:space="preserve">
         <source>Sorry, but this video did not load because the remote instance did not respond.</source>
         <target state="translated">원격 인스턴스가 응답하지 않아 동영상을 불러오지 못했습니다</target>

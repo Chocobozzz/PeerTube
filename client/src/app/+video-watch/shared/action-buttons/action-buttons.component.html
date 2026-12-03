@@ -15,7 +15,7 @@
       </button>
     }
 
-    <button (click)="showShareModal()" (keyup.enter)="showShareModal()" class="action-button" aria-label="Open the modal to share this video" i18n-ariaLabel>
+    <button (click)="showShareModal()" (keyup.enter)="showShareModal()" class="action-button" aria-label="Open the modal to share this video" i18n-aria-label>
       <my-global-icon iconName="share" aria-hidden="true"></my-global-icon>
       <span class="icon-text" i18n>SHARE</span>
     </button>
@@ -39,7 +39,7 @@
       <button
         class="action-button action-button-download"
         (click)="showDownloadModal()" (keydown.enter)="showDownloadModal()"
-        aria-label="Open the modal to download this video" i18n-ariaLabel
+        aria-label="Open the modal to download this video" i18n-aria-label
       >
         <my-global-icon iconName="download" aria-hidden="true"></my-global-icon>
         <span class="icon-text d-none d-sm-inline" i18n>DOWNLOAD</span>

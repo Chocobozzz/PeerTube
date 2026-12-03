@@ -1,6 +1,6 @@
 <div class="header">
   <div class="peertube-select-container me-auto">
-    <select [(ngModel)]="notificationSortType" (ngModelChange)="onChangeSortColumn()" class="form-control" i18n-ariaLabel aria-label="Sort by">
+    <select [(ngModel)]="notificationSortType" (ngModelChange)="onChangeSortColumn()" class="form-control" i18n-aria-label aria-label="Sort by">
       <option value="createdAt" i18n>Newest first</option>
       <option value="read" [disabled]="!hasUnreadNotifications()" i18n>Unread first</option>
     </select>

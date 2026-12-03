@@ -885,7 +885,7 @@
         <target state="new">PeerTube considers video "<x id="PH" equiv-text="video.name"/>" is already being transcoded.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-main/video/video.service.ts</context>
-          <context context-type="linenumber">491</context>
+          <context context-type="linenumber">493</context>
         </context-group>
       </trans-unit>
       <trans-unit id="5630101530611188113" datatype="html">
@@ -893,7 +893,7 @@
         <target state="new"> If you think PeerTube is wrong (video in broken state after a crash etc.), you can force transcoding on this video.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-main/video/video.service.ts</context>
-          <context context-type="linenumber">492</context>
+          <context context-type="linenumber">494</context>
         </context-group>
       </trans-unit>
       <trans-unit id="7156954400387104530" datatype="html">
@@ -901,7 +901,7 @@
         <target state="new"> Do you still want to run transcoding?</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-main/video/video.service.ts</context>
-          <context context-type="linenumber">493</context>
+          <context context-type="linenumber">495</context>
         </context-group>
       </trans-unit>
       <trans-unit id="4729525992281375617" datatype="html">
@@ -909,7 +909,7 @@
         <target state="new">PeerTube considers {count, plural, =1 {1 video is} other {<x id="count"/> videos are}} already being transcoded.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-main/video/video.service.ts</context>
-          <context context-type="linenumber">497</context>
+          <context context-type="linenumber">499</context>
         </context-group>
       </trans-unit>
       <trans-unit id="8286107468499221380" datatype="html">
@@ -917,7 +917,7 @@
         <target state="new"> If you think PeerTube is wrong (videos in broken state after a crash etc.), you can force transcoding on these videos.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-main/video/video.service.ts</context>
-          <context context-type="linenumber">500</context>
+          <context context-type="linenumber">502</context>
         </context-group>
       </trans-unit>
       <trans-unit id="76759851359794182" datatype="html">
@@ -925,7 +925,7 @@
         <target state="new"> Otherwise they will be skipped. Do you want to force transcoding?</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-main/video/video.service.ts</context>
-          <context context-type="linenumber">501</context>
+          <context context-type="linenumber">503</context>
         </context-group>
       </trans-unit>
       <trans-unit id="3524359509497681458" datatype="html">
@@ -933,7 +933,7 @@
         <target state="new">Force transcoding</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-main/video/video.service.ts</context>
-          <context context-type="linenumber">488</context>
+          <context context-type="linenumber">490</context>
         </context-group>
       </trans-unit>
       <trans-unit id="4873265433447388314" datatype="html">
@@ -17182,11 +17182,8 @@ The link will expire within 1 hour.</source>
       <trans-unit id="1311667768861466464" datatype="html" xml:space="preserve">
         <source>Search account videos</source>
         <target state="translated">جست‌و‌جو در فیلم‌های حساب کاربری</target>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/+accounts/accounts.component.html</context>
-          <context context-type="linenumber">103</context>
-        </context-group>
-      </trans-unit>
+        
+      <context-group purpose="location"><context context-type="sourcefile">src/app/+accounts/accounts.component.html</context><context context-type="linenumber">101</context></context-group><context-group purpose="location"><context context-type="sourcefile">src/app/+accounts/accounts.component.html</context><context context-type="linenumber">103</context></context-group></trans-unit>
       <trans-unit id="3666829335406793239" datatype="html">
         <source>This account does not have channels.</source>
         <target state="translated">این حساب کاربری هیچ کانالی ندارد.</target>
@@ -27523,6 +27520,14 @@ Ensure you have correctly configured PeerTube (config/ directory), in particular
           <context context-type="linenumber">109</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="5769690799583650146" datatype="html">
+        <source>Comment this report…</source>
+        <target state="new">Comment this report…</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/shared-abuse-list/moderation-comment-modal.component.html</context>
+          <context context-type="linenumber">14,15</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="2115560910818570035" datatype="html">
         <source>This comment will be set on all selected reports and can only be seen by moderators.</source>
         <target state="new">This comment will be set on all selected reports and can only be seen by moderators.</target>
@@ -27561,6 +27566,14 @@ Ensure you have correctly configured PeerTube (config/ directory), in particular
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-abuse-list/moderation-comment-modal.component.ts</context>
           <context context-type="linenumber">83</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="3321250177023376249" datatype="html">
+        <source>Change your avatar</source>
+        <target state="new">Change your avatar</target>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/shared-actor-image-edit/actor-avatar-edit.component.html</context>
+          <context context-type="linenumber">8</context>
         </context-group>
       </trans-unit>
       <trans-unit id="4991892477258601737" datatype="html">
@@ -30304,33 +30317,33 @@ Ensure you have correctly configured PeerTube (config/ directory), in particular
         <source>Only I can see this video</source>
         <target state="translated">فقط من می‌توانم این ویدیو را مشاهده کنم</target>
         
-      <context-group purpose="location"><context context-type="sourcefile">src/app/shared/shared-main/video/video.service.ts</context><context context-type="linenumber">601</context></context-group></trans-unit>
+      <context-group purpose="location"><context context-type="sourcefile">src/app/shared/shared-main/video/video.service.ts</context><context context-type="linenumber">603</context></context-group></trans-unit>
       <trans-unit id="6767380569816110388" datatype="html" xml:space="preserve">
         <source>Only shareable via a private link</source>
         <target state="translated">فقط از طریق لینک اختصاصی قابل هم‌رسانی است</target>
         
-      <context-group purpose="location"><context context-type="sourcefile">src/app/shared/shared-main/video/video.service.ts</context><context context-type="linenumber">602</context></context-group></trans-unit>
+      <context-group purpose="location"><context context-type="sourcefile">src/app/shared/shared-main/video/video.service.ts</context><context context-type="linenumber">604</context></context-group></trans-unit>
       <trans-unit id="6828965264297239528" datatype="html" xml:space="preserve">
         <source>Anyone can see this video</source>
         <target state="translated">هر کسی می تواند این ویدیو را مشاهده کند</target>
         
-      <context-group purpose="location"><context context-type="sourcefile">src/app/shared/shared-main/video/video.service.ts</context><context context-type="linenumber">603</context></context-group></trans-unit>
+      <context-group purpose="location"><context context-type="sourcefile">src/app/shared/shared-main/video/video.service.ts</context><context context-type="linenumber">605</context></context-group></trans-unit>
       <trans-unit id="5731228558519519588" datatype="html" xml:space="preserve">
         <source>Only users of this platform can see this video</source>
         <target state="translated">فقط کاربران این پلتفرم امکان مشاهده این ویدیو را دارند</target>
         
-      <context-group purpose="location"><context context-type="sourcefile">src/app/shared/shared-main/video/video.service.ts</context><context context-type="linenumber">604</context></context-group></trans-unit>
+      <context-group purpose="location"><context context-type="sourcefile">src/app/shared/shared-main/video/video.service.ts</context><context context-type="linenumber">606</context></context-group></trans-unit>
       <trans-unit id="6173113330681958102" datatype="html" xml:space="preserve">
         <source>Only users with the appropriate password can see this video</source>
         <target state="translated">فقط کاربران با رمزعبور مناسب امکان مشاهده این ویدیو را دارند</target>
         
-      <context-group purpose="location"><context context-type="sourcefile">src/app/shared/shared-main/video/video.service.ts</context><context context-type="linenumber">605</context></context-group></trans-unit>
+      <context-group purpose="location"><context context-type="sourcefile">src/app/shared/shared-main/video/video.service.ts</context><context context-type="linenumber">607</context></context-group></trans-unit>
       <trans-unit id="8976313793734636314" datatype="html">
         <source>CC-BY</source>
         <target state="new">CC-BY</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-main/video/video.service.ts</context>
-          <context context-type="linenumber">624</context>
+          <context context-type="linenumber">626</context>
         </context-group>
       </trans-unit>
       <trans-unit id="1256008580886882898" datatype="html">
@@ -30338,7 +30351,7 @@ Ensure you have correctly configured PeerTube (config/ directory), in particular
         <target state="new">CC-BY-SA</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-main/video/video.service.ts</context>
-          <context context-type="linenumber">625</context>
+          <context context-type="linenumber">627</context>
         </context-group>
       </trans-unit>
       <trans-unit id="8077240690934035882" datatype="html">
@@ -30346,7 +30359,7 @@ Ensure you have correctly configured PeerTube (config/ directory), in particular
         <target state="new">CC-BY-ND</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-main/video/video.service.ts</context>
-          <context context-type="linenumber">626</context>
+          <context context-type="linenumber">628</context>
         </context-group>
       </trans-unit>
       <trans-unit id="5730960273819949495" datatype="html">
@@ -30354,7 +30367,7 @@ Ensure you have correctly configured PeerTube (config/ directory), in particular
         <target state="new">CC-BY-NC</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-main/video/video.service.ts</context>
-          <context context-type="linenumber">627</context>
+          <context context-type="linenumber">629</context>
         </context-group>
       </trans-unit>
       <trans-unit id="893990935328461810" datatype="html">
@@ -30362,7 +30375,7 @@ Ensure you have correctly configured PeerTube (config/ directory), in particular
         <target state="new">CC-BY-NC-SA</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-main/video/video.service.ts</context>
-          <context context-type="linenumber">628</context>
+          <context context-type="linenumber">630</context>
         </context-group>
       </trans-unit>
       <trans-unit id="5533720746883435346" datatype="html">
@@ -30370,7 +30383,7 @@ Ensure you have correctly configured PeerTube (config/ directory), in particular
         <target state="new">CC-BY-NC-ND</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-main/video/video.service.ts</context>
-          <context context-type="linenumber">629</context>
+          <context context-type="linenumber">631</context>
         </context-group>
       </trans-unit>
       <trans-unit id="3796514789644247978" datatype="html">
@@ -30378,7 +30391,7 @@ Ensure you have correctly configured PeerTube (config/ directory), in particular
         <target state="new">Public domain mark</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-main/video/video.service.ts</context>
-          <context context-type="linenumber">631</context>
+          <context context-type="linenumber">633</context>
         </context-group>
       </trans-unit>
       <trans-unit id="342764856805181985" datatype="html">
@@ -30386,7 +30399,7 @@ Ensure you have correctly configured PeerTube (config/ directory), in particular
         <target state="new">You are the owner of the content or you have the rights of the copyright holders</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-main/video/video.service.ts</context>
-          <context context-type="linenumber">632</context>
+          <context context-type="linenumber">634</context>
         </context-group>
       </trans-unit>
       <trans-unit id="7556792076818503558" datatype="html">
@@ -30394,7 +30407,7 @@ Ensure you have correctly configured PeerTube (config/ directory), in particular
         <target state="new">violence</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-main/video/video.service.ts</context>
-          <context context-type="linenumber">650</context>
+          <context context-type="linenumber">652</context>
         </context-group>
       </trans-unit>
       <trans-unit id="8977658296907974818" datatype="html">
@@ -30402,7 +30415,7 @@ Ensure you have correctly configured PeerTube (config/ directory), in particular
         <target state="new">explicit sex</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-main/video/video.service.ts</context>
-          <context context-type="linenumber">654</context>
+          <context context-type="linenumber">656</context>
         </context-group>
       </trans-unit>
       <trans-unit id="2249128431249193118" datatype="html">
@@ -30410,7 +30423,7 @@ Ensure you have correctly configured PeerTube (config/ directory), in particular
         <target state="new">This video contains sensitive content</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-main/video/video.service.ts</context>
-          <context context-type="linenumber">658</context>
+          <context context-type="linenumber">660</context>
         </context-group>
       </trans-unit>
       <trans-unit id="4189036340433233769" datatype="html">
@@ -30418,7 +30431,7 @@ Ensure you have correctly configured PeerTube (config/ directory), in particular
         <target state="new">This video contains sensitive content: <x id="PH" equiv-text="flags.join(' - ')"/></target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-main/video/video.service.ts</context>
-          <context context-type="linenumber">661</context>
+          <context context-type="linenumber">663</context>
         </context-group>
       </trans-unit>
       <trans-unit id="1219739004043110649" datatype="html">
@@ -31064,7 +31077,7 @@ Ensure you have correctly configured PeerTube (config/ directory), in particular
         <source>When active, the next video is automatically played after the current one.</source>
         <target state="translated">هنگام فعال بودن، ویدیوی بعدی به طور خودکار پس از ویدیوی فعلی پخش می‌شود.</target>
         
-      <context-group purpose="location"><context context-type="sourcefile">src/app/+video-watch/shared/recommendations/recommended-videos.component.ts</context><context context-type="linenumber">51</context></context-group></trans-unit>
+      <context-group purpose="location"><context context-type="sourcefile">src/app/+video-watch/shared/recommendations/recommended-videos.component.ts</context><context context-type="linenumber">52</context></context-group></trans-unit>
       <trans-unit id="9065310971920830281" datatype="html">
         <source>Sorry, but this video did not load because the remote instance did not respond.</source>
         <target state="new">Sorry, but this video did not load because the remote instance did not respond.</target>
