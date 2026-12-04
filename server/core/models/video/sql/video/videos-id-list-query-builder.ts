@@ -1144,7 +1144,7 @@ export class VideosIdListQueryBuilder extends AbstractRunQuery {
 
     // Sort by aggregation
     if ([ 'trending', 'hot', 'best' ].includes(column)) {
-      this.sort = `ORDER BY "score" ${direction}`
+      this.sort = `ORDER BY "score" ${direction}, "video"."id" ASC`
       return
     }
 
