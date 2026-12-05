@@ -12958,7 +12958,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="589280645445401478" datatype="html" xml:space="preserve">
         <source>Default trending algorithm</source>
-        <target state="translated">Algorisme de tendències per defecte</target>
+        <target state="translated">Algoritme de tendències predeterminat</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-general.component.html</context>
           <context context-type="linenumber">100</context>
@@ -12966,7 +12966,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="554741830445276244" datatype="html" xml:space="preserve">
         <source>Hot videos</source>
-        <target state="translated">Vídeos destacats</target>
+        <target state="translated">Vídeos populars</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-general.component.html</context>
           <context context-type="linenumber">104</context>
@@ -12974,7 +12974,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="4046343890883004514" datatype="html" xml:space="preserve">
         <source>Recent views</source>
-        <target state="translated">Visualizacions recents</target>
+        <target state="translated">Visualitzacions recents</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-general.component.html</context>
           <context context-type="linenumber">105</context>
@@ -12998,7 +12998,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="5862227717871131052" datatype="html" xml:space="preserve">
         <source>Prefer author display name in video miniature</source>
-        <target state="translated">Preferir el nom visible de l'autor/a a la miniatura del vídeo</target>
+        <target state="translated">Mostra el nom de l'autor a la miniatura del vídeo</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-customization.component.html</context>
           <context context-type="linenumber">23</context>
@@ -13046,7 +13046,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="246592664950440386" datatype="html" xml:space="preserve">
         <source>Use <x id="START_LINK" ctype="x-a" equiv-text="&lt;a class=&quot;link-primary&quot; routerLink=&quot;/admin/settings/plugins&quot;&gt;"/>plugins &amp; themes<x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a&gt;"/> for more involved changes </source>
-        <target state="translated">Empreu <x id="START_LINK" ctype="x-a" equiv-text="&lt;a class=&quot;link-primary&quot; routerLink=&quot;/admin/settings/plugins&quot;&gt;"/>connectors i temes<x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a&gt;"/> per a canvis més complexos </target>
+        <target state="translated">Utilitzeu <x id="START_LINK" ctype="x-a" equiv-text="&lt;a class=&quot;link-primary&quot; routerLink=&quot;/admin/settings/plugins&quot;&gt;"/>connectors i temes<x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a&gt;"/> per a canvis més complexos </target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-customization.component.html</context>
           <context context-type="linenumber">47</context>
@@ -13054,7 +13054,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="6283491362360619064" datatype="html" xml:space="preserve">
         <source>UI customization only applies if the user is using the default platform theme.</source>
-        <target state="translated">La personalització de la interfície només s'aplica si s'utilitza el tema de plataforma per defecte.</target>
+        <target state="translated">La personalització de la interfície només s'aplica si l'usuari utilitza el tema predeterminat de la plataforma.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-customization.component.html</context>
           <context context-type="linenumber">53</context>
@@ -13062,7 +13062,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="3907392983067010584" datatype="html" xml:space="preserve">
         <source>You can't preview the changes because you aren't using your platform's default theme.</source>
-        <target state="translated">No podeu previsualitzar els canvis perquè no esteu utilitzant el tema predeterminat de la plataforma.</target>
+        <target state="translated">No podeu previsualitzar els canvis perquè no utilitzeu el tema predeterminat de la plataforma.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-customization.component.html</context>
           <context context-type="linenumber">60</context>
@@ -13086,7 +13086,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="2281003783374799495" datatype="html" xml:space="preserve">
         <source>You can preview your UI customization but <x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/>don't forget to save your changes<x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/> once you are happy with the results.</source>
-        <target state="translated">Podeu previsualitzar la personalització de la interfície d'usuari, però <x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/>no us oblideu de desar els canvis<x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/> un cop estigueu satisfet(e)s amb els resultats.</target>
+        <target state="translated">Podeu previsualitzar la personalització de la interfície d'usuari, però <x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/>no us oblideu de desar els canvis<x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/> un cop estigueu satisfets amb els resultats.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-customization.component.html</context>
           <context context-type="linenumber">68</context>
@@ -13094,7 +13094,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="5444889468197427724" datatype="html" xml:space="preserve">
         <source>Redirect users on single external auth when users click on the login button in menu</source>
-        <target state="translated">Redirigeix a una autenticació externa única quan es fa clic al botó d'inici de sessió al menú</target>
+        <target state="translated">Redirigeix a una autenticació externa única quan els usuaris fan clic al botó d'inici de sessió del menú</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-general.component.html</context>
           <context context-type="linenumber">42</context>
@@ -13118,7 +13118,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="4809162812315301010" datatype="html" xml:space="preserve">
         <source>BROADCAST MESSAGE</source>
-        <target state="translated">SALUTACIÓ</target>
+        <target state="translated">MISSATGE DE DIFUSIÓ</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-general.component.html</context>
           <context context-type="linenumber">122</context>
@@ -13126,7 +13126,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="8147283395759737895" datatype="html" xml:space="preserve">
         <source>Display a message on your platform</source>
-        <target state="translated">Mostrar un missatge a la plataforma</target>
+        <target state="translated">Mostra un missatge a la plataforma</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-general.component.html</context>
           <context context-type="linenumber">124</context>
@@ -13134,7 +13134,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="4686199497574248459" datatype="html" xml:space="preserve">
         <source>Enable broadcast message</source>
-        <target state="translated">Habilitar la salutació</target>
+        <target state="translated">Habilita el missatge de difusió</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-general.component.html</context>
           <context context-type="linenumber">135</context>
@@ -13142,7 +13142,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="9192050065623241777" datatype="html" xml:space="preserve">
         <source>Allow users to dismiss the broadcast message</source>
-        <target state="translated">Permetre a les visites tancar el missatge de benvinguda</target>
+        <target state="translated">Permet que els usuaris ignorin el missatge de difusió</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-general.component.html</context>
           <context context-type="linenumber">144</context>
@@ -13150,7 +13150,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="6582848618760132901" datatype="html" xml:space="preserve">
         <source>Broadcast message level</source>
-        <target state="translated">Nivell d'importància de la salutació</target>
+        <target state="translated">Nivell d'importància del missatge de difusió</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-general.component.html</context>
           <context context-type="linenumber">149</context>
@@ -13166,7 +13166,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="5631159720194597622" datatype="html" xml:space="preserve">
         <source>NEW USERS</source>
-        <target state="translated">NOUS COMPTES</target>
+        <target state="translated">USUARIS NOUS</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-general.component.html</context>
           <context context-type="linenumber">185</context>
@@ -13182,7 +13182,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="8133107840061687919" xml:space="preserve">
         <source>Signup limit</source>
-        <target state="translated">Limit de comptes</target>
+        <target state="translated">Límit de registres</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-general.component.html</context>
           <context context-type="linenumber">222</context>
@@ -13190,7 +13190,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="4328465163710612366" datatype="html" xml:space="preserve">
         <source>When the total number of users in your platform reaches this limit, registrations are disabled. -1 = unlimited</source>
-        <target state="translated">Quan el nombre total de comptes de la vostra plataforma arriba a aquest límit, els registres es desactiven. -1 = il·limitat</target>
+        <target state="translated">Quan el nombre total d'usuaris de la vostra plataforma arriba a aquest límit, els registres es desactiven. -1 = il·limitat</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-general.component.html</context>
           <context context-type="linenumber">224</context>
@@ -13198,7 +13198,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="8497774075394617130" datatype="html" xml:space="preserve">
         <source>{VAR_PLURAL, plural, =1 {user} other {users}}</source>
-        <target state="translated">{VAR_PLURAL, plural, =1 {compte} other {comptes}}</target>
+        <target state="translated">{VAR_PLURAL, plural, =1 {usuari} other {usuaris}}</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-general.component.html</context>
           <context context-type="linenumber">235</context>
@@ -13206,7 +13206,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="8766972676494797493" datatype="html" xml:space="preserve">
         <source>Signup won't be limited to a fixed number of users</source>
-        <target state="translated">El registre no estarà limitat a un nombre fix de comptes</target>
+        <target state="translated">El registre no estarà limitat a un nombre fix d'usuaris</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-general.component.html</context>
           <context context-type="linenumber">243</context>
@@ -13230,7 +13230,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="1980878931796709542" datatype="html" xml:space="preserve">
         <source>Default video quota for a new user</source>
-        <target state="translated">Quota de vídeo predeterminada per a un compte nou</target>
+        <target state="translated">Quota de vídeo predeterminada per a un usuari nou</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-general.component.html</context>
           <context context-type="linenumber">273</context>
@@ -13238,7 +13238,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="7456307533995141215" datatype="html" xml:space="preserve">
         <source>Enable Signup</source>
-        <target state="translated">Habilitar registre</target>
+        <target state="translated">Habilita el registre</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-general.component.html</context>
           <context context-type="linenumber">191</context>
@@ -13258,7 +13258,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="4555457172864212828" xml:space="preserve">
         <source>Users</source>
-        <target state="translated">Comptes</target>
+        <target state="translated">Usuaris</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/admin-overview.component.ts</context>
           <context context-type="linenumber">27</context>
@@ -13330,7 +13330,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="9036137946566829282" datatype="html" xml:space="preserve">
         <source>Incriminated in reports</source>
-        <target state="translated">Incriminat/da en denúncies</target>
+        <target state="translated">Incriminat en denúncies</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/overview/users/user-edit/user-edit.component.html</context>
           <context context-type="linenumber">45</context>
@@ -13366,7 +13366,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="7362516430807501858" datatype="html" xml:space="preserve">
         <source>NEW USER</source>
-        <target state="translated">NOU COMPTE</target>
+        <target state="translated">NOU USUARI</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/overview/users/user-edit/user-edit.component.html</context>
           <context context-type="linenumber">81</context>
@@ -13390,7 +13390,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="7169210802367807492" datatype="html" xml:space="preserve">
         <source>bytes</source>
-        <target state="translated">octets</target>
+        <target state="translated">bytes</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-general.component.html</context>
           <context context-type="linenumber">282</context>
@@ -13422,7 +13422,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="8819364692199793780" datatype="html" xml:space="preserve">
         <source>Default daily upload limit for a new user</source>
-        <target state="translated">Límit de càrrega diària predeterminat per a un compte nou</target>
+        <target state="translated">Límit de càrrega diària predeterminat per a un nou usuari</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-general.component.html</context>
           <context context-type="linenumber">294</context>
@@ -13430,7 +13430,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="3841475259822163079" datatype="html" xml:space="preserve">
         <source>Automatically enable video history for a new user</source>
-        <target state="translated">Activar automàticament l'historial de vídeo per a un compte nou</target>
+        <target state="translated">Activa automàticament l'historial de vídeo per a un nou usuari</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-general.component.html</context>
           <context context-type="linenumber">318</context>
@@ -13446,7 +13446,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="4719342289581047890" datatype="html" xml:space="preserve">
         <source>Allow import with a torrent file or a magnet URI</source>
-        <target state="translated">Permetre la importació amb un fitxer torrent o un URI magnet</target>
+        <target state="translated">Permet la importació amb un fitxer torrent o un URI d'enllaç magnètic</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-general.component.html</context>
           <context context-type="linenumber">370</context>
@@ -13454,7 +13454,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="6801844913630625451" datatype="html" xml:space="preserve">
         <source>⚠️ We don't recommend to enable this feature if you don't trust your users</source>
-        <target state="translated">⚠️ No recomanem que habiliteu aquesta funció si no teniu una confiança total en les persones</target>
+        <target state="translated">⚠️ No recomanem que habiliteu aquesta funció si no confieu en els vostres usuaris</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-general.component.html</context>
           <context context-type="linenumber">373</context>
@@ -13462,7 +13462,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="3991697548652611331" datatype="html" xml:space="preserve">
         <source>Allow channel synchronization with channel of other platforms like YouTube</source>
-        <target state="translated">Permetre la sincronització del canal amb el d'altres plataformes com ara YouTube</target>
+        <target state="translated">Permet la sincronització del canal amb el d'altres plataformes com ara YouTube</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-general.component.html</context>
           <context context-type="linenumber">385</context>
@@ -13478,7 +13478,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="5239500638742740142" datatype="html" xml:space="preserve">
         <source>Max channel synchronization per user</source>
-        <target state="translated">Nombre màxim de canals sincronitzats per compte</target>
+        <target state="translated">Nombre màxim de canals sincronitzats per usuari</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-general.component.html</context>
           <context context-type="linenumber">396</context>
@@ -13486,7 +13486,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="7725203429401574666" datatype="html" xml:space="preserve">
         <source>{VAR_PLURAL, plural, =1 {sync} other {syncs}}</source>
-        <target state="translated">{VAR_PLURAL, plural, =1 {sinc.} other {sincs.}}</target>
+        <target state="translated">{VAR_PLURAL, plural, =1 {sincronització} other {sincronitzacions}}</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-general.component.html</context>
           <context context-type="linenumber">407</context>
@@ -13494,7 +13494,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="5959922792614518034" datatype="html" xml:space="preserve">
         <source>BROWSE VIDEOS</source>
-        <target state="translated">NAVEGAR PELS VÍDEOS</target>
+        <target state="translated">NAVEGA PELS VÍDEOS</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-general.component.html</context>
           <context context-type="linenumber">61</context>
@@ -13502,7 +13502,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="5668816720700287117" datatype="html" xml:space="preserve">
         <source>Default sort</source>
-        <target state="translated">Ordenació per defecte</target>
+        <target state="translated">Ordre per defecte</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-general.component.html</context>
           <context context-type="linenumber">68</context>
@@ -13510,7 +13510,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="8230654187625869910" datatype="html" xml:space="preserve">
         <source>Default scope</source>
-        <target state="translated">Àmbit per defecte</target>
+        <target state="translated">Abast per defecte</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-general.component.html</context>
           <context context-type="linenumber">78</context>
@@ -13526,7 +13526,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="3950258704315544174" datatype="html" xml:space="preserve">
         <source>Unless a user is marked as trusted, their videos will stay private until a moderator reviews them.</source>
-        <target state="translated">A menys que un compte estigui marcat com de confiança els seus vídeos romandran privats fins que la moderació els revisi.</target>
+        <target state="translated">A menys que un usuari estigui marcat com de confiança, els seus vídeos romandran privats fins que un moderador els revisi.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-general.component.html</context>
           <context context-type="linenumber">438</context>
@@ -13534,7 +13534,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="7055002182446434458" datatype="html" xml:space="preserve">
         <source>Allow users to upload a new version of their video</source>
-        <target state="translated">Permetre a les persones penjar versions noves de llurs vídeos</target>
+        <target state="translated">Permet que els usuaris pengin una versió nova del seu vídeo</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-general.component.html</context>
           <context context-type="linenumber">453</context>
@@ -13542,7 +13542,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="6098767935728651255" datatype="html" xml:space="preserve">
         <source>Enable video storyboards</source>
-        <target state="translated">Habilitar els video-guions</target>
+        <target state="translated">Habilita els guions gràfics de vídeo</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-general.component.html</context>
           <context context-type="linenumber">462</context>
@@ -13550,7 +13550,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="7773354014171617955" datatype="html" xml:space="preserve">
         <source>Generate storyboards of local videos using ffmpeg so users can see the video preview in the player while scrubbing the video</source>
-        <target state="translated">Generar guions de vídeos locals mitjançant ffmpeg perquè es mostri una vista prèvia del vídeo mentre es navega per la línia de temps del reproductor</target>
+        <target state="translated">Genera guions gràfics de vídeos locals mitjançant ffmpeg perquè es mostri una vista prèvia del vídeo mentre es navega per la línia de temps del reproductor</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-general.component.html</context>
           <context context-type="linenumber">464</context>
@@ -13558,7 +13558,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="2791679701370281550" datatype="html" xml:space="preserve">
         <source>Enable remote runners to generate storyboards</source>
-        <target state="translated">Habilitar els executors remots per generar guions gràfics</target>
+        <target state="translated">Habilita els executors remots per generar guions gràfics</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-general.component.html</context>
           <context context-type="linenumber">473</context>
