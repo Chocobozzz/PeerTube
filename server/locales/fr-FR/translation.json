@@ -85,7 +85,7 @@
     "Browse videos default sort should be {options}, instead of {value}": "Le tri par défaut des vidéos doit être {options}, au lieu de {valeur}",
     "Browser / device": "Browser / device",
     "Cannot accept to transfer the last channel of this user": "Cannot accept to transfer the last channel of this user",
-    "Cannot bypass oauth login by plugin {pluginName}: this account already uses another auth plugin.": "Impossible de contourner la connexion OAuth via l'extension {pluginName} : ce compte utilise déjà une autre extension d'authentification.",
+    "Cannot bypass oauth login by plugin {pluginName}: this account already uses another auth plugin.": "Impossible de contourner la connexion oauth par l'extension {pluginName} : ce compte utilise déjà une autre extension d'authentification.",
     "Cannot cancel a non pending video import": "Cannot cancel a non pending video import",
     "Cannot change video channel owner because there is already a pending ownership change for this video": "Cannot change video channel owner because there is already a pending ownership change for this video",
     "Cannot create this live because the max instance lives limit is reached.": "Cannot create this live because the max instance lives limit is reached.",
