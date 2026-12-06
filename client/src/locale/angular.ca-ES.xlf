@@ -13718,7 +13718,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="481446928803565156" datatype="html" xml:space="preserve">
         <source>Allow <x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/>your users<x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/> to look up remote videos/actors that may not be federated with your platform</source>
-        <target state="translated">Permetre als comptes <x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/>registrats<x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/> cercar vídeos/comptes remots que potser no estiguin federats amb la vostra plataforma</target>
+        <target state="translated">Permet que <x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/>els usuaris<x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/> busquin vídeos/actors remots que potser no estan federats en la vostra plataforma</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-general.component.html</context>
           <context context-type="linenumber">801</context>
@@ -13726,7 +13726,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="7295422540935146771" datatype="html" xml:space="preserve">
         <source>Allow anonymous to do remote URI/handle search</source>
-        <target state="translated">Permetre que persones anònimes cerquin de forma remota mitjançant URI/paraula clau</target>
+        <target state="translated">Permet que persones anònimes cerquin de forma remota mitjançant URI/identificador</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-general.component.html</context>
           <context context-type="linenumber">811</context>
@@ -13734,7 +13734,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="7372107248244982956" datatype="html" xml:space="preserve">
         <source>Allow <x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/>anonymous users<x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/> to look up remote videos/actors that may not be federated with your platform</source>
-        <target state="translated">Permetre als comptes <x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/>anònims<x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/> cercar vídeos/comptes remots que potser no estiguin federats amb la vostra plataforma</target>
+        <target state="translated">Permet que <x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/>els usuaris anònims<x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/> busquin vídeos/actors remots que potser no estan federats en la vostra plataforma</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-general.component.html</context>
           <context context-type="linenumber">814</context>
@@ -13750,7 +13750,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="2653219516680751118" datatype="html" xml:space="preserve">
         <source>Use <x id="START_LINK" ctype="x-a" equiv-text="&lt;a class=&quot;link-primary&quot; target=&quot;_blank&quot; href=&quot;https://framagit.org/framasoft/peertube/search-index&quot;&gt;"/>your own search index<x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a&gt;"/> or choose the official one, <x id="START_LINK_1" equiv-text="&lt;a class=&quot;link-primary&quot; target=&quot;_blank&quot; href=&quot;https://sepiasearch.org&quot;&gt;"/>https://sepiasearch.org<x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a&gt;"/>, that is not moderated. </source>
-        <target state="translated">Fer servir <x id="START_LINK" ctype="x-a" equiv-text="&lt;a class=&quot;link-primary&quot; target=&quot;_blank&quot; href=&quot;https://framagit.org/framasoft/peertube/search-index&quot;&gt;"/>el vostre propi motor de cerca<x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a&gt;"/> o escollir l'oficial, <x id="START_LINK_1" equiv-text="&lt;a class=&quot;link-primary&quot; target=&quot;_blank&quot; href=&quot;https://sepiasearch.org&quot;&gt;"/>https://sepiasearch.org<x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a&gt;"/>, que no és moderat. </target>
+        <target state="translated">Feu servir <x id="START_LINK" ctype="x-a" equiv-text="&lt;a class=&quot;link-primary&quot; target=&quot;_blank&quot; href=&quot;https://framagit.org/framasoft/peertube/search-index&quot;&gt;"/>el vostre propi índex de cerca<x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a&gt;"/> o escolliu l'índex oficial, <x id="START_LINK_1" equiv-text="&lt;a class=&quot;link-primary&quot; target=&quot;_blank&quot; href=&quot;https://sepiasearch.org&quot;&gt;"/>https://sepiasearch.org<x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a&gt;"/>, que no està moderat. </target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-general.component.html</context>
           <context context-type="linenumber">832</context>
@@ -13758,7 +13758,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="8524278911521465398" datatype="html" xml:space="preserve">
         <source>Disable local search in search bar</source>
-        <target state="translated">Deshabilitar la cerca local a la barra de cerca</target>
+        <target state="translated">Deshabilita la cerca local a la barra de cerca</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-general.component.html</context>
           <context context-type="linenumber">855</context>
@@ -13766,7 +13766,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="6117138245696620472" datatype="html" xml:space="preserve">
         <source>USER IMPORT/EXPORT</source>
-        <target state="translated">IMPORTAR/EXPORTAR COMPTE</target>
+        <target state="translated">IMPORTA/EXPORTA L'USUARI</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-general.component.html</context>
           <context context-type="linenumber">882</context>
@@ -13774,7 +13774,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="6056998652615283808" datatype="html" xml:space="preserve">
         <source>Allow your users to import a data archive</source>
-        <target state="translated">Permetre la importació d'un arxiu de dades</target>
+        <target state="translated">Permet que els usuaris importin un arxiu de dades</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-general.component.html</context>
           <context context-type="linenumber">889</context>
@@ -13782,7 +13782,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="4091781230315618850" datatype="html" xml:space="preserve">
         <source>Video quota is checked on import so the user doesn't upload a too big archive file</source>
-        <target state="translated">La quota de vídeo es comprova durant la importació perquè no es descarregui un fitxer d'arxiu massa gros</target>
+        <target state="translated">La quota de vídeo es comprova durant la importació per tal que l'usuari no pugi un fitxer d'arxiu massa gros</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-general.component.html</context>
           <context context-type="linenumber">891</context>
@@ -13798,7 +13798,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="4793397386811591255" datatype="html" xml:space="preserve">
         <source>Allow your users to export their data</source>
-        <target state="translated">Permetre als comptes l'exportació de llurs dades</target>
+        <target state="translated">Permet que els usuaris exportin les seves dades</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-general.component.html</context>
           <context context-type="linenumber">902</context>
@@ -13806,7 +13806,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="74636758368624456" datatype="html" xml:space="preserve">
         <source>Users can export their PeerTube data in a .zip for backup or re-import. Only one export at a time is allowed per user</source>
-        <target state="translated">Les persones poden exportar les seves dades de PeerTube a un fitxer .zip per fer una còpia de seguretat o tornar a importar-les. Només es permet una exportació alhora per compte</target>
+        <target state="translated">Els usuaris poden exportar les seves dades de PeerTube a un fitxer .zip per fer una còpia de seguretat o tornar a importar-les. Només es permet una exportació alhora per usuari</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-general.component.html</context>
           <context context-type="linenumber">904</context>
@@ -13822,7 +13822,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="1967420418158999705" datatype="html" xml:space="preserve">
         <source>If the user decides to include the video files in the archive</source>
-        <target state="translated">Si la persona decideix incloure els fitxers de vídeo a l'arxiu</target>
+        <target state="translated">Si l'usuari decideix incloure els fitxers de vídeo a l'arxiu</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-general.component.html</context>
           <context context-type="linenumber">911</context>
@@ -13830,7 +13830,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="8092614302698579026" datatype="html" xml:space="preserve">
         <source>User export expiration</source>
-        <target state="translated">Caducitat de l'exportació de compte</target>
+        <target state="translated">Caducitat de l'exportació de l'usuari</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-general.component.html</context>
           <context context-type="linenumber">930</context>
@@ -13838,7 +13838,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="8981181756195068779" datatype="html" xml:space="preserve">
         <source>The archive file is deleted after this period</source>
-        <target state="translated">L'arxiu s'elimina després d'aquest període</target>
+        <target state="translated">El fitxer d'arxiu s'elimina després d'aquest període</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-general.component.html</context>
           <context context-type="linenumber">938</context>
@@ -13854,7 +13854,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="4444955208013675027" datatype="html" xml:space="preserve">
         <source>Search bar uses the global search index by default</source>
-        <target state="translated">La barra de cerca empra l'índex de cerca global per defecte</target>
+        <target state="translated">La barra de cerca utilitza l'índex de cerca global per defecte</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-general.component.html</context>
           <context context-type="linenumber">865</context>
@@ -13870,7 +13870,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="6476750382562952780" datatype="html" xml:space="preserve">
         <source>Enable global search</source>
-        <target state="translated">Habilitar cerca global</target>
+        <target state="translated">Habilita la cerca global</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-general.component.html</context>
           <context context-type="linenumber">822</context>
@@ -13882,7 +13882,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="4519166881363617842" datatype="html" xml:space="preserve">
         <source>⚠️ This functionality depends heavily on the moderation of platforms followed by the search index you select</source>
-        <target state="translated">⚠️ Aquesta funcionalitat depèn en gran mesura de la moderació de plataformes seguida de l'índex de cerca que seleccioneu</target>
+        <target state="translated">⚠️ Aquesta funcionalitat depèn sobretot de la moderació de les plataformes seguida de l'índex de cerca que seleccioneu</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-general.component.html</context>
           <context context-type="linenumber">824</context>
@@ -13898,7 +13898,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="75928143875482960" datatype="html" xml:space="preserve">
         <source>Manage <x id="START_LINK" ctype="x-a" equiv-text="&lt;a class=&quot;link-primary&quot; routerLink=&quot;/admin/settings/follows&quot;&gt;"/>relations<x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a&gt;"/> with other platforms. </source>
-        <target state="translated">Gestionar <x id="START_LINK" ctype="x-a" equiv-text="&lt;a class=&quot;link-primary&quot; routerLink=&quot;/admin/settings/follows&quot;&gt;"/>relacions<x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a&gt;"/> amb altres plataformes. </target>
+        <target state="translated">Gestiona <x id="START_LINK" ctype="x-a" equiv-text="&lt;a class=&quot;link-primary&quot; routerLink=&quot;/admin/settings/follows&quot;&gt;"/>les relacions<x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a&gt;"/> amb altres plataformes. </target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-general.component.html</context>
           <context context-type="linenumber">603</context>
@@ -13906,7 +13906,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="2072884891614263775" datatype="html" xml:space="preserve">
         <source>Accept comments made on remote platforms</source>
-        <target state="translated">Acceptar comentaris fets en plataformes remotes</target>
+        <target state="translated">Accepta els comentaris fets en plataformes remotes</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-general.component.html</context>
           <context context-type="linenumber">614</context>
@@ -13922,7 +13922,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="735929773748569631" datatype="html" xml:space="preserve">
         <source>Remote actors can follow channels of your platform</source>
-        <target state="translated">Els comptes remots poden seguir els canals de la vostra plataforma</target>
+        <target state="translated">Els actors remots poden seguir els canals de la plataforma</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-general.component.html</context>
           <context context-type="linenumber">630</context>
@@ -13930,7 +13930,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="7331615583751184681" datatype="html" xml:space="preserve">
         <source>This setting is not retroactive: current followers of channels of your platform will not be affected</source>
-        <target state="translated">Aquesta configuració no és retroactiva: els seguiments actuals dels canals de la vostra plataforma no es veuran afectats</target>
+        <target state="translated">Aquesta configuració no és retroactiva: els seguidors actuals dels canals de la plataforma no es veuran afectats</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-general.component.html</context>
           <context context-type="linenumber">633</context>
@@ -13938,7 +13938,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="4707019046470605528" datatype="html" xml:space="preserve">
         <source>Remote actors can follow your platform</source>
-        <target state="translated">Els comptes remots poden seguir la vostra plataforma</target>
+        <target state="translated">Els actors remots poden seguir la plataforma</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-general.component.html</context>
           <context context-type="linenumber">645</context>
@@ -13946,7 +13946,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="5240371005291842688" datatype="html" xml:space="preserve">
         <source>This setting is not retroactive: current followers of your platform will not be affected</source>
-        <target state="translated">Aquesta configuració no és retroactiva: els seguiments actuals de la vostra plataforma no es veuran afectats</target>
+        <target state="translated">Aquesta configuració no és retroactiva: els seguidors actuals de la plataforma no es veuran afectats</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-general.component.html</context>
           <context context-type="linenumber">648</context>
@@ -13954,7 +13954,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="4899539058271084907" datatype="html" xml:space="preserve">
         <source>Manually approve new followers that follow your platform</source>
-        <target state="translated">Aprovar manualment els nous seguiments de la vostra plataforma</target>
+        <target state="translated">Aprova manualment els nous seguidors de la plataforma</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-general.component.html</context>
           <context context-type="linenumber">658</context>
@@ -13962,7 +13962,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="6240145294614933263" datatype="html" xml:space="preserve">
         <source>Automatically follow back followers that follow your platform</source>
-        <target state="translated">Seguir automàticament els seguiments la vostra plataforma</target>
+        <target state="translated">Segueix automàticament els seguidors de la plataforma</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-general.component.html</context>
           <context context-type="linenumber">672</context>
@@ -13970,7 +13970,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="2362368426377094869" datatype="html" xml:space="preserve">
         <source>Automatically follow platforms of a public index</source>
-        <target state="translated">Seguir automàticament les plataformes d'un índex públic</target>
+        <target state="translated">Segueix automàticament les plataformes d'un índex públic</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-general.component.html</context>
           <context context-type="linenumber">687</context>
@@ -13986,7 +13986,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="1206277798664538171" datatype="html" xml:space="preserve">
         <source>Signup requires approval by moderators</source>
-        <target state="translated">El registre requereix l'aprovació de la moderació</target>
+        <target state="translated">El registre requereix l'aprovació dels moderadors</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-general.component.html</context>
           <context context-type="linenumber">207</context>
@@ -14026,7 +14026,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="286395473992592179" datatype="html" xml:space="preserve">
         <source>Automatically play videos in the player</source>
-        <target state="translated">Reproduir automàticament vídeos al reproductor</target>
+        <target state="translated">Reprodueix automàticament els vídeos al reproductor</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-general.component.html</context>
           <context context-type="linenumber">757</context>
@@ -14034,7 +14034,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="3184039004441581991" datatype="html" xml:space="preserve">
         <source>Enable P2P streaming by default on your platform</source>
-        <target state="translated">Activar la transmissió P2P per defecte a la plataforma</target>
+        <target state="translated">Activa la transmissió P2P per defecte a la plataforma</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-general.component.html</context>
           <context context-type="linenumber">768</context>
@@ -14042,7 +14042,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="6069715963308979270" datatype="html" xml:space="preserve">
         <source>Enable P2P streaming by default for videos embedded on external websites</source>
-        <target state="translated">Activar la transmissió P2P per defecte per a vídeos incrustats en llocs web externs</target>
+        <target state="translated">Activa la transmissió P2P per defecte per a vídeos incrustats en llocs web externs</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-general.component.html</context>
           <context context-type="linenumber">777</context>
@@ -14050,7 +14050,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="9076632742417302918" datatype="html" xml:space="preserve">
         <source>See <x id="START_LINK" ctype="x-a" equiv-text="&lt;a href=&quot;https://docs.joinpeertube.org/admin-following-instances?id=automatically-follow-other-instances&quot; rel=&quot;noopener noreferer&quot; target=&quot;_blank&quot;&gt;"/>the documentation<x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a&gt; "/> for more information about the expected URL </source>
-        <target state="translated">Veure <x id="START_LINK" ctype="x-a" equiv-text="&lt;a href=&quot;https://docs.joinpeertube.org/admin-following-instances?id=automatically-follow-other-instances&quot; rel=&quot;noopener noreferer&quot; target=&quot;_blank&quot;&gt;"/>la documentació<x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a&gt; "/> per obtindre més informació sobre l'URL esperat </target>
+        <target state="translated">Consulteu <x id="START_LINK" ctype="x-a" equiv-text="&lt;a href=&quot;https://docs.joinpeertube.org/admin-following-instances?id=automatically-follow-other-instances&quot; rel=&quot;noopener noreferer&quot; target=&quot;_blank&quot;&gt;"/>la documentació<x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a&gt; "/> per més informació sobre l'URL esperat </target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-general.component.html</context>
           <context context-type="linenumber">693</context>
@@ -14074,7 +14074,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="4722881456283329321" datatype="html" xml:space="preserve">
         <source>Enable contact form</source>
-        <target state="translated">Habilitar el formulari de contacte</target>
+        <target state="translated">Habilita el formulari de contacte</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-information.component.html</context>
           <context context-type="linenumber">31</context>
@@ -14098,7 +14098,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="2502039689036410119" datatype="html" xml:space="preserve">
         <source>Extra configuration required by Twitter/X. All other social media (Facebook, Mastodon, etc.) are supported out of the box.</source>
-        <target state="translated">Cal una configuració addicional per a Twitter/X, per a la resta de xarxes socials (Facebook, Mastodon, etc.) no.</target>
+        <target state="translated">Cal una configuració addicional per a Twitter/X, per a la resta de xarxes socials (Facebook, Mastodon, etc.) no cal.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-advanced.component.html</context>
           <context context-type="linenumber">10</context>
@@ -14106,7 +14106,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="6966836698348768805" datatype="html" xml:space="preserve">
         <source>Your Twitter/X username</source>
-        <target state="translated">Compte de Twitter/X</target>
+        <target state="translated">Nom d'usuari de Twitter/X</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-advanced.component.html</context>
           <context context-type="linenumber">20</context>
@@ -14114,7 +14114,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="5402438532456058874" datatype="html" xml:space="preserve">
         <source>Indicates the Twitter/X account for the website or platform where the content was published.</source>
-        <target state="translated">Indica el compte de Twitter/X del lloc web o plataforma on s'ha publicat el contingut.</target>
+        <target state="translated">Indica el compte de Twitter/X del lloc web o la plataforma on s'ha publicat el contingut.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-advanced.component.html</context>
           <context context-type="linenumber">23</context>
@@ -14122,7 +14122,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="8113899484555907381" datatype="html" xml:space="preserve">
         <source>This is just an extra information injected in PeerTube HTML that is required by Twitter/X. If you don't have a Twitter/X account, just leave the default value.</source>
-        <target state="translated">Aquesta és simplement informació addicional injectada al codi HTML de PeerTube que requereix Twitter/X. Si no teniu cap compte de Twitter/X, deixeu el valor predeterminat.</target>
+        <target state="translated">Només és informació addicional injectada al codi HTML de PeerTube que requereix Twitter/X. Si no teniu cap compte de Twitter/X, deixeu el valor predeterminat.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-advanced.component.html</context>
           <context context-type="linenumber">25</context>
@@ -14186,7 +14186,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="1905144662537747797" datatype="html" xml:space="preserve">
         <source>Enable users of your platform to stream a live.</source>
-        <target state="translated">Permetre que els comptes de la plataforma emeten directes.</target>
+        <target state="translated">Permet que els usuaris de la plataforma emetin directes.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-live.component.html</context>
           <context context-type="linenumber">14</context>
@@ -14194,7 +14194,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="8894612824234881672" datatype="html" xml:space="preserve">
         <source>⚠️ Enabling live streaming requires trust in your users and extra moderation work</source>
-        <target state="translated">⚠️ L'habilitació de l'emissió en directe requereix confiança en les persones i un treball de moderació addicional</target>
+        <target state="translated">⚠️ Habilitar l'emissió en directe requereix confiança en els usuaris i una tasca de moderació addicional</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-live.component.html</context>
           <context context-type="linenumber">29</context>
@@ -14202,7 +14202,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="5205613575147327732" datatype="html" xml:space="preserve">
         <source>If enabled, your server needs to accept incoming TCP traffic on port <x id="INTERPOLATION" equiv-text="{{ getLiveRTMPPort() }}"/></source>
-        <target state="translated">Si està habilitat el vostre servidor ha d'acceptar trànsit TCP entrant al port <x id="INTERPOLATION" equiv-text="{{ getLiveRTMPPort() }}"/></target>
+        <target state="translated">Si està habilitat, el vostre servidor ha d'acceptar el trànsit TCP entrant al port <x id="INTERPOLATION" equiv-text="{{ getLiveRTMPPort() }}"/></target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-live.component.html</context>
           <context context-type="linenumber">30</context>
@@ -14210,7 +14210,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="6421580347313273983" datatype="html" xml:space="preserve">
         <source>Allow your users to automatically publish a replay of their live</source>
-        <target state="translated">Permetre els comptes pujar automàticament la repetició de llurs directes</target>
+        <target state="translated">Permet que els usuaris pugin automàticament la repetició del seu directe</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-live.component.html</context>
           <context context-type="linenumber">38</context>
@@ -14254,7 +14254,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="8266776073001453649" datatype="html">
         <source>Default value for the "automatically publish a replay when your live ends" checkbox when creating a new live</source>
-        <target state="new"> Default value for the "automatically publish a replay when your live ends" checkbox when creating a new live </target>
+        <target state="translated">Valor predeterminat en crear un nou directe per la casella de selecció: "publica automàticament la repetició quan el directe acabi"</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-live.component.html</context>
           <context context-type="linenumber">72</context>
@@ -14262,7 +14262,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="8583623894789865917" datatype="html" xml:space="preserve">
         <source>Allow your users to change live latency</source>
-        <target state="translated">Permetre canviar la latència de la reproducció en directe</target>
+        <target state="translated">Permet que els usuaris canviïn la latència del directe</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-live.component.html</context>
           <context context-type="linenumber">80</context>
@@ -14270,7 +14270,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="6422195560028891534" datatype="html" xml:space="preserve">
         <source>Small latency disables P2P and high latency can increase P2P ratio</source>
-        <target state="translated">La latència reduïda desactiva el P2P i l'alta latència pot augmentar la relació P2P</target>
+        <target state="translated">La latència reduïda desactiva el P2P i l'alta latència pot augmentar la ràtio P2P</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-live.component.html</context>
           <context context-type="linenumber">83</context>
@@ -14310,7 +14310,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="1834362188086938736" datatype="html" xml:space="preserve">
         <source>Max simultaneous lives created per user</source>
-        <target state="translated">Nombre màxim d'emissions en directe simultànies creades per compte</target>
+        <target state="translated">Nombre màxim d'emissions en directe simultànies creades per un usuari</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-live.component.html</context>
           <context context-type="linenumber">104</context>
@@ -14326,7 +14326,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="5309195634424105927" datatype="html" xml:space="preserve">
         <source>Live transcoding threads</source>
-        <target state="translated">Fils dedicats a la transcodificació de directes</target>
+        <target state="translated">Fils de transcodificació en directe</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-live.component.html</context>
           <context context-type="linenumber">227</context>
@@ -14358,7 +14358,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="8294583621306221742" datatype="html" xml:space="preserve">
         <source>new live transcoding profiles can be added by PeerTube plugins</source>
-        <target state="translated">els complements de PeerTube poden afegir nous perfils de transcodificació de directes</target>
+        <target state="translated">els complements de PeerTube poden afegir nous perfils de transcodificació en directe</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-live.component.html</context>
           <context context-type="linenumber">257</context>
@@ -14366,7 +14366,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="6727057461851446921" datatype="html" xml:space="preserve">
         <source>Live resolutions to generate</source>
-        <target state="translated">Resolucions de directe per generar</target>
+        <target state="translated">Resolucions en directe per generar</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-live.component.html</context>
           <context context-type="linenumber">178</context>
@@ -14374,7 +14374,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="594064951138382358" datatype="html" xml:space="preserve">
         <source>Also transcode original resolution</source>
-        <target state="translated">Transcodificar també la resolució original</target>
+        <target state="translated">Transcodifica també la resolució original</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-live.component.html</context>
           <context context-type="linenumber">202</context>
@@ -14386,7 +14386,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="5429376346987783852" datatype="html" xml:space="preserve">
         <source>Even if it's above your maximum enabled resolution</source>
-        <target state="translated">Fins i tot si supera la resolució màxima activada</target>
+        <target state="translated">Fins i tot si supera la resolució màxima habilitada</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-live.component.html</context>
           <context context-type="linenumber">205</context>
@@ -14394,7 +14394,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="3283660108004661843" datatype="html" xml:space="preserve">
         <source>Enable remote runners for lives</source>
-        <target state="translated">Habilitar codificadors remots per transcodificar directes</target>
+        <target state="translated">Habilita els executors remots pels directes</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-live.component.html</context>
           <context context-type="linenumber">217</context>
@@ -14402,7 +14402,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="2752892225115021926" datatype="html" xml:space="preserve">
         <source>Use <x id="START_LINK" ctype="x-a" equiv-text="&lt;a routerLink=&quot;/admin/settings/system/runners/runners-list&quot;&gt;"/>remote runners<x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a&gt;"/> to process live transcoding.</source>
-        <target state="translated">Utilitzar <x id="START_LINK" ctype="x-a" equiv-text="&lt;a routerLink=&quot;/admin/settings/system/runners/runners-list&quot;&gt;"/>executors remots<x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a&gt;"/> per processar la transcodificació de directes.</target>
+        <target state="translated">Utilitza <x id="START_LINK" ctype="x-a" equiv-text="&lt;a routerLink=&quot;/admin/settings/system/runners/runners-list&quot;&gt;"/>executors remots<x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a&gt;"/> per processar la transcodificació dels directes.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-live.component.html</context>
           <context context-type="linenumber">220</context>
@@ -14410,7 +14410,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="2281161665447607254" datatype="html" xml:space="preserve">
         <source>Allow live streaming</source>
-        <target state="translated">Permetre l'emissió en directe</target>
+        <target state="translated">Permet l'emissió en directe</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-live.component.html</context>
           <context context-type="linenumber">25</context>
@@ -14418,7 +14418,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="6759167469686242835" datatype="html" xml:space="preserve">
         <source>Transcoding enabled for live streams</source>
-        <target state="translated">Transcodificació habilitada per als directes</target>
+        <target state="translated">Transcodificació habilitada pels directes</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-live.component.html</context>
           <context context-type="linenumber">152</context>
@@ -14442,7 +14442,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="210131859223873198" datatype="html" xml:space="preserve">
         <source>Edit your platform homepage</source>
-        <target state="translated">Editar la pàgina d'inici de la plataforma</target>
+        <target state="translated">Edita la pàgina d'inici de la plataforma</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/config.routes.ts</context>
           <context context-type="linenumber">114</context>
@@ -14542,7 +14542,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="8212237880239644112" datatype="html" xml:space="preserve">
         <source>Same as VOD transcoding, transcoding live streams so that they are in a streamable form that any device can play. Requires a beefy CPU, and then some.</source>
-        <target state="translated">Igual que la transcodificació de VOD, transcodifica els directes per a que es puguin reproduir a qualsevol dispositiu. Requereix un processador potent i més.</target>
+        <target state="translated">Igual que la transcodificació de VOD, transcodifica els directes perquè es puguin reproduir a qualsevol dispositiu. Requereix un processador molt potent.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-live.component.html</context>
           <context context-type="linenumber">138</context>
@@ -14550,7 +14550,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="4560217482714993155" xml:space="preserve">
         <source>Transcoding enabled</source>
-        <target state="translated">Transcodificació habilitada</target>
+        <target state="translated">Transcodificació activada</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-vod.component.html</context>
           <context context-type="linenumber">35</context>
@@ -14566,7 +14566,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="7452751710576287271" datatype="html" xml:space="preserve">
         <source>Allow additional extensions</source>
-        <target state="translated">Permetre extensions addicionals</target>
+        <target state="translated">Permet extensions addicionals</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-vod.component.html</context>
           <context context-type="linenumber">46</context>
@@ -14574,7 +14574,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="5698272164915890247" datatype="html" xml:space="preserve">
         <source>Allows users to upload videos with additional extensions than .mp4, .ogv and .webm (for example: .avi, .mov, .mkv etc).</source>
-        <target state="translated">Permetre la pujada de vídeos amb extensions diferents de .mp4, .ogv i .webm (per exemple: .avi, .mov, .mkv, etc.).</target>
+        <target state="translated">Permet que els usuaris pengin vídeos amb extensions diferents de .mp4, .ogv i .webm (per exemple: .avi, .mov, .mkv, etc.).</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-vod.component.html</context>
           <context context-type="linenumber">49</context>
@@ -14582,7 +14582,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="1823941382992046371" datatype="html" xml:space="preserve">
         <source>Allow audio files upload</source>
-        <target state="translated">Permetre la pujada de fitxers d'àudio</target>
+        <target state="translated">Permet la pujada de fitxers d'àudio</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-vod.component.html</context>
           <context context-type="linenumber">57</context>
@@ -14590,7 +14590,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="8340360585610503574" datatype="html" xml:space="preserve">
         <source>Allows users to upload .mp3, .ogg, .wma, .flac, .aac, or .ac3 audio files.</source>
-        <target state="translated">Permetre la pujada de fitxers d'àudio .mp3, .ogg, .wma, .flac, .aac, o .ac3.</target>
+        <target state="translated">Permet la pujada de fitxers d'àudio .mp3, .ogg, .wma, .flac, .aac, o .ac3.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-vod.component.html</context>
           <context context-type="linenumber">60</context>
@@ -14598,7 +14598,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="5867513506373651775" datatype="html" xml:space="preserve">
         <source>The file will be merged in a still image video with the preview file on upload.</source>
-        <target state="translated">El fitxer es fusionarà en una imatge amb el fitxer de previsualització en carregar-lo.</target>
+        <target state="translated">El fitxer es fusionarà en un vídeo d'imatge fixa amb el fitxer de previsualització en carregar-lo.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-vod.component.html</context>
           <context context-type="linenumber">61</context>
@@ -14606,7 +14606,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="8718102504014634857" datatype="html" xml:space="preserve">
         <source>Keep a version of the input file</source>
-        <target state="translated">Conservar una versió del fitxer original</target>
+        <target state="translated">Conserva una versió del fitxer d'entrada</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-vod.component.html</context>
           <context context-type="linenumber">69</context>
@@ -14614,7 +14614,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="1143448052369512390" datatype="html" xml:space="preserve">
         <source>If enabled, the input file is not deleted after transcoding but moved in a dedicated folder or object storage</source>
-        <target state="translated">Si l'opció està habilitada el fitxer original no s'eliminarà després de la transcodificació, sinó que es mourà a una carpeta dedicada o a «Object Storage»</target>
+        <target state="translated">Si l'opció està habilitada, el fitxer d'entrada no s'eliminarà després de la transcodificació, sinó que es mourà a una carpeta dedicada o a emmagatzematge d'objectes</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-vod.component.html</context>
           <context context-type="linenumber">72</context>
@@ -14638,7 +14638,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="7432023059007277803" datatype="html" xml:space="preserve">
         <source>If you also enable HLS output, video storage will be multiplied by 2</source>
-        <target state="translated">Si també activeu la sortida HLS, l'emmagatzematge de vídeo es multiplicarà per dos</target>
+        <target state="translated">Si també activeu la sortida HLS, l'emmagatzematge de vídeo es duplicarà</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-vod.component.html</context>
           <context context-type="linenumber">89</context>
@@ -14678,7 +14678,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="3823200654587476401" datatype="html" xml:space="preserve">
         <source>If you also enable Web Videos output, video storage will be multiplied by 2</source>
-        <target state="translated">Si també activeu la sortida de vídeos web, l'emmagatzematge de vídeo es multiplicarà per dos</target>
+        <target state="translated">Si també activeu la sortida de Web Videos, l'emmagatzematge de vídeo es duplicarà</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-vod.component.html</context>
           <context context-type="linenumber">104</context>
@@ -14686,7 +14686,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="5811357017333797674" datatype="html" xml:space="preserve">
         <source><x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/>Requires ffmpeg &gt;= 4.1<x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/><x id="START_PARAGRAPH" ctype="x-p" equiv-text="&lt;p&gt;"/>Generate HLS playlists and fragmented MP4 files resulting in a better playback than with Web Videos:<x id="CLOSE_PARAGRAPH" ctype="x-p" equiv-text="&lt;/p&gt;"/><x id="START_UNORDERED_LIST" ctype="x-ul" equiv-text="&lt;ul&gt;"/><x id="START_LIST_ITEM" ctype="x-li" equiv-text="&lt;li&gt;"/>Resolution change is smoother<x id="CLOSE_LIST_ITEM" ctype="x-li" equiv-text="&lt;/li&gt;"/><x id="START_LIST_ITEM" ctype="x-li" equiv-text="&lt;li&gt;"/>Faster playback especially with long videos<x id="CLOSE_LIST_ITEM" ctype="x-li" equiv-text="&lt;/li&gt;"/><x id="START_LIST_ITEM" ctype="x-li" equiv-text="&lt;li&gt;"/>More stable playback (less bugs/infinite loading)<x id="CLOSE_LIST_ITEM" ctype="x-li" equiv-text="&lt;/li&gt;"/><x id="CLOSE_UNORDERED_LIST" ctype="x-ul" equiv-text="&lt;/ul&gt;"/></source>
-        <target state="translated"><x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/>Requereix ffmpeg &gt;= 4.1<x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/><x id="START_PARAGRAPH" ctype="x-p" equiv-text="&lt;p&gt;"/>Genera llistes de reproducció HLS i fitxers MP4 fragmentats, cosa que resulta en una reproducció millor que amb els vídeos web:<x id="CLOSE_PARAGRAPH" ctype="x-p" equiv-text="&lt;/p&gt;"/><x id="START_UNORDERED_LIST" ctype="x-ul" equiv-text="&lt;ul&gt;"/><x id="START_LIST_ITEM" ctype="x-li" equiv-text="&lt;li&gt;"/>El canvi de resolució és més suau<x id="CLOSE_LIST_ITEM" ctype="x-li" equiv-text="&lt;/li&gt;"/><x id="START_LIST_ITEM" ctype="x-li" equiv-text="&lt;li&gt;"/>Reproducció més ràpida, especialment amb vídeos llargs<x id="CLOSE_LIST_ITEM" ctype="x-li" equiv-text="&lt;/li&gt;"/><x id="START_LIST_ITEM" ctype="x-li" equiv-text="&lt;li&gt;"/>Reproducció més estable (menys errors/càrrega infinita)<x id="CLOSE_LIST_ITEM" ctype="x-li" equiv-text="&lt;/li&gt;"/><x id="CLOSE_UNORDERED_LIST" ctype="x-ul" equiv-text="&lt;/ul&gt;"/></target>
+        <target state="translated"><x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/>Requereix ffmpeg &gt;= 4.1<x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/><x id="START_PARAGRAPH" ctype="x-p" equiv-text="&lt;p&gt;"/>Genera llistes de reproducció HLS i fitxers MP4 fragmentats, la qual cosa permet una millor reproducció que amb Web Videos: <x id="CLOSE_PARAGRAPH" ctype="x-p" equiv-text="&lt;/p&gt;"/><x id="START_UNORDERED_LIST" ctype="x-ul" equiv-text="&lt;ul&gt;"/><x id="START_LIST_ITEM" ctype="x-li" equiv-text="&lt;li&gt;"/>El canvi de resolució és més suau<x id="CLOSE_LIST_ITEM" ctype="x-li" equiv-text="&lt;/li&gt;"/><x id="START_LIST_ITEM" ctype="x-li" equiv-text="&lt;li&gt;"/>Reproducció més ràpida, especialment amb vídeos llargs<x id="CLOSE_LIST_ITEM" ctype="x-li" equiv-text="&lt;/li&gt;"/><x id="START_LIST_ITEM" ctype="x-li" equiv-text="&lt;li&gt;"/>Reproducció més estable (menys errors/càrrega infinita)<x id="CLOSE_LIST_ITEM" ctype="x-li" equiv-text="&lt;/li&gt;"/><x id="CLOSE_UNORDERED_LIST" ctype="x-ul" equiv-text="&lt;/ul&gt;"/></target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-vod.component.html</context>
           <context context-type="linenumber">109</context>
@@ -14694,7 +14694,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="1638224906868555688" datatype="html" xml:space="preserve">
         <source>Split audio and video streams</source>
-        <target state="translated">Separar els fluxos d'àudio i vídeo</target>
+        <target state="translated">Separa els fluxos d'àudio i vídeo</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-vod.component.html</context>
           <context context-type="linenumber">125</context>
@@ -14718,7 +14718,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="4806060468959678872" datatype="html" xml:space="preserve">
         <source>This option adds the ability for the HLS player to propose the "Audio only" quality to users.</source>
-        <target state="translated">Aquesta opció afegeix la possibilitat que el reproductor HLS ofereixi qualitat «només àudio».</target>
+        <target state="translated">Aquesta opció afegeix la possibilitat que el reproductor HLS ofereixi «Només l'àudio» als usuaris.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-vod.component.html</context>
           <context context-type="linenumber">131</context>
@@ -14726,7 +14726,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="7702925566184017292" datatype="html" xml:space="preserve">
         <source>It also saves disk space by not duplicating the audio stream in each resolution file</source>
-        <target state="translated">Això també estalvia espai al disc en no duplicar el flux d'àudio per a cada resolució de fitxer</target>
+        <target state="translated">Això també estalvia espai al disc, ja que no duplica el flux d'àudio per a cada fitxer de resolució</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-vod.component.html</context>
           <context context-type="linenumber">132</context>
