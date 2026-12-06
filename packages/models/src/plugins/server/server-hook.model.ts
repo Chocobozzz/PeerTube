@@ -194,7 +194,10 @@ export const serverFilterHookObject = {
   'filter:api.account.get.result': true,
 
   // Peertube >= 9.0
-  'filter:sitemap.pages.list.result': true
+  'filter:sitemap.pages.list.result': true,
+
+  // Peertube >= 9.1
+  'filter:email.message.result': true
 }
 
 export type ServerFilterHookName = keyof typeof serverFilterHookObject

@@ -572,6 +572,17 @@ async function register ({ registerHook, registerSetting, settingsManager, stora
     }
   })
 
+  registerHook({
+    target: 'filter:email.message.result',
+    handler: (message, { template }) => {
+      if (template === 'password-reset') {
+        return { ...message, headers: { ...message.headers, 'X-Custom-Header': 'custom value' } }
+      }
+
+      return message
+    }
+  })
+
   // Upload/import/live attributes
   for (const target of [
     'filter:api.video.upload.video-attribute.result',

@@ -509,6 +509,12 @@ export class Emailer {
         }
       }
 
+      sendMailOptions.message = await Hooks.wrapObject(
+        sendMailOptions.message,
+        'filter:email.message.result',
+        { template: 'template' in options ? options.template : undefined }
+      )
+
       try {
         const res = await email.send(sendMailOptions)
 

@@ -1181,6 +1181,18 @@ describe('Test plugin filter hooks', function () {
 
       expect(email['subject']).to.contain('Custom subject')
     })
+
+    it('Should run filter:email.message.result', async function () {
+      const preEmailCount = emails.length
+      await server.users.askResetPassword({ email: emailAddress })
+
+      await waitJobs(server)
+      expect(emails).to.have.lengthOf(preEmailCount + 1)
+
+      const email = emails[preEmailCount]
+
+      expect(email['headers']['x-custom-header']).to.equal('custom value')
+    })
   })
 
   describe('Notifications', function () {
