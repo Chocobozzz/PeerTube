@@ -212,6 +212,7 @@ server {
 
     send_timeout            10m;
     proxy_request_buffering off;
+    client_body_buffer_size 1m;
 
     proxy_pass http://$peertube_pool;
   }
@@ -226,6 +227,7 @@ server {
 
     send_timeout            10m;
     proxy_request_buffering off;
+    client_body_buffer_size 1m;
 
     proxy_pass http://$peertube_pool;
   }
