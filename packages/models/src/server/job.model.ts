@@ -82,7 +82,6 @@ export type ActivitypubHttpFetcherPayload = {
   type: FetchType
   videoId?: number
   accountId?: number
-  abortSignal?: AbortSignal
 }
 
 export type ActivitypubHttpUnicastPayload = {
