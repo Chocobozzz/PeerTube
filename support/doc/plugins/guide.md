@@ -1143,6 +1143,30 @@ You can take inspiration from core PeerTube themes in [client/src/sass/applicati
 
 Left menu links can be filtered (add/remove a section or add/remove links) using the `filter:left-menu.links.create.result` client hook.
 
+#### Generate the homepage dynamically
+
+The instance homepage is a markdown/custom markup content configured by the administrator.
+A plugin can modify it before it is rendered using the `filter:home.homepage-markup.build.result` client hook, and can use `peertubeHelpers.getChannelPlaylists` to load all the playlists of a channel.
+
+For example, to append all the playlists of a channel (sorted by their position in the channel) to the homepage:
+
+```js
+async function register ({ registerHook, peertubeHelpers }) {
+  registerHook({
+    target: 'filter:home.homepage-markup.build.result',
+    handler: async markup => {
+      const playlists = await peertubeHelpers.getChannelPlaylists({ channelHandle: 'my_channel@example.com' })
+
+      const playlistsMarkup = playlists
+        .map(p => `<peertube-playlist-miniature data-uuid="${p.uuid}"></peertube-playlist-miniature>`)
+        .join('\n')
+
+      return markup + '\n' + playlistsMarkup
+    }
+  })
+}
+```
+
 #### Create client page
 
 To create a client page, register a new client route:
