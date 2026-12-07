@@ -3,6 +3,7 @@ import { Injectable, inject } from '@angular/core'
 import { RestExtractor } from '@app/core'
 import {
   AutomaticTagAvailable,
+  AutomaticTagAvailableType,
   CommentAutomaticTagPolicies,
   VideoAutoTagPolicies,
   VideoAutomaticTagPoliciesUpdate
@@ -16,6 +17,21 @@ export class AutomaticTagService {
   private restExtractor = inject(RestExtractor)
 
   private static BASE_AUTOMATIC_TAGS_URL = environment.apiUrl + '/api/v1/automatic-tags/'
+
+  static getPolicyLabelUnsafeHTML (tag: { name: string, type: AutomaticTagAvailableType }) {
+    switch (tag.type) {
+      case 'watched-words-list':
+        return $localize`That contain any word from your <strong>${tag.name}</strong> watched word list`
+
+      case 'plugin':
+        return $localize`That are tagged <strong>${tag.name}</strong> by a plugin`
+
+      default:
+        if (tag.name === 'external-link') return $localize`That contain <strong>an external link</strong>`
+
+        return $localize`That are tagged <strong>${tag.name}</strong>`
+    }
+  }
 
   listAvailable (options: {
     accountName: string

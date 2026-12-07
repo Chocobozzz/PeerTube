@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, ChangeDetectionStrategy } from '@angular/core'
+import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core'
 import { FormsModule } from '@angular/forms'
 import { ActivatedRoute } from '@angular/router'
 import { AuthService, HtmlRendererService, Notifier } from '@app/core'
@@ -29,11 +29,7 @@ export class MyAutoTagPoliciesComponent implements OnInit {
   }
 
   getLabelText (tag: { name: string, type: AutomaticTagAvailableType }) {
-    const text = tag.name === 'external-link'
-      ? $localize`That contain <strong>an external link</strong>`
-      : $localize`That contain any word from your <strong>${tag.name}</strong> watched word list`
-
-    return this.html.toSimpleSafeHtml(text)
+    return this.html.toSimpleSafeHtml(AutomaticTagService.getPolicyLabelUnsafeHTML(tag))
   }
 
   updatePolicies () {

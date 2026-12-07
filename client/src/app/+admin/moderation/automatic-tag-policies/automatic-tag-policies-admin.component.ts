@@ -29,11 +29,7 @@ export class AutomaticTagPoliciesAdminComponent implements OnInit {
   }
 
   getLabelText (tag: { name: string, type: AutomaticTagAvailableType }) {
-    const text = tag.name === 'external-link'
-      ? $localize`That contain <strong>an external link</strong>`
-      : $localize`That contain any word from your <strong>${tag.name}</strong> watched word list`
-
-    return this.html.toSimpleSafeHtml(text)
+    return this.html.toSimpleSafeHtml(AutomaticTagService.getPolicyLabelUnsafeHTML(tag))
   }
 
   updatePolicies () {
