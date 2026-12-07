@@ -1,7 +1,7 @@
 import { buildAspectRatio, forceNumber, pick, redactUrlSecrets } from '@peertube/peertube-core-utils'
 import { VideoResolution, VideoStereo3D } from '@peertube/peertube-models'
 import ffmpeg, { FfprobeData } from 'fluent-ffmpeg'
-import { buildInputFormatWhitelistOptions } from './ffmpeg-utils.js'
+import { buildInputFormatWhitelistOptions, buildInputHttpOptions } from './ffmpeg-utils.js'
 
 /**
  * Helpers to run ffprobe and extract data from the JSON output
@@ -17,7 +17,7 @@ export function ffprobePromise (
   return new Promise<FfprobeData>((res, rej) => {
     const formatWhitelistOptions = buildInputFormatWhitelistOptions(input, pick(options, [ 'disableFormatWhitelist' ]))
 
-    ffmpeg.ffprobe(input, [ '-show_chapters', ...formatWhitelistOptions ], (err, data) => {
+    ffmpeg.ffprobe(input, [ '-show_chapters', ...formatWhitelistOptions, ...buildInputHttpOptions(input) ], (err, data) => {
       if (err) {
         // The input can be a pre-signed URL or a RTMP URL containing the stream key: don't leak them in logs
         err.message = redactUrlSecrets(err.message)

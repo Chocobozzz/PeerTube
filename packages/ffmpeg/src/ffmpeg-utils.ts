@@ -102,6 +102,17 @@ export function buildInputFormatWhitelistOptions (input: unknown, options: { dis
   return []
 }
 
+// Reduce number of requests when seeking HTTP sources (we seek a lot for fragmented mp4)
+const HTTP_SHORT_SEEK_SIZE = 8 * 1024 * 1024
+
+// Requires ffmpeg >= 4.4
+export function buildInputHttpOptions (input: unknown): string[] {
+  if (typeof input !== 'string') return []
+  if (!/^https?:\/\//i.test(input)) return []
+
+  return [ '-short_seek_size', HTTP_SHORT_SEEK_SIZE + '' ]
+}
+
 function isLocalFileInput (input: string) {
   if (/^file:/i.test(input)) return true
   // Windows drive letter

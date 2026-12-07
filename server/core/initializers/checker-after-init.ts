@@ -159,8 +159,8 @@ async function checkFFmpegVersion () {
 
   const { major, minor, patch } = semvar
 
-  if (major < 4 || (major === 4 && minor < 1)) {
-    logger.warn('Your ffmpeg version (%s) is outdated. PeerTube supports ffmpeg >= 4.1. Please upgrade ffmpeg.', version)
+  if (major < 4 || (major === 4 && minor < 4)) {
+    logger.warn('Your ffmpeg version (%s) is outdated. PeerTube supports ffmpeg >= 4.4. Please upgrade ffmpeg.', version)
   }
 
   if (major === 4 && minor === 4 && patch === 0) {

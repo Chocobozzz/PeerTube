@@ -8,7 +8,7 @@ Main dependencies supported by PeerTube:
  * `pnpm` >= 12.x
  * `postgres` >=14.x
  * `redis-server` >=6.2
- * `ffmpeg` >=4.3 (using a ffmpeg static build [is not recommended](https://github.com/Chocobozzz/PeerTube/issues/6308))
+ * `ffmpeg` >=4.4 (using a ffmpeg static build [is not recommended](https://github.com/Chocobozzz/PeerTube/issues/6308))
  * `python` >=3.8
  * `pip`
 
@@ -52,7 +52,7 @@ installing, and if it is too old, install a supported release from the
     ```sh
     sudo apt update
     sudo apt install certbot nginx ffmpeg postgresql postgresql-contrib openssl g++ make redis-server git cron wget
-    ffmpeg -version # Should be >= 4.1
+    ffmpeg -version # Should be >= 4.4
     g++ -v # Should be >= 5.x
     redis-server --version # Should be >= 6.x
     psql --version # Should be >= 14
@@ -257,7 +257,7 @@ sudo systemctl enable --now postgresql
 
     ```sh
     sudo dnf install nginx ffmpeg postgresql-server postgresql-contrib openssl gcc-c++ make redis git vim
-    ffmpeg -version # Should be >= 4.1
+    ffmpeg -version # Should be >= 4.4
     g++ -v # Should be >= 5.x
     redis-server --version # Should be >= 6.x
     ```

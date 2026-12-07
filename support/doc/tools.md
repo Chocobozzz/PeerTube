@@ -144,8 +144,8 @@ Ensure you have `node`, `ffmpeg` and `ffprobe` installed on your system:
 
 ```bash
 node --version # Should be >= 22.x
-ffprobe -version # Should be >= 4.3
-ffmpeg -version # Should be >= 4.3
+ffprobe -version # Should be >= 4.4
+ffmpeg -version # Should be >= 4.4
 ```
 
 If you want to use video transcription:

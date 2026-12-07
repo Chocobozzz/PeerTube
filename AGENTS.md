@@ -48,7 +48,7 @@ handled via FFmpeg, with optional distributed runners.
 - pnpm >= 12 (do **not** use npm or yarn for install)
 - PostgreSQL >= 14 with `pg_trgm` and `unaccent` extensions
 - Redis >= 6.x
-- FFmpeg >= 4.3
+- FFmpeg >= 4.4
 - Python >= 3.8 (for some test tooling)
 
 ### Install dependencies
