@@ -7,7 +7,7 @@ import { hostname } from 'os'
 import { join } from 'path'
 import { format as sqlFormat } from 'sql-formatter'
 import { isatty } from 'tty'
-import { createLogger as createWinstonLogger, format, transport, transports } from 'winston'
+import { createLogger as createWinstonLogger, format, Logger, transport, transports } from 'winston'
 import { FileTransportOptions } from 'winston/lib/winston/transports/index.js'
 import { isMainThread } from 'worker_threads'
 import { CONFIG } from '../initializers/config.js'
@@ -61,10 +61,20 @@ const processTagsFormat = format(info => {
   return info
 })
 
-export function buildWinstonLogger (options: {
-  labelSuffix?: string
-} = {}) {
-  const { labelSuffix } = options
+const labelWithSuffixFormat = format(info => {
+  const { labelSuffix } = info
+
+  if (labelSuffix) {
+    info.label = `${label} ${labelSuffix}`
+    delete info.labelSuffix
+  } else {
+    info.label = label
+  }
+
+  return info
+})
+
+function buildWinstonLogger () {
   const loggerTransports: transport[] = []
 
   const formatters = [
@@ -123,7 +133,7 @@ export function buildWinstonLogger (options: {
       }
       : undefined,
     format: format.combine(
-      labelFormatter(labelSuffix),
+      labelWithSuffixFormat(),
       processTagsFormat(),
       format.splat()
     ),
@@ -132,6 +142,11 @@ export function buildWinstonLogger (options: {
 }
 
 const rootWinstonLogger = buildWinstonLogger()
+
+// For code that needs a raw winston logger (plugins, libraries): reuse the root transport (avoid multiple file transports on the same file)
+export function buildWinstonChildLogger (labelSuffix: string) {
+  return rootWinstonLogger.child({ labelSuffix })
+}
 
 // Flush the logger so the file transport finishes its writes
 export function flushLogs (options: { timeoutMs?: number } = {}) {
@@ -241,7 +256,7 @@ const isLevelEnabled = (level: string) => {
   return enabled
 }
 
-function buildPeerTubeLogger (winstonLogger: ReturnType<typeof buildWinstonLogger>, boundTags: LoggerTag[]): PeerTubeLogger {
+function buildPeerTubeLogger (winstonLogger: Logger, boundTags: LoggerTag[]): PeerTubeLogger {
   const write = (level: string, args: any[]) => {
     if (!isLevelEnabled(level)) return
 

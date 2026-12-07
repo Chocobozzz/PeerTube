@@ -11,7 +11,7 @@ import { FileStorage, VideoBlacklistCreate } from '@peertube/peertube-models'
 import { Awaitable } from '@peertube/peertube-typescript-utils'
 import { toCompleteUUID } from '@server/helpers/custom-validators/misc.js'
 import { retryTransactionWrapper, runTransaction } from '@server/helpers/database-utils.js'
-import { buildWinstonLogger, createLogger } from '@server/helpers/logger.js'
+import { buildWinstonChildLogger, createLogger } from '@server/helpers/logger.js'
 import { CONFIG } from '@server/initializers/config.js'
 import { WEBSERVER } from '@server/initializers/constants.js'
 import { getProcessRole } from '@server/initializers/process-role.js'
@@ -75,7 +75,7 @@ export {
 // ---------------------------------------------------------------------------
 
 function buildPluginLogger (npmName: string) {
-  return buildWinstonLogger({ labelSuffix: npmName })
+  return buildWinstonChildLogger(npmName)
 }
 
 function buildDatabaseHelpers () {

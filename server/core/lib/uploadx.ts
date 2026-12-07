@@ -1,7 +1,7 @@
 import { install as logtapeInstall } from '@logtape/adaptor-winston'
 import { ServerFilterHookName } from '@peertube/peertube-models'
 import { getLowercaseExtension } from '@peertube/peertube-node-utils'
-import { buildWinstonLogger } from '@server/helpers/logger.js'
+import { buildWinstonChildLogger } from '@server/helpers/logger.js'
 import { buildVideoUploadFileExtension, getResumableUploadPath } from '@server/helpers/upload.js'
 import { generateRandomString } from '@server/helpers/utils.js'
 import { CONFIG } from '@server/initializers/config.js'
@@ -28,7 +28,7 @@ import express, { NextFunction, Request, RequestHandler, Response, ResumableUplo
 import { remove } from 'fs-extra/esm'
 import { basename, extname, join } from 'path'
 
-const logger = buildWinstonLogger({ labelSuffix: 'uploadx' })
+const logger = buildWinstonChildLogger('uploadx')
 logtapeInstall(logger)
 
 // Uploadx handler that knows where its uploads are stored (local disk or object storage staging)
