@@ -123,7 +123,7 @@ guide](https://docs.joinpeertube.org/contribute/getting-started) to know how, it
 You can also join the cheerful bunch that makes our community<a name="contact"></a>:
 
 * Matrix (bridged on [Discord](https://discord.gg/wj8DDUT)): **[#peertube:matrix.org](https://matrix.to/#/#peertube:matrix.org)**
-* Forum: [https://framacolibri.org/c/peertube](https://framacolibri.org/c/peertube)
+* Forum: [https://forum.peertube.org](https://forum.peertube.org)
 
 Feel free to reach out if you have any questions or ideas! :speech_balloon:
 
