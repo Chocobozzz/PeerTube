@@ -1,7 +1,7 @@
 import { HttpHeaderResponse } from '@angular/common/http'
 import { Injectable, LOCALE_ID, inject } from '@angular/core'
 import { Router } from '@angular/router'
-import { DateFormat, dateToHuman } from '@app/helpers'
+import { DateFormat, dateToHuman, formatICU } from '@app/helpers'
 import { HttpStatusCode, HttpStatusCodeType, ResultList } from '@peertube/peertube-models'
 import { PeerTubeHTTPError, PeerTubeReconnectError } from '@root-helpers/errors'
 import { throwError as observableThrowError } from 'rxjs'
@@ -111,11 +111,20 @@ export class RestExtractor {
     }
 
     if (err.status === HttpStatusCode.TOO_MANY_REQUESTS_429) {
-      const secondsLeft = err.headers.get('retry-after')
+      const secondsLeft = parseInt(err.headers.get('retry-after'), 10)
 
-      if (secondsLeft) {
-        const minutesLeft = Math.floor(parseInt(secondsLeft, 10) / 60)
-        return $localize`Too many attempts, please try again after ${minutesLeft} minutes.`
+      if (secondsLeft > 0) {
+        if (secondsLeft < 60) {
+          return formatICU(
+            $localize`Too many attempts, please try again in {seconds, plural, =1 {1 second} other {{seconds} seconds}}.`,
+            { seconds: secondsLeft }
+          )
+        }
+
+        return formatICU(
+          $localize`Too many attempts, please try again in {minutes, plural, =1 {1 minute} other {{minutes} minutes}}.`,
+          { minutes: Math.ceil(secondsLeft / 60) }
+        )
       }
 
       return $localize`Too many attempts, please try again later.`
