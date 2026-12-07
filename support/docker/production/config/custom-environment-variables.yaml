@@ -437,6 +437,9 @@ trending:
     interval_days:
       __name: PEERTUBE_TRENDING_VIDEOS_INTERVAL_DAYS
       __format: json
+    max_videos_per_channel:
+      __name: PEERTUBE_TRENDING_VIDEOS_MAX_VIDEOS_PER_CHANNEL
+      __format: json
     algorithms:
       enabled:
         __name: PEERTUBE_TRENDING_VIDEOS_ALGORITHMS_ENABLED

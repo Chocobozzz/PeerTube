@@ -471,6 +471,7 @@ export const CONFIG = buildConfig({
   TRENDING: {
     VIDEOS: {
       INTERVAL_DAYS: staticKey<number>('trending.videos.interval_days'),
+      MAX_VIDEOS_PER_CHANNEL: staticKey<number>('trending.videos.max_videos_per_channel'),
       ALGORITHMS: {
         ENABLED: dynamicKey<string[]>('trending.videos.algorithms.enabled'),
         DEFAULT: dynamicKey<string>('trending.videos.algorithms.default')

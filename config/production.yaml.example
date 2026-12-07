@@ -428,6 +428,9 @@ trending:
   videos:
     interval_days: 7 # Compute trending videos for the last x days for 'most-viewed' algorithm
 
+    # Max number of videos of the same channel displayed in the global 'hot'/'best'/'most-viewed' trending lists
+    max_videos_per_channel: 3
+
     algorithms:
       enabled:
         - 'hot' # Adaptation of Reddit's 'Hot' algorithm

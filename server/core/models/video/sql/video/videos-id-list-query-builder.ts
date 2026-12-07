@@ -120,6 +120,9 @@ export type BuildVideosListQueryOptions = {
 
   trendingDays: number
 
+  // Ignored when the list is filtered on a channel or an account
+  trendingMaxVideosPerChannel?: number
+
   // Used to include user history information, exclude blocked videos, include internal videos, adapt hot algorithm...
   user?: MUserAccountId
 
@@ -429,6 +432,12 @@ export class VideosIdListQueryBuilder extends AbstractRunQuery {
       ? `WITH ${this.cte.join(', ')} `
       : ''
 
+    const maxVideosPerChannel = this.getTrendingMaxVideosPerChannel(options)
+    if (maxVideosPerChannel) {
+      this.query = cteString + this.buildMaxVideosPerChannelQuery({ maxVideosPerChannel, isCount: options.isCount === true })
+      return
+    }
+
     this.query = cteString +
       'SELECT ' + this.attributes.join(', ') + ' ' +
       'FROM "video" ' + this.joins.join(' ') + ' ' +
@@ -436,6 +445,65 @@ export class VideosIdListQueryBuilder extends AbstractRunQuery {
       this.group + ' ' +
       this.having + ' ' +
       this.sort + ' ' +
+      this.limit + ' ' +
+      this.offset
+  }
+
+  // ---------------------------------------------------------------------------
+
+  private getTrendingMaxVideosPerChannel (options: BuildVideosListQueryOptions) {
+    const max = forceNumber(options.trendingMaxVideosPerChannel ?? 0)
+    if (!max || max <= 0) return undefined
+    if (!options.sort) return undefined
+
+    if (options.videoChannelId || options.accountId || options.videoPlaylistId || options.historyOfUser) return undefined
+    if (options.channelNameOneOf && options.channelNameOneOf.length !== 0) return undefined
+
+    const { field } = buildSortDirectionAndField(options.sort)
+    if (![ 'hot', 'best', 'trending' ].includes(field)) return undefined
+
+    return max
+  }
+
+  private buildMaxVideosPerChannelQuery (options: {
+    maxVideosPerChannel: number
+    isCount: boolean
+  }) {
+    const { maxVideosPerChannel, isCount } = options
+
+    this.replacements.trendingMaxVideosPerChannel = maxVideosPerChannel
+
+    const where = 'FROM "video" ' + this.joins.join(' ') + ' ' +
+      'WHERE ' + this.and.join(' AND ') + ' '
+
+    // Each channel contributes at most maxVideosPerChannel videos: no need to compute the score
+    if (isCount) {
+      return 'SELECT COALESCE(SUM("channelTotal"), 0)::integer AS "total" FROM (' +
+        'SELECT LEAST(COUNT(*), :trendingMaxVideosPerChannel) AS "channelTotal" ' +
+        where +
+        'GROUP BY "video"."channelId"' +
+        ') AS "channelCounts"'
+    }
+
+    const sortDirection = this.sort.startsWith('ORDER BY "score" ASC')
+      ? 'ASC'
+      : 'DESC'
+
+    const scored = 'SELECT ' +
+      [ ...this.attributes, '"video"."channelId" AS "trendingChannelId"' ].join(', ') +
+      ' ' +
+      where +
+      this.group + ' ' +
+      this.having
+
+    const ranked = 'SELECT "scored".*, ROW_NUMBER() OVER (' +
+      `  PARTITION BY "scored"."trendingChannelId" ORDER BY "scored"."score" ${sortDirection}, "scored"."id" ASC` +
+      ') AS "channelRank" ' +
+      `FROM (${scored}) AS "scored"`
+
+    return `SELECT "ranked".* FROM (${ranked}) AS "ranked" ` +
+      'WHERE "ranked"."channelRank" <= :trendingMaxVideosPerChannel ' +
+      `ORDER BY "ranked"."score" ${sortDirection}, "ranked"."id" ASC ` +
       this.limit + ' ' +
       this.offset
   }
@@ -1144,7 +1212,7 @@ export class VideosIdListQueryBuilder extends AbstractRunQuery {
 
     // Sort by aggregation
     if ([ 'trending', 'hot', 'best' ].includes(column)) {
-      this.sort = `ORDER BY "score" ${direction}`
+      this.sort = `ORDER BY "score" ${direction}, "video"."id" ASC`
       return
     }
 

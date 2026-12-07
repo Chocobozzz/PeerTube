@@ -1329,6 +1329,11 @@
               "type": "integer",
               "default": 7
             },
+            "max_videos_per_channel": {
+              "description": "Max number of videos of the same channel displayed in the global 'hot'/'best'/'most-viewed' trending lists",
+              "type": "integer",
+              "default": 3
+            },
             "algorithms": {
               "type": "object",
               "properties": {

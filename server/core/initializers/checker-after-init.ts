@@ -68,6 +68,7 @@ function checkConfig () {
   checkVideoFilesLifecycleConfig()
   checkThumbnailsConfig()
   checkBrowseVideosConfig()
+  checkTrendingConfig()
   checkTrackerConfig()
   checkDatabaseReadReplicasConfig()
 }
@@ -551,4 +552,12 @@ function checkBrowseVideosConfig () {
 
   const scopeError = getBrowseVideosDefaultScopeError(CONFIG.CLIENT.BROWSE_VIDEOS.DEFAULT_SCOPE)
   if (scopeError) throw new Error(scopeError)
+}
+
+function checkTrendingConfig () {
+  const maxVideosPerChannel = CONFIG.TRENDING.VIDEOS.MAX_VIDEOS_PER_CHANNEL
+
+  if (!Number.isInteger(maxVideosPerChannel) || maxVideosPerChannel < 0) {
+    throw new Error('trending.videos.max_videos_per_channel must be an integer >= 0')
+  }
 }

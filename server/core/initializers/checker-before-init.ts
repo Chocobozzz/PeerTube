@@ -143,6 +143,7 @@ export function checkMissedConfig () {
     'import.video_channel_synchronization.full_sync_videos_limit',
     'auto_blacklist.videos.of_users.enabled',
     'trending.videos.interval_days',
+    'trending.videos.max_videos_per_channel',
     'client.videos.miniature.prefer_author_display_name',
     'client.browse_videos.default_sort',
     'client.browse_videos.default_scope',

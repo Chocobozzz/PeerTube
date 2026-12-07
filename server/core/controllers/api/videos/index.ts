@@ -1,5 +1,6 @@
 import { HttpStatusCode, VideoChannelActivityAction } from '@peertube/peertube-models'
 import { pickCommonVideoQuery } from '@server/helpers/query.js'
+import { CONFIG } from '@server/initializers/config.js'
 import { scheduleVideoRefreshIfNeeded } from '@server/lib/activitypub/videos/index.js'
 import { openapiOperationDoc } from '@server/middlewares/doc.js'
 import { allowReplicaReadsToController } from '@server/middlewares/replica-reads.js'
@@ -182,6 +183,7 @@ async function listVideos (req: express.Request, res: express.Response) {
       orLocalVideos: true
     },
     user: res.locals.oauth ? res.locals.oauth.token.User : undefined,
+    trendingMaxVideosPerChannel: CONFIG.TRENDING.VIDEOS.MAX_VIDEOS_PER_CHANNEL,
     countVideos
   }, 'filter:api.videos.list.params')
 

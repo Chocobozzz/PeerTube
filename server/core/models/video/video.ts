@@ -1247,6 +1247,7 @@ export class VideoModel extends SequelizeModel<VideoModel> {
         | 'localRedundancy'
         | 'tableAttributes'
         | 'idRange'
+        | 'trendingMaxVideosPerChannel'
       >
   ) {
     if (options.skipPrivateIncludeCheck !== true) {
@@ -1297,7 +1298,8 @@ export class VideoModel extends SequelizeModel<VideoModel> {
         'localRedundancy',
         'includeRedundancy',
         'tableAttributes',
-        'idRange'
+        'idRange',
+        'trendingMaxVideosPerChannel'
       ]),
 
       serverAccountIdForBlock: serverActor.Account.id,
