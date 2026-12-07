@@ -2,8 +2,8 @@ import { NgStyle } from '@angular/common'
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, computed, inject, input, output } from '@angular/core'
 import { Router } from '@angular/router'
 import { Notifier, ServerService, User, UserService } from '@app/core'
-import { Video } from '@app/shared/shared-main/video/video.model'
 import { LinkComponent } from '@app/shared/shared-main/common/link.component'
+import { Video } from '@app/shared/shared-main/video/video.model'
 import { VideoListParams, VideoService } from '@app/shared/shared-main/video/video.service'
 import { VideoPlaylistService } from '@app/shared/shared-video-playlist/video-playlist.service'
 import { objectKeysTyped } from '@peertube/peertube-core-utils'
@@ -105,13 +105,18 @@ export class VideosListMarkupComponent implements CustomMarkupComponent, OnInit 
     const playlistId = this.playlistId()
     if (playlistId) return this.getPlaylistVideosObservable(playlistId)
 
+    return this.userService.getAnonymousOrLoggedUser()
+      .pipe(switchMap(user => this.getListVideosObservable(user)))
+  }
+
+  private getListVideosObservable (user: User) {
     const options: VideoListParams = {
       videoPagination: {
         currentPage: 1,
         itemsPerPage: this.count()
       },
       categoryOneOf: this.categoryOneOf(),
-      languageOneOf: this.languageOneOf(),
+      languageOneOf: this.buildLanguageOneOf(user),
       host: this.host(),
       isLocal: this.isLocal(),
       isLive: this.isLive(),
@@ -140,6 +145,13 @@ export class VideosListMarkupComponent implements CustomMarkupComponent, OnInit 
     }
 
     return obs.pipe(map(({ data }) => data))
+  }
+
+  private buildLanguageOneOf (user: User) {
+    const languageOneOf = this.languageOneOf()
+    if (languageOneOf?.length > 0) return languageOneOf
+
+    return user.videoLanguages ?? undefined
   }
 
   private getPlaylistVideosObservable (playlistId: string) {
