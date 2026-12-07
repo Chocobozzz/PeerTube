@@ -23,7 +23,7 @@ import { ActorAvatarComponent } from '../shared-actor-image/actor-avatar.compone
 import { ActorHostComponent } from '../shared-actor/actor-host.component'
 import { GlobalIconComponent } from '../shared-icons/global-icon.component'
 import { LinkComponent } from '../shared-main/common/link.component'
-import { DateToggleComponent } from '../shared-main/date/date-toggle.component'
+import { VideoPublicationDateComponent } from '../shared-main/video/video-publication-date.component'
 import { Video } from '../shared-main/video/video.model'
 import { VideoService } from '../shared-main/video/video.service'
 import { VideoThumbnailComponent } from '../shared-thumbnail/video-thumbnail.component'
@@ -51,7 +51,7 @@ export type MiniatureDisplayOptions = {
     VideoThumbnailComponent,
     ActorAvatarComponent,
     LinkComponent,
-    DateToggleComponent,
+    VideoPublicationDateComponent,
     VideoViewsCounterComponent,
     VideoActionsDropdownComponent,
     ActorHostComponent,

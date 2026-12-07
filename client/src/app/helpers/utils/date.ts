@@ -21,6 +21,11 @@ export function dateTimeToHuman (localeId: string, date: Date | string | number)
   return new Date(date).toLocaleString(getDateLocale(localeId), { dateStyle: 'medium', timeStyle: 'short' })
 }
 
+// Without the time, for dates that don't have a meaningful time (like the original publication date of a video)
+export function dayToHuman (localeId: string, date: Date | string | number) {
+  return new Date(date).toLocaleDateString(getDateLocale(localeId), { dateStyle: 'medium' })
+}
+
 export function dateToHuman (localeId: string, date: Date, format: 'medium' | 'precise' = 'medium') {
   if (!datePipe) {
     datePipe = new DatePipe(localeId)
