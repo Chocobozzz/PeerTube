@@ -5485,33 +5485,11 @@
           <context context-type="linenumber">1,3</context>
         </context-group>
       </trans-unit>
-      <trans-unit id="492747807721713007" datatype="html">
-        <source>That contain &lt;strong>an external link&lt;/strong></source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/+admin/moderation/automatic-tag-policies/automatic-tag-policies-admin.component.ts</context>
-          <context context-type="linenumber">33</context>
-        </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/+my-library/my-auto-tag-policies/my-auto-tag-policies.component.ts</context>
-          <context context-type="linenumber">33</context>
-        </context-group>
-      </trans-unit>
-      <trans-unit id="5983470241359706941" datatype="html">
-        <source>That contain any word from your &lt;strong><x id="PH" equiv-text="tag.name"/>&lt;/strong> watched word list</source>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/+admin/moderation/automatic-tag-policies/automatic-tag-policies-admin.component.ts</context>
-          <context context-type="linenumber">34</context>
-        </context-group>
-        <context-group purpose="location">
-          <context context-type="sourcefile">src/app/+my-library/my-auto-tag-policies/my-auto-tag-policies.component.ts</context>
-          <context context-type="linenumber">34</context>
-        </context-group>
-      </trans-unit>
       <trans-unit id="7093801939412883219" datatype="html">
         <source>Video auto-block policies updated</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/moderation/automatic-tag-policies/automatic-tag-policies-admin.component.ts</context>
-          <context context-type="linenumber">44</context>
+          <context context-type="linenumber">40</context>
         </context-group>
       </trans-unit>
       <trans-unit id="5495831699036030311" datatype="html">
@@ -10701,6 +10679,13 @@ The link will expire within 1 hour.</source>
           <context context-type="linenumber">189</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="7699622144571229146" datatype="html">
+        <source>Sort by</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/+my-account/my-account-notifications/my-account-notifications.component.html</context>
+          <context context-type="linenumber">3,4</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="2317673285989169654" datatype="html">
         <source>Newest first</source>
         <context-group purpose="location">
@@ -12535,7 +12520,7 @@ The link will expire within 1 hour.</source>
         <source>Comment policies updated</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+my-library/my-auto-tag-policies/my-auto-tag-policies.component.ts</context>
-          <context context-type="linenumber">47</context>
+          <context context-type="linenumber">43</context>
         </context-group>
       </trans-unit>
       <trans-unit id="3245220240937722814" datatype="html">
@@ -14097,6 +14082,13 @@ The link will expire within 1 hour.</source>
           <context context-type="linenumber">243,244</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="3350013420500275681" datatype="html">
+        <source>Filter the results and automatically close the filters panel</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/+search/search-filters.component.html</context>
+          <context context-type="linenumber">259,260</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="6048892649018070225" datatype="html">
         <source>Today</source>
         <context-group purpose="location">
@@ -14974,6 +14966,13 @@ The link will expire within 1 hour.</source>
           <context context-type="linenumber">14,15</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="2011204227012922306" datatype="html">
+        <source>Open the modal to share this video</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/+video-watch/shared/action-buttons/action-buttons.component.html</context>
+          <context context-type="linenumber">18</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="9219888125536520293" datatype="html">
         <source>SHARE</source>
         <context-group purpose="location">
@@ -14986,6 +14985,13 @@ The link will expire within 1 hour.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+video-watch/shared/action-buttons/action-buttons.component.html</context>
           <context context-type="linenumber">30,31</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="8100398900577121150" datatype="html">
+        <source>Open the modal to download this video</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/+video-watch/shared/action-buttons/action-buttons.component.html</context>
+          <context context-type="linenumber">42</context>
         </context-group>
       </trans-unit>
       <trans-unit id="647016352598204238" datatype="html">
@@ -16398,6 +16404,13 @@ The link will expire within 1 hour.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+videos-publish-manage/shared-manage/captions/video-caption-edit-modal.component.html</context>
           <context context-type="linenumber">28</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="8514508083549470169" datatype="html">
+        <source>Caption raw content</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/+videos-publish-manage/shared-manage/captions/video-caption-edit-modal.component.html</context>
+          <context context-type="linenumber">37,38</context>
         </context-group>
       </trans-unit>
       <trans-unit id="936472574168973902" datatype="html">
@@ -18552,6 +18565,13 @@ The link will expire within 1 hour.</source>
           <context context-type="linenumber">6,7</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="8359660888243306571" datatype="html">
+        <source>Main menu</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/app.component.html</context>
+          <context context-type="linenumber">20</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="5410940035535748578" datatype="html">
         <source>Close this message</source>
         <context-group purpose="location">
@@ -19109,6 +19129,13 @@ Ensure you have correctly configured PeerTube (config/ directory), in particular
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/header/notification-dropdown.component.html</context>
           <context context-type="linenumber">97</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="2279527393438260622" datatype="html">
+        <source>Search videos, playlists, channels…</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/header/search-typeahead.component.html</context>
+          <context context-type="linenumber">8</context>
         </context-group>
       </trans-unit>
       <trans-unit id="5158930137081704296" datatype="html">
@@ -23985,6 +24012,34 @@ Ensure you have correctly configured PeerTube (config/ directory), in particular
           <context context-type="linenumber">31</context>
         </context-group>
       </trans-unit>
+      <trans-unit id="5983470241359706941" datatype="html">
+        <source>That contain any word from your &lt;strong><x id="PH" equiv-text="tag.name"/>&lt;/strong> watched word list</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/shared-moderation/automatic-tag.service.ts</context>
+          <context context-type="linenumber">24</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="4451708366028111313" datatype="html">
+        <source>That are tagged &lt;strong><x id="PH" equiv-text="tag.name"/>&lt;/strong> by a plugin</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/shared-moderation/automatic-tag.service.ts</context>
+          <context context-type="linenumber">27</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="492747807721713007" datatype="html">
+        <source>That contain &lt;strong>an external link&lt;/strong></source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/shared-moderation/automatic-tag.service.ts</context>
+          <context context-type="linenumber">30</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="2038764589829568826" datatype="html">
+        <source>That are tagged &lt;strong><x id="PH" equiv-text="tag.name"/>&lt;/strong></source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/shared-moderation/automatic-tag.service.ts</context>
+          <context context-type="linenumber">32</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="3771835663520262845" datatype="html">
         <source>1 domain (without "http://") per line</source>
         <context-group purpose="location">
@@ -25588,28 +25643,28 @@ Ensure you have correctly configured PeerTube (config/ directory), in particular
         <source>Move up</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-tables/table.component.html</context>
-          <context context-type="linenumber">179</context>
+          <context context-type="linenumber">178</context>
         </context-group>
       </trans-unit>
       <trans-unit id="2207764482815871800" datatype="html">
         <source>Move down</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-tables/table.component.html</context>
-          <context context-type="linenumber">183</context>
+          <context context-type="linenumber">182</context>
         </context-group>
       </trans-unit>
       <trans-unit id="1451763834047485033" datatype="html">
         <source>Select this row</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-tables/table.component.html</context>
-          <context context-type="linenumber">195</context>
+          <context context-type="linenumber">194</context>
         </context-group>
       </trans-unit>
       <trans-unit id="8692634109890521682" datatype="html">
         <source>No results found.</source>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-tables/table.component.html</context>
-          <context context-type="linenumber">231</context>
+          <context context-type="linenumber">230</context>
         </context-group>
       </trans-unit>
       <trans-unit id="3779435129809850171" datatype="html">
@@ -26079,6 +26134,13 @@ Ensure you have correctly configured PeerTube (config/ directory), in particular
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-user-subscription/subscribe-button.component.html</context>
           <context context-type="linenumber">34</context>
+        </context-group>
+      </trans-unit>
+      <trans-unit id="363499678348067004" datatype="html">
+        <source>Open subscription dropdown</source>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/shared-user-subscription/subscribe-button.component.html</context>
+          <context context-type="linenumber">47,48</context>
         </context-group>
       </trans-unit>
       <trans-unit id="1779391511451594552" datatype="html">
