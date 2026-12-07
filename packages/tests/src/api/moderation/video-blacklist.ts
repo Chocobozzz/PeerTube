@@ -4,6 +4,7 @@ import { sortObjectComparator } from '@peertube/peertube-core-utils'
 import {
   AuditLogEntityType,
   HttpStatusCode,
+  LiveVideoError,
   UserAdminFlag,
   UserNotificationType,
   UserNotificationType_Type,
@@ -22,7 +23,10 @@ import {
   PeerTubeServer,
   setAccessTokensToServers,
   setDefaultChannelAvatar,
-  waitJobs
+  stopFfmpeg,
+  testFfmpegStreamError,
+  waitJobs,
+  waitUntilLivePublishedOnAllServers
 } from '@peertube/peertube-server-commands'
 import { FIXTURE_URLS } from '@tests/shared/fixture-urls.js'
 import { expect } from 'chai'
@@ -799,6 +803,91 @@ describe('Test video blacklist', function () {
         const afterCount = (await listAutoBlacklistedVideos()).length
 
         expect(afterCount).to.equal(beforeCount)
+      })
+    })
+
+    describe('With lives', function () {
+      before(async function () {
+        await servers[0].config.enableLive({ allowReplay: false, transcoding: false })
+      })
+
+      function createLive (name: string) {
+        return servers[0].live.create({
+          token: userToken,
+          fields: { name, channelId: userChannelId, privacy: VideoPrivacy.PUBLIC }
+        })
+      }
+
+      it('Should not block a new live while its automatic tags are built, so it can stream right away', async function () {
+        this.timeout(120000)
+
+        const { uuid } = await createLive('live without forbidden word')
+
+        const data = await command.list({ sort: '-createdAt' })
+        expect(data.data.find(b => b.video.uuid === uuid)).to.not.exist
+
+        const ffmpegCommand = await servers[0].live.sendRTMPStreamInVideo({ token: userToken, videoId: uuid })
+
+        try {
+          await waitUntilLivePublishedOnAllServers(servers, uuid)
+          await waitJobs(servers)
+
+          const data = await listAutoBlacklistedVideos()
+          expect(data.find(b => b.video.uuid === uuid)).to.not.exist
+        } finally {
+          await stopFfmpeg(ffmpegCommand)
+        }
+      })
+
+      it('Should announce a new live once its automatic tags are built, before it streams', async function () {
+        this.timeout(120000)
+
+        const { uuid } = await createLive('waiting live without forbidden word')
+        await waitJobs(servers)
+
+        const data = await listAutoBlacklistedVideos()
+        expect(data.find(b => b.video.uuid === uuid)).to.not.exist
+
+        const video = await servers[1].videos.get({ id: uuid })
+        expect(video.name).to.equal('waiting live without forbidden word')
+        expect(video.isLive).to.be.true
+      })
+
+      it('Should block a new live matching an auto block policy before announcing it', async function () {
+        this.timeout(120000)
+
+        const { uuid } = await createLive('live with badword')
+        await waitJobs(servers)
+
+        await expectVideoAutoBlacklisted('live with badword')
+        await servers[1].videos.get({ id: uuid, expectedStatus: HttpStatusCode.NOT_FOUND_404 })
+
+        // Its stream is refused
+        const ffmpegCommand = await servers[0].live.sendRTMPStreamInVideo({ token: userToken, videoId: uuid })
+        await testFfmpegStreamError(ffmpegCommand, true)
+      })
+
+      it('Should stop a streaming live blocked by its new automatic tags and remove it from remote instances', async function () {
+        this.timeout(120000)
+
+        const { uuid } = await createLive('streaming live')
+
+        const ffmpegCommand = await servers[0].live.sendRTMPStreamInVideo({ token: userToken, videoId: uuid })
+        await waitUntilLivePublishedOnAllServers(servers, uuid)
+        await waitJobs(servers)
+
+        await Promise.all([
+          testFfmpegStreamError(ffmpegCommand, true),
+
+          servers[0].videos.update({ token: userToken, id: uuid, attributes: { name: 'streaming live with badword' } })
+        ])
+        await waitJobs(servers)
+
+        await expectVideoAutoBlacklisted('streaming live with badword')
+        await servers[1].videos.get({ id: uuid, expectedStatus: HttpStatusCode.NOT_FOUND_404 })
+
+        const session = await servers[0].live.findLatestSession({ videoId: uuid })
+        expect(session.error).to.equal(LiveVideoError.BLACKLISTED)
       })
     })
   })

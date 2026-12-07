@@ -119,9 +119,27 @@ export async function autoBlacklistVideoByAutoTagPolicyIfNeeded (options: {
     type: VideoBlacklistType.AUTO_BY_AUTO_TAG_POLICY
   })
 
+  // The video may already be public
+  await _unpublishAutoBlockedVideo(video, transaction)
+
   logger.info('Video %s auto-blocked by its automatic tags.', video.uuid)
 
   return true
+}
+
+async function _unpublishAutoBlockedVideo (video: MVideoWithRights, transaction?: Transaction) {
+  if (!video.isLocal()) return
+
+  if (isPrivacyForFederation(video.privacy)) {
+    await sendDeleteVideo({ video, transaction })
+  }
+
+  if (video.isLive) {
+    afterCommitIfTransaction(transaction, () => {
+      LiveManager.Instance.stopSessionOfVideo({ videoUUID: video.uuid, error: LiveVideoError.BLACKLISTED })
+        .catch(err => logger.error('Cannot stop session of auto-blocked live %s.', video.uuid, { err }))
+    })
+  }
 }
 
 // Called by the `build-object-automatic-tags` job for a video that has been auto blocked while waiting for its tags

@@ -1,6 +1,7 @@
 import { BuildObjectAutomaticTagsPayload } from '@peertube/peertube-models'
 import { afterCommitIfTransaction, retryTransactionWrapper, runTransaction } from '@server/helpers/database-utils.js'
 import { createLogger } from '@server/helpers/logger.js'
+import { scheduleVideoFederation } from '@server/lib/activitypub/videos/federate.js'
 import {
   buildAndSaveCommentAutomaticTags,
   buildAndSaveVideoAutomaticTags,
@@ -49,7 +50,10 @@ async function buildOfVideo (payload: BuildObjectAutomaticTagsPayload) {
     trigger: payload.trigger ?? 'new-file'
   })
 
-  if (payload.moderation === 'none') return
+  if (payload.moderation === 'none') {
+    if (payload.federate === true) scheduleVideoFederation({ video })
+    return
+  }
 
   // Building the tags can take a long time: reload the video and apply the moderation decision against its current
   // state, all in a single retried transaction
@@ -65,6 +69,9 @@ async function buildOfVideo (payload: BuildObjectAutomaticTagsPayload) {
       } else {
         await resolvePendingAutoTagBlacklist({ video: videoReloaded, automaticTagsByAccount, transaction: t })
       }
+
+      // The federation job won't federate the video if it has been blocked
+      if (payload.federate === true) scheduleVideoFederation({ video: videoReloaded, transaction: t })
     })
   )
 }

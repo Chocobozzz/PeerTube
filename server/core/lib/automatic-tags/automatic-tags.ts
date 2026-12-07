@@ -242,12 +242,13 @@ export function createVideoAutomaticTagsJob (options: {
   video: MVideoId
   moderation: AutomaticTagsModeration
   trigger: VideoAutomaticTagsTrigger
+  federate?: boolean // default false
   transaction?: Transaction
 }) {
-  const { video, moderation, trigger, transaction } = options
+  const { video, moderation, trigger, federate = false, transaction } = options
 
   createBuildObjectAutomaticTagsJob({
-    payload: { objectType: 'video', objectId: video.id, moderation, notify: null, trigger },
+    payload: { objectType: 'video', objectId: video.id, moderation, notify: null, trigger, federate },
     transaction
   })
 }

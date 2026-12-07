@@ -29,7 +29,6 @@ import { MChannel, MChannelAccountLight, MUserAccountId, MVideoFileInfoHash, MVi
 import { FilteredModelAttributes } from '@server/types/sequelize.js'
 import { FfprobeData } from 'fluent-ffmpeg'
 import { getLocalVideoActivityPubUrl } from './activitypub/url.js'
-import { scheduleVideoFederation } from './activitypub/videos/federate.js'
 import { createVideoAutomaticTagsJob } from './automatic-tags/automatic-tags.js'
 import { Hooks } from './plugins/hooks.js'
 import { createLocalVideoThumbnailsFromImage, createLocalVideoThumbnailsFromVideo } from './thumbnail.js'
@@ -228,29 +227,15 @@ export class LocalVideoCreator {
           }
         }
 
-        const autoBlacklistStatus = await autoBlacklistVideoIfNeeded({
+        await autoBlacklistVideoIfNeeded({
           video: this.video,
           user: this.options.user,
-          // A video with a file has its automatic tags built by `addVideoJobsAfterCreation`, before it is announced.
-          // A video without one (live) is federated right away, so hold it until the tagging job has run
-          holdIfAutoTagPolicy: !this.videoFile,
+          holdIfAutoTagPolicy: false,
           isRemote: false,
           isNew: true,
           isNewFile: true,
           transaction
         })
-
-        // Keep it sync with `holdIfAutoTagPolicy` above
-        if (!this.videoFile) {
-          createVideoAutomaticTagsJob({
-            video: this.video,
-            moderation: autoBlacklistStatus === 'held-for-auto-tags'
-              ? 'release-hold'
-              : 'apply',
-            trigger: 'new-video',
-            transaction
-          })
-        }
 
         if (this.videoAttributes.privacy === VideoPrivacy.PASSWORD_PROTECTED) {
           await VideoPasswordModel.addPasswords(this.videoAttributes.videoPasswords, this.video.id, transaction)
@@ -295,7 +280,8 @@ export class LocalVideoCreator {
             }).catch(err => logger.error('Cannot build new video jobs of %s.', this.video.uuid, { err }))
           })
         } else {
-          scheduleVideoFederation({ video: this.video, transaction })
+          // The job federates the live
+          createVideoAutomaticTagsJob({ video: this.video, moderation: 'apply', trigger: 'new-video', federate: true, transaction })
         }
       }).catch(err => {
         // Reset elements to reinsert them in the database

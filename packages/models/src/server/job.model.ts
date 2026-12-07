@@ -469,4 +469,7 @@ export interface BuildObjectAutomaticTagsPayload {
 
   // Only supported for videos, passed to the plugin auto taggers
   trigger?: VideoAutomaticTagsTrigger | null
+
+  // Only supported for videos: federate the video once its tags are built and the moderation (if any) is applied
+  federate?: boolean
 }
