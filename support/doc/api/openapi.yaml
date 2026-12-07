@@ -14500,6 +14500,19 @@ components:
         - grant_type
         - refresh_token
 
+    VideoChannelDefaultVideoSort:
+      type: string
+      description: >
+        Default sort of the videos displayed on the channel page.
+        `-publishedAt` (recently added), `-originallyPublishedAt` (original publication date, fallback on the publication date),
+        `name` or `-views`
+      enum:
+        - -publishedAt
+        - -originallyPublishedAt
+        - name
+        - -views
+      default: -publishedAt
+
     VideoChannel:
       allOf:
         - $ref: '#/components/schemas/Actor'
@@ -14529,6 +14542,8 @@ components:
               format: email
               nullable: true
               description: Public email visible in podcast RSS feeds
+            defaultVideoSort:
+              $ref: '#/components/schemas/VideoChannelDefaultVideoSort'
             isLocal:
               type: boolean
             updatedAt:
@@ -14591,6 +14606,8 @@ components:
           format: email
           nullable: true
           description: Public email visible in podcast RSS feeds
+        defaultVideoSort:
+          $ref: '#/components/schemas/VideoChannelDefaultVideoSort'
 
     VideoChannelCreate:
       allOf:

@@ -81,6 +81,7 @@ export class VideoChannelManageComponent implements OnInit, OnDestroy, AfterView
       description: this.videoChannelEdit.channel.description,
       support: this.videoChannelEdit.channel.support,
       publicEmail: this.videoChannelEdit.channel.publicEmail,
+      defaultVideoSort: this.videoChannelEdit.channel.defaultVideoSort,
       bulkVideosSupportUpdate: this.videoChannelEdit.channel.bulkVideosSupportUpdate
     }
 

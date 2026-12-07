@@ -1,5 +1,13 @@
-import { ActivityIconObject, ActivityPubActor, ActorImageType, ActorImageType_Type } from '@peertube/peertube-models'
+import {
+  ActivityIconObject,
+  ActivityPubActor,
+  ActorImageType,
+  ActorImageType_Type,
+  VIDEO_CHANNEL_DEFAULT_VIDEO_SORT_DEFAULT,
+  VideoChannelDefaultVideoSort
+} from '@peertube/peertube-models'
 import { isActivityPubUrlValid } from '@server/helpers/custom-validators/activitypub/misc.js'
+import { isVideoChannelDefaultVideoSortValid } from '@server/helpers/custom-validators/video-channels.js'
 import { MIMETYPES } from '@server/initializers/constants.js'
 import { ActorModel } from '@server/models/actor/actor.js'
 import { FilteredModelAttributes } from '@server/types/index.js'
@@ -67,8 +75,18 @@ function getActorDisplayNameFromObject (actorObject: ActivityPubActor) {
   return actorObject.name || actorObject.preferredUsername
 }
 
+// Remote instances may not support the default video sort, or may send a sort we don't support
+function getChannelDefaultVideoSortFromObject (actorObject: ActivityPubActor): VideoChannelDefaultVideoSort {
+  if (isVideoChannelDefaultVideoSortValid(actorObject.defaultVideoSort)) {
+    return actorObject.defaultVideoSort as VideoChannelDefaultVideoSort
+  }
+
+  return VIDEO_CHANNEL_DEFAULT_VIDEO_SORT_DEFAULT
+}
+
 export {
   getActorAttributesFromObject,
+  getChannelDefaultVideoSortFromObject,
   getImagesInfoFromObject,
   getActorDisplayNameFromObject
 }

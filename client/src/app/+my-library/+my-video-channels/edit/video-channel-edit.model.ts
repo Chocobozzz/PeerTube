@@ -1,6 +1,13 @@
 import { AuthUser } from '@app/core'
 import { VideoChannel } from '@app/shared/shared-main/channel/video-channel.model'
-import { AccountSummary, ActorImage, PlayerChannelSettings, VideoChannelCollaborator } from '@peertube/peertube-models'
+import {
+  AccountSummary,
+  ActorImage,
+  PlayerChannelSettings,
+  VIDEO_CHANNEL_DEFAULT_VIDEO_SORT_DEFAULT,
+  VideoChannelCollaborator,
+  VideoChannelDefaultVideoSort
+} from '@peertube/peertube-models'
 
 type GeneralFormValue = {
   playerSettings: {
@@ -12,6 +19,7 @@ type GeneralFormValue = {
     displayName: string
     description: string
     support: string
+    defaultVideoSort: VideoChannelDefaultVideoSort
     bulkVideosSupportUpdate: boolean
   }
 }
@@ -36,6 +44,7 @@ export class VideoChannelEdit {
     description: string
     support: string
     publicEmail: string
+    defaultVideoSort: VideoChannelDefaultVideoSort
     bulkVideosSupportUpdate: boolean
   }
 
@@ -71,6 +80,7 @@ export class VideoChannelEdit {
       description: '',
       support: '',
       publicEmail: null,
+      defaultVideoSort: VIDEO_CHANNEL_DEFAULT_VIDEO_SORT_DEFAULT,
       bulkVideosSupportUpdate: false
     }
 
@@ -104,6 +114,7 @@ export class VideoChannelEdit {
       description: channel.description,
       support: channel.support,
       publicEmail: channel.publicEmail,
+      defaultVideoSort: channel.defaultVideoSort ?? VIDEO_CHANNEL_DEFAULT_VIDEO_SORT_DEFAULT,
       bulkVideosSupportUpdate: false
     }
 

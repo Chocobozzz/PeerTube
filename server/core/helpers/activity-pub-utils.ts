@@ -289,6 +289,7 @@ const contextStore: { [id in ContextType]: (string | { [id: string]: string })[]
       '@type': 'sc:Text',
       '@id': 'pt:support'
     },
+    defaultVideoSort: 'pt:defaultVideoSort',
 
     lemmy: 'https://join-lemmy.org/ns#',
     postingRestrictedToMods: 'lemmy:postingRestrictedToMods',

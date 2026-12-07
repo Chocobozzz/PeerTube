@@ -7,6 +7,7 @@ import express from 'express'
 import { body, param, query } from 'express-validator'
 import { isBooleanValid, isIdValid, toBooleanOrNull, toIntOrNull } from '../../../helpers/custom-validators/misc.js'
 import {
+  isVideoChannelDefaultVideoSortValid,
   isVideoChannelDescriptionValid,
   isVideoChannelDisplayNameValid,
   isVideoChannelPublicEmailValid,
@@ -31,6 +32,9 @@ export const videoChannelsAddValidator = [
   body('publicEmail')
     .optional()
     .custom(isVideoChannelPublicEmailValid),
+  body('defaultVideoSort')
+    .optional()
+    .custom(isVideoChannelDefaultVideoSortValid),
 
   async (req: express.Request, res: express.Response, next: express.NextFunction) => {
     if (areValidationErrors(req, res)) return
@@ -70,6 +74,9 @@ export const videoChannelsUpdateValidator = [
   body('publicEmail')
     .optional()
     .custom(isVideoChannelPublicEmailValid),
+  body('defaultVideoSort')
+    .optional()
+    .custom(isVideoChannelDefaultVideoSortValid),
   body('bulkVideosSupportUpdate')
     .optional()
     .custom(isBooleanValid).withMessage('Should have a valid bulkVideosSupportUpdate boolean field'),

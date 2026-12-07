@@ -118,6 +118,10 @@ describe('Test video channels', function () {
     expect(videoChannels[1].displayName).to.equal('second video channel')
     expect(videoChannels[1].description).to.equal('super video channel description')
     expect(videoChannels[1].support).to.equal('super video channel support text')
+
+    for (const videoChannel of videoChannels) {
+      expect(videoChannel.defaultVideoSort).to.equal('-publishedAt')
+    }
   })
 
   it('Should paginate and sort account channels', async function () {
@@ -175,6 +179,7 @@ describe('Test video channels', function () {
     expect(videoChannel.displayName).to.equal('second video channel')
     expect(videoChannel.description).to.equal('super video channel description')
     expect(videoChannel.support).to.equal('super video channel support text')
+    expect(videoChannel.defaultVideoSort).to.equal('-publishedAt')
   })
 
   it('Should list video channels', async function () {
@@ -194,7 +199,8 @@ describe('Test video channels', function () {
       displayName: 'video channel updated',
       description: 'video channel description updated',
       support: 'support updated',
-      publicEmail: 'public-email@example.com'
+      publicEmail: 'public-email@example.com',
+      defaultVideoSort: '-originallyPublishedAt' as const
     }
 
     await servers[0].channels.update({ channelName: 'second_video_channel', attributes: videoChannelAttributes })
@@ -215,6 +221,7 @@ describe('Test video channels', function () {
       expect(body.data[0].description).to.equal('video channel description updated')
       expect(body.data[0].support).to.equal('support updated')
       expect(body.data[0].publicEmail).to.equal('public-email@example.com')
+      expect(body.data[0].defaultVideoSort).to.equal('-originallyPublishedAt')
     }
   })
 

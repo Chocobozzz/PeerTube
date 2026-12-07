@@ -2,6 +2,7 @@ import { pick } from '@peertube/peertube-core-utils'
 import { ActorImageType, ChannelExportJSON } from '@peertube/peertube-models'
 import { isPlayerChannelThemeSettingValid } from '@server/helpers/custom-validators/player-settings.js'
 import {
+  isVideoChannelDefaultVideoSortValid,
   isVideoChannelDescriptionValid,
   isVideoChannelDisplayNameValid,
   isVideoChannelPublicEmailValid,
@@ -24,7 +25,7 @@ const logger = createLogger()
 
 type SanitizedObject = Pick<
   ChannelExportJSON['channels'][0],
-  'name' | 'displayName' | 'description' | 'support' | 'publicEmail' | 'playerSettings' | 'archiveFiles'
+  'name' | 'displayName' | 'description' | 'support' | 'publicEmail' | 'defaultVideoSort' | 'playerSettings' | 'archiveFiles'
 >
 
 export class ChannelsImporter extends AbstractUserImporter<ChannelExportJSON, ChannelExportJSON['channels'][0], SanitizedObject> {
@@ -42,11 +43,23 @@ export class ChannelsImporter extends AbstractUserImporter<ChannelExportJSON, Ch
       channelImportData.publicEmail = null
     }
 
+    // Use the default value if the archive doesn't have this field (older PeerTube version) or if it's invalid
+    if (!isVideoChannelDefaultVideoSortValid(channelImportData.defaultVideoSort)) channelImportData.defaultVideoSort = undefined
+
     if (channelImportData.playerSettings) {
       if (!isPlayerChannelThemeSettingValid(channelImportData.playerSettings.theme)) channelImportData.playerSettings.theme = undefined
     }
 
-    return pick(channelImportData, [ 'name', 'displayName', 'description', 'support', 'publicEmail', 'playerSettings', 'archiveFiles' ])
+    return pick(channelImportData, [
+      'name',
+      'displayName',
+      'description',
+      'support',
+      'publicEmail',
+      'defaultVideoSort',
+      'playerSettings',
+      'archiveFiles'
+    ])
   }
 
   protected async importObject (channelImportData: SanitizedObject) {
@@ -64,7 +77,7 @@ export class ChannelsImporter extends AbstractUserImporter<ChannelExportJSON, Ch
 
       const videoChannelCreated = await runTransaction(async t => {
         return createLocalVideoChannelWithoutKeys(
-          pick(channelImportData, [ 'displayName', 'name', 'description', 'support', 'publicEmail' ]),
+          pick(channelImportData, [ 'displayName', 'name', 'description', 'support', 'publicEmail', 'defaultVideoSort' ]),
           account,
           t
         )
