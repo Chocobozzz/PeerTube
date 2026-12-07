@@ -45,6 +45,19 @@ my-date-group-label.date-displayed,
   @include grid-videos-miniature-layout-with-margins;
 }
 
+@media screen and (min-width: $mobile-view) {
+  .lives {
+    grid-column: 1 / -1;
+
+    display: grid;
+    grid-template-columns: subgrid;
+
+    grid-template-rows: auto;
+    grid-auto-rows: 0;
+    overflow: hidden;
+  }
+}
+
 .display-as-row.videos {
   @include margin-left(pvar(--x-margin-content));
   @include margin-right(pvar(--x-margin-content));

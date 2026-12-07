@@ -1,5 +1,16 @@
 import { CommonModule } from '@angular/common'
-import { ChangeDetectionStrategy, Component, DestroyRef, OnInit, booleanAttribute, inject, input, output } from '@angular/core'
+import {
+  ChangeDetectionStrategy,
+  Component,
+  DestroyRef,
+  ElementRef,
+  OnInit,
+  booleanAttribute,
+  inject,
+  input,
+  output,
+  viewChild
+} from '@angular/core'
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop'
 import { ActivatedRoute } from '@angular/router'
 import {
@@ -85,6 +96,8 @@ export class VideosListComponent implements OnInit {
   readonly filtersChanged = output<VideoFilters>()
   readonly videosLoaded = output<Video[]>()
 
+  readonly videosContainer = viewChild<ElementRef<HTMLElement>>('videosContainer')
+
   videos: Video[] = []
   highlightedLives: Video[] = []
 
@@ -121,6 +134,15 @@ export class VideosListComponent implements OnInit {
     totalItems: null
   }
 
+  // Only need the first page since lives are displayed in 1 row
+  private livesPagination: ComponentPaginationLight = {
+    currentPage: 1,
+    itemsPerPage: 25
+  }
+
+  // Number of lives that fit in 1 row, so we don't render (and expose to keyboard and screen reader users) hidden lives
+  private livesPerRow = this.livesPagination.itemsPerPage
+
   private lastQueryLength: number
 
   private videoRequests = new Subject<{
@@ -146,7 +168,10 @@ export class VideosListComponent implements OnInit {
         takeUntilDestroyed(this.destroyRef),
         debounceTime(500)
       )
-      .subscribe(() => this.calcPageSizes())
+      .subscribe(() => {
+        this.calcPageSizes()
+        this.calcLivesPerRow()
+      })
 
     this.calcPageSizes()
 
@@ -184,6 +209,10 @@ export class VideosListComponent implements OnInit {
 
         this.loadMoreVideos({ reset: true })
       })
+  }
+
+  getDisplayedLives () {
+    return this.highlightedLives.slice(0, this.livesPerRow)
   }
 
   videoById (_index: number, video: Video) {
@@ -246,7 +275,7 @@ export class VideosListComponent implements OnInit {
       obsVideos: this.getVideosObservableFunction()(this.pagination, videoFilters ?? this.filters),
 
       obsHighlightedLives: liveFilters
-        ? this.getVideosObservableFunction()(this.pagination, liveFilters)
+        ? this.getVideosObservableFunction()(this.livesPagination, liveFilters)
         : of({ data: this.highlightedLives })
     })
   }
@@ -279,6 +308,18 @@ export class VideosListComponent implements OnInit {
     if (this.screenService.isInMobileView()) {
       this.pagination.itemsPerPage = 5
     }
+  }
+
+  private calcLivesPerRow () {
+    const container = this.videosContainer()?.nativeElement
+    if (!container) return
+
+    const columns = getComputedStyle(container).gridTemplateColumns
+
+    // none in mobile view
+    this.livesPerRow = columns && columns !== 'none'
+      ? columns.split(' ').length
+      : 1
   }
 
   private loadUserSettings (user: User) {
@@ -366,6 +407,8 @@ export class VideosListComponent implements OnInit {
           if (reset) {
             this.videos = []
             this.highlightedLives = highlightedLives
+
+            this.calcLivesPerRow()
           }
 
           this.videos = this.videos.concat(videos)

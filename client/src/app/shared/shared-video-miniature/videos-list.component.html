@@ -25,6 +25,7 @@
   }
 
   <div
+    #videosContainer
     myInfiniteScroller
     (nearOfBottom)="onNearOfBottom()"
     [dataObservable]="onVideosDataSubject.asObservable()"
@@ -37,21 +38,23 @@
         <ng-container i18n>Lives</ng-container>
       </h2>
 
-      @for (live of highlightedLives; track videoById($index, live)) {
-        <div class="video-wrapper">
-          <my-video-miniature
-            [video]="live"
-            [user]="user"
-            [displayAsRow]="displayAsRow()"
-            [displayVideoActions]="displayVideoActions()"
-            [displayOptions]="displayOptions"
-            [headingLevel]="3"
-            (videoBlocked)="removeVideoFromArray(live)"
-            (videoRemoved)="removeVideoFromArray(live)"
-          >
-          </my-video-miniature>
-        </div>
-      }
+      <div class="lives">
+        @for (live of getDisplayedLives(); track videoById($index, live)) {
+          <div class="video-wrapper">
+            <my-video-miniature
+              [video]="live"
+              [user]="user"
+              [displayAsRow]="displayAsRow()"
+              [displayVideoActions]="displayVideoActions()"
+              [displayOptions]="displayOptions"
+              [headingLevel]="3"
+              (videoBlocked)="removeVideoFromArray(live)"
+              (videoRemoved)="removeVideoFromArray(live)"
+            >
+            </my-video-miniature>
+          </div>
+        }
+      </div>
 
       @if (videos.length !== 0) {
         <h2 class="videos-section-title" [ngClass]="{ 'visually-hidden': groupByDate() }">
