@@ -47,6 +47,8 @@ The wrapper can keep track of instances you have an account on. We limit to one 
 peertube-cli auth add -u 'PEERTUBE_URL' -U 'PEERTUBE_USER' --password 'PEERTUBE_PASSWORD'
 ```
 
+The first registered instance becomes the default one. Use `--default` to make another instance the default when adding it.
+
 Now list the account(s) you've created
 
 ```bash
@@ -73,14 +75,23 @@ peertube-cli plugins list
 
 ```
 
+To change the default instance or to remove a registered instance:
+
+```bash
+peertube-cli auth set-default 'PEERTUBE_URL'
+peertube-cli auth del 'PEERTUBE_URL'
+```
+
 #### peertube-cli upload
 
 You can use this script to upload videos directly from the CLI. `--file` (the video file path, which must be absolute) and `--video-name` are required.
 
 Videos will be publicly available after transcoding (you can see them before that in your account on the web interface).
 
+Other options set the video metadata: thumbnail, category, licence, language, tags, privacy, channel, AI usage, commercial content etc.
+See the full list using:
+
 ```bash
-cd ${CLONE}
 peertube-cli upload --help
 ```
 
@@ -89,7 +100,6 @@ peertube-cli upload --help
 Install/update/uninstall or list local or NPM PeerTube plugins:
 
 ```bash
-cd ${CLONE}
 peertube-cli plugins --help
 peertube-cli plugins list --help
 peertube-cli plugins install --help
@@ -131,7 +141,7 @@ peertube-cli redundancy remove --video 823
 
 ## PeerTube runner
 
-PeerTube supports VOD/Live transcoding and VOD transcription (PeerTube >= 6.2) by a remote PeerTube runner.
+PeerTube supports VOD/Live transcoding, VOD transcription (PeerTube >= 6.2) and storyboard generation (PeerTube >= 8.0) by a remote PeerTube runner.
 
 The runner communicates with the PeerTube instance using HTTP and WebSocket and doesn't need to have a public IP.
 So you can run a runner on a classic server, a non-public server or even on your own computer!
@@ -174,17 +184,26 @@ peertube-runner [commands] --id instance-3
 
 You can change the runner configuration (jobs concurrency, ffmpeg threads/nice, whisper engines/models, etc.) by editing `~/.config/peertube-runner-nodejs/[id]/config.toml`.
 
+To get the directory containing the `config.toml` file used by the runner:
+
+```bash
+peertube-runner get-config-file-path
+peertube-runner get-config-file-path --id instance-1
+```
+
+Add the `--verbose` option to any command to display debug logs.
+
 The runner TOML config template consists of:
 
 ```toml
 [jobs]
-# How much concurrent jobs the runner can execute in parallel
+# How many concurrent jobs the runner can execute in parallel
 concurrency = 2
 
 [ffmpeg]
-# How much threads a ffmpeg process can use
+# How many threads a ffmpeg process can use
 # 0 -> let ffmpeg automatically choose
-threads = 0
+threads = 2
 nice = 20
 
 [transcription]
@@ -193,14 +212,17 @@ nice = 20
 engine = "whisper-ctranslate2"
 # Optional whisper binary path if not available in global path
 enginePath = "/var/prunner/.local/pipx/venvs/whisper-ctranslate2/bin/whisper-ctranslate2"
-# Whisper model: "tiny", "base", "small", "medium", "large-v2" or "large-v3"
-model = "large-v2"
+# Whisper model: "tiny", "base", "small", "medium", "large", "large-v2" or "large-v3"
+model = "small"
+# Optional path to a custom model, used instead of the "model" setting
+# modelPath = "/path/to/custom/model"
 
 # Registered instances are saved in the config file
 [[registeredInstances]]
 url = "..." # URL of the instance
 runnerToken = "..." # Shared runner token secret
 runnerName = "..." # Runner name declared to the PeerTube instance
+runnerDescription = "..." # Optional runner description declared to the PeerTube instance
 
 [[registeredInstances]]
 url = "..."
@@ -245,12 +267,18 @@ Only "live" transcoding
 peertube-runner server --enable-job live-rtmp-hls-transcoding
 ```
 
+Only storyboard generation (runner >= 0.3.0 and PeerTube >= 8.0)
+
+```bash
+peertube-runner server --enable-job generate-video-storyboard
+```
+
 #### As a Systemd service
 
 If your OS uses systemd, you can also configure a service so that the runner starts automatically.
 
 To do so, first create a dedicated user. Here, we are calling it `prunner`, but you can choose whatever name you want.
-We are using `/srv/prunner` as his home dir, but you can choose any other path.
+We are using `/srv/prunner` as its home dir, but you can choose any other path.
 
 ```bash
 useradd -m -d /srv/prunner -s /usr/sbin/nologin prunner
@@ -324,8 +352,9 @@ You can also check the status (and last logs):
 systemctl status prunner.service
 ```
 
-To edit the runner configuration: juste edit the `/srv/prunner/.config/peertube-runner-nodejs/default/config.toml` file,
+To edit the runner configuration: just edit the `/srv/prunner/.config/peertube-runner-nodejs/default/config.toml` file,
 and restart the service (this file will be created when the runner starts for the first time).
+Run `sudo -u prunner peertube-runner get-config-file-path` to get the exact directory.
 
 If you are using the `--id` parameter, you can change specific configuration by editing the file `/srv/prunner/.config/peertube-runner-nodejs/[id]/config.toml`.
 
@@ -350,6 +379,8 @@ sudo -u prunner peertube-runner register --url http://peertube.example.com --reg
 ```
 
 :::
+
+You can also set a description, displayed in the PeerTube instance administration, using `--runner-description 'My runner description'`.
 
 The runner will then use a websocket connection with the PeerTube instance to be notified about new available transcoding jobs.
 
@@ -385,8 +416,6 @@ sudo -u prunner peertube-runner list-registered
 :::
 
 ### List jobs
-
-**Runner >= 0.1.0**
 
 To list jobs that are processed by the runner:
 
@@ -528,83 +557,75 @@ cd /var/www/peertube-docker; \
 
 :::
 
-### Move video files from filesystem to object storage
+### Move files between filesystem and object storage
 
-Use this script to move video related files (video files, original video file, captions, etc.) to object storage.
+**PeerTube >= 9.0** (use `create-move-video-storage-job` with the `-v` and `--all-videos` options on older versions)
 
-::: code-group
+Use this script to move files to object storage (`--to-object-storage`) or to the PeerTube instance filesystem (`--to-file-system`).
+Object storage must be enabled in your configuration to move files to object storage.
 
-```bash [Classic installation]
-cd /var/www/peertube/peertube-latest; \
-    sudo -u peertube NODE_CONFIG_DIR=/var/www/peertube/config NODE_ENV=production npm run create-move-video-storage-job -- --to-object-storage -v [videoUUID]
-```
-
-```bash [Docker]
-cd /var/www/peertube-docker; \
-    docker compose exec -u peertube peertube npm run create-move-video-storage-job -- --to-object-storage -v [videoUUID]
-```
-
-:::
-
-The script can also move all video related files that are not already in object storage:
+To move video related files (video files, original video file, captions, storyboards etc.) of a specific video:
 
 ::: code-group
 
 ```bash [Classic installation]
 cd /var/www/peertube/peertube-latest; \
-    sudo -u peertube NODE_CONFIG_DIR=/var/www/peertube/config NODE_ENV=production npm run create-move-video-storage-job -- --to-object-storage --all-videos
+    sudo -u peertube NODE_CONFIG_DIR=/var/www/peertube/config NODE_ENV=production npm run create-move-file-storage-job -- --to-object-storage -v [videoUUID]
 ```
 
 ```bash [Docker]
 cd /var/www/peertube-docker; \
-    docker compose exec -u peertube peertube npm run create-move-video-storage-job -- --to-object-storage --all-videos
+    docker compose exec -u peertube peertube npm run create-move-file-storage-job -- --to-object-storage -v [videoUUID]
 ```
 
 :::
 
-### Move video files from object storage to filesystem
-
-**PeerTube >= 6.0**
-
-Use this script to move video related files (video files, original video file, captions, etc.) from object storage to the PeerTube instance filesystem.
+To move all files that are not already in the target storage:
 
 ::: code-group
 
 ```bash [Classic installation]
 cd /var/www/peertube/peertube-latest; \
-    sudo -u peertube NODE_CONFIG_DIR=/var/www/peertube/config NODE_ENV=production npm run create-move-video-storage-job -- --to-file-system -v [videoUUID]
+    sudo -u peertube NODE_CONFIG_DIR=/var/www/peertube/config NODE_ENV=production npm run create-move-file-storage-job -- --to-object-storage --all
 ```
 
 ```bash [Docker]
 cd /var/www/peertube-docker; \
-    docker compose exec -u peertube peertube npm run create-move-video-storage-job -- --to-file-system -v [videoUUID]
+    docker compose exec -u peertube peertube npm run create-move-file-storage-job -- --to-object-storage --all
 ```
 
 :::
 
-The script can also move all video related files that are not already on the filesystem:
+Instead of `--all`, you can choose which files to move:
+
+ * `--all-videos`: video related files of all videos
+ * `--all-playlists`: thumbnails of local playlists
+ * `--all-actor-images`: local avatars and banners
+ * `--all-uploads`: instance logos and other admin/user uploads
+
+Use `--to-file-system` instead of `--to-object-storage` to move files back to the filesystem:
 
 ::: code-group
 
 ```bash [Classic installation]
 cd /var/www/peertube/peertube-latest; \
-    sudo -u peertube NODE_CONFIG_DIR=/var/www/peertube/config NODE_ENV=production npm run create-move-video-storage-job -- --to-file-system --all-videos
+    sudo -u peertube NODE_CONFIG_DIR=/var/www/peertube/config NODE_ENV=production npm run create-move-file-storage-job -- --to-file-system --all
 ```
 
 ```bash [Docker]
 cd /var/www/peertube-docker; \
-    docker compose exec -u peertube peertube npm run create-move-video-storage-job -- --to-file-system --all-videos
+    docker compose exec -u peertube peertube npm run create-move-file-storage-job -- --to-file-system --all
 ```
 
 :::
+
+Add `--force` to also move videos that are stuck in a *Moving* state.
 
 ### Cleanup remote files
 
-**PeerTube >= 6.2**
+Use this script to recover disk space by removing remote files (thumbnails, avatars/banners, captions, storyboards) that can be re-fetched later by your PeerTube instance on-demand.
 
-Use this script to recover disk space by removing remote files (thumbnails, avatars...) that can be re-fetched later by your PeerTube instance on-demand.
-
-Restart PeerTube after running this script.
+PeerTube must be stopped before running this script. Start it again once the script has finished.
 
 ::: code-group
 
@@ -622,8 +643,6 @@ cd /var/www/peertube-docker; \
 
 
 ### Generate storyboard
-
-**PeerTube >= 6.0**
 
 Use this script to generate storyboard of a specific video:
 
@@ -660,7 +679,7 @@ cd /var/www/peertube-docker; \
 ### Prune filesystem/object storage
 
 Some transcoded videos or shutdown at a bad time can leave some unused files on your storage.
-To delete these files (a confirmation will be demanded first):
+To delete these files from the filesystem and, if enabled, from object storage (a confirmation will be demanded first, add `--yes` to skip it):
 
 ::: code-group
 
@@ -676,7 +695,7 @@ cd /var/www/peertube-docker; \
 
 :::
 
-It's also possible to remove more local files if your stop PeerTube using the `--offline` option:
+It's also possible to remove more local files if you stop PeerTube and use the `--offline` option:
 
 ::: code-group
 
@@ -734,8 +753,8 @@ cd /var/www/peertube-docker; \
 
 ### Install or uninstall plugins
 
-The difference with `peertube plugins` CLI is that these scripts can be used even if PeerTube is not running.
-If PeerTube is running, you need to restart it for the changes to take effect (whereas with `peertube plugins` CLI, plugins/themes are dynamically loaded on the server).
+The difference with `peertube-cli plugins` is that these scripts can be used even if PeerTube is not running.
+If PeerTube is running, you need to restart it for the changes to take effect (whereas with `peertube-cli plugins`, plugins/themes are dynamically loaded on the server).
 
 To install/update a plugin or a theme from the disk:
 
@@ -757,7 +776,7 @@ From NPM:
 
 ::: code-group
 
-```bash
+```bash [Classic installation]
 cd /var/www/peertube/peertube-latest; \
     sudo -u peertube NODE_CONFIG_DIR=/var/www/peertube/config NODE_ENV=production npm run plugin:install -- --npm-name peertube-plugin-myplugin
 ```
