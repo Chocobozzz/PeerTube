@@ -1,6 +1,6 @@
 import { Observable, of } from 'rxjs'
 import { catchError, map, switchMap } from 'rxjs/operators'
-import { HttpClient, HttpParams } from '@angular/common/http'
+import { HttpClient, HttpContext, HttpParams } from '@angular/common/http'
 import { Injectable, inject } from '@angular/core'
 import { ComponentPaginationLight, RestExtractor, RestPagination, RestService } from '@app/core'
 import {
@@ -13,6 +13,7 @@ import { environment } from '../../../environments/environment'
 import { AdvancedSearch } from './advanced-search.model'
 import { Video } from '../shared-main/video/video.model'
 import { VideoChannel } from '../shared-main/channel/video-channel.model'
+import { SKIP_UNAUTHENTICATED_REDIRECT } from '../shared-main/http/auth-interceptor.service'
 import { VideoService } from '../shared-main/video/video.service'
 import { VideoChannelService } from '../shared-main/channel/video-channel.service'
 import { VideoPlaylist } from '../shared-video-playlist/video-playlist.model'
@@ -34,8 +35,11 @@ export class SearchService {
     advancedSearch?: AdvancedSearch
     uuids?: string[]
     skipCount?: boolean
+
+    // The caller handles 401 errors
+    skipUnauthenticatedRedirect?: boolean
   }): Observable<ResultList<Video>> {
-    const { search, uuids, componentPagination, advancedSearch, skipCount } = parameters
+    const { search, uuids, componentPagination, advancedSearch, skipCount, skipUnauthenticatedRedirect = false } = parameters
 
     if (advancedSearch?.resultType !== undefined && advancedSearch.resultType !== 'videos') {
       return of({ total: 0, data: [] })
@@ -64,8 +68,10 @@ export class SearchService {
     params = this.videoService.buildNSFWParams(params, {})
     params = this.videoService.buildAIUsageParams(params)
 
+    const context = new HttpContext().set(SKIP_UNAUTHENTICATED_REDIRECT, skipUnauthenticatedRedirect)
+
     return this.authHttp
-      .get<ResultList<VideoServerModel>>(url, { params })
+      .get<ResultList<VideoServerModel>>(url, { params, context })
       .pipe(
         switchMap(res => this.videoService.extractVideos(res)),
         catchError(err => this.restExtractor.handleError(err))

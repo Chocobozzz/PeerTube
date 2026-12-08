@@ -6,6 +6,7 @@ import {
   VideoAutomaticTagsTrigger
 } from '@peertube/peertube-models'
 import { afterCommitIfTransaction, retryTransactionWrapper, runTransaction } from '@server/helpers/database-utils.js'
+import { createLogger } from '@server/helpers/logger.js'
 import { JOB_TTL } from '@server/initializers/constants.js'
 import { getServerAccount } from '@server/models/application/application.js'
 import { AccountAutomaticTagPolicyModel } from '@server/models/automatic-tag/account-automatic-tag-policy.js'
@@ -27,6 +28,8 @@ import { Transaction } from 'sequelize'
 import { acquireDistributedLock } from '../distributed-lock.js'
 import { CreateJobOptions, CreateJobTypeAndPayload, JobQueue } from '../job-queue/job-queue.js'
 import { AutomaticTagger } from './automatic-tagger.js'
+
+const logger = createLogger('automatic-tags')
 
 export async function setAndSaveCommentAutomaticTags (options: {
   comment: MComment
@@ -238,7 +241,13 @@ export async function runUnderObjectAutomaticTagsLock<T> (
 
 // ---------------------------------------------------------------------------
 
-export function createVideoAutomaticTagsJob (options: {
+export function createVideoAutomaticTagsJob (options: Parameters<typeof createAwaitableVideoAutomaticTagsJob>[0]) {
+  void createAwaitableVideoAutomaticTagsJob(options)
+}
+
+// Same, but resolves when the job has been added to the queue
+// Never resolves if the transaction is rolled back
+export function createAwaitableVideoAutomaticTagsJob (options: {
   video: MVideoId
   moderation: AutomaticTagsModeration
   trigger: VideoAutomaticTagsTrigger
@@ -247,10 +256,28 @@ export function createVideoAutomaticTagsJob (options: {
 }) {
   const { video, moderation, trigger, federate = false, transaction } = options
 
-  createBuildObjectAutomaticTagsJob({
+  return createBuildObjectAutomaticTagsJob({
     payload: { objectType: 'video', objectId: video.id, moderation, notify: null, trigger, federate },
     transaction
   })
+}
+
+export async function waitForVideoAutomaticTagsJob (options: {
+  video: MVideoId
+  trigger: VideoAutomaticTagsTrigger
+  timeoutMs: number
+}) {
+  const { video, trigger, timeoutMs } = options
+
+  try {
+    await JobQueue.Instance.waitForDeduplicatedJob({
+      type: 'build-object-automatic-tags',
+      deduplicationId: buildAutomaticTagsJobDeduplication({ objectType: 'video', objectId: video.id, trigger }).deduplicationId,
+      timeoutMs
+    })
+  } catch (err) {
+    logger.debug('Stop waiting for automatic tags job of video %d.', video.id, { err })
+  }
 }
 
 // Same job, but returned instead of created so the caller can insert it in a job flow
@@ -276,24 +303,33 @@ export function createCommentAutomaticTagsJob (options: {
 }) {
   const { comment, moderation, notify, transaction } = options
 
-  createBuildObjectAutomaticTagsJob({
+  void createBuildObjectAutomaticTagsJob({
     payload: { objectType: 'comment', objectId: comment.id, moderation, notify },
     transaction
   })
 }
 
+// The promise resolves when the job has been added to the queue (or failed to be added), after the commit of the transaction
+// It never rejects
 function createBuildObjectAutomaticTagsJob (options: {
   payload: BuildObjectAutomaticTagsPayload
   transaction?: Transaction
 }) {
   const { payload, transaction } = options
 
-  afterCommitIfTransaction(transaction, () => {
-    JobQueue.Instance.createJobAsync({
-      type: 'build-object-automatic-tags',
-      payload,
+  return new Promise<void>(res => {
+    afterCommitIfTransaction(transaction, () => {
+      Promise.resolve()
+        .then(() => {
+          return JobQueue.Instance.createJob({
+            type: 'build-object-automatic-tags',
+            payload,
 
-      ...buildAutomaticTagsJobDeduplication(payload)
+            ...buildAutomaticTagsJobDeduplication(payload)
+          })
+        })
+        .catch(err => logger.error('Cannot create build object automatic tags job.', { err, payload }))
+        .finally(() => res())
     })
   })
 }

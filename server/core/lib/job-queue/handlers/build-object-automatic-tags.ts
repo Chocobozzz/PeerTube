@@ -1,18 +1,12 @@
 import { BuildObjectAutomaticTagsPayload } from '@peertube/peertube-models'
 import { afterCommitIfTransaction, retryTransactionWrapper, runTransaction } from '@server/helpers/database-utils.js'
 import { createLogger } from '@server/helpers/logger.js'
-import { scheduleVideoFederation } from '@server/lib/activitypub/videos/federate.js'
-import {
-  buildAndSaveCommentAutomaticTags,
-  buildAndSaveVideoAutomaticTags,
-  runUnderObjectAutomaticTagsLock
-} from '@server/lib/automatic-tags/automatic-tags.js'
+import { buildAndSaveCommentAutomaticTags, runUnderObjectAutomaticTagsLock } from '@server/lib/automatic-tags/automatic-tags.js'
+import { buildVideoAutomaticTagsAndModerate } from '@server/lib/automatic-tags/video-automatic-tags-moderation.js'
 import { Notifier } from '@server/lib/notifier/index.js'
-import { autoBlacklistVideoByAutoTagPolicyIfNeeded, resolvePendingAutoTagBlacklist } from '@server/lib/video-blacklist.js'
 import { approveComment, getCommentHoldStatus } from '@server/lib/video-comment.js'
 import { UserModel } from '@server/models/user/user.js'
 import { VideoCommentModel } from '@server/models/video/video-comment.js'
-import { VideoModel } from '@server/models/video/video.js'
 import { Job } from 'bullmq'
 
 const logger = createLogger('job-queue')
@@ -36,44 +30,14 @@ export async function processBuildObjectAutomaticTags (job: Job): Promise<void> 
 // ---------------------------------------------------------------------------
 
 // Called under the automatic tags lock of the object
-async function buildOfVideo (payload: BuildObjectAutomaticTagsPayload) {
-  // Auto taggers only need the id/name/description: plugins load/analyze anything else (files included) themselves
-  const video = await VideoModel.load(payload.objectId)
-  if (!video) {
-    logger.info('Do not build automatic tags of video %d that does not exist anymore.', payload.objectId)
-    return
-  }
-
-  const automaticTagsByAccount = await buildAndSaveVideoAutomaticTags({
-    video,
+function buildOfVideo (payload: BuildObjectAutomaticTagsPayload) {
+  return buildVideoAutomaticTagsAndModerate({
+    videoId: payload.objectId,
+    moderation: payload.moderation,
     // TODO: remove `?? ...` in PeerTube v10
-    trigger: payload.trigger ?? 'new-file'
+    trigger: payload.trigger ?? 'new-file',
+    federate: payload.federate
   })
-
-  if (payload.moderation === 'none') {
-    if (payload.federate === true) scheduleVideoFederation({ video })
-    return
-  }
-
-  // Building the tags can take a long time: reload the video and apply the moderation decision against its current
-  // state, all in a single retried transaction
-  await retryTransactionWrapper(() =>
-    runTransaction(async t => {
-      const videoReloaded = await VideoModel.loadWithRights(payload.objectId, t)
-      if (!videoReloaded) return
-
-      if (payload.moderation === 'apply') {
-        const user = await UserModel.loadByAccountId(videoReloaded.VideoChannel.accountId, t)
-
-        await autoBlacklistVideoByAutoTagPolicyIfNeeded({ video: videoReloaded, user, automaticTagsByAccount, transaction: t })
-      } else {
-        await resolvePendingAutoTagBlacklist({ video: videoReloaded, automaticTagsByAccount, transaction: t })
-      }
-
-      // The federation job won't federate the video if it has been blocked
-      if (payload.federate === true) scheduleVideoFederation({ video: videoReloaded, transaction: t })
-    })
-  )
 }
 
 async function buildOfComment (payload: BuildObjectAutomaticTagsPayload) {

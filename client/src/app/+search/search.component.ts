@@ -12,9 +12,10 @@ import { AdvancedSearch } from '@app/shared/shared-search/advanced-search.model'
 import { SearchService } from '@app/shared/shared-search/search.service'
 import { VideoPlaylist } from '@app/shared/shared-video-playlist/video-playlist.model'
 import { NgbCollapse } from '@ng-bootstrap/ng-bootstrap'
-import { HTMLServerConfig, SearchTargetType } from '@peertube/peertube-models'
+import { HTMLServerConfig, HttpStatusCode, SearchTargetType } from '@peertube/peertube-models'
 import { LinkType } from '@pt-types'
-import { forkJoin, Subject, Subscription } from 'rxjs'
+import { forkJoin, of, Subject, Subscription, throwError } from 'rxjs'
+import { catchError } from 'rxjs/operators'
 import { ActorAvatarComponent } from '../shared/shared-actor-image/actor-avatar.component'
 import { InfiniteScrollerDirective } from '../shared/shared-main/common/infinite-scroller.directive'
 import { NumberFormatterPipe } from '../shared/shared-main/common/number-formatter.pipe'
@@ -57,6 +58,8 @@ export class SearchComponent implements OnInit, OnDestroy {
   private serverService = inject(ServerService)
 
   error: string
+
+  videoNotAllowed = false
 
   results: (Video | VideoChannel | VideoPlaylist)[] = []
 
@@ -180,6 +183,8 @@ export class SearchComponent implements OnInit, OnDestroy {
       },
 
       error: err => {
+        this.isSearching = false
+
         if (this.advancedSearch.searchTarget !== 'search-index') {
           this.notifier.error(err.message)
           return
@@ -282,6 +287,7 @@ export class SearchComponent implements OnInit, OnDestroy {
     this.pagination.currentPage = 1
     this.pagination.totalItems = null
     this.deletedVideos = 0
+    this.videoNotAllowed = false
 
     this.results = []
   }
@@ -307,7 +313,8 @@ export class SearchComponent implements OnInit, OnDestroy {
     const params = {
       search: this.currentSearch,
       componentPagination: immutableAssign(this.pagination, { itemsPerPage: 10, itemsRemoved: this.deletedVideos }),
-      advancedSearch: this.advancedSearch
+      advancedSearch: this.advancedSearch,
+      skipUnauthenticatedRedirect: true
     }
 
     return this.hooks.wrapObsFun(
@@ -316,6 +323,16 @@ export class SearchComponent implements OnInit, OnDestroy {
       'search',
       'filter:api.search.videos.list.params',
       'filter:api.search.videos.list.result'
+    ).pipe(
+      catchError(err => {
+        if (err.status === HttpStatusCode.UNAUTHORIZED_401 || err.status === HttpStatusCode.FORBIDDEN_403) {
+          this.videoNotAllowed = true
+
+          return of({ total: 0, data: [] as Video[] })
+        }
+
+        return throwError(() => err)
+      })
     )
   }
 

@@ -2,7 +2,7 @@
 
 import { expect } from 'chai'
 import { wait } from '@peertube/peertube-core-utils'
-import { HttpStatusCode, VideoPrivacy } from '@peertube/peertube-models'
+import { HttpStatusCode, VideoBlacklistType, VideoPrivacy } from '@peertube/peertube-models'
 import {
   cleanupTests,
   createMultipleServers,
@@ -188,6 +188,51 @@ describe('Test ActivityPub videos search', function () {
     const body = await command.searchVideos({ search, token: servers[0].accessToken })
     expect(body.total).to.equal(0)
     expect(body.data).to.have.lengthOf(0)
+  })
+
+  it('Should search remote videos with an auto block policy', async function () {
+    this.timeout(60000)
+
+    await servers[0].autoTags.updateServerVideoPolicies({ autoBlock: [ 'external-link' ] })
+
+    try {
+      const userToken = await servers[0].users.generateUserAndToken('user_auto_block_search')
+
+      const { uuid: allowedUUID } = await servers[1].videos.quickUpload({ name: 'remote video allowed' })
+      const { uuid: blockedUUID } = await servers[1].videos.upload({
+        attributes: { name: 'remote video blocked', description: 'Check example.com' }
+      })
+      await waitJobs(servers)
+
+      {
+        const body = await command.searchVideos({ search: servers[1].url + '/w/' + allowedUUID, token: userToken })
+        expect(body.total).to.equal(1)
+        expect(body.data[0].uuid).to.equal(allowedUUID)
+
+        const video = await servers[0].videos.get({ id: allowedUUID, token: userToken })
+        expect(video.name).to.equal('remote video allowed')
+      }
+
+      {
+        await command.searchVideos({
+          search: servers[1].url + '/w/' + blockedUUID,
+          token: userToken,
+          expectedStatus: HttpStatusCode.FORBIDDEN_403
+        })
+
+        const body = await command.searchVideos({ search: servers[1].url + '/w/' + blockedUUID, token: servers[0].accessToken })
+        expect(body.total).to.equal(1)
+        expect(body.data[0].uuid).to.equal(blockedUUID)
+      }
+
+      await waitJobs(servers)
+
+      const { data } = await servers[0].blacklist.list()
+      expect(data.map(b => b.video.uuid)).to.deep.equal([ blockedUUID ])
+      expect(data[0].type).to.equal(VideoBlacklistType.AUTO_BY_AUTO_TAG_POLICY)
+    } finally {
+      await servers[0].autoTags.updateServerVideoPolicies({ autoBlock: [] })
+    }
   })
 
   it('Should not leak a private video via URI search', async function () {
