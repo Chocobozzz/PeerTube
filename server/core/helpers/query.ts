@@ -62,7 +62,10 @@ function pickSearchChannelQuery (query: VideoChannelsSearchQueryAfterSanitize) {
     'count',
     'sort',
     'host',
-    'handles'
+    'handles',
+    'nsfw',
+    'nsfwFlagsIncluded',
+    'nsfwFlagsExcluded'
   ])
 }
 

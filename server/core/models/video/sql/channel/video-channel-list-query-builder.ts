@@ -1,15 +1,17 @@
-import { buildLikeSearch, canUseLikeSearch, truncateSearch } from '@server/models/shared/query.js'
 import {
   ActorImageType,
   VIDEO_CHANNEL_STATS_DAYS_ALL_TIME,
   VIDEO_CHANNEL_STATS_MONTH_GROUP_THRESHOLD_DAYS,
   VIDEO_CHANNEL_STATS_WEEK_GROUP_THRESHOLD_DAYS,
-  VideoChannelCollaboratorState
+  VideoChannelCollaboratorState,
+  VideoPrivacy,
+  VideoState
 } from '@peertube/peertube-models'
 import { WEBSERVER } from '@server/initializers/constants.js'
 import { AbstractListQuery, AbstractListQueryOptions } from '@server/models/shared/abstract-list-query.js'
-import { buildBlockedAccountSQL } from '@server/models/shared/sql/common-helpers.js'
 import { buildServerIdsFollowedBy, getChannelSort } from '@server/models/shared/index.js'
+import { buildLikeSearch, canUseLikeSearch, truncateSearch } from '@server/models/shared/query.js'
+import { buildBlockedAccountSQL } from '@server/models/shared/sql/common-helpers.js'
 import { Sequelize } from 'sequelize'
 import { VideoChannelTableAttributes } from './video-channel-table-attributes.js'
 
@@ -30,6 +32,16 @@ export interface ListVideoChannelsOptions extends AbstractListQueryOptions {
   includeCollaborations?: boolean
 
   statsDaysPrior?: number
+
+  // Only list channels having at least one video a video search would return to the user
+  withVideos?: {
+    // Logged in users also see internal videos
+    includeInternal: boolean
+
+    nsfw?: boolean
+    nsfwFlagsIncluded?: number
+    nsfwFlagsExcluded?: number
+  }
 }
 
 export class VideoChannelListQueryBuilder extends AbstractListQuery {
@@ -151,6 +163,10 @@ export class VideoChannelListQueryBuilder extends AbstractListQuery {
       this.subQueryAttributes.push('0 as similarity')
     }
 
+    if (this.options.withVideos) {
+      where.push(this.buildWithVideosWhere(this.options.withVideos))
+    }
+
     // Accounts muted by the platform or by the user, and accounts of muted servers
     if (this.options.blockerAccountIds && this.options.blockerAccountIds.length !== 0) {
       where.push(`"VideoChannelModel"."accountId" NOT IN (${buildBlockedAccountSQL(this.options.blockerAccountIds)})`)
@@ -159,6 +175,42 @@ export class VideoChannelListQueryBuilder extends AbstractListQuery {
     if (where.length !== 0) {
       this.subQueryWhere = `WHERE ${where.join(' AND ')}`
     }
+  }
+
+  // Keep in sync with the video filters of VideosIdListQueryBuilder
+  private buildWithVideosWhere (options: ListVideoChannelsOptions['withVideos']) {
+    const privacies = options.includeInternal
+      ? [ VideoPrivacy.PUBLIC, VideoPrivacy.INTERNAL ]
+      : [ VideoPrivacy.PUBLIC ]
+
+    const and = [
+      '"video"."channelId" = "VideoChannelModel"."id"',
+      `"video"."privacy" IN (${privacies.join(', ')})`,
+      `("video"."state" = ${VideoState.PUBLISHED} ` +
+      `OR ("video"."state" = ${VideoState.TO_TRANSCODE} AND "video"."waitTranscoding" IS false))`,
+      '"video"."id" NOT IN (SELECT "videoId" FROM "videoBlacklist")'
+    ]
+
+    if (options.nsfw === true) {
+      and.push('"video"."nsfw" = true')
+
+      if (options.nsfwFlagsExcluded) {
+        and.push('"video"."nsfwFlags" & :nsfwFlagsExcluded = 0')
+        this.replacements.nsfwFlagsExcluded = options.nsfwFlagsExcluded
+      }
+    } else if (options.nsfw === false) {
+      if (options.nsfwFlagsIncluded) {
+        and.push('("video"."nsfw" = false OR "video"."nsfwFlags" & :nsfwFlagsIncluded != 0)')
+        this.replacements.nsfwFlagsIncluded = options.nsfwFlagsIncluded
+      } else {
+        and.push('"video"."nsfw" = false')
+      }
+    } else if (options.nsfwFlagsExcluded) {
+      and.push('"video"."nsfwFlags" & :nsfwFlagsExcluded = 0')
+      this.replacements.nsfwFlagsExcluded = options.nsfwFlagsExcluded
+    }
+
+    return `EXISTS (SELECT 1 FROM "video" WHERE ${and.join(' AND ')})`
   }
 
   // ---------------------------------------------------------------------------

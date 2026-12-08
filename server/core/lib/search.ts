@@ -1,4 +1,5 @@
-import { SearchTargetQuery } from '@peertube/peertube-models'
+import { SearchTargetQuery, VideosCommonQuery } from '@peertube/peertube-models'
+import { buildNSFWFilters } from '@server/helpers/express-utils.js'
 import { CONFIG } from '@server/initializers/config.js'
 import { getServerActor } from '@server/models/application/application.js'
 import { AccountBlocklistModel } from '@server/models/blocklist/account-blocklist.js'
@@ -37,6 +38,32 @@ async function buildMutedForSearchIndex (res: express.Response) {
   }
 }
 
+// Use the NSFW settings of the user (or the instance default policy) if not specified in the query
+function buildNSFWForSearchIndex (req: express.Request, res: express.Response): Pick<
+  VideosCommonQuery,
+  'nsfw' | 'nsfwFlagsIncluded' | 'nsfwFlagsExcluded'
+> {
+  const query = req.query as Pick<VideosCommonQuery, 'nsfw'>
+  const { nsfwFlagsIncluded, nsfwFlagsExcluded } = buildNSFWFilters({ req, res })
+
+  let nsfw = query.nsfw
+  if (!nsfw) {
+    const nsfwPolicy = res.locals.oauth
+      ? res.locals.oauth.token.User.nsfwPolicy
+      : CONFIG.INSTANCE.DEFAULT_NSFW_POLICY
+
+    nsfw = nsfwPolicy === 'do_not_list'
+      ? 'false'
+      : 'both'
+  }
+
+  return {
+    nsfw,
+    nsfwFlagsIncluded: nsfwFlagsIncluded || undefined,
+    nsfwFlagsExcluded: nsfwFlagsExcluded || undefined
+  }
+}
+
 function isURISearch (search: string) {
   if (!search) return false
 
@@ -66,6 +93,7 @@ function isSearchResultBlocked (account: BlocklistTargetAccount, res: express.Re
 
 export {
   buildMutedForSearchIndex,
+  buildNSFWForSearchIndex,
   isSearchHostBlocked,
   isSearchIndexSearch,
   isSearchResultBlocked,

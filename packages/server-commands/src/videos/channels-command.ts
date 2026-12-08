@@ -19,6 +19,7 @@ export class ChannelsCommand extends AbstractCommand {
     count?: number
     sort?: string
     withStats?: boolean
+    search?: string
   } = {}) {
     const path = '/api/v1/video-channels'
 
@@ -26,7 +27,7 @@ export class ChannelsCommand extends AbstractCommand {
       ...options,
 
       path,
-      query: pick(options, [ 'start', 'count', 'sort', 'withStats' ]),
+      query: pick(options, [ 'start', 'count', 'sort', 'withStats', 'search' ]),
       implicitToken: false,
       defaultExpectedStatus: HttpStatusCode.OK_200
     })

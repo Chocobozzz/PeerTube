@@ -5793,6 +5793,7 @@ paths:
   /api/v1/video-channels:
     get:
       summary: List video channels
+      description: List channels of this platform and of the platforms it follows, including channels without videos
       operationId: getVideoChannels
       tags:
         - Video Channels
@@ -5800,6 +5801,12 @@ paths:
         - $ref: '#/components/parameters/start'
         - $ref: '#/components/parameters/count'
         - $ref: '#/components/parameters/sort'
+        - name: search
+          in: query
+          required: false
+          description: Search in channel display names and account names
+          schema:
+            type: string
       responses:
         '200':
           description: successful operation
@@ -7276,6 +7283,9 @@ paths:
         - $ref: '#/components/parameters/sort'
         - $ref: '#/components/parameters/host'
         - $ref: '#/components/parameters/handles'
+        - $ref: '#/components/parameters/nsfw'
+        - $ref: '#/components/parameters/nsfwFlagsIncluded'
+        - $ref: '#/components/parameters/nsfwFlagsExcluded'
       responses:
         '200':
           description: successful operation

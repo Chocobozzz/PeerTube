@@ -187,6 +187,23 @@ describe('Test video channels', function () {
     expect(body.data[0].displayName).to.equal('Main root channel')
   })
 
+  it('Should search video channels, even without videos', async function () {
+    {
+      const body = await servers[0].channels.list({ search: 'second video', sort: '-match' })
+
+      expect(body.total).to.equal(1)
+      expect(body.data).to.have.lengthOf(1)
+      expect(body.data[0].name).to.equal('second_video_channel')
+    }
+
+    {
+      const body = await servers[0].channels.list({ search: 'unknown channel' })
+
+      expect(body.total).to.equal(0)
+      expect(body.data).to.have.lengthOf(0)
+    }
+  })
+
   it('Should update video channel', async function () {
     this.timeout(15000)
 

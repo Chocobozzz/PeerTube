@@ -1,5 +1,7 @@
-import { isSearchTargetValid } from '@server/helpers/custom-validators/search.js'
+import { HttpStatusCode, VideoChannelsSearchQuery } from '@peertube/peertube-models'
+import { isBooleanBothQueryValid, isSearchTargetValid } from '@server/helpers/custom-validators/search.js'
 import { isHostValid } from '@server/helpers/custom-validators/servers.js'
+import { isNSFWFlagsValid } from '@server/helpers/custom-validators/videos.js'
 import express from 'express'
 import { query } from 'express-validator'
 import {
@@ -8,7 +10,8 @@ import {
   isDateValid,
   isNotEmptyStringArray,
   toArray,
-  toCompleteUUIDs
+  toCompleteUUIDs,
+  toIntOrNull
 } from '../../helpers/custom-validators/misc.js'
 import { areValidationErrors } from './shared/index.js'
 
@@ -75,8 +78,29 @@ const videoChannelsListSearchValidator = [
     .custom(v => hasArrayLength(v, { max: 100 }))
     .custom(isNotEmptyStringArray).withMessage('Should have valid array of handles'),
 
+  query('nsfw')
+    .optional()
+    .custom(isBooleanBothQueryValid),
+  query('nsfwFlagsIncluded')
+    .optional()
+    .customSanitizer(toIntOrNull)
+    .custom(isNSFWFlagsValid),
+  query('nsfwFlagsExcluded')
+    .optional()
+    .customSanitizer(toIntOrNull)
+    .custom(isNSFWFlagsValid),
+
   (req: express.Request, res: express.Response, next: express.NextFunction) => {
     if (areValidationErrors(req, res)) return
+
+    const query = req.query as VideoChannelsSearchQuery
+
+    if (((query.nsfwFlagsExcluded || 0) & (query.nsfwFlagsIncluded || 0)) !== 0) {
+      return res.fail({
+        status: HttpStatusCode.BAD_REQUEST_400,
+        message: req.t('Cannot use same flags in nsfwFlagsIncluded and nsfwFlagsExcluded at the same time')
+      })
+    }
 
     return next()
   }

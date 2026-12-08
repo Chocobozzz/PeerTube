@@ -2,7 +2,6 @@ import { ChangeDetectionStrategy, Component, forwardRef, inject, input, OnChange
 import { ControlValueAccessor, FormsModule, NG_VALUE_ACCESSOR } from '@angular/forms'
 import { AuthService, Notifier } from '@app/core'
 import { VideoChannelService } from '@app/shared/shared-main/channel/video-channel.service'
-import { SearchService } from '@app/shared/shared-search/search.service'
 import { SelectChannelItem } from '@pt-types'
 import { first, forkJoin, map, Subscription } from 'rxjs'
 import { SelectOptionsComponent } from '../select-options.component'
@@ -35,8 +34,7 @@ import { formatChannelForSelect } from './select-channel-helpers'
       provide: NG_VALUE_ACCESSOR,
       useExisting: forwardRef(() => SelectChannelAdminComponent),
       multi: true
-    },
-    SearchService
+    }
   ],
   changeDetection: ChangeDetectionStrategy.Eager,
   imports: [ FormsModule, SelectOptionsComponent ]
@@ -44,7 +42,6 @@ import { formatChannelForSelect } from './select-channel-helpers'
 export class SelectChannelAdminComponent implements ControlValueAccessor, OnChanges, OnDestroy {
   private auth = inject(AuthService)
   private channelService = inject(VideoChannelService)
-  private searchService = inject(SearchService)
   private notifier = inject(Notifier)
 
   readonly inputId = input.required<string>()
@@ -143,34 +140,38 @@ export class SelectChannelAdminComponent implements ControlValueAccessor, OnChan
 
     this.loadingSub?.unsubscribe()
 
-    this.loadingSub = this.searchService.searchVideoChannels({ search: filter })
-      .subscribe({
-        next: ({ data }) => {
-          this.options = [
-            {
-              label: $localize`Searched channels`,
-              value: 'search',
-              items: data.map(c => {
-                const userChannel = { ...c, ownerAccountId: c.ownerAccount.id, ownerAccountName: c.ownerAccount.name }
+    // Not the search endpoint: it hides channels without videos
+    this.loadingSub = this.channelService.listChannels({
+      search: filter,
+      sort: '-match',
+      componentPagination: { currentPage: 1, itemsPerPage: 20 }
+    }).subscribe({
+      next: ({ data }) => {
+        this.options = [
+          {
+            label: $localize`Searched channels`,
+            value: 'search',
+            items: data.map(c => {
+              const userChannel = { ...c, ownerAccountId: c.ownerAccount.id, ownerAccountName: c.ownerAccount.name }
 
-                return {
-                  ...formatChannelForSelect(userChannel, { editor: false, owner: false, collaborate: false }),
+              return {
+                ...formatChannelForSelect(userChannel, { editor: false, owner: false, collaborate: false }),
 
-                  description: c.ownerAccount.displayName
-                }
-              })
-            }
-          ]
+                description: c.ownerAccount.displayName
+              }
+            })
+          }
+        ]
 
-          this.loading = false
-        },
+        this.loading = false
+      },
 
-        error: err => {
-          this.loading = false
+      error: err => {
+        this.loading = false
 
-          this.notifier.error(err.message)
-        }
-      })
+        this.notifier.error(err.message)
+      }
+    })
   }
 
   propagateChange = (_: any) => {

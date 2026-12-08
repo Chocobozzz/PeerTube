@@ -1,6 +1,6 @@
 /* oxlint-disable @typescript-eslint/no-unused-expressions,@typescript-eslint/require-await */
 
-import { HttpStatusCode } from '@peertube/peertube-models'
+import { HttpStatusCode, NSFWFlag } from '@peertube/peertube-models'
 import { checkBadCountPagination, checkBadSort, checkBadStartPagination } from '@tests/shared/checks.js'
 import {
   cleanupTests,
@@ -237,11 +237,37 @@ describe('Test videos API validator', function () {
       await makeGetRequest({ url: server.url, path, query: customQuery, expectedStatus: HttpStatusCode.BAD_REQUEST_400 })
     })
 
+    it('Should fail with an invalid nsfw attribute', async function () {
+      await makeGetRequest({ url: server.url, path, query: { ...query, nsfw: 'toto' }, expectedStatus: HttpStatusCode.BAD_REQUEST_400 })
+    })
+
+    it('Should fail with invalid nsfw flags', async function () {
+      for (const key of [ 'nsfwFlagsIncluded', 'nsfwFlagsExcluded' ]) {
+        await makeGetRequest({ url: server.url, path, query: { ...query, [key]: 'toto' }, expectedStatus: HttpStatusCode.BAD_REQUEST_400 })
+      }
+    })
+
+    it('Should fail with the same flags in nsfwFlagsIncluded and nsfwFlagsExcluded', async function () {
+      await makeGetRequest({
+        url: server.url,
+        path,
+        query: { ...query, nsfwFlagsIncluded: NSFWFlag.VIOLENT, nsfwFlagsExcluded: NSFWFlag.VIOLENT | NSFWFlag.EXPLICIT_SEX },
+        expectedStatus: HttpStatusCode.BAD_REQUEST_400
+      })
+    })
+
     it('Should succeed with the correct parameters', async function () {
       await makeGetRequest({
         url: server.url,
         path,
         query: { ...query, handles: new Array(90).fill('handle') },
+        expectedStatus: HttpStatusCode.OK_200
+      })
+
+      await makeGetRequest({
+        url: server.url,
+        path,
+        query: { ...query, nsfw: 'false', nsfwFlagsIncluded: NSFWFlag.VIOLENT, nsfwFlagsExcluded: NSFWFlag.EXPLICIT_SEX },
         expectedStatus: HttpStatusCode.OK_200
       })
     })

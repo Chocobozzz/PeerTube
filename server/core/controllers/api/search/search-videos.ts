@@ -11,6 +11,7 @@ import { Hooks } from '@server/lib/plugins/hooks.js'
 import { isLocalUrl } from '@server/lib/activitypub/url.js'
 import {
   buildMutedForSearchIndex,
+  buildNSFWForSearchIndex,
   isSearchHostBlocked,
   isSearchIndexSearch,
   isSearchResultBlocked,
@@ -72,27 +73,16 @@ function searchVideos (req: express.Request, res: express.Response) {
   }
 
   if (isSearchIndexSearch(query)) {
-    return searchVideosIndex(query, res)
+    return searchVideosIndex(query, req, res)
   }
 
   return withReplicaReadsFromRes(res, () => searchVideosDB(query, req, res))
 }
 
-async function searchVideosIndex (query: VideosSearchQueryAfterSanitize, res: express.Response) {
+async function searchVideosIndex (query: VideosSearchQueryAfterSanitize, req: express.Request, res: express.Response) {
   const result = await buildMutedForSearchIndex(res)
 
-  let body = { ...query, ...result }
-
-  // Use the default instance NSFW policy if not specified
-  if (!body.nsfw) {
-    const nsfwPolicy = res.locals.oauth
-      ? res.locals.oauth.token.User.nsfwPolicy
-      : CONFIG.INSTANCE.DEFAULT_NSFW_POLICY
-
-    body.nsfw = nsfwPolicy === 'do_not_list'
-      ? 'false'
-      : 'both'
-  }
+  let body = { ...query, ...result, ...buildNSFWForSearchIndex(req, res) }
 
   if (!body.aiUsageOneOf) {
     body.aiUsageOneOf = buildAIUsageFilters({ res }).aiUsageOneOf

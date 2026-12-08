@@ -1,3 +1,4 @@
+import { omit } from '@peertube/peertube-core-utils'
 import { HttpStatusCode, ResultList, VideoChannel, VideoChannelsSearchQueryAfterSanitize } from '@peertube/peertube-models'
 import { sanitizeUrl } from '@peertube/peertube-node-utils'
 import { pickSearchChannelQuery } from '@server/helpers/query.js'
@@ -5,10 +6,11 @@ import { doJSONRequest } from '@server/helpers/requests.js'
 import { CONFIG } from '@server/initializers/config.js'
 import { WEBSERVER } from '@server/initializers/constants.js'
 import { findLatestAPRedirection } from '@server/lib/activitypub/activity.js'
-import { Hooks } from '@server/lib/plugins/hooks.js'
 import { isLocalUrl } from '@server/lib/activitypub/url.js'
+import { Hooks } from '@server/lib/plugins/hooks.js'
 import {
   buildMutedForSearchIndex,
+  buildNSFWForSearchIndex,
   isSearchHostBlocked,
   isSearchIndexSearch,
   isSearchResultBlocked,
@@ -17,7 +19,7 @@ import {
 import { withReplicaReadsFromRes } from '@server/middlewares/replica-reads.js'
 import { getServerActor } from '@server/models/application/application.js'
 import express from 'express'
-import { isUserAbleToSearchRemoteURI } from '../../../helpers/express-utils.js'
+import { buildNSFWFilters, isUserAbleToSearchRemoteURI } from '../../../helpers/express-utils.js'
 import { createLogger } from '../../../helpers/logger.js'
 import { getFormattedObjects } from '../../../helpers/utils.js'
 import { getOrCreateAPActor, loadActorUrlFromDB, loadActorUrlOrGetFromWebfinger } from '../../../lib/activitypub/actors/index.js'
@@ -73,16 +75,24 @@ function searchVideoChannels (req: express.Request, res: express.Response) {
   if (search.startsWith('@')) query.search = search.replace(/^@/, '')
 
   if (isSearchIndexSearch(query)) {
-    return searchVideoChannelsIndex(query, res)
+    return searchVideoChannelsIndex(query, req, res)
   }
 
-  return withReplicaReadsFromRes(res, () => searchVideoChannelsDB(query, res))
+  return withReplicaReadsFromRes(res, () => searchVideoChannelsDB(query, req, res))
 }
 
-async function searchVideoChannelsIndex (query: VideoChannelsSearchQueryAfterSanitize, res: express.Response) {
+async function searchVideoChannelsIndex (query: VideoChannelsSearchQueryAfterSanitize, req: express.Request, res: express.Response) {
   const result = await buildMutedForSearchIndex(res)
 
-  const body = await Hooks.wrapObject(Object.assign(query, result), 'filter:api.search.video-channels.index.list.params')
+  // Specific channels are listed whatever their videos, like in the DB search
+  const nsfw = query.handles?.length
+    ? {}
+    : buildNSFWForSearchIndex(req, res)
+
+  const body = await Hooks.wrapObject(
+    { ...omit(query, [ 'nsfw', 'nsfwFlagsIncluded', 'nsfwFlagsExcluded' ]), ...result, ...nsfw },
+    'filter:api.search.video-channels.index.list.params'
+  )
 
   const url = sanitizeUrl(CONFIG.SEARCH.SEARCH_INDEX.URL) + '/api/v1/search/video-channels'
 
@@ -103,12 +113,24 @@ async function searchVideoChannelsIndex (query: VideoChannelsSearchQueryAfterSan
   }
 }
 
-async function searchVideoChannelsDB (query: VideoChannelsSearchQueryAfterSanitize, res: express.Response) {
+async function searchVideoChannelsDB (query: VideoChannelsSearchQueryAfterSanitize, req: express.Request, res: express.Response) {
   const serverActor = await getServerActor()
   const user = res.locals.oauth?.token.User
 
+  const nsfwFilters = buildNSFWFilters({ req, res })
+
   const apiOptions = await Hooks.wrapObject({
-    ...query,
+    ...omit(query, [ 'nsfw', 'nsfwFlagsIncluded', 'nsfwFlagsExcluded' ]),
+
+    withVideos: query.handles?.length
+      ? undefined
+      : {
+        includeInternal: !!user,
+
+        nsfw: nsfwFilters.nsfw ?? undefined,
+        nsfwFlagsIncluded: nsfwFilters.nsfwFlagsIncluded,
+        nsfwFlagsExcluded: nsfwFilters.nsfwFlagsExcluded
+      },
 
     blockerAccountIds: [ serverActor.Account.id, user?.Account.id ].filter(id => !!id),
 

@@ -51,6 +51,27 @@ export class VideoChannelService {
       )
   }
 
+  listChannels (options: {
+    componentPagination: ComponentPaginationLight
+    sort?: string
+    search?: string
+  }): Observable<ResultList<VideoChannel>> {
+    const { componentPagination, sort, search } = options
+
+    const pagination = this.restService.componentToRestPagination(componentPagination)
+
+    let params = new HttpParams()
+    params = this.restService.addRestGetParams(params, pagination, sort)
+
+    if (search) params = params.set('search', search)
+
+    return this.authHttp.get<ResultList<VideoChannelServer>>(VideoChannelService.BASE_VIDEO_CHANNEL_URL, { params })
+      .pipe(
+        map(res => VideoChannelService.extractVideoChannels(res)),
+        catchError(err => this.restExtractor.handleError(err))
+      )
+  }
+
   listAccountChannels (options: {
     account: Pick<Account, 'nameWithHost'>
     componentPagination?: ComponentPaginationLight
