@@ -788,7 +788,22 @@ describe('Test video blacklist', function () {
 
         const data = await listAutoBlacklistedVideos()
         expect(data).to.have.lengthOf(beforeCount + 1)
-        await expectVideoAutoBlacklisted('watched word federation')
+
+        const entry = await expectVideoAutoBlacklisted('watched word federation')
+        expect(entry.unfederated).to.be.false
+      })
+
+      it('Should not federate a remote video released from its auto tag hold', async function () {
+        const { uuid } = await servers[1].videos.quickUpload({ name: 'remote video without watched word' })
+        await waitJobs(servers)
+
+        const { data } = await command.list({ sort: '-createdAt' })
+        expect(data.find(b => b.video.uuid === uuid)).to.not.exist
+
+        await servers[0].videos.getWithToken({ id: uuid })
+
+        const { data: jobs } = await servers[0].jobs.list({ jobType: 'federate-video', sort: '-createdAt', count: 100 })
+        expect(jobs.find(j => j.data.videoUUID === uuid)).to.not.exist
       })
 
       it('Should not auto-blacklist a video if a word is added to the watched words list after the video upload', async function () {

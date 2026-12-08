@@ -64,6 +64,8 @@ export async function federateVideoIfNeeded (options: {
 }) {
   const { video, overriddenByActor, transaction } = options
 
+  if (!video.isLocal()) return
+
   InternalEventEmitter.Instance.emit('local-video-federated', { video })
 
   if (!canVideoBeFederated(video)) return
