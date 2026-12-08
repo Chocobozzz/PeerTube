@@ -432,16 +432,20 @@ export class VideosIdListQueryBuilder extends AbstractRunQuery {
       ? `WITH ${this.cte.join(', ')} `
       : ''
 
-    const maxVideosPerChannel = this.getTrendingMaxVideosPerChannel(options)
-    if (maxVideosPerChannel) {
-      this.query = cteString + this.buildMaxVideosPerChannelQuery({ maxVideosPerChannel, isCount: options.isCount === true })
+    const trendingCap = this.getTrendingCap(options)
+    if (trendingCap) {
+      this.replacements.trendingMaxVideosPerChannel = trendingCap.max
+
+      this.query = cteString + (options.isCount
+        ? this.buildTrendingCapCountQuery()
+        : this.buildTrendingCapQuery(trendingCap.direction))
+
       return
     }
 
     this.query = cteString +
       'SELECT ' + this.attributes.join(', ') + ' ' +
-      'FROM "video" ' + this.joins.join(' ') + ' ' +
-      'WHERE ' + this.and.join(' AND ') + ' ' +
+      this.buildFromAndWhere() + ' ' +
       this.group + ' ' +
       this.having + ' ' +
       this.sort + ' ' +
@@ -451,7 +455,7 @@ export class VideosIdListQueryBuilder extends AbstractRunQuery {
 
   // ---------------------------------------------------------------------------
 
-  private getTrendingMaxVideosPerChannel (options: BuildVideosListQueryOptions) {
+  private getTrendingCap (options: BuildVideosListQueryOptions): { max: number, direction: SortDirection } | undefined {
     const max = forceNumber(options.trendingMaxVideosPerChannel ?? 0)
     if (!max || max <= 0) return undefined
     if (!options.sort) return undefined
@@ -459,51 +463,38 @@ export class VideosIdListQueryBuilder extends AbstractRunQuery {
     if (options.videoChannelId || options.accountId || options.videoPlaylistId || options.historyOfUser) return undefined
     if (options.channelNameOneOf && options.channelNameOneOf.length !== 0) return undefined
 
-    const { field } = buildSortDirectionAndField(options.sort)
+    const { field, direction } = buildSortDirectionAndField(options.sort)
     if (![ 'hot', 'best', 'trending' ].includes(field)) return undefined
 
-    return max
+    return { max, direction }
   }
 
-  private buildMaxVideosPerChannelQuery (options: {
-    maxVideosPerChannel: number
-    isCount: boolean
-  }) {
-    const { maxVideosPerChannel, isCount } = options
+  private buildFromAndWhere () {
+    return 'FROM "video" ' + this.joins.join(' ') + ' WHERE ' + this.and.join(' AND ')
+  }
 
-    this.replacements.trendingMaxVideosPerChannel = maxVideosPerChannel
+  private buildTrendingCapCountQuery () {
+    return 'SELECT COALESCE(SUM("channelTotal"), 0)::integer AS "total" FROM (' +
+      '  SELECT LEAST(COUNT(*), :trendingMaxVideosPerChannel) AS "channelTotal" ' +
+      ' ' + this.buildFromAndWhere() + ' ' +
+      '  GROUP BY "video"."channelId"' +
+      ') AS "channelCounts"'
+  }
 
-    const where = 'FROM "video" ' + this.joins.join(' ') + ' ' +
-      'WHERE ' + this.and.join(' AND ') + ' '
-
-    // Each channel contributes at most maxVideosPerChannel videos: no need to compute the score
-    if (isCount) {
-      return 'SELECT COALESCE(SUM("channelTotal"), 0)::integer AS "total" FROM (' +
-        'SELECT LEAST(COUNT(*), :trendingMaxVideosPerChannel) AS "channelTotal" ' +
-        where +
-        'GROUP BY "video"."channelId"' +
-        ') AS "channelCounts"'
-    }
-
-    const sortDirection = this.sort.startsWith('ORDER BY "score" ASC')
-      ? 'ASC'
-      : 'DESC'
-
-    const scored = 'SELECT ' +
-      [ ...this.attributes, '"video"."channelId" AS "trendingChannelId"' ].join(', ') +
-      ' ' +
-      where +
+  private buildTrendingCapQuery (direction: SortDirection) {
+    const attributesStr = [ ...this.attributes, '"video"."channelId" AS "trendingChannelId"' ].join(', ')
+    const scored = 'SELECT ' + attributesStr + ' ' +
+      this.buildFromAndWhere() + ' ' +
       this.group + ' ' +
       this.having
 
-    const ranked = 'SELECT "scored".*, ROW_NUMBER() OVER (' +
-      `  PARTITION BY "scored"."trendingChannelId" ORDER BY "scored"."score" ${sortDirection}, "scored"."id" ASC` +
-      ') AS "channelRank" ' +
-      `FROM (${scored}) AS "scored"`
+    const ranked = 'SELECT *, ROW_NUMBER() OVER (' +
+      `  PARTITION BY "trendingChannelId" ORDER BY "score" ${direction}, "id" ASC` +
+      `) AS "channelRank" FROM (${scored}) AS "scored"`
 
-    return `SELECT "ranked".* FROM (${ranked}) AS "ranked" ` +
-      'WHERE "ranked"."channelRank" <= :trendingMaxVideosPerChannel ' +
-      `ORDER BY "ranked"."score" ${sortDirection}, "ranked"."id" ASC ` +
+    return `SELECT * FROM (${ranked}) AS "ranked" ` +
+      'WHERE "channelRank" <= :trendingMaxVideosPerChannel ' +
+      `ORDER BY "score" ${direction}, "id" ASC ` +
       this.limit + ' ' +
       this.offset
   }
