@@ -1,6 +1,7 @@
 /* oxlint-disable @typescript-eslint/no-unused-expressions,@typescript-eslint/require-await */
 
-import { HttpStatusCode, UserRegistrationState } from '@peertube/peertube-models'
+import { wait } from '@peertube/peertube-core-utils'
+import { AbuseState, AdminAbuse, HttpStatusCode, UserRegistrationState } from '@peertube/peertube-models'
 import {
   cleanupTests,
   createMultipleServers,
@@ -9,7 +10,10 @@ import {
   setAccessTokensToServers,
   waitJobs
 } from '@peertube/peertube-server-commands'
+import { waitUntil } from '@tests/shared/checks.js'
 import { expect } from 'chai'
+
+const SPAM = 'akismet-guaranteed-spam'
 
 describe('Official plugin Akismet', function () {
   let servers: PeerTubeServer[]
@@ -137,6 +141,155 @@ describe('Official plugin Akismet', function () {
       const thread = data[0]
       const tree = await servers[0].comments.getThread({ videoId: videoUUID, threadId: thread.id })
       expect(tree.children).to.have.lengthOf(1)
+    })
+  })
+
+  describe('Profiles', function () {
+    let userToken: string
+
+    async function updateProfileSettings (options: { local: boolean, remote: boolean }) {
+      await servers[0].plugins.updateSettings({
+        npmName: 'peertube-plugin-akismet',
+        settings: {
+          'akismet-api-key': process.env.AKISMET_KEY,
+          'akismet-enable-check-local-profiles': options.local,
+          'akismet-enable-check-remote-profiles': options.remote
+        }
+      })
+    }
+
+    async function listProfileAbuses (server: PeerTubeServer) {
+      const { data } = await server.abuses.getAdminList({ count: 100, sort: 'createdAt' })
+
+      return data.filter(a => a.reason.includes('Akismet considers the profile'))
+    }
+
+    async function checkProfileAbuses (count: number) {
+      // Profile hooks are not awaited
+      await wait(2000)
+
+      let abuses: AdminAbuse[]
+      await waitUntil(async () => {
+        abuses = await listProfileAbuses(servers[0])
+
+        return abuses.length === count
+      }, `Expected ${count} profile abuses`)
+
+      return abuses
+    }
+
+    before(async function () {
+      userToken = await servers[0].users.generateUserAndToken('profile_user')
+
+      await updateProfileSettings({ local: true, remote: false })
+    })
+
+    it('Should not report regular local profiles', async function () {
+      await servers[0].users.updateMe({ token: userToken, displayName: 'Regular user', description: 'I like videos about cats' })
+      await servers[0].channels.update({
+        token: userToken,
+        channelName: 'profile_user_channel',
+        attributes: { displayName: 'Cat videos', description: 'Videos of my cats', support: 'Thank you' }
+      })
+
+      await checkProfileAbuses(0)
+    })
+
+    it('Should report local spam profiles', async function () {
+      await servers[0].users.updateMe({ token: userToken, displayName: SPAM, description: SPAM })
+      await servers[0].channels.create({
+        token: userToken,
+        attributes: { name: 'profile_spam_channel', displayName: SPAM, description: SPAM, support: SPAM }
+      })
+      await servers[0].channels.update({
+        token: userToken,
+        channelName: 'profile_user_channel',
+        attributes: { displayName: SPAM, description: SPAM, support: SPAM }
+      })
+
+      const abuses = await checkProfileAbuses(3)
+
+      for (const abuse of abuses) {
+        expect(abuse.reporterAccount.name).to.equal('peertube')
+        expect(abuse.flaggedAccount.name).to.equal('profile_user')
+        expect(abuse.predefinedReasons).to.deep.equal([ 'spamOrMisleading' ])
+        expect(abuse.state.id).to.equal(AbuseState.PENDING)
+      }
+
+      expect(abuses.map(a => a.reason.split(':')[0])).to.have.members([
+        'Akismet considers the profile of this account as SPAM',
+        `Channel ${SPAM} (profile_spam_channel@${servers[0].host})`,
+        `Channel ${SPAM} (profile_user_channel@${servers[0].host})`
+      ])
+    })
+
+    it('Should not check profiles again on avatar/banner updates', async function () {
+      await servers[0].users.updateMyAvatar({ token: userToken, fixture: 'avatar.png' })
+      await servers[0].channels.updateImage({
+        token: userToken,
+        channelName: 'profile_user_channel',
+        fixture: 'banner.jpg',
+        type: 'banner'
+      })
+
+      await checkProfileAbuses(3)
+    })
+
+    it('Should not check staff profiles', async function () {
+      await servers[0].users.updateMe({ displayName: SPAM, description: SPAM })
+      await servers[0].channels.update({ channelName: 'profile_spam_channel', attributes: { description: SPAM } })
+
+      await checkProfileAbuses(3)
+    })
+
+    it('Should not check local profiles if disabled', async function () {
+      await updateProfileSettings({ local: false, remote: false })
+
+      await servers[0].users.updateMe({ token: userToken, displayName: SPAM, description: SPAM })
+
+      await checkProfileAbuses(3)
+    })
+
+    it('Should not check remote profiles by default', async function () {
+      this.timeout(30000)
+
+      await updateProfileSettings({ local: true, remote: false })
+
+      await servers[1].channels.update({ channelName: 'root_channel', attributes: { displayName: SPAM, description: SPAM } })
+      await waitJobs(servers)
+
+      await checkProfileAbuses(3)
+    })
+
+    it('Should report remote spam profiles without forwarding the reports', async function () {
+      this.timeout(60000)
+
+      await updateProfileSettings({ local: true, remote: true })
+
+      await servers[1].users.updateMe({ displayName: SPAM, description: SPAM })
+
+      // Channel discovered when receiving videos
+      const { id: channelId } = await servers[1].channels.create({
+        attributes: { name: 'remote_spam_channel', displayName: SPAM, description: SPAM, support: SPAM }
+      })
+      await servers[1].videos.quickUpload({ name: 'remote spam channel video', channelId })
+
+      await waitJobs(servers)
+
+      const abuses = (await checkProfileAbuses(5)).slice(3)
+
+      for (const abuse of abuses) {
+        expect(abuse.flaggedAccount.name).to.equal('root')
+        expect(abuse.flaggedAccount.host).to.equal(servers[1].host)
+      }
+
+      expect(abuses.map(a => a.reason.split(':')[0])).to.have.members([
+        'Akismet considers the profile of this account as SPAM',
+        `Channel ${SPAM} (remote_spam_channel@${servers[1].host})`
+      ])
+
+      await waitJobs(servers)
+      expect(await listProfileAbuses(servers[1])).to.have.lengthOf(0)
     })
   })
 
