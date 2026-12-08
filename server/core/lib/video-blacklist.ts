@@ -226,7 +226,7 @@ async function _autoBlacklist (options: {
     },
     defaults: {
       videoId: video.id,
-      unfederated: true,
+      unfederated: video.isLocal(),
       reason: t('The video has been automatically blocked. A moderator review is required.', user?.getLanguage() ?? englishLanguage),
 
       type
