@@ -11,6 +11,7 @@ import { Transaction } from 'sequelize'
 import { upsertAPPlayerSettings } from '../../player-settings.js'
 import { isLocalUrl } from '../../url.js'
 import { updateActorImages } from '../image.js'
+import { runRemoteActorHook } from './hooks.js'
 import { getActorAttributesFromObject, getActorDisplayNameFromObject, getImagesInfoFromObject } from './object-to-model-attributes.js'
 import { fetchActorFollowsCount } from './url-to-object.js'
 
@@ -45,7 +46,11 @@ export class APActorCreator {
 
     const { followersCount, followingCount } = await fetchActorFollowsCount(this.actorObject)
 
+    let created = false
+
     const actor = await runTransaction(async t => {
+      created = false
+
       const actorInstance = new ActorModel(getActorAttributesFromObject(this.actorObject, followersCount, followingCount)) as MActorFull
 
       const server = await this.setServer(actorInstance, t)
@@ -95,9 +100,14 @@ export class APActorCreator {
       await this.setImageIfNeeded(actorInstance, ActorImageType.BANNER, t)
 
       actorInstance.Server = server
+      created = true
 
       return actorInstance
     })
+
+    if (created) {
+      await runRemoteActorHook({ actor, actorObject: this.actorObject, event: 'created' })
+    }
 
     if (isChannelActor(actor.type) && typeof this.actorObject.playerSettings === 'string') {
       const channel = Object.assign(actor.VideoChannel, { Actor: actor })

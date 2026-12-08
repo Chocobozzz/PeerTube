@@ -17,6 +17,11 @@ import { getServerActor } from '@server/models/application/application.js'
 import { VideoChannelActivityModel } from '@server/models/video/video-channel-activity.js'
 import { MChannelBannerAccountDefault } from '@server/types/models/index.js'
 import express from 'express'
+import { resetSequelizeInstance, runTransaction } from '../../../helpers/database-utils.js'
+import { buildAIUsageFilters, buildNSFWFilters, getCountVideos, isUserAbleToSearchRemoteURI } from '../../../helpers/express-utils.js'
+import { createLogger } from '../../../helpers/logger.js'
+import { getFormattedObjects } from '../../../helpers/utils.js'
+import { sendUpdateActor } from '../../../lib/activitypub/send/index.js'
 import {
   auditLog,
   buildChannelAuditEntity,
@@ -25,11 +30,6 @@ import {
   buildChannelVideosImportAuditEntity,
   getAuditActorFromRes
 } from '../../../lib/audit-log/index.js'
-import { resetSequelizeInstance, runTransaction } from '../../../helpers/database-utils.js'
-import { buildAIUsageFilters, buildNSFWFilters, getCountVideos, isUserAbleToSearchRemoteURI } from '../../../helpers/express-utils.js'
-import { createLogger } from '../../../helpers/logger.js'
-import { getFormattedObjects } from '../../../helpers/utils.js'
-import { sendUpdateActor } from '../../../lib/activitypub/send/index.js'
 import { JobQueue } from '../../../lib/job-queue/index.js'
 import { createLocalVideoChannelWithoutKeys, federateAllVideosOfChannel } from '../../../lib/video-channel.js'
 import {
@@ -241,6 +241,7 @@ async function updateVideoChannel (req: express.Request, res: express.Response) 
   const oldChannelAuditEntity = auditLog.snapshot(() => buildChannelAuditEntity(videoChannelInstance.toFormattedJSON()))
   const body = req.body as VideoChannelUpdate
   let doBulkVideoUpdate = false
+  let videoChannelUpdated: MChannelBannerAccountDefault
 
   try {
     await runTransaction(async t => {
@@ -275,7 +276,7 @@ async function updateVideoChannel (req: express.Request, res: express.Response) 
         transaction: t
       })
 
-      Hooks.runAction('action:api.video-channel.updated', { videoChannel: videoChannelInstanceUpdated, req, res })
+      videoChannelUpdated = videoChannelInstanceUpdated
 
       logger.info('Video channel %s updated.', videoChannelInstance.Actor.url)
     })
@@ -288,6 +289,8 @@ async function updateVideoChannel (req: express.Request, res: express.Response) 
 
     throw err
   }
+
+  Hooks.runAction('action:api.video-channel.updated', { videoChannel: videoChannelUpdated, req, res })
 
   res.type('json').status(HttpStatusCode.NO_CONTENT_204).end()
 

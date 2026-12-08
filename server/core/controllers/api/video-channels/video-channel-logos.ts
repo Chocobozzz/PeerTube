@@ -1,6 +1,7 @@
 import { ActorImageType, HttpStatusCode, VideoChannelActivityAction } from '@peertube/peertube-models'
 import { VideoChannelActivityModel } from '@server/models/video/video-channel-activity.js'
 import express from 'express'
+import { Hooks } from '@server/lib/plugins/hooks.js'
 import { auditLog, buildChannelAuditEntity, getAuditActorFromRes } from '../../../lib/audit-log/index.js'
 import { createReqFiles } from '../../../helpers/express-utils.js'
 import { MIMETYPES } from '../../../initializers/constants.js'
@@ -75,6 +76,8 @@ async function updateVideoChannelBanner (req: express.Request, res: express.Resp
 
   auditLog.update(getAuditActorFromRes(res), () => buildChannelAuditEntity(videoChannel.toFormattedJSON()), oldChannelAuditEntity)
 
+  Hooks.runAction('action:api.video-channel.updated', { videoChannel, req, res })
+
   return res.json({
     banners: banners.map(b => b.toFormattedJSON())
   })
@@ -101,6 +104,8 @@ async function updateVideoChannelAvatar (req: express.Request, res: express.Resp
 
   auditLog.update(getAuditActorFromRes(res), () => buildChannelAuditEntity(videoChannel.toFormattedJSON()), oldChannelAuditEntity)
 
+  Hooks.runAction('action:api.video-channel.updated', { videoChannel, req, res })
+
   return res.json({
     avatars: avatars.map(a => a.toFormattedJSON())
   })
@@ -113,6 +118,8 @@ async function deleteVideoChannelAvatar (req: express.Request, res: express.Resp
   await deleteLocalActorImageFile(videoChannel, ActorImageType.AVATAR)
 
   auditLog.update(getAuditActorFromRes(res), () => buildChannelAuditEntity(videoChannel.toFormattedJSON()), oldChannelAuditEntity)
+
+  Hooks.runAction('action:api.video-channel.updated', { videoChannel, req, res })
 
   await VideoChannelActivityModel.addChannelActivity({
     action: VideoChannelActivityAction.UPDATE,
@@ -131,6 +138,8 @@ async function deleteVideoChannelBanner (req: express.Request, res: express.Resp
   await deleteLocalActorImageFile(videoChannel, ActorImageType.BANNER)
 
   auditLog.update(getAuditActorFromRes(res), () => buildChannelAuditEntity(videoChannel.toFormattedJSON()), oldChannelAuditEntity)
+
+  Hooks.runAction('action:api.video-channel.updated', { videoChannel, req, res })
 
   await VideoChannelActivityModel.addChannelActivity({
     action: VideoChannelActivityAction.UPDATE,

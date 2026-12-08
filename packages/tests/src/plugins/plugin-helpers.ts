@@ -1,6 +1,6 @@
 /* oxlint-disable @typescript-eslint/no-unused-expressions,@typescript-eslint/require-await */
 
-import { HttpStatusCode, LiveVideoError, VideoPrivacy } from '@peertube/peertube-models'
+import { AbuseState, HttpStatusCode, HttpStatusCodeType, LiveVideoError, VideoPrivacy } from '@peertube/peertube-models'
 import { areMockObjectStorageTestsDisabled } from '@peertube/peertube-node-utils'
 import {
   cleanupTests,
@@ -25,7 +25,12 @@ import { checkVideoFilesWereRemoved } from '@tests/shared/videos.js'
 import { expect } from 'chai'
 import { pathExists } from 'fs-extra/esm'
 
-function postCommand (server: PeerTubeServer, command: string, bodyArg?: object) {
+function postCommand (
+  server: PeerTubeServer,
+  command: string,
+  bodyArg?: object,
+  expectedStatus: HttpStatusCodeType = HttpStatusCode.NO_CONTENT_204
+) {
   const body = { command }
   if (bodyArg) Object.assign(body, bodyArg)
 
@@ -33,7 +38,7 @@ function postCommand (server: PeerTubeServer, command: string, bodyArg?: object)
     url: server.url,
     path: '/plugins/test-four/router/commander',
     fields: body,
-    expectedStatus: HttpStatusCode.NO_CONTENT_204
+    expectedStatus
   })
 }
 
@@ -367,6 +372,118 @@ describe('Test plugin helpers', function () {
 
         expect(data).to.have.lengthOf(2)
       }
+    })
+
+    describe('Reports', function () {
+      let remoteAccountId: number
+      let localChannelId: number
+
+      async function report (command: 'reportAccount' | 'reportVideoChannel', body: object) {
+        const res = await postCommand(servers[0], command, body, HttpStatusCode.OK_200)
+
+        return res.body.abuseId as number
+      }
+
+      async function getAbuse (server: PeerTubeServer, reason: string) {
+        const { data } = await server.abuses.getAdminList({ count: 100 })
+
+        return data.filter(a => a.reason.includes(reason))
+      }
+
+      before(async function () {
+        remoteAccountId = (await servers[0].accounts.get({ accountName: 'root@' + servers[1].host })).id
+        localChannelId = (await servers[0].channels.get({ channelName: 'root_channel' })).id
+      })
+
+      it('Should report a remote account without forwarding the report', async function () {
+        const abuseId = await report('reportAccount', {
+          accountId: remoteAccountId,
+          reason: 'plugin remote account report',
+          predefinedReasons: [ 'spamOrMisleading' ]
+        })
+        expect(abuseId).to.be.a('number')
+
+        await waitJobs(servers)
+
+        const [ abuse ] = await getAbuse(servers[0], 'plugin remote account report')
+        expect(abuse.id).to.equal(abuseId)
+        expect(abuse.reason).to.equal('plugin remote account report')
+        expect(abuse.predefinedReasons).to.deep.equal([ 'spamOrMisleading' ])
+        expect(abuse.state.id).to.equal(AbuseState.PENDING)
+
+        // Filed by the instance account
+        expect(abuse.reporterAccount.name).to.equal('peertube')
+        expect(abuse.reporterAccount.host).to.equal(servers[0].host)
+
+        expect(abuse.flaggedAccount.name).to.equal('root')
+        expect(abuse.flaggedAccount.host).to.equal(servers[1].host)
+
+        expect(await getAbuse(servers[1], 'plugin remote account report')).to.have.lengthOf(0)
+      })
+
+      it('Should forward the report of a remote account if asked', async function () {
+        await report('reportAccount', { accountId: remoteAccountId, reason: 'plugin forwarded report', forwardToRemote: true })
+
+        await waitJobs(servers)
+
+        expect(await getAbuse(servers[0], 'plugin forwarded report')).to.have.lengthOf(1)
+
+        const [ abuse ] = await getAbuse(servers[1], 'plugin forwarded report')
+        expect(abuse.reporterAccount.name).to.equal('peertube')
+        expect(abuse.reporterAccount.host).to.equal(servers[0].host)
+        expect(abuse.flaggedAccount.name).to.equal('root')
+        expect(abuse.flaggedAccount.host).to.equal(servers[1].host)
+      })
+
+      it('Should report a channel through its owner account', async function () {
+        const abuseId = await report('reportVideoChannel', { videoChannelId: localChannelId, reason: 'plugin channel report' })
+
+        const [ abuse ] = await getAbuse(servers[0], 'plugin channel report')
+        expect(abuse.id).to.equal(abuseId)
+        expect(abuse.reason).to.equal(`Channel Main root channel (root_channel@${servers[0].host}): plugin channel report`)
+        expect(abuse.reporterAccount.name).to.equal('peertube')
+        expect(abuse.flaggedAccount.name).to.equal('root')
+        expect(abuse.flaggedAccount.host).to.equal(servers[0].host)
+      })
+
+      it('Should accept null predefined reasons', async function () {
+        await report('reportAccount', { accountId: remoteAccountId, reason: 'plugin null predefined reasons', predefinedReasons: null })
+
+        expect(await getAbuse(servers[0], 'plugin null predefined reasons')).to.have.lengthOf(1)
+      })
+
+      it('Should let moderators add a message to a plugin report', async function () {
+        const [ abuse ] = await getAbuse(servers[0], 'plugin channel report')
+
+        await servers[0].abuses.addMessage({ abuseId: abuse.id, message: 'moderator message' })
+        await waitJobs(servers)
+
+        const { data } = await servers[0].abuses.listMessages({ abuseId: abuse.id })
+        expect(data).to.have.lengthOf(1)
+      })
+
+      it('Should not report an unknown account or channel', async function () {
+        await postCommand(servers[0], 'reportAccount', { accountId: 42000, reason: 'unknown account' })
+        await postCommand(servers[0], 'reportVideoChannel', { videoChannelId: 42000, reason: 'unknown channel' })
+
+        expect(await getAbuse(servers[0], 'unknown')).to.have.lengthOf(0)
+      })
+
+      it('Should refuse an invalid report', async function () {
+        const internalError = HttpStatusCode.INTERNAL_SERVER_ERROR_500
+
+        await postCommand(servers[0], 'reportAccount', { accountId: remoteAccountId, reason: 'a' }, internalError)
+        await postCommand(servers[0], 'reportAccount', { accountId: remoteAccountId, reason: 'a'.repeat(3001) }, internalError)
+        await postCommand(servers[0], 'reportAccount', { accountId: remoteAccountId, reason: 42 }, internalError)
+        await postCommand(
+          servers[0],
+          'reportAccount',
+          { accountId: remoteAccountId, reason: 'bad predefined reasons', predefinedReasons: [ 'unknown' ] },
+          internalError
+        )
+
+        expect(await getAbuse(servers[0], 'bad predefined reasons')).to.have.lengthOf(0)
+      })
     })
 
     it('Should have recorded moderation actions of the plugin in the audit log', async function () {

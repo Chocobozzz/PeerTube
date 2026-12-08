@@ -1,5 +1,6 @@
 /* oxlint-disable @typescript-eslint/no-unused-expressions,@typescript-eslint/require-await */
 
+import { wait } from '@peertube/peertube-core-utils'
 import { ServerHookName, VideoPlaylistPrivacy, VideoPrivacy } from '@peertube/peertube-models'
 import {
   cleanupTests,
@@ -13,6 +14,8 @@ import {
   stopFfmpeg,
   waitJobs
 } from '@peertube/peertube-server-commands'
+import { expect } from 'chai'
+import { readFile } from 'fs/promises'
 
 describe('Test plugin action hooks', function () {
   let servers: PeerTubeServer[]
@@ -21,6 +24,12 @@ describe('Test plugin action hooks', function () {
 
   function checkHook (hook: ServerHookName, strictCount = true, count = 1) {
     return servers[0].servers.waitUntilLog('Run hook ' + hook, count, strictCount)
+  }
+
+  async function countLogs (str: string) {
+    const content = await readFile(servers[0].servers.buildDirectory(servers[0].storage.logsDirectory + '/peertube.log'), 'utf-8')
+
+    return content.match(new RegExp(str, 'g'))?.length ?? 0
   }
 
   before(async function () {
@@ -121,6 +130,20 @@ describe('Test plugin action hooks', function () {
       await servers[0].channels.update({ channelName, attributes: { displayName: 'my display name' } })
 
       await checkHook('action:api.video-channel.updated')
+    })
+
+    it('Should run action:api.video-channel.updated on avatar and banner updates', async function () {
+      await servers[0].channels.updateImage({ channelName, fixture: 'avatar.png', type: 'avatar' })
+      await checkHook('action:api.video-channel.updated', true, 2)
+
+      await servers[0].channels.updateImage({ channelName, fixture: 'banner.jpg', type: 'banner' })
+      await checkHook('action:api.video-channel.updated', true, 3)
+
+      await servers[0].channels.deleteImage({ channelName, type: 'avatar' })
+      await checkHook('action:api.video-channel.updated', true, 4)
+
+      await servers[0].channels.deleteImage({ channelName, type: 'banner' })
+      await checkHook('action:api.video-channel.updated', true, 5)
     })
 
     it('Should run action:api.video-channel.deleted', async function () {
@@ -257,6 +280,31 @@ describe('Test plugin action hooks', function () {
     })
   })
 
+  describe('Account hooks', function () {
+    it('Should run action:api.account.updated', async function () {
+      await servers[0].users.updateMe({ displayName: 'new display name' })
+
+      await checkHook('action:api.account.updated')
+    })
+
+    it('Should not run action:api.account.updated when the account is not updated', async function () {
+      await servers[0].users.updateMe({ autoPlayVideo: false })
+
+      // The hook is not awaited by the controller
+      await wait(1000)
+
+      expect(await countLogs('Run hook action:api.account.updated')).to.equal(1)
+    })
+
+    it('Should run action:api.account.updated on avatar updates', async function () {
+      await servers[0].users.updateMyAvatar({ fixture: 'avatar.png' })
+      await checkHook('action:api.account.updated', true, 2)
+
+      await servers[0].users.deleteMyAvatar()
+      await checkHook('action:api.account.updated', true, 3)
+    })
+  })
+
   describe('Playlist hooks', function () {
     let playlistId: number
     let videoId: number
@@ -313,6 +361,68 @@ describe('Test plugin action hooks', function () {
         1,
         false
       )
+    })
+
+    it('Should run action:activity-pub.remote-account.created', async function () {
+      await servers[0].servers.waitUntilLog(
+        `action:activity-pub.remote-account.created - AP root - account root@${servers[1].host} - avatars 0`
+      )
+    })
+
+    it('Should run action:activity-pub.remote-video-channel.created', async function () {
+      await servers[0].servers.waitUntilLog(
+        `action:activity-pub.remote-video-channel.created - AP Main root channel - ` +
+          `channel root_channel@${servers[1].host} of root@${servers[1].host} - banners 0`
+      )
+    })
+
+    it('Should run action:activity-pub.remote-account.updated', async function () {
+      this.timeout(30000)
+
+      await servers[1].users.updateMe({ displayName: 'remote root' })
+      await waitJobs(servers)
+
+      await servers[0].servers.waitUntilLog(
+        `action:activity-pub.remote-account.updated - AP remote root - account root@${servers[1].host} - avatars 0`
+      )
+
+      await servers[1].users.updateMyAvatar({ fixture: 'avatar.png' })
+      await waitJobs(servers)
+
+      await servers[0].servers.waitUntilLog(
+        `action:activity-pub.remote-account.updated - AP remote root - account root@${servers[1].host} - avatars [1-9]`
+      )
+    })
+
+    it('Should not run action:activity-pub.remote-account.updated if the profile did not change', async function () {
+      this.timeout(30000)
+
+      await servers[1].users.updateMe({ displayName: 'remote root' })
+      await waitJobs(servers)
+
+      expect(await countLogs('Run hook action:activity-pub.remote-account.updated')).to.equal(2)
+    })
+
+    it('Should run action:activity-pub.remote-video-channel.updated', async function () {
+      this.timeout(30000)
+
+      await servers[1].channels.update({ channelName: 'root_channel', attributes: { description: 'remote description' } })
+      await waitJobs(servers)
+
+      await servers[0].servers.waitUntilLog(
+        `action:activity-pub.remote-video-channel.updated - AP Main root channel - ` +
+          `channel root_channel@${servers[1].host} of root@${servers[1].host} - banners 0`
+      )
+
+      await servers[1].channels.updateImage({ channelName: 'root_channel', fixture: 'banner.jpg', type: 'banner' })
+      await waitJobs(servers)
+
+      await servers[0].servers.waitUntilLog(
+        `action:activity-pub.remote-video-channel.updated - AP Main root channel - ` +
+          `channel root_channel@${servers[1].host} of root@${servers[1].host} - banners [1-9]`
+      )
+
+      expect(await countLogs('Run hook action:activity-pub.remote-video-channel.updated')).to.equal(2)
     })
   })
 

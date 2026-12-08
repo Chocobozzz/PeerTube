@@ -17,6 +17,7 @@ import { Redis } from '@server/lib/redis/index.js'
 import { OAuthTokenModel } from '@server/models/oauth/oauth-token.js'
 import { guessAdditionalAttributesFromQuery } from '@server/models/video/formatter/video-api-format.js'
 import { VideoCommentModel } from '@server/models/video/video-comment.js'
+import { MAccountDefault } from '@server/types/models/index.js'
 import express from 'express'
 import 'multer'
 import { createReqFiles, getCountVideos } from '../../../helpers/express-utils.js'
@@ -343,6 +344,7 @@ async function updateMe (req: express.Request, res: express.Response) {
   }
 
   const changedKeys = user.changed() || []
+  let updatedAccount: MAccountDefault
 
   await retryTransactionWrapper(async () => {
     try {
@@ -366,6 +368,8 @@ async function updateMe (req: express.Request, res: express.Response) {
         await userAccount.save({ transaction: t })
 
         await sendUpdateActor(userAccount, t)
+
+        updatedAccount = userAccount
       })
     } catch (err) {
       // The password has been hashed by the save hook, restore the clear one so it is hashed only once
@@ -393,6 +397,10 @@ async function updateMe (req: express.Request, res: express.Response) {
     await sendVerifyUserChangeEmail(user)
   }
 
+  if (updatedAccount) {
+    Hooks.runAction('action:api.account.updated', { account: updatedAccount, req, res })
+  }
+
   return res.status(HttpStatusCode.NO_CONTENT_204).end()
 }
 
@@ -412,6 +420,8 @@ async function updateMyAvatar (req: express.Request, res: express.Response) {
 
   auditLog.update(getAuditActorFromRes(res), () => loadUserAuditEntity(user.id), oldUserAuditEntity)
 
+  Hooks.runAction('action:api.account.updated', { account: userAccount, req, res })
+
   return res.json({
     avatars: avatars.map(avatar => avatar.toFormattedJSON())
   })
@@ -426,6 +436,8 @@ async function deleteMyAvatar (req: express.Request, res: express.Response) {
   await deleteLocalActorImageFile(userAccount, ActorImageType.AVATAR)
 
   auditLog.update(getAuditActorFromRes(res), () => loadUserAuditEntity(user.id), oldUserAuditEntity)
+
+  Hooks.runAction('action:api.account.updated', { account: userAccount, req, res })
 
   return res.json({ avatars: [] })
 }

@@ -1,3 +1,14 @@
+import { ffprobePromise } from '@peertube/peertube-ffmpeg'
+import { AbusePredefinedReasonsString, FileStorage, VideoBlacklistCreate } from '@peertube/peertube-models'
+import { Awaitable } from '@peertube/peertube-typescript-utils'
+import { areAbusePredefinedReasonsValid, isAbuseReasonValid } from '@server/helpers/custom-validators/abuses.js'
+import { toCompleteUUID } from '@server/helpers/custom-validators/misc.js'
+import { retryTransactionWrapper, runTransaction } from '@server/helpers/database-utils.js'
+import { buildWinstonChildLogger, createLogger } from '@server/helpers/logger.js'
+import { CONFIG } from '@server/initializers/config.js'
+import { CONSTRAINTS_FIELDS, WEBSERVER } from '@server/initializers/constants.js'
+import { sequelizeTypescript } from '@server/initializers/database.js'
+import { getProcessRole } from '@server/initializers/process-role.js'
 import {
   auditLog,
   buildAccountBlockAuditEntity,
@@ -6,16 +17,6 @@ import {
   buildVideoBlockAuditEntity,
   getAuditPluginActor
 } from '@server/lib/audit-log/index.js'
-import { ffprobePromise } from '@peertube/peertube-ffmpeg'
-import { FileStorage, VideoBlacklistCreate } from '@peertube/peertube-models'
-import { Awaitable } from '@peertube/peertube-typescript-utils'
-import { toCompleteUUID } from '@server/helpers/custom-validators/misc.js'
-import { retryTransactionWrapper, runTransaction } from '@server/helpers/database-utils.js'
-import { buildWinstonChildLogger, createLogger } from '@server/helpers/logger.js'
-import { CONFIG } from '@server/initializers/config.js'
-import { WEBSERVER } from '@server/initializers/constants.js'
-import { getProcessRole } from '@server/initializers/process-role.js'
-import { sequelizeTypescript } from '@server/initializers/database.js'
 import { AccountModel } from '@server/models/account/account.js'
 import { getServerAccount, getServerActor } from '@server/models/application/application.js'
 import { CommentAutomaticTagModel } from '@server/models/automatic-tag/comment-automatic-tag.js'
@@ -25,6 +26,7 @@ import { ServerBlocklistModel } from '@server/models/blocklist/server-blocklist.
 import { ServerModel } from '@server/models/server/server.js'
 import { UserModel } from '@server/models/user/user.js'
 import { VideoBlacklistModel } from '@server/models/video/video-blacklist.js'
+import { VideoChannelModel } from '@server/models/video/video-channel.js'
 import { VideoFileModel } from '@server/models/video/video-file.js'
 import { VideoModel } from '@server/models/video/video.js'
 import { MPlugin, MVideo, UserNotificationModelForApi } from '@server/types/models/index.js'
@@ -35,6 +37,7 @@ import { join } from 'path'
 import { addAccountInBlocklist, addServerInBlocklist, removeAccountFromBlocklist, removeServerFromBlocklist } from '../blocklist.js'
 import { JobQueue } from '../job-queue/index.js'
 import { LocalVideoUpdater } from '../local-video-updater.js'
+import { createAccountAbuseByPlugin } from '../moderation.js'
 import { PeerTubeSocket } from '../peertube-socket.js'
 import { ServerConfigManager } from '../server-config-manager.js'
 import { blacklistVideo, unblacklistVideo } from '../video-blacklist.js'
@@ -316,7 +319,66 @@ function buildModerationHelpers (npmName: string) {
       await unblacklistVideo(videoBlacklist, video)
 
       auditLog.delete(auditActor, () => buildVideoBlockAuditEntity({ video, videoBlock: videoBlacklist }))
+    },
+
+    reportAccount: async (options: {
+      accountId: number
+      reason: string
+      predefinedReasons?: AbusePredefinedReasonsString[]
+      forwardToRemote?: boolean
+    }) => {
+      checkPluginAbuseReportOrThrow(options)
+
+      const account = await AccountModel.load(options.accountId)
+      if (!account) return undefined
+
+      const { id } = await createAccountAbuseByPlugin({
+        npmName,
+        accountInstance: account,
+        reason: options.reason,
+        predefinedReasons: options.predefinedReasons,
+        forwardToRemote: options.forwardToRemote === true
+      })
+
+      return { abuseId: id }
+    },
+
+    reportVideoChannel: async (options: {
+      videoChannelId: number
+      reason: string
+      predefinedReasons?: AbusePredefinedReasonsString[]
+      forwardToRemote?: boolean
+    }) => {
+      checkPluginAbuseReportOrThrow(options)
+
+      const channel = await VideoChannelModel.loadAndPopulateAccount(options.videoChannelId)
+      if (!channel) return undefined
+
+      // Abuses cannot target a channel: report its owner account
+      const reason = `Channel ${channel.getDisplayName()} (${channel.Actor.getFullIdentifier()}): ${options.reason}`
+
+      const { id } = await createAccountAbuseByPlugin({
+        npmName,
+        accountInstance: channel.Account,
+        reason: reason.slice(0, CONSTRAINTS_FIELDS.ABUSES.REASON.max),
+        predefinedReasons: options.predefinedReasons,
+        forwardToRemote: options.forwardToRemote === true
+      })
+
+      return { abuseId: id }
     }
+  }
+}
+
+function checkPluginAbuseReportOrThrow (options: { reason: string, predefinedReasons?: AbusePredefinedReasonsString[] }) {
+  if (typeof options.reason !== 'string' || !isAbuseReasonValid(options.reason)) {
+    const { min, max } = CONSTRAINTS_FIELDS.ABUSES.REASON
+
+    throw new Error(`Invalid abuse reason: it must be a string of ${min} to ${max} characters`)
+  }
+
+  if (options.predefinedReasons != null && !areAbusePredefinedReasonsValid(options.predefinedReasons)) {
+    throw new Error('Invalid abuse predefined reasons')
   }
 }
 

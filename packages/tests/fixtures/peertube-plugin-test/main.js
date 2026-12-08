@@ -88,6 +88,8 @@ async function register ({ registerHook, registerSetting, settingsManager, stora
       'action:api.user.updated',
       'action:api.user.oauth2-got-token',
 
+      'action:api.account.updated',
+
       'action:api.video-playlist-element.created'
     ]
 
@@ -103,6 +105,37 @@ async function register ({ registerHook, registerSetting, settingsManager, stora
         target: h,
         handler: ({ video, videoAPObject }) => {
           peertubeHelpers.logger.debug('Run hook %s - AP %s - video %s.', h, video.name, videoAPObject.name )
+        }
+      })
+    }
+
+    for (const h of [ 'action:activity-pub.remote-account.created', 'action:activity-pub.remote-account.updated' ]) {
+      registerHook({
+        target: h,
+        handler: ({ account, actorAPObject }) => {
+          peertubeHelpers.logger.debug(
+            'Run hook %s - AP %s - account %s - avatars %d.',
+            h,
+            actorAPObject.name,
+            account.Actor.getFullIdentifier(),
+            account.Actor.Avatars.length
+          )
+        }
+      })
+    }
+
+    for (const h of [ 'action:activity-pub.remote-video-channel.created', 'action:activity-pub.remote-video-channel.updated' ]) {
+      registerHook({
+        target: h,
+        handler: ({ videoChannel, actorAPObject }) => {
+          peertubeHelpers.logger.debug(
+            'Run hook %s - AP %s - channel %s of %s - banners %d.',
+            h,
+            actorAPObject.name,
+            videoChannel.Actor.getFullIdentifier(),
+            videoChannel.Account.Actor.getFullIdentifier(),
+            videoChannel.Actor.Banners.length
+          )
         }
       })
     }

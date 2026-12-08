@@ -226,6 +226,7 @@ export const serverActionHookObject = {
   // Fired when a video channel is created
   'action:api.video-channel.created': true,
   // Fired when a video channel is updated
+  // Also fired when its avatar or banner is updated or deleted (PeerTube >= 9.1)
   'action:api.video-channel.updated': true,
   // Fired when a video channel is deleted
   'action:api.video-channel.deleted': true,
@@ -268,6 +269,9 @@ export const serverActionHookObject = {
   // Fired when a user is updated by an admin/moderator
   'action:api.user.updated': true,
 
+  // PeerTube >= 9.1
+  'action:api.account.updated': true,
+
   // Fired when a user got a new oauth2 token
   'action:api.user.oauth2-got-token': true,
 
@@ -276,7 +280,13 @@ export const serverActionHookObject = {
 
   // Fired when a remote video has been created/updated
   'action:activity-pub.remote-video.created': true,
-  'action:activity-pub.remote-video.updated': true
+  'action:activity-pub.remote-video.updated': true,
+
+  // PeerTube >= 9.1
+  'action:activity-pub.remote-account.created': true,
+  'action:activity-pub.remote-account.updated': true,
+  'action:activity-pub.remote-video-channel.created': true,
+  'action:activity-pub.remote-video-channel.updated': true
 }
 
 export type ServerActionHookName = keyof typeof serverActionHookObject

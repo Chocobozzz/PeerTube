@@ -347,6 +347,18 @@ export class UsersCommand extends AbstractCommand {
     })
   }
 
+  deleteMyAvatar (options: OverrideCommandOptions = {}) {
+    const path = '/api/v1/users/me/avatar'
+
+    return this.deleteRequest({
+      ...options,
+
+      path,
+      implicitToken: true,
+      defaultExpectedStatus: HttpStatusCode.OK_200
+    })
+  }
+
   // ---------------------------------------------------------------------------
 
   get (

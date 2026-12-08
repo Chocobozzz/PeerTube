@@ -1,4 +1,5 @@
 import {
+  AbusePredefinedReasonsString,
   PluginPlaylistPrivacyManager,
   PluginSettingsManager,
   PluginStorageManager,
@@ -135,6 +136,22 @@ export type PeerTubeHelpers = {
 
     blacklistVideo: (options: { videoIdOrUUID: number | string, createOptions: VideoBlacklistCreate }) => Promise<void>
     unblacklistVideo: (options: { videoIdOrUUID: number | string }) => Promise<void>
+
+    // PeerTube >= 9.1
+    reportAccount: (options: {
+      accountId: number
+      reason: string
+      predefinedReasons?: AbusePredefinedReasonsString[]
+      forwardToRemote?: boolean
+    }) => Promise<{ abuseId: number } | undefined>
+
+    // PeerTube >= 9.1
+    reportVideoChannel: (options: {
+      videoChannelId: number
+      reason: string
+      predefinedReasons?: AbusePredefinedReasonsString[]
+      forwardToRemote?: boolean
+    }) => Promise<{ abuseId: number } | undefined>
   }
 
   server: {
