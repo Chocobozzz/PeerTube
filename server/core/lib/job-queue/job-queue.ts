@@ -680,6 +680,25 @@ class JobQueue {
     return queue.getJob(jobId)
   }
 
+  // Wait for the job pending with this deduplication id, if any
+  // Rejects if the job fails or doesn't finish before the timeout
+  async waitForDeduplicatedJob (options: {
+    type: JobType
+    deduplicationId: string
+    timeoutMs: number
+  }) {
+    const { type, deduplicationId, timeoutMs } = options
+
+    // The deduplication key is removed when its job finishes
+    const jobId = await this.queues[type].getDeduplicationJobId(deduplicationId)
+    if (!jobId) return
+
+    const job = await this.getJob(type, jobId)
+    if (!job) return
+
+    await job.waitUntilFinished(this.queueEvents[type], timeoutMs)
+  }
+
   async canCancelJob (jobType: JobType, job: Job) {
     if (!cancelableJobTypes.includes(jobType)) return false
 

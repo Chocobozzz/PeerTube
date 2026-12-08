@@ -44,7 +44,11 @@
     </div>
   </div>
 
-  @if (pagination.totalItems === 0 && results.length === 0) {
+  @if (videoNotAllowed) {
+    <my-alert type="warning" i18n>
+      This video exists but you are not allowed to see it on this platform. It may be private or blocked by moderators.
+    </my-alert>
+  } @else if (pagination.totalItems === 0 && results.length === 0) {
     <div i18n class="no-results">No results found</div>
   }
 

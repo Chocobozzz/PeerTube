@@ -402,6 +402,7 @@ export const JOB_STALLED_DETECTION = {
 
 export const VIDEO_IMPORT_TIMEOUT = Math.floor(JOB_TTL['video-import'] * 0.9)
 export const VIDEO_REDUNDANCY_TIMEOUT = Math.floor(JOB_TTL['video-redundancy'] * 0.9)
+export const SEARCH_URI_AUTOMATIC_TAGS_WAIT = 1000 * 10 // 10 seconds
 
 export const RUNNER_JOBS = {
   MAX_FAILURES: 5,

@@ -1,7 +1,7 @@
 import { VideoObject } from '@peertube/peertube-models'
 import { createLogger } from '@server/helpers/logger.js'
 import { runTransaction } from '@server/helpers/database-utils.js'
-import { createVideoAutomaticTagsJob } from '@server/lib/automatic-tags/automatic-tags.js'
+import { createAwaitableVideoAutomaticTagsJob } from '@server/lib/automatic-tags/automatic-tags.js'
 import { Hooks } from '@server/lib/plugins/hooks.js'
 import { autoBlacklistVideoIfNeeded } from '@server/lib/video-blacklist.js'
 import { VideoModel } from '@server/models/video/video.js'
@@ -37,6 +37,8 @@ export class APVideoCreator extends APVideoAbstractBuilder {
     const videoData = getVideoAttributesFromObject(channel, this.videoObject, this.videoObject.to)
     const video = VideoModel.build({ ...videoData, likes: 0, dislikes: 0 }) as MVideoThumbnails
 
+    let automaticTagsJobCreated: Promise<void>
+
     const { autoBlacklistStatus, videoCreated } = await runTransaction(async t => {
       const videoCreated = await video.save({ transaction: t }) as MVideoFull
       videoCreated.VideoChannel = channel
@@ -63,7 +65,7 @@ export class APVideoCreator extends APVideoAbstractBuilder {
         transaction: t
       })
 
-      createVideoAutomaticTagsJob({
+      automaticTagsJobCreated = createAwaitableVideoAutomaticTagsJob({
         video: videoCreated,
         moderation: autoBlacklistStatus === 'held-for-auto-tags'
           ? 'release-hold'
@@ -78,6 +80,8 @@ export class APVideoCreator extends APVideoAbstractBuilder {
 
       return { autoBlacklistStatus, videoCreated }
     })
+
+    await automaticTagsJobCreated
 
     await this.updateChapters(videoCreated)
     await this.upsertPlayerSettings(videoCreated)
