@@ -81,14 +81,14 @@ export class VideosListMarkupComponent implements CustomMarkupComponent, OnInit 
   }
 
   ngOnInit () {
-    if (this.displayDate()) {
-      this.displayOptions.date = true
-    }
-
     if (this.onlyDisplayTitle()) {
       for (const key of objectKeysTyped(this.displayOptions)) {
         this.displayOptions[key] = false
       }
+    }
+
+    if (this.displayDate()) {
+      this.displayOptions.date = true
     }
 
     this.userService.getAnonymousOrLoggedUser()
