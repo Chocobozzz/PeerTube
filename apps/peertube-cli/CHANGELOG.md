@@ -1,5 +1,10 @@
 # Changelog
 
+## v1.3.0
+
+  * Send the user password when installing/updating plugins (required by PeerTube >= 9.0)
+  * Add `--ai-usage`, `--commercial-content` and `--recommendation-scope` upload options (PeerTube >= 9.0)
+
 ## v1.2.1
 
   * Fix adding/removing instances:

@@ -1,5 +1,18 @@
 # Changelog
 
+## v0.8.0
+
+ * Security hardening:
+ * Faster ffmpeg processing of remote inputs
+ * Fix audio desync in live replays
+ * Fix studio editing with recent ffmpeg versions
+ * Fix studio jobs with only intro/outro/cut tasks
+ * Fix bad audio bitrate
+ * Fix audio download with a webp thumbnail
+ * Force re-encode of videos with rotation info
+ * Keep 3D packing of videos that declare it
+ * Limit resource usage when generating thumbnails
+
 ## v0.7.0
 
  * Optimize file watcher
