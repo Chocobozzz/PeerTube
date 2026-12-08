@@ -337,7 +337,7 @@
       </trans-unit>
       <trans-unit id="9075761896562520962" datatype="html">
         <source>You don't have notifications.</source>
-        <target>ليس لديك تنبيهات.</target>
+        <target state="translated">ليس لديك إشعارات.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-notifications/user-notifications.component.html</context>
           <context context-type="linenumber">2</context>
@@ -1509,7 +1509,7 @@
       </trans-unit>
       <trans-unit id="34094919610906740" datatype="html">
         <source>Help share videos being played</source>
-        <target>المساهمة في نشر الفيديوهات</target>
+        <target state="translated">المساعدة في مشاركة الفيديوهات قيد التشغيل</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-user-settings/user-player-settings.component.html</context>
           <context context-type="linenumber">3</context>
@@ -1729,7 +1729,7 @@
       </trans-unit>
       <trans-unit id="2602586221576511475" datatype="html">
         <source>Video quota</source>
-        <target>حصة الفيديو</target>
+        <target state="translated">حصة الفيديوهات</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/overview/users/user-edit/user-edit.component.html</context>
           <context context-type="linenumber">171</context>
@@ -2209,7 +2209,7 @@
       </trans-unit>
       <trans-unit id="4892001398723483418" datatype="html">
         <source>Enable hotkeys in this web browser</source>
-        <target state="translated">تمكين مفاتيح الاختصار في متصفح الويب هذا</target>
+        <target state="translated">تفعيل مفاتيح الاختصار في متصفح الويب هذا</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/hotkeys/hotkeys-cheat-sheet.component.html</context>
           <context context-type="linenumber">8</context>
@@ -3109,7 +3109,7 @@
       </trans-unit>
       <trans-unit id="7507948636555938109" datatype="html">
         <source>Log out</source>
-        <target>خروج</target>
+        <target state="translated">تسجيل الخروج</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/header/header.component.html</context>
           <context context-type="linenumber">106</context>
@@ -3345,7 +3345,7 @@
       </trans-unit>
       <trans-unit id="3071761663064320665" datatype="html">
         <source><x id="START_TAG_DIV" ctype="x-div" equiv-text="Create&lt;"/>Create<x id="CLOSE_TAG_DIV" ctype="x-div" equiv-text="&lt;/div&gt;"/><x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/>your first channel<x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/></source>
-        <target state="translated"><x id="START_TAG_DIV" ctype="x-div" equiv-text="Create&lt;"/>أنشئ<x id="CLOSE_TAG_DIV" ctype="x-div" equiv-text="&lt;/div&gt;"/><x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/>قناتك الأولى<x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/></target>
+        <target state="translated"><x id="START_TAG_DIV" ctype="x-div" equiv-text="Create&lt;"/>إنشاء<x id="CLOSE_TAG_DIV" ctype="x-div" equiv-text="&lt;/div&gt;"/><x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/>قناتك الأولى<x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/></target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+signup/+register/register.component.html</context>
           <context context-type="linenumber">75</context>
@@ -3668,7 +3668,7 @@
       </trans-unit>
       <trans-unit id="5131854469652959713" datatype="html">
         <source>GLOBAL SEARCH</source>
-        <target>بحث عالمي</target>
+        <target state="translated">البحث الشامل</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/header/search-typeahead.component.html</context>
           <context context-type="linenumber">34</context>
@@ -4364,7 +4364,7 @@
       </trans-unit>
       <trans-unit id="4416413576346763682" datatype="html">
         <source>Pending</source>
-        <target>معلّق</target>
+        <target state="translated">قيد الانتظار</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/follows/followers-list/followers-list.component.html</context>
           <context context-type="linenumber">30</context>
@@ -4688,7 +4688,7 @@
       </trans-unit>
       <trans-unit id="7292311893283564173" datatype="html">
         <source>Enabled strategies stats</source>
-        <target>إحصائيات الاستراتيجيات الممكّنة</target>
+        <target state="translated">إحصائيات الاستراتيجيات المفعّلة</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/follows/video-redundancies-list/video-redundancies-list.component.html</context>
           <context context-type="linenumber">71</context>
@@ -5020,7 +5020,7 @@
       </trans-unit>
       <trans-unit id="8975798495439347971" datatype="html">
         <source>Enable this checkbox if this user doesn't need to have its videos reviewed by moderators.</source>
-        <target state="translated">فعّل مربع الاختيار هذا إذا لم يكن هذا المستخدم بحاجة إلى مراجعة مقاطع الفيديو الخاصة به بواسطة المشرفين.</target>
+        <target state="translated">فعّل مربع الاختيار هذا إذا لم يكن هذا المستخدم بحاجة إلى مراجعة المشرفين لفيديوهاته.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/overview/users/user-edit/user-edit.component.html</context>
           <context context-type="linenumber">230</context>
@@ -5272,7 +5272,7 @@
       </trans-unit>
       <trans-unit id="242888077027281874" datatype="html">
         <source>Total daily video quota</source>
-        <target state="translated">مجموع الحصة اليومية للفيديو</target>
+        <target state="translated">إجمالي الحصة اليومية للفيديوهات</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/overview/users/user-list/user-list.component.html</context>
           <context context-type="linenumber">77</context>
@@ -5688,7 +5688,7 @@
       </trans-unit>
       <trans-unit id="7483158147658382515" datatype="html">
         <source>Comments on local videos</source>
-        <target state="translated">التعليقات على مقاطع الفيديو المحلية</target>
+        <target state="translated">التعليقات على الفيديوهات المحلية</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-video-comment/video-comment-list-admin-owner.component.ts</context>
           <context context-type="linenumber">268</context>
@@ -6480,7 +6480,7 @@
       </trans-unit>
       <trans-unit id="7577430199525157466" datatype="html">
         <source>Popular plugins</source>
-        <target state="translated">الإضافات الرائجة</target>
+        <target state="translated">الإضافات الأكثر شيوعًا</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/plugins/plugin-search/plugin-search.component.html</context>
           <context context-type="linenumber">15</context>
@@ -6488,7 +6488,7 @@
       </trans-unit>
       <trans-unit id="830877982972543118" datatype="html">
         <source>Popular themes</source>
-        <target state="translated">السمات الرائجة</target>
+        <target state="translated">السمات الأكثر شيوعًا</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/plugins/plugin-search/plugin-search.component.html</context>
           <context context-type="linenumber">13</context>
@@ -7668,7 +7668,7 @@
       </trans-unit>
       <trans-unit id="554741830445276244" datatype="html" xml:space="preserve">
         <source>Hot videos</source>
-        <target state="translated">الفيديوهات الرائجة</target>
+        <target state="translated">الفيديوهات الأكثر تفاعلًا</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-general.component.html</context>
           <context context-type="linenumber">104</context>
@@ -8644,7 +8644,7 @@
       </trans-unit>
       <trans-unit id="4722881456283329321" datatype="html">
         <source>Enable contact form</source>
-        <target>تمكين نموذج الاتصال</target>
+        <target state="translated">تفعيل نموذج الاتصال</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-information.component.html</context>
           <context context-type="linenumber">31</context>
@@ -8876,7 +8876,7 @@
       </trans-unit>
       <trans-unit id="5205613575147327732" datatype="html">
         <source>If enabled, your server needs to accept incoming TCP traffic on port <x id="INTERPOLATION" equiv-text="{{ getLiveRTMPPort() }}"/></source>
-        <target state="translated">في حالة التمكين، يحتاج الخادم الخاص بك إلى قبول حركة مرور TCP الواردة على المنفذ <x id="INTERPOLATION" equiv-text="{{ getLiveRTMPPort() }}"/></target>
+        <target state="translated">عند التفعيل، يجب أن يقبل خادمك حركة مرور TCP الواردة على المنفذ <x id="INTERPOLATION" equiv-text="{{ getLiveRTMPPort() }}"/></target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-live.component.html</context>
           <context context-type="linenumber">30</context>
@@ -9092,7 +9092,7 @@
       </trans-unit>
       <trans-unit id="6759167469686242835" datatype="html">
         <source>Transcoding enabled for live streams</source>
-        <target state="translated">تحويل ترميز البث المباشر مفعل</target>
+        <target state="translated">تحويل ترميز البث المباشر مفعّل</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-live.component.html</context>
           <context context-type="linenumber">152</context>
@@ -9200,7 +9200,7 @@
       </trans-unit>
       <trans-unit id="2093595615152706886" datatype="html">
         <source>Web Videos enabled</source>
-        <target state="translated">مقاطع فيديو الويب مفعّلة</target>
+        <target state="translated">فيديوهات الويب مفعّلة</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-vod.component.html</context>
           <context context-type="linenumber">85</context>
@@ -9216,7 +9216,7 @@
       </trans-unit>
       <trans-unit id="2036818807823848377" datatype="html">
         <source>Output formats</source>
-        <target state="translated">تنسيقات الإخراج</target>
+        <target state="translated">صيغ الإخراج</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-live.component.html</context>
           <context context-type="linenumber">158</context>
@@ -10828,7 +10828,7 @@
       </trans-unit>
       <trans-unit id="1191071088182425837" datatype="html">
         <source><x id="PH"/>h</source>
-        <target state="translated"><x id="PH"/> سا</target>
+        <target state="translated"><x id="PH"/> س</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-main/date/time-duration-formatter.pipe.ts</context>
           <context context-type="linenumber">14</context>
@@ -10848,7 +10848,7 @@
       </trans-unit>
       <trans-unit id="350798057497677761" datatype="html">
         <source><x id="PH"/>sec</source>
-        <target state="translated"><x id="PH"/> ثا</target>
+        <target state="translated"><x id="PH"/> ث</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-main/date/time-duration-formatter.pipe.ts</context>
           <context context-type="linenumber">17</context>
@@ -10860,7 +10860,7 @@
       </trans-unit>
       <trans-unit id="2127094963121208963" datatype="html">
         <source>Total video quota</source>
-        <target>إجمالي حصة الفيديو</target>
+        <target state="translated">إجمالي حصة الفيديوهات</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/overview/users/user-list/user-list.component.html</context>
           <context context-type="linenumber">67</context>
@@ -11588,7 +11588,7 @@
       </trans-unit>
       <trans-unit id="2070181811140868440" datatype="html">
         <source>This fetches any missing videos on the local channel</source>
-        <target state="translated">يؤدي هذا إلى جلب أي مقاطع فيديو مفقودة على القناة المحلية</target>
+        <target state="translated">يؤدي هذا إلى جلب أي فيديوهات مفقودة على القناة المحلية</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+my-library/my-video-channel-syncs/my-video-channel-syncs.component.ts</context>
           <context context-type="linenumber">82</context>
@@ -11644,7 +11644,7 @@
       </trans-unit>
       <trans-unit id="8290237842846954767" datatype="html">
         <source>Options for existing videos on remote channel:</source>
-        <target state="translated">خيارات مقاطع الفيديو الموجودة على القناة البعيدة:</target>
+        <target state="translated">خيارات الفيديوهات الموجودة على القناة البعيدة:</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+my-library/my-video-channel-syncs/video-channel-sync-edit/video-channel-sync-edit.component.html</context>
           <context context-type="linenumber">44</context>
@@ -12004,7 +12004,7 @@
       </trans-unit>
       <trans-unit id="3343758569423394070" datatype="html">
         <source>No videos found for "<x id="PH" equiv-text="this.search"/>".</source>
-        <target state="translated">لم يتم العثور على مقاطع فيديو لـ "<x id="PH" equiv-text="this.search"/>".</target>
+        <target state="translated">لم يتم العثور على فيديوهات لـ "<x id="PH" equiv-text="this.search"/>".</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+my-library/my-history/my-history.component.ts</context>
           <context context-type="linenumber">168</context>
@@ -12512,7 +12512,7 @@
       </trans-unit>
       <trans-unit id="5163476652584280983" datatype="html" xml:space="preserve">
         <source>Browse videos on PeerTube to add them in your playlist.</source>
-        <target state="translated">تصفّح مقاطع الفيديو على PeerTube لإضافتها إلى قائمة تشغيلك.</target>
+        <target state="translated">تصفح الفيديوهات على PeerTube لإضافتها إلى قائمة تشغيلك.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+my-library/my-video-playlists/my-video-playlist-elements.component.html</context>
           <context context-type="linenumber">28,29</context>
@@ -12620,7 +12620,7 @@
       </trans-unit>
       <trans-unit id="5278589041647101772" datatype="html">
         <source>Overwrite support field of all videos of this channel</source>
-        <target>الكتابة فوق حقل الدعم لجميع مقاطع الفيديو لهذه القناة</target>
+        <target state="translated">الكتابة فوق حقل الدعم لكل فيديوهات هذه القناة</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+my-library/+my-video-channels/edit/pages/video-channel-edit-general.component.html</context>
           <context context-type="linenumber">112</context>
@@ -13537,7 +13537,7 @@
       </trans-unit>
       <trans-unit id="4281738631669138686" datatype="html">
         <source>Hardware information</source>
-        <target>معلومات الأجهزة</target>
+        <target state="translated">معلومات العتاد</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+about/about-instance/children/about-instance-tech.component.html</context>
           <context context-type="linenumber">3</context>
@@ -16026,7 +16026,7 @@
       </trans-unit>
       <trans-unit id="1278564497286613571" datatype="html">
         <source>Cannot create live because you created too many lives</source>
-        <target state="translated">يتعذر إنشاء بث مباشر لأنك أنشأت الكثير منه</target>
+        <target state="translated">تعذّر إنشاء البث المباشر لأنك أنشأت عددًا كبيرًا جدًا من البثوث المباشرة</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+videos-publish-manage/+video-publish/live/video-go-live.component.ts</context>
           <context context-type="linenumber">143</context>
@@ -16791,7 +16791,7 @@
       </trans-unit>
       <trans-unit id="8740142697043012403" datatype="html">
         <source>Import with torrent</source>
-        <target>استيراد عبر التورنت</target>
+        <target state="translated">استيراد عبر torrent</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+videos-publish-manage/+video-publish/video-publish.component.html</context>
           <context context-type="linenumber">105</context>
@@ -19998,7 +19998,7 @@
       </trans-unit>
       <trans-unit id="3776575731053010580" datatype="html">
         <source>Server rules</source>
-        <target>قواعد الخادم</target>
+        <target state="translated">قواعد المنصة</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-abuse-list/abuse-details.component.ts</context>
           <context context-type="linenumber">33</context>
@@ -20486,7 +20486,7 @@
       </trans-unit>
       <trans-unit id="7293356040886494773" datatype="html">
         <source>Do you really want to unblock this video? It will be available again in the videos list.</source>
-        <target>هل تريد إلغاء حجب هذا الفيديو؟ سيكون متاحًا مرة أخرى في قائمة مقاطع الفيديو.</target>
+        <target state="translated">هل تريد إلغاء حجب هذا الفيديو؟ سيكون متاحًا مرة أخرى في قائمة الفيديوهات.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/moderation/video-block-list/video-block-list.component.ts</context>
           <context context-type="linenumber">158</context>
@@ -20630,7 +20630,7 @@
       </trans-unit>
       <trans-unit id="212615365039028546" datatype="html">
         <source>You don't have plugins installed yet.</source>
-        <target>حاليا ليس لديك أية إضافة مثبتة.</target>
+        <target state="translated">لم تقم بتثبيت أي إضافة بعد.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/plugins/plugin-list-installed/plugin-list-installed.component.ts</context>
           <context context-type="linenumber">105</context>
@@ -20656,7 +20656,7 @@
       </trans-unit>
       <trans-unit id="9107383323119159110" datatype="html">
         <source>Do you really want to uninstall <x id="PH"/>?</source>
-        <target>أتريد حقا إلغاء تثبيت <x id="PH"/>؟</target>
+        <target state="translated">هل تريد حقًا إلغاء تثبيت <x id="PH"/>؟</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/plugins/plugin-list-installed/plugin-list-installed.component.ts</context>
           <context context-type="linenumber">136</context>
@@ -20760,7 +20760,7 @@
       </trans-unit>
       <trans-unit id="3150704904301058778" datatype="html">
         <source>The plugin index is not available. Please retry later.</source>
-        <target>قائمة الإضافات غير متوفرة حاليا. يرجى إعادة المحاولة لاحقا.</target>
+        <target state="translated">فهرس الإضافات غير متاح حاليًا. يرجى إعادة المحاولة لاحقًا.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/plugins/plugin-search/plugin-search.component.ts</context>
           <context context-type="linenumber">114</context>
@@ -25233,7 +25233,7 @@
       </trans-unit>
       <trans-unit id="5315061036888228823" datatype="html">
         <source>&lt;br /&gt;&lt;br /&gt;Do you still want to replace your video file?</source>
-        <target state="translated">&lt;br /&gt;&lt;br /&gt;هل مازلت تريد استبدال ملف الفيديو الخاص بك؟</target>
+        <target state="translated">&lt;br /&gt;&lt;br /&gt;هل ما زلت تريد استبدال ملف الفيديو الخاص بك؟</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+videos-publish-manage/shared-manage/video-manage-controller.service.ts</context>
           <context context-type="linenumber">418</context>
@@ -25413,7 +25413,7 @@
       </trans-unit>
       <trans-unit id="2222108104954671970" datatype="html">
         <source><x id="PH"/> sec </source>
-        <target><x id="PH"/> ثا </target>
+        <target state="translated"><x id="PH"/> ث </target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-main/date/time-duration-formatter.pipe.ts</context>
           <context context-type="linenumber">30</context>
@@ -26009,7 +26009,7 @@
       </trans-unit>
       <trans-unit id="12646164819555880" datatype="html">
         <source>Videos from your subscriptions</source>
-        <target>مقاطع فيديو من اشتراكاتك</target>
+        <target state="translated">فيديوهات من اشتراكاتك</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+video-list/video-user-subscriptions.component.html</context>
           <context context-type="linenumber">1</context>
@@ -26393,7 +26393,7 @@
       </trans-unit>
       <trans-unit id="4467323362722952678" datatype="html">
         <source>Unknown</source>
-        <target>مجهول</target>
+        <target state="translated">غير معروف</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-video-miniature/download/video-files-download.component.html</context>
           <context context-type="linenumber">53</context>
@@ -29633,7 +29633,7 @@
       </trans-unit>
       <trans-unit id="6784127216978878229" datatype="html" xml:space="preserve">
         <source>Override sensitive content policy for certain videos</source>
-        <target state="translated">تجاوز سياسة المحتوى الحساس بالنسبة لمقاطع فيديو معينة</target>
+        <target state="translated">تجاوز سياسة المحتوى الحساس لفيديوهات معينة</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-user-settings/user-sensitive-content-settings.component.html</context>
           <context context-type="linenumber">18</context>
@@ -29641,7 +29641,7 @@
       </trans-unit>
       <trans-unit id="8679065902183523301" datatype="html" xml:space="preserve">
         <source>These subjective criteria may be optionally applied to certain videos. The classification of some videos may differ from your personal judgment.</source>
-        <target state="translated">يمكن تطبيق هذه المعايير الذاتية بشكل اختياري على مقاطع فيديو معينة. وقد يختلف تصنيف بعض مقاطع الفيديو عن تقييمك الشخصي.</target>
+        <target state="translated">يمكن تطبيق هذه المعايير الذاتية اختياريًا على فيديوهات معينة. وقد يختلف تصنيف بعض الفيديوهات عن تقييمك الشخصي.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-user-settings/user-sensitive-content-settings.component.html</context>
           <context context-type="linenumber">21</context>
@@ -30189,7 +30189,7 @@
       </trans-unit>
       <trans-unit id="6726093171366409167" datatype="html">
         <source>Run Web Video transcoding</source>
-        <target state="translated">تشغيل تحويل ترميز فيديو الويب</target>
+        <target state="translated">تشغيل تحويل ترميز فيديوهات الويب</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/overview/videos/video-list.component.ts</context>
           <context context-type="linenumber">279</context>
@@ -30213,7 +30213,7 @@
       </trans-unit>
       <trans-unit id="72391380513979568" datatype="html">
         <source>Delete Web Video files</source>
-        <target state="translated">حذف ملفات فيديو الويب</target>
+        <target state="translated">حذف ملفات فيديوهات الويب</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/overview/videos/video-list.component.ts</context>
           <context context-type="linenumber">291</context>
@@ -31017,7 +31017,7 @@
       </trans-unit>
       <trans-unit id="4094960161662677662" datatype="html">
         <source>Codec</source>
-        <target>ترميز</target>
+        <target state="translated">برنامج الترميز (Codec)</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-video-miniature/download/video-files-download.component.ts</context>
           <context context-type="linenumber">185</context>
@@ -31205,7 +31205,7 @@
       </trans-unit>
       <trans-unit id="676860092433275829" datatype="html" xml:space="preserve">
         <source>Hot</source>
-        <target state="translated">رائج</target>
+        <target state="translated">الأكثر تفاعلًا</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-forms/select/select-videos-sort.component.ts</context>
           <context context-type="linenumber">58</context>
