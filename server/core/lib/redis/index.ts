@@ -7,6 +7,7 @@ export type {
   LiveSessionStopPayload,
   LocalFilesMove,
   ModelCacheInvalidationPayload,
+  PluginBroadcastPayload,
   PluginChangePayload,
   PluginPrimaryRequestPayload,
   PluginPrimaryResponsePayload,

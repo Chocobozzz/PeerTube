@@ -2,6 +2,7 @@ import {
   AbusePredefinedReasonsString,
   PluginPlaylistPrivacyManager,
   PluginSettingsManager,
+  PluginSharedStateManager,
   PluginStorageManager,
   PluginTranscodingManager,
   PluginVideoCategoryManager,
@@ -242,6 +243,9 @@ export type RegisterServerOptions = {
   settingsManager: PluginSettingsManager
 
   storageManager: PluginStorageManager
+
+  // PeerTube >= 9.1
+  sharedStateManager: PluginSharedStateManager
 
   videoCategoryManager: PluginVideoCategoryManager
   videoLanguageManager: PluginVideoLanguageManager

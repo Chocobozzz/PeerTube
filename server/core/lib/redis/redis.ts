@@ -12,6 +12,7 @@ import * as inboxStats from './inbox-stats.js'
 import * as locks from './locks.js'
 import * as localVideoStatCounters from './local-video-stat-counters.js'
 import * as loginFailures from './login-failures.js'
+import * as pluginSharedState from './plugin-shared-state.js'
 import * as primaryRegisteredPlugins from './primary-registered-plugins.js'
 import * as processHeartbeats from './process-heartbeats.js'
 import { ProcessHeartbeat } from './process-heartbeats.js'
@@ -303,6 +304,28 @@ export class Redis {
 
   deletePrimaryRegisteredPlugins () {
     return primaryRegisteredPlugins.deletePrimaryRegisteredPlugins()
+  }
+
+  /* ************ State shared by the processes of a plugin ************ */
+
+  getPluginSharedValue (npmName: string, key: string) {
+    return pluginSharedState.getPluginSharedValue(npmName, key)
+  }
+
+  setPluginSharedValue (npmName: string, key: string, value: string, ttlMs?: number) {
+    return pluginSharedState.setPluginSharedValue(npmName, key, value, ttlMs)
+  }
+
+  deletePluginSharedValue (npmName: string, key: string) {
+    return pluginSharedState.deletePluginSharedValue(npmName, key)
+  }
+
+  deletePluginSharedValues (npmName: string) {
+    return pluginSharedState.deletePluginSharedValues(npmName)
+  }
+
+  buildPluginSharedLockKey (npmName: string, key: string) {
+    return pluginSharedState.buildPluginSharedLockKey(npmName, key)
   }
 
   /* ************ yt-dlp cookies of the primary process ************ */

@@ -224,7 +224,7 @@ async function uninstallPlugin (req: express.Request, res: express.Response) {
       : null
   })
 
-  await PluginManager.Instance.uninstall({ npmName: body.npmName })
+  await PluginManager.Instance.uninstall({ npmName: body.npmName, deleteSharedState: true })
 
   auditLog.delete(getAuditActorFromRes(res), pluginAuditEntity)
 

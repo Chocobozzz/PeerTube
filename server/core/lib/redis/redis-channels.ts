@@ -61,6 +61,15 @@ export type PluginPrimaryResponsePayload = {
   error?: string
 }
 
+export type PluginBroadcastPayload = {
+  npmName: string
+  channel: string
+  payload: unknown
+
+  senderId: string
+  includeSender: boolean
+}
+
 // Secondary processes check whether every local file is in object storage
 // The primary notifies them when files are moved, so they can check it again
 export type LocalFilesMove = 'moved-to-object-storage' | 'moved-to-file-system'
@@ -93,6 +102,7 @@ export const RedisChannels = {
   liveSessionStop: new RedisChannel<LiveSessionStopPayload>('live-session-stop'),
   modelCacheInvalidation: new RedisChannel<ModelCacheInvalidationPayload>('model-cache-invalidation'),
   mutedByServerInvalidation: new RedisChannel<MutedByServerInvalidationPayload>('muted-by-server-invalidation'),
+  pluginBroadcast: new RedisChannel<PluginBroadcastPayload>('plugin-broadcast'),
   pluginChanges: new RedisChannel<PluginChangePayload>('plugin-changes'),
   pluginPrimaryRequests: new RedisChannel<PluginPrimaryRequestPayload>('plugin-primary-requests'),
   localFilesMoved: new RedisChannel<LocalFilesMove>('local-files-moved'),

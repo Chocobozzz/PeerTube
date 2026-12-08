@@ -1533,6 +1533,12 @@ export const PLUGIN_GLOBAL_CSS_PATH = join(CONFIG.STORAGE.TMP_DIR, PLUGIN_GLOBAL
 
 export let PLUGIN_EXTERNAL_AUTH_TOKEN_LIFETIME = 1000 * 60 * 5 // 5 minutes
 
+export const PLUGIN_SHARED_STATE = {
+  MAX_KEY_LENGTH: 250,
+  MAX_VALUE_SIZE: 1024 * 1024,
+  LOCK_TIMEOUT: 30000
+}
+
 export const DEFAULT_THEME_NAME = 'default'
 export const DEFAULT_INSTANCE_THEME_NAME = 'instance-default'
 export const DEFAULT_CHANNEL_PLAYER_SETTING_VALUE: PlayerThemeVideoSetting = 'channel-default'

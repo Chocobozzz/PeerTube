@@ -30,7 +30,7 @@ export async function acquireDistributedLock (lockKey: string, options: {
   let retryDelay = MIN_RETRY_DELAY_MS
 
   while (!await Redis.Instance.tryAcquireLock(lockKey, token, LOCK_TTL_MS)) {
-    if (deadline !== undefined && Date.now() > deadline) {
+    if (deadline !== undefined && Date.now() >= deadline) {
       throw new Error(`Cannot acquire distributed lock ${lockKey} in ${options.timeoutMs}ms: it may be a deadlock`)
     }
 

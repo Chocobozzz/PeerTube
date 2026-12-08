@@ -301,6 +301,20 @@ export function setExpiration (key: string, ms: number) {
   return client.expire(prefix + key, ms / 1000)
 }
 
+export async function deleteKeysStartingWith (keyPrefix: string) {
+  const stream = client.scanStream({ match: escapeGlob(prefix + keyPrefix) + '*', count: 500 })
+
+  let deleted = 0
+
+  for await (const keys of stream) {
+    if ((keys as string[]).length === 0) continue
+
+    deleted += await client.unlink(...keys as string[])
+  }
+
+  return deleted
+}
+
 // ---------------------------------------------------------------------------
 // Pub/sub primitives
 // ---------------------------------------------------------------------------
@@ -397,6 +411,11 @@ function throwIfMultiFailed (results: [Error | null, unknown][] | null) {
   for (const [ err ] of results) {
     if (err) throw err
   }
+}
+
+// The host in the prefix can contain IPv6 brackets
+function escapeGlob (value: string) {
+  return value.replace(/[*?[\]\\]/g, c => '\\' + c)
 }
 
 function readLuaScript (name: string) {

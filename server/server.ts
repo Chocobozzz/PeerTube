@@ -538,6 +538,8 @@ async function startApplication () {
     // The primary owns which plugins are installed and the secondary keeps in sync from the primary in its own plugin directory
     if (cliOptions.plugins) {
       try {
+        await PluginManager.Instance.listenForPluginBroadcasts()
+
         let syncedNpmNames: Set<string>
 
         if (secondary) {
