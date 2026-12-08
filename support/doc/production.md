@@ -184,6 +184,8 @@ sudo vim /etc/letsencrypt/renewal/your-domain.com.conf
 
 If you plan to have many concurrent viewers on your PeerTube instance, consider increasing `worker_connections` value: https://nginx.org/en/docs/ngx_core_module.html#worker_connections.
 
+If you run several PeerTube processes for a single instance (one primary + `--role=secondary` processes), add your secondaries to the `secondary_pool` / `secondary_views_pool` upstreams in the `Horizontal scalability` section of the template. See [horizontal scalability](https://docs.joinpeertube.org/maintain/horizontal-scalability).
+
 <details>
 <summary><strong>If using FreeBSD</strong></summary>
 
