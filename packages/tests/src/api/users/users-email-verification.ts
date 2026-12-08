@@ -1,7 +1,5 @@
 /* oxlint-disable @typescript-eslint/no-unused-expressions,@typescript-eslint/require-await */
 
-import { expect } from 'chai'
-import { MockSmtpServer } from '@tests/shared/mock-servers/mock-email.js'
 import { HttpStatusCode, UserRole, UserSignupClient } from '@peertube/peertube-models'
 import {
   cleanupTests,
@@ -11,6 +9,8 @@ import {
   setAccessTokensToServers,
   waitJobs
 } from '@peertube/peertube-server-commands'
+import { MockSmtpServer } from '@tests/shared/mock-servers/mock-email.js'
+import { expect } from 'chai'
 
 describe('Test users email verification', function () {
   let server: PeerTubeServer
@@ -271,6 +271,28 @@ describe('Test users email verification', function () {
     })
 
     await server.login.getAccessToken(user2)
+  })
+
+  it('Should filter users by email verification status', async function () {
+    {
+      const { data, total } = await server.users.list({ sort: 'username', emailVerified: true })
+      expect(total).to.equal(2)
+      expect(data.map(u => u.username)).to.deep.equal([ 'root', 'user_1' ])
+    }
+
+    {
+      const { data, total } = await server.users.list({ sort: 'username', emailVerified: false })
+      expect(total).to.equal(2)
+      expect(data.map(u => u.username)).to.deep.equal([ 'user_2', 'user_email_changed' ])
+
+      expect(data[0].emailVerified).to.be.null // Registered when it was not required
+      expect(data[1].emailVerified).to.be.false // Registered when it was required
+    }
+
+    {
+      const { total } = await server.users.list({ emailVerified: false, search: 'user_2' })
+      expect(total).to.equal(1)
+    }
   })
 
   describe('Administrators', function () {

@@ -1782,6 +1782,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/usersSearch'
         - $ref: '#/components/parameters/usersBlocked'
+        - $ref: '#/components/parameters/usersEmailVerified'
         - $ref: '#/components/parameters/usersRole'
         - $ref: '#/components/parameters/start'
         - $ref: '#/components/parameters/count'
@@ -10056,6 +10057,13 @@ components:
       in: query
       required: false
       description: Filter results down to (un)banned users
+      schema:
+        type: boolean
+    usersEmailVerified:
+      name: emailVerified
+      in: query
+      required: false
+      description: Filter results down to users that have (or have not) verified their email. Users with a non verified email include users created by an admin or registered when email verification was not required
       schema:
         type: boolean
     usersRole:

@@ -93,6 +93,16 @@ export class UserListComponent implements OnInit, OnDestroy {
     },
     {
       type: 'options',
+      key: 'emailVerified',
+      title: $localize`Email verification`,
+      options: [
+        { value: 'all', label: $localize`All` },
+        { value: true, label: $localize`Verified` },
+        { value: false, label: $localize`Not verified` }
+      ]
+    },
+    {
+      type: 'options',
       key: 'role',
       title: $localize`Role`,
       options: [
@@ -309,6 +319,7 @@ export class UserListComponent implements OnInit, OnDestroy {
   private _dataLoader (
     options: DataLoaderOptionsBase & {
       blocked?: boolean
+      emailVerified?: boolean
       role?: UserRoleType
     }
   ) {

@@ -272,6 +272,7 @@ async function listUsers (req: express.Request, res: express.Response) {
     sort: req.query.sort,
     search: req.query.search,
     blocked: req.query.blocked,
+    emailVerified: req.query.emailVerified,
     role: req.query.role
   })
 

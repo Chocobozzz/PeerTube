@@ -567,9 +567,10 @@ export class UserModel extends SequelizeModel<UserModel> {
     sort: string
     search?: string
     blocked?: boolean
+    emailVerified?: boolean
     role?: UserRoleType
   }) {
-    const { start, count, sort, search, blocked, role } = parameters
+    const { start, count, sort, search, blocked, emailVerified, role } = parameters
     const where: WhereOptions = {}
 
     if (search) {
@@ -591,6 +592,13 @@ export class UserModel extends SequelizeModel<UserModel> {
 
     if (blocked !== undefined) {
       Object.assign(where, { blocked })
+    }
+
+    if (emailVerified === true) {
+      Object.assign(where, { emailVerified: true })
+    } else if (emailVerified === false) {
+      // emailVerified is null when the user was created by an admin or signed up without email verification
+      Object.assign(where, { emailVerified: { [Op.not]: true } })
     }
 
     if (role !== undefined) {

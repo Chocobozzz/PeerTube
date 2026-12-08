@@ -59,6 +59,11 @@ export const usersListValidator = [
     .customSanitizer(toBooleanOrNull)
     .isBoolean().withMessage('Should be a valid blocked boolean'),
 
+  query('emailVerified')
+    .optional()
+    .customSanitizer(toBooleanOrNull)
+    .isBoolean().withMessage('Should be a valid emailVerified boolean'),
+
   query('role')
     .optional()
     .custom(isUserRoleValid),
