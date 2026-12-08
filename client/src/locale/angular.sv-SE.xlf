@@ -148,9 +148,7 @@
         </context-group>
       </trans-unit>
       <trans-unit id="ngb.progressbar.value" datatype="html">
-        <source>
-          <x id="INTERPOLATION" equiv-text="nd so on.    *"/>
-        </source>
+        <source><x id="INTERPOLATION" equiv-text="nd so on.    *"/> </source>
         <target state="translated">
           <x id="INTERPOLATION" equiv-text="och så vidare.    *"/>
         </target>
@@ -256,9 +254,7 @@
         </context-group>
       </trans-unit>
       <trans-unit id="ngb.timepicker.PM" datatype="html">
-        <source>
-          <x id="INTERPOLATION"/>
-        </source>
+        <source><x id="INTERPOLATION"/> </source>
         <target state="translated">
           <x id="INTERPOLATION"/>
         </target>
@@ -3374,8 +3370,7 @@
         </context-group>
       </trans-unit>
       <trans-unit id="1190256911880544559" datatype="html">
-        <source>An email with the reset password instructions will be sent to <x id="PH" equiv-text="this.forgotPasswordEmail"/>.
-The link will expire within 1 hour.</source>
+        <source>An email with the reset password instructions will be sent to <x id="PH" equiv-text="this.forgotPasswordEmail"/>. The link will expire within 1 hour.</source>
         <target state="translated">Ett meddelande med instruktioner för att återställa lösenordet kommer skickas per e-post till <x id="PH" equiv-text="this.forgotPasswordEmail"/>. Länken är giltig i 1 timme.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+login/login.component.ts</context>
@@ -4854,7 +4849,7 @@ The link will expire within 1 hour.</source>
       </trans-unit>
       <trans-unit id="2279527393438260622" datatype="html">
         <source>Search videos, playlists, channels…</source>
-        <target state="new">Search videos, playlists, channels…</target>
+        <target state="translated">Sök efter videor, spellistor, kanaler …</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/header/search-typeahead.component.html</context>
           <context context-type="linenumber">8</context>
@@ -5397,7 +5392,7 @@ The link will expire within 1 hour.</source>
       </trans-unit>
       <trans-unit id="3350013420500275681" datatype="html">
         <source>Filter the results and automatically close the filters panel</source>
-        <target state="new">Filter the results and automatically close the filters panel</target>
+        <target state="translated">Filtrera resultaten och stäng filterpanelen automatiskt</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+search/search-filters.component.html</context>
           <context context-type="linenumber">259,260</context>
@@ -5505,7 +5500,7 @@ The link will expire within 1 hour.</source>
       </trans-unit>
       <trans-unit id="8514508083549470169" datatype="html">
         <source>Caption raw content</source>
-        <target state="new">Caption raw content</target>
+        <target state="translated">Textning – råmaterial</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+videos-publish-manage/shared-manage/captions/video-caption-edit-modal.component.html</context>
           <context context-type="linenumber">37,38</context>
@@ -8529,7 +8524,7 @@ The link will expire within 1 hour.</source>
       </trans-unit>
       <trans-unit id="2011204227012922306" datatype="html">
         <source>Open the modal to share this video</source>
-        <target state="new">Open the modal to share this video</target>
+        <target state="translated">Öppna modalrutan för att dela den här videon</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+video-watch/shared/action-buttons/action-buttons.component.html</context>
           <context context-type="linenumber">18</context>
@@ -8553,7 +8548,7 @@ The link will expire within 1 hour.</source>
       </trans-unit>
       <trans-unit id="8100398900577121150" datatype="html">
         <source>Open the modal to download this video</source>
-        <target state="new">Open the modal to download this video</target>
+        <target state="translated">Öppna modalrutan för att ladda ner den här videon</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+video-watch/shared/action-buttons/action-buttons.component.html</context>
           <context context-type="linenumber">42</context>
@@ -8677,7 +8672,7 @@ The link will expire within 1 hour.</source>
       </trans-unit>
       <trans-unit id="363499678348067004" datatype="html">
         <source>Open subscription dropdown</source>
-        <target state="new">Open subscription dropdown</target>
+        <target state="translated">Öppna prenumerationsmenyn</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-user-subscription/subscribe-button.component.html</context>
           <context context-type="linenumber">47,48</context>
@@ -9274,8 +9269,11 @@ The link will expire within 1 hour.</source>
       <trans-unit id="3545282528084392289" datatype="html" xml:space="preserve">
         <source>Comment policies updated</source>
         <target state="translated">Riktlinjer för kommentarer uppdaterade</target>
-        
-      <context-group purpose="location"><context context-type="sourcefile">src/app/+my-library/my-auto-tag-policies/my-auto-tag-policies.component.ts</context><context context-type="linenumber">43</context></context-group></trans-unit>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/+my-library/my-auto-tag-policies/my-auto-tag-policies.component.ts</context>
+          <context context-type="linenumber">43</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="3245220240937722814" datatype="html" xml:space="preserve">
         <source>My channels</source>
         <target state="translated">Mina kanaler</target>
@@ -10387,12 +10385,14 @@ The link will expire within 1 hour.</source>
       <trans-unit id="492747807721713007" datatype="html" xml:space="preserve">
         <source>That contain &lt;strong&gt;an external link&lt;/strong&gt;</source>
         <target state="translated">Som innehåller &lt;strong&gt; en extern länk&lt;/strong&gt;</target>
-        
-        
-      <context-group purpose="location"><context context-type="sourcefile">src/app/shared/shared-moderation/automatic-tag.service.ts</context><context context-type="linenumber">30</context></context-group></trans-unit>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/shared-moderation/automatic-tag.service.ts</context>
+          <context context-type="linenumber">30</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="2038764589829568826" datatype="html">
         <source>That are tagged &lt;strong&gt;<x id="PH" equiv-text="tag.name"/>&lt;/strong&gt;</source>
-        <target state="new">That are tagged &lt;strong&gt;<x id="PH" equiv-text="tag.name"/>&lt;/strong&gt;</target>
+        <target state="translated">Som är etiketterade &lt;strong&gt;<x id="PH" equiv-text="tag.name"/>&lt;/strong&gt;</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-moderation/automatic-tag.service.ts</context>
           <context context-type="linenumber">32</context>
@@ -10401,12 +10401,14 @@ The link will expire within 1 hour.</source>
       <trans-unit id="5983470241359706941" datatype="html" xml:space="preserve">
         <source>That contain any word from your &lt;strong&gt;<x id="PH" equiv-text="tag.name"/>&lt;/strong&gt; watched word list</source>
         <target state="translated">Som innehåller något ord från din lista &lt;strong&gt;<x id="PH" equiv-text="tag.name"/>&lt;/strong&gt; med bevakade ord</target>
-        
-        
-      <context-group purpose="location"><context context-type="sourcefile">src/app/shared/shared-moderation/automatic-tag.service.ts</context><context context-type="linenumber">24</context></context-group></trans-unit>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/shared-moderation/automatic-tag.service.ts</context>
+          <context context-type="linenumber">24</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="4451708366028111313" datatype="html">
         <source>That are tagged &lt;strong&gt;<x id="PH" equiv-text="tag.name"/>&lt;/strong&gt; by a plugin</source>
-        <target state="new">That are tagged &lt;strong&gt;<x id="PH" equiv-text="tag.name"/>&lt;/strong&gt; by a plugin</target>
+        <target state="translated">Som har etiketterats med &lt;strong&gt;<x id="PH" equiv-text="tag.name"/> &lt;/strong&gt; av ett tillägg</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-moderation/automatic-tag.service.ts</context>
           <context context-type="linenumber">27</context>
@@ -10415,8 +10417,11 @@ The link will expire within 1 hour.</source>
       <trans-unit id="7093801939412883219" datatype="html" xml:space="preserve">
         <source>Video auto-block policies updated</source>
         <target state="translated">Riktlinjerna för automatisk blockering av videor har uppdaterats</target>
-        
-      <context-group purpose="location"><context context-type="sourcefile">src/app/+admin/moderation/automatic-tag-policies/automatic-tag-policies-admin.component.ts</context><context context-type="linenumber">40</context></context-group></trans-unit>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/+admin/moderation/automatic-tag-policies/automatic-tag-policies-admin.component.ts</context>
+          <context context-type="linenumber">40</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="5495831699036030311" datatype="html" xml:space="preserve">
         <source>Add a subscription</source>
         <target state="translated">Lägg till en prenumeration</target>
@@ -10576,8 +10581,11 @@ The link will expire within 1 hour.</source>
       <trans-unit id="8692634109890521682" datatype="html" xml:space="preserve">
         <source>No results found.</source>
         <target state="translated">Inga resultat hittades.</target>
-        
-      <context-group purpose="location"><context context-type="sourcefile">src/app/shared/shared-tables/table.component.html</context><context context-type="linenumber">230</context></context-group></trans-unit>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/shared-tables/table.component.html</context>
+          <context context-type="linenumber">230</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="3193976279273491157">
         <source>Actions</source>
         <target>Åtgärder</target>
@@ -18766,13 +18774,19 @@ color: red;
       <trans-unit id="8502065112576581103" datatype="html" xml:space="preserve">
         <source>Move up</source>
         <target state="translated">Flytta upp</target>
-        
-      <context-group purpose="location"><context context-type="sourcefile">src/app/shared/shared-tables/table.component.html</context><context context-type="linenumber">178</context></context-group></trans-unit>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/shared-tables/table.component.html</context>
+          <context context-type="linenumber">178</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="2207764482815871800" datatype="html" xml:space="preserve">
         <source>Move down</source>
         <target state="translated">Flytta ner</target>
-        
-      <context-group purpose="location"><context context-type="sourcefile">src/app/shared/shared-tables/table.component.html</context><context context-type="linenumber">182</context></context-group></trans-unit>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/shared-tables/table.component.html</context>
+          <context context-type="linenumber">182</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="4942346691669949289" datatype="html" xml:space="preserve">
         <source>Navigate to the video stats page</source>
         <target state="translated">Gå till sidan för videostatistik</target>
@@ -24674,8 +24688,7 @@ color: red;
         </context-group>
       </trans-unit>
       <trans-unit id="2013324644839511073" datatype="html">
-        <source>Cannot retrieve OAuth Client credentials: <x id="PH" equiv-text="err.message"/>.
-Ensure you have correctly configured PeerTube (config/ directory), in particular the "webserver" section.</source>
+        <source>Cannot retrieve OAuth Client credentials: <x id="PH" equiv-text="err.message"/>. Ensure you have correctly configured PeerTube (config/ directory), in particular the "webserver" section.</source>
         <target state="translated">Kan inte hämta OAuth Client-uppgifter: <x id="PH" equiv-text="error.text"/>. Försäkra dig om att du har konfigurerat PeerTube korrekt (i config-katalogen), speciellt ”webserver”-sektionen.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/auth/auth.service.ts</context>
@@ -29385,7 +29398,7 @@ Ensure you have correctly configured PeerTube (config/ directory), in particular
       </trans-unit>
       <trans-unit id="7699622144571229146" datatype="html">
         <source>Sort by</source>
-        <target state="new">Sort by</target>
+        <target state="translated">Sortera efter</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+my-account/my-account-notifications/my-account-notifications.component.html</context>
           <context context-type="linenumber">3,4</context>
@@ -30828,9 +30841,7 @@ Ensure you have correctly configured PeerTube (config/ directory), in particular
         </context-group>
       </trans-unit>
       <trans-unit id="187187500641108332" datatype="html">
-        <source>
-          <x id="INTERPOLATION" equiv-text="{{ noResultMessage }}"/>
-        </source>
+        <source><x id="INTERPOLATION" equiv-text="{{ noResultMessage }}"/> </source>
         <target state="translated">
           <x id="INTERPOLATION" equiv-text="{{ noResultMessage }}"/>
         </target>
@@ -31927,7 +31938,7 @@ Ensure you have correctly configured PeerTube (config/ directory), in particular
       </trans-unit>
       <trans-unit id="8359660888243306571" datatype="html">
         <source>Main menu</source>
-        <target state="new">Main menu</target>
+        <target state="translated">Huvudmeny</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/app.component.html</context>
           <context context-type="linenumber">20</context>
