@@ -2,10 +2,10 @@
 
  * Chocobozzz
  * Rigel Kent
- * Hồ Nhất Duy
- * Jeff Huang
- * T.S
  * Milo Ivir
+ * Jeff Huang
+ * Hồ Nhất Duy
+ * T.S
  * DignifiedSilence
  * Александр
  * josé m
@@ -21,6 +21,7 @@
  * Phongpanot
  * Sveinn í Felli
  * Tibbe Debats
+ * Queralt Cunill Farrés
  * GunChleoc
  * Hannes Ylä-Jääski
  * Besnik Bleta
@@ -34,7 +35,6 @@
  * Fanch Le Roux
  * Jiří Podhorecký
  * Aitor Salaberria
- * Queralt Cunill Farrés
  * Oliwier Jaszczyszyn
  * Clemens Schielicke
  * Luca Calcaterra
@@ -84,7 +84,9 @@
  * Jorropo
  * Josh Morel
  * BO41
+ * Carlos LECHAT
  * Marc Strange
+ * baptiste-bcn
  * vachan
  * AP
  * Eder Etxebarria
@@ -148,7 +150,6 @@
  * Paolo Mauri
  * Sergey Zigachev
  * Txopi
- * baptiste-bcn
  * Benjamin Bouvier
  * Cavernosa
  * Joe Bill
@@ -263,6 +264,7 @@
  * helabasa
  * josé m.
  * kaiyou
+ * m-altaifi
  * max
  * roberto marcolin
  * Ahsan Haris Ahmed
@@ -278,7 +280,6 @@
  * Asr128
  * Aurélien Bertron
  * Axel Viala
- * Carlos LECHAT
  * Casper Ruttten
  * Charles-Edouard Gervais
  * Danail Emandiev
@@ -288,6 +289,7 @@
  * E
  * Ehsan Gholami
  * Elga Ahmad Prayoga
+ * EmilienLDN
  * Girish Ramakrishnan
  * Hakim Oubouali
  * Hans Meiser
@@ -340,7 +342,6 @@
  * jonathanraes
  * lawrence3699
  * legiorange
- * m-altaifi
  * numéro6
  * saleh oukiki
  * Àngel Pérez Beroy
@@ -370,6 +371,7 @@
  * Boo Teille
  * Branislav Pavelka
  * Charlie Lambda
+ * Cristian
  * Daniel Renth
  * Dashie
  * David Larochette
@@ -377,7 +379,6 @@
  * David Marzal
  * Denis Dupont
  * Doug Luce
- * EmilienLDN
  * Emv
  * EndoGai
  * Fatih Özsoy
@@ -406,6 +407,7 @@
  * Judah Hansen
  * Julien Lemaire
  * Julien Rabier
+ * Kahina
  * Kent Anderson
  * Luc Novalès
  * Lucas Teixeira
@@ -457,6 +459,7 @@
  * framail
  * imgradeone Yan
  * kafbatur kafbatarsson
+ * kahinalrk
  * les
  * libertas
  * merty
@@ -517,6 +520,7 @@
  * Cadence Ember
  * Cale
  * Carlos García Gutiérrez
+ * ChanHaeng Lee
  * Charles Fache
  * Charles de Lacombe
  * Christoph Geschwind
@@ -525,7 +529,6 @@
  * Clifford Garwood II
  * Clément Brizard
  * Codimp
- * Cristian
  * Cédric Bahirwe
  * DLP
  * Daniel Dutra
@@ -608,7 +611,6 @@
  * Julien Le Bras
  * Juraj Liso
  * JustAnotherArchivist
- * Kahina
  * Kepi
  * Kevin Cope
  * Kevin Pliester
@@ -778,11 +780,11 @@
  * framabr
  * fuomag9
  * gillux
+ * iRodion
  * ilfarpro
  * jameskimmel
  * jinubook
  * jomo
- * kahinalrk
  * kiro-dev28
  * kukhariev
  * lambdacastix
@@ -959,6 +961,11 @@
  * wakutiteo
  * wonderingdane
  * zeynepeliacik
+
+
+# Logo
+
+ * Originally created by Bennett Purdy and adapted by La Coopérative des Internets under CC BY-SA 4.0
 
 
 # Design
