@@ -307,7 +307,7 @@ Now your instance is up you can:
 
 **Check the changelog (in particular the *IMPORTANT NOTES* section):** https://github.com/Chocobozzz/PeerTube/blob/develop/CHANGELOG.md
 
-Run the upgrade script (the password it asks is PeerTube's database user password):
+Run the upgrade script. It first backs up your database in `/var/www/peertube/backup`, using the database settings of your `production.yaml`:
 
 ::: code-group
 
