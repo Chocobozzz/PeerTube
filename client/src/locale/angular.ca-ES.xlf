@@ -252,9 +252,7 @@
         </context-group>
       </trans-unit>
       <trans-unit id="ngb.timepicker.PM" datatype="html">
-        <source>
-          <x id="INTERPOLATION"/>
-        </source>
+        <source><x id="INTERPOLATION"/> </source>
         <target state="translated">
           <x id="INTERPOLATION"/>
         </target>
@@ -9281,8 +9279,11 @@ L'enllaç caducarà al cap d'una hora.</target>
       <trans-unit id="3545282528084392289" datatype="html" xml:space="preserve">
         <source>Comment policies updated</source>
         <target state="translated">Política de comentaris actualitzada</target>
-        
-      <context-group purpose="location"><context context-type="sourcefile">src/app/+my-library/my-auto-tag-policies/my-auto-tag-policies.component.ts</context><context context-type="linenumber">43</context></context-group></trans-unit>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/+my-library/my-auto-tag-policies/my-auto-tag-policies.component.ts</context>
+          <context context-type="linenumber">43</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="3245220240937722814" datatype="html" xml:space="preserve">
         <source>My channels</source>
         <target state="translated">Els meus canals</target>
@@ -10582,13 +10583,19 @@ L'enllaç caducarà al cap d'una hora.</target>
       <trans-unit id="1451763834047485033" datatype="html" xml:space="preserve">
         <source>Select this row</source>
         <target state="translated">Selecciona aquesta fila</target>
-        
-      <context-group purpose="location"><context context-type="sourcefile">src/app/shared/shared-tables/table.component.html</context><context context-type="linenumber">194</context></context-group></trans-unit>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/shared-tables/table.component.html</context>
+          <context context-type="linenumber">194</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="8692634109890521682" datatype="html" xml:space="preserve">
         <source>No results found.</source>
         <target state="translated">No s'han trobat resultats.</target>
-        
-      <context-group purpose="location"><context context-type="sourcefile">src/app/shared/shared-tables/table.component.html</context><context context-type="linenumber">230</context></context-group></trans-unit>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/shared-tables/table.component.html</context>
+          <context context-type="linenumber">230</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="3193976279273491157" datatype="html">
         <source>Actions</source>
         <target state="translated">Accions</target>
@@ -14783,7 +14790,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="3405496913415532946" datatype="html" xml:space="preserve">
         <source>Always generate an audio file optimized for podcast applications</source>
-        <target state="translated">Genera sempre un fitxer d'àudio optimitzat per a aplicacions de podcast</target>
+        <target state="translated">Genera sempre un fitxer d'àudio optimitzat per a aplicacions de pòdcast</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-vod.component.html</context>
           <context context-type="linenumber">146</context>
@@ -14791,7 +14798,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="5269138898159282829" datatype="html" xml:space="preserve">
         <source>HLS audio files are not always played correctly by podcast applications</source>
-        <target state="translated">Els fitxers d'àudio HLS no sempre es reprodueixen correctament amb les aplicacions de podcast</target>
+        <target state="translated">Els fitxers d'àudio HLS no sempre es reprodueixen correctament amb les aplicacions de pòdcast</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-vod.component.html</context>
           <context context-type="linenumber">149</context>
@@ -14799,7 +14806,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="1264242120409455985" datatype="html" xml:space="preserve">
         <source>This option ensures that an optimized audio file is generated for podcast applications, even if Web Videos output is disabled</source>
-        <target state="translated">Aquesta opció garanteix que es generi un fitxer d'àudio optimitzat per a aplicacions de podcast, fins i tot si la sortida de vídeos web està desactivada</target>
+        <target state="translated">Aquesta opció garanteix que es generi un fitxer d'àudio optimitzat per a aplicacions de pòdcast, fins i tot si la sortida de Web Videos està desactivada</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-vod.component.html</context>
           <context context-type="linenumber">150</context>
@@ -14815,7 +14822,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="2798443406255719006" datatype="html" xml:space="preserve">
         <source>Max video FPS</source>
-        <target state="translated">Màxims fotogrames per segon</target>
+        <target state="translated">Màxim de FPS del vídeo</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-vod.component.html</context>
           <context context-type="linenumber">157</context>
@@ -14839,7 +14846,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="2720128810058691158" datatype="html" xml:space="preserve">
         <source>Even if it's above your maximum enabled resolution</source>
-        <target state="translated">Encara que sigui superior a la resolució màxima activada</target>
+        <target state="translated">Encara que sigui superior a la resolució màxima habilitada</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-vod.component.html</context>
           <context context-type="linenumber">197</context>
@@ -14847,7 +14854,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="8056487097039524924" datatype="html" xml:space="preserve">
         <source>Enable remote runners for VOD</source>
-        <target state="translated">Activar codificadors remots per VOD</target>
+        <target state="translated">Activa els codificadors remots per vídeos a demanda</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-vod.component.html</context>
           <context context-type="linenumber">210</context>
@@ -14855,7 +14862,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="4869944184588194039" datatype="html" xml:space="preserve">
         <source>Use <x id="START_LINK" ctype="x-a" equiv-text="&lt;a routerLink=&quot;/admin/settings/system/runners/runners-list&quot;&gt;"/>remote runners<x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a&gt;"/> to process VOD transcoding.</source>
-        <target state="translated">Utilitzar <x id="START_LINK" ctype="x-a" equiv-text="&lt;a routerLink=&quot;/admin/settings/system/runners/runners-list&quot;&gt;"/>executors remots<x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a&gt;"/> per processar la transcodificació de vídeos.</target>
+        <target state="translated">Utilitza <x id="START_LINK" ctype="x-a" equiv-text="&lt;a routerLink=&quot;/admin/settings/system/runners/runners-list&quot;&gt;"/>executors remots<x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a&gt;"/> per processar la transcodificació de vídeos.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-vod.component.html</context>
           <context context-type="linenumber">213</context>
@@ -14863,7 +14870,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="1126867109775813762">
         <source>Transcoding threads</source>
-        <target>Subprocessos per la transcodificació</target>
+        <target state="translated">Fils de transcodificació</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-vod.component.html</context>
           <context context-type="linenumber">220</context>
@@ -14887,7 +14894,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="7185278676178506632" datatype="html" xml:space="preserve">
         <source>Transcoding jobs concurrency</source>
-        <target state="translated">Concurrència de treballs de transcodificació</target>
+        <target state="translated">Concurrència de les tasques de transcodificació</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-vod.component.html</context>
           <context context-type="linenumber">250</context>
@@ -14927,7 +14934,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="4078329985026583770" datatype="html" xml:space="preserve">
         <source>Allows your users to edit their video (cut, add intro/outro, add a watermark etc)</source>
-        <target state="translated">Permet editar els vídeos pujats (tallar, afegir una introducció o una presentació, afegir un logotip, etc.)</target>
+        <target state="translated">Permet que els usuaris editin els seus vídeos (tallar, afegir una introducció o una clausura, afegir una marca d'aigua, etc.)</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-vod.component.html</context>
           <context context-type="linenumber">283</context>
@@ -14935,7 +14942,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="252604800845369275" datatype="html" xml:space="preserve">
         <source>Enable video studio</source>
-        <target state="translated">Habilitar estudi de vídeo</target>
+        <target state="translated">Habilita l'estudi de vídeo</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-vod.component.html</context>
           <context context-type="linenumber">293</context>
@@ -14959,7 +14966,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="5159526565235763891" datatype="html" xml:space="preserve">
         <source>Use <x id="START_LINK" ctype="x-a" equiv-text="&lt;a routerLink=&quot;/admin/settings/system/runners/runners-list&quot;&gt;"/>remote runners<x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a&gt;"/> to process studio transcoding tasks.</source>
-        <target state="translated">Utilitzar <x id="START_LINK" ctype="x-a" equiv-text="&lt;a routerLink=&quot;/admin/settings/system/runners/runners-list&quot;&gt;"/>executors remots<x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a&gt;"/> per processar la transcodificació de Studio.</target>
+        <target state="translated">Utilitza <x id="START_LINK" ctype="x-a" equiv-text="&lt;a routerLink=&quot;/admin/settings/system/runners/runners-list&quot;&gt;"/>executors remots<x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a&gt;"/> per processar les tasques de transcodificació d'estudi.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-vod.component.html</context>
           <context context-type="linenumber">308</context>
@@ -14967,7 +14974,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="1671557140564655234" datatype="html" xml:space="preserve">
         <source>Automatically enable HLS transcoding because at least 1 output format must be enabled when transcoding is enabled</source>
-        <target state="translated">Activar automàticament la transcodificació HLS, perquè s'ha d'habilitar almenys un format de sortida quan la transcodificació està activada</target>
+        <target state="translated">Activa automàticament la transcodificació HLS, perquè s'ha d'habilitar almenys un format de sortida quan la transcodificació està activada</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-vod.component.ts</context>
           <context context-type="linenumber">255</context>
@@ -14975,7 +14982,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="2487046557845958040" datatype="html" xml:space="preserve">
         <source>Automatically enable Web Videos transcoding because at least 1 output format must be enabled when transcoding is enabled</source>
-        <target state="translated">Activar automàticament la transcodificació per a «Web Videos», perquè s'ha d'activar almenys un format de sortida quan la transcodificació està activada</target>
+        <target state="translated">Activa automàticament la transcodificació per a «Web Videos», perquè s'ha d'activar almenys un format de sortida quan la transcodificació està activada</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-vod.component.ts</context>
           <context context-type="linenumber">269</context>
@@ -14983,7 +14990,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="4221025784332707" datatype="html" xml:space="preserve">
         <source>VOD configuration updated.</source>
-        <target state="translated">Configuració de VOD actualitzada.</target>
+        <target state="translated">Configuració de vídeos a demanda actualitzada.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-vod.component.ts</context>
           <context context-type="linenumber">294</context>
@@ -14991,7 +14998,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="8895123182110799512" datatype="html" xml:space="preserve">
         <source>Open config wizard</source>
-        <target state="translated">Obrir l'assistent de configuració</target>
+        <target state="translated">Obre l'assistent de configuració</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/shared/admin-save-bar.component.html</context>
           <context context-type="linenumber">6</context>
@@ -15007,7 +15014,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="7207368259170794965" datatype="html" xml:space="preserve">
         <source><x id="START_PARAGRAPH" ctype="x-p" equiv-text="&lt;p class=&quot;mb-2&quot;&gt;"/>Write JavaScript code directly. Example:<x id="CLOSE_PARAGRAPH" ctype="x-p" equiv-text="&lt;/p&gt;"/><x id="START_TAG_PRE" ctype="x-pre" equiv-text="&lt;pre&gt;"/>console.log('my instance is amazing');<x id="CLOSE_TAG_PRE" ctype="x-pre" equiv-text="&lt;/pre&gt;"/></source>
-        <target state="translated"><x id="START_PARAGRAPH" ctype="x-p" equiv-text="&lt;p class=&quot;mb-2&quot;&gt;"/>Escriure codi JavaScript directament. Per exemple:<x id="CLOSE_PARAGRAPH" ctype="x-p" equiv-text="&lt;/p&gt;"/><x id="START_TAG_PRE" ctype="x-pre" equiv-text="&lt;pre&gt;"/>console.log('aquesta instància és fantàstica');<x id="CLOSE_TAG_PRE" ctype="x-pre" equiv-text="&lt;/pre&gt;"/></target>
+        <target state="translated"><x id="START_PARAGRAPH" ctype="x-p" equiv-text="&lt;p class=&quot;mb-2&quot;&gt;"/>Escriviu codi JavaScript directament. Per exemple: <x id="CLOSE_PARAGRAPH" ctype="x-p" equiv-text="&lt;/p&gt;"/><x id="START_TAG_PRE" ctype="x-pre" equiv-text="&lt;pre&gt;"/>console.log('la meva instància és fantàstica');<x id="CLOSE_TAG_PRE" ctype="x-pre" equiv-text="&lt;/pre&gt;"/></target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-customization.component.html</context>
           <context context-type="linenumber">179</context>
@@ -15111,7 +15118,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="274625412449467803" datatype="html" xml:space="preserve">
         <source>Not rounded</source>
-        <target state="translated">No arrodonits</target>
+        <target state="translated">Sense arrodonir</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-customization.component.ts</context>
           <context context-type="linenumber">149</context>
@@ -15123,7 +15130,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="6332243464031230843" datatype="html" xml:space="preserve">
         <source>Slightly rounded</source>
-        <target state="translated">Lleugerament arrodonits</target>
+        <target state="translated">Lleugerament arrodonit</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-customization.component.ts</context>
           <context context-type="linenumber">150</context>
@@ -15131,7 +15138,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="5230468881050489759" datatype="html" xml:space="preserve">
         <source>Moderately rounded (default)</source>
-        <target state="translated">Moderadament arrodonits (per defecte)</target>
+        <target state="translated">Moderadament arrodonit (per defecte)</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-customization.component.ts</context>
           <context context-type="linenumber">151</context>
@@ -15139,7 +15146,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="8021098849992891394" datatype="html" xml:space="preserve">
         <source>Rounded</source>
-        <target state="translated">Arrodonits</target>
+        <target state="translated">Arrodonit</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-customization.component.ts</context>
           <context context-type="linenumber">152</context>
@@ -15167,7 +15174,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="2234379386639718019" datatype="html" xml:space="preserve">
         <source>Input rounding</source>
-        <target state="translated">Arrodoniment d'entrades</target>
+        <target state="translated">Arrodoniment d'entrada</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-customization.component.ts</context>
           <context context-type="linenumber">160</context>
@@ -15175,7 +15182,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="7646288536359666196" datatype="html" xml:space="preserve">
         <source>Slightly rounded (default)</source>
-        <target state="translated">Lleugerament arrodonides (per defecte)</target>
+        <target state="translated">Lleugerament arrodonit (per defecte)</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-customization.component.ts</context>
           <context context-type="linenumber">164</context>
@@ -15183,7 +15190,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="8530055725227539871" datatype="html" xml:space="preserve">
         <source>Moderately rounded</source>
-        <target state="translated">Moderadament arrodonides</target>
+        <target state="translated">Moderadament arrodonit</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-customization.component.ts</context>
           <context context-type="linenumber">165</context>
@@ -15311,7 +15318,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="7954417898841346620" datatype="html">
         <source>These preferences apply to Recently added, Trending, Local, Most liked, Search, account and channel pages</source>
-        <target state="new"> These preferences apply to Recently added, Trending, Local, Most liked, Search, account and channel pages </target>
+        <target state="translated">Aquestes preferències s'apliquen a Afegit recentment, En tendència, Amb més "M'agrada", Cerca, pàgines del compte i del canal</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+my-account/my-account-settings/my-account-settings.component.html</context>
           <context context-type="linenumber">63</context>
@@ -15423,7 +15430,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="4309045590850686400" datatype="html" xml:space="preserve">
         <source>Two factor authentication adds an additional layer of security to your account by requiring a numeric code from another device (most commonly mobile phones) when you log in.</source>
-        <target state="translated">L'autenticació de dos factors afegeix un nivell de seguretat addicional en demanar un codi numèric generat per un altre aparell (normalment el mòbil) en iniciar sessió.</target>
+        <target state="translated">L'autenticació de dos factors afegeix un nivell de seguretat addicional en demanar un codi numèric generat per un altre aparell (normalment els telèfons mòbils) en iniciar sessió.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+my-account/my-account-settings/my-account-two-factor/my-account-two-factor-button.component.html</context>
           <context context-type="linenumber">3,5</context>
@@ -15431,7 +15438,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="2955617286542082394" datatype="html" xml:space="preserve">
         <source>Enable two-factor authentication</source>
-        <target state="translated">Habilitar l'autenticació de dos factors</target>
+        <target state="translated">Habilita l'autenticació de dos factors</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+my-account/my-account-settings/my-account-two-factor/my-account-two-factor-button.component.html</context>
           <context context-type="linenumber">4</context>
@@ -15439,7 +15446,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="2658424416565652268" datatype="html" xml:space="preserve">
         <source>Disable two-factor authentication</source>
-        <target state="translated">Deshabilitar l'autenticació de dos factors</target>
+        <target state="translated">Deshabilita l'autenticació de dos factors</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+my-account/my-account-settings/my-account-two-factor/my-account-two-factor-button.component.html</context>
           <context context-type="linenumber">8</context>
@@ -15447,7 +15454,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="4561231095368496452" datatype="html" xml:space="preserve">
         <source>Are you sure you want to disable two factor authentication of your account?</source>
-        <target state="translated">Confirmeu la desactivació de l'autenticació de dos factors al vostre compte?</target>
+        <target state="translated">Segur que voleu desactivar l'autenticació de dos factors al vostre compte?</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+my-account/my-account-settings/my-account-two-factor/my-account-two-factor-button.component.ts</context>
           <context context-type="linenumber">28</context>
@@ -15455,7 +15462,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="3757273554886026258" datatype="html" xml:space="preserve">
         <source>Disable two factor</source>
-        <target state="translated">Deshabilitar el doble factor</target>
+        <target state="translated">Deshabilita els dos factors</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+my-account/my-account-settings/my-account-two-factor/my-account-two-factor-button.component.ts</context>
           <context context-type="linenumber">30</context>
@@ -15575,7 +15582,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="44862519224794374" datatype="html" xml:space="preserve">
         <source>Average frame rate</source>
-        <target state="translated">Velocitat de fotogrames mitjana</target>
+        <target state="translated">Velocitat mitjana de fotogrames</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-video-miniature/download/video-files-download.component.ts</context>
           <context context-type="linenumber">199</context>
@@ -15599,7 +15606,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="5403856660543890284" datatype="html" xml:space="preserve">
         <source>Channel Layout</source>
-        <target state="translated">Disseny de canal</target>
+        <target state="translated">Disseny del canal</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-video-miniature/download/video-files-download.component.ts</context>
           <context context-type="linenumber">205</context>
@@ -15615,7 +15622,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="8917573897450243216" datatype="html" xml:space="preserve">
         <source>Include audio</source>
-        <target state="translated">Incloure àudio</target>
+        <target state="translated">Inclou l'àudio</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-video-miniature/download/video-generate-download.component.html</context>
           <context context-type="linenumber">36</context>
@@ -15631,7 +15638,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="5797835178123017550" datatype="html" xml:space="preserve">
         <source>Hide filters</source>
-        <target state="translated">Amagar filtres</target>
+        <target state="translated">Amaga els filtres</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-video-miniature/video-filters-header.component.html</context>
           <context context-type="linenumber">56</context>
@@ -15639,7 +15646,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="1218302359178184742" datatype="html" xml:space="preserve">
         <source>Sort by:</source>
-        <target state="translated">Ordenar per:</target>
+        <target state="translated">Ordena per:</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-video-miniature/video-filters-header.component.html</context>
           <context context-type="linenumber">65</context>
@@ -15671,7 +15678,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="1744425032255703211" datatype="html" xml:space="preserve">
         <source>VOD &amp; Live videos</source>
-        <target state="translated">VOD i vídeos en directe</target>
+        <target state="translated">Vídeos a demanda &amp; vídeos en directe</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-user-settings/user-content-preferences.component.ts</context>
           <context context-type="linenumber">36</context>
@@ -15683,7 +15690,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="5630677130087951545" datatype="html" xml:space="preserve">
         <source>Display all videos (private, unlisted, password protected, not yet published or sensitive videos)</source>
-        <target state="translated">Mostrar tots els vídeos (privats, no llistats, protegits amb contrasenya, encara no publicats o sensibles)</target>
+        <target state="translated">Mostra tots els vídeos (privats, no llistats, protegits amb contrasenya, encara no publicats o amb contingut sensible)</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-video-miniature/video-filters-header.component.html</context>
           <context context-type="linenumber">179</context>
@@ -15715,7 +15722,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="2925767298386605760" datatype="html" xml:space="preserve">
         <source>Original Publication Date</source>
-        <target state="translated">Data original de publicació</target>
+        <target state="translated">Data de publicació original</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-forms/select/select-videos-sort.component.ts</context>
           <context context-type="linenumber">49</context>
@@ -15747,7 +15754,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="6309828574111583895" xml:space="preserve">
         <source>Change password</source>
-        <target state="translated">Canviar contrasenya</target>
+        <target state="translated">Canvia la contrasenya</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+my-account/my-account-settings/my-account-change-password/my-account-change-password.component.html</context>
           <context context-type="linenumber">7</context>
@@ -15783,7 +15790,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="8656126574213649581" xml:space="preserve">
         <source>Confirm new password</source>
-        <target state="translated">Confirmar la contrasenya nova</target>
+        <target state="translated">Confirma la nova contrasenya</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+my-account/my-account-settings/my-account-change-password/my-account-change-password.component.html</context>
           <context context-type="linenumber">19</context>
@@ -15831,7 +15838,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="2658703380934466003" datatype="html" xml:space="preserve">
         <source>Add a new language</source>
-        <target state="translated">Afegir un idioma nou</target>
+        <target state="translated">Afegeix un idioma nou</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-information.component.html</context>
           <context context-type="linenumber">119</context>
@@ -15851,7 +15858,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="8534731544752464794" datatype="html" xml:space="preserve">
         <source>PeerTube uses this setting to explain to your users which law they must follow in the "About" pages</source>
-        <target state="translated">PeerTube utilitza aquesta configuració per explicar a les persones usuàries quina llei s'ha de seguir a les pàgines «Quant a»</target>
+        <target state="translated">PeerTube utilitza aquesta configuració per explicar als usuaris quina llei s'ha complir a les pàgines «Quant a»</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-information.component.html</context>
           <context context-type="linenumber">127</context>
@@ -15887,7 +15894,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="3532587780731641584" datatype="html" xml:space="preserve">
         <source>Explain to your users how to support your platform. If set, PeerTube will display a "Support" button in "About" instance pages</source>
-        <target state="translated">Expliqueu com donar suport a la vostra plataforma. Si s'estableix, PeerTube mostrarà un botó «Suport» a les pàgines d'instància «Quant a»</target>
+        <target state="translated">Expliqueu als usuaris com donar suport a la vostra plataforma. Si s'estableix, PeerTube mostrarà un botó de «Suport» a les pàgines d'instància «Quant a»</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-information.component.html</context>
           <context context-type="linenumber">154</context>
@@ -18760,13 +18767,19 @@ L'enllaç caducarà al cap d'una hora.</target>
       <trans-unit id="8502065112576581103" datatype="html" xml:space="preserve">
         <source>Move up</source>
         <target state="translated">Pujar</target>
-        
-      <context-group purpose="location"><context context-type="sourcefile">src/app/shared/shared-tables/table.component.html</context><context context-type="linenumber">178</context></context-group></trans-unit>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/shared-tables/table.component.html</context>
+          <context context-type="linenumber">178</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="2207764482815871800" datatype="html" xml:space="preserve">
         <source>Move down</source>
         <target state="translated">Baixar</target>
-        
-      <context-group purpose="location"><context context-type="sourcefile">src/app/shared/shared-tables/table.component.html</context><context context-type="linenumber">182</context></context-group></trans-unit>
+        <context-group purpose="location">
+          <context context-type="sourcefile">src/app/shared/shared-tables/table.component.html</context>
+          <context context-type="linenumber">182</context>
+        </context-group>
+      </trans-unit>
       <trans-unit id="4942346691669949289" datatype="html" xml:space="preserve">
         <source>Navigate to the video stats page</source>
         <target state="translated">Navegar a la pàgina d'estadístiques de vídeo</target>
