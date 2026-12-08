@@ -164,6 +164,10 @@ describe('Official plugin Akismet', function () {
       return data.filter(a => a.reason.includes('Akismet considers the profile'))
     }
 
+    function getReasonIntro (abuse: AdminAbuse) {
+      return abuse.reason.split(':\n\n')[0]
+    }
+
     async function checkProfileAbuses (count: number) {
       // Profile hooks are not awaited
       await wait(2000)
@@ -216,10 +220,10 @@ describe('Official plugin Akismet', function () {
         expect(abuse.state.id).to.equal(AbuseState.PENDING)
       }
 
-      expect(abuses.map(a => a.reason.split(':')[0])).to.have.members([
+      expect(abuses.map(a => getReasonIntro(a))).to.have.members([
         'Akismet considers the profile of this account as SPAM',
-        `Channel ${SPAM} (profile_spam_channel@${servers[0].host})`,
-        `Channel ${SPAM} (profile_user_channel@${servers[0].host})`
+        `Channel ${SPAM} (profile_spam_channel@${servers[0].host}): Akismet considers the profile of this channel as SPAM`,
+        `Channel ${SPAM} (profile_user_channel@${servers[0].host}): Akismet considers the profile of this channel as SPAM`
       ])
     })
 
@@ -283,9 +287,9 @@ describe('Official plugin Akismet', function () {
         expect(abuse.flaggedAccount.host).to.equal(servers[1].host)
       }
 
-      expect(abuses.map(a => a.reason.split(':')[0])).to.have.members([
+      expect(abuses.map(a => getReasonIntro(a))).to.have.members([
         'Akismet considers the profile of this account as SPAM',
-        `Channel ${SPAM} (remote_spam_channel@${servers[1].host})`
+        `Channel ${SPAM} (remote_spam_channel@${servers[1].host}): Akismet considers the profile of this channel as SPAM`
       ])
 
       await waitJobs(servers)
