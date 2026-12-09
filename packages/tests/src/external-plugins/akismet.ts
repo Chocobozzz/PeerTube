@@ -302,7 +302,8 @@ describe('Official plugin Akismet', function () {
       await servers[0].config.updateExistingConfig({
         newConfig: {
           signup: {
-            enabled: true
+            enabled: true,
+            limit: -1
           }
         }
       })
