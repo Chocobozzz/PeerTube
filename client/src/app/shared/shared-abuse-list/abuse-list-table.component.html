@@ -100,15 +100,9 @@
 
     <td class="abuse-states">
       @if (isAbuseAccepted(abuse)) {
-        <div [title]="abuse.state.label" class="pt-badge badge-success">
-          <my-global-icon iconName="tick"></my-global-icon>
-        </div>
-      }
-
-      @if (isAbuseRejected(abuse)) {
-        <div [title]="abuse.state.label" class="pt-badge badge-danger">
-          <my-global-icon iconName="cross"></my-global-icon>
-        </div>
+        <span i18n-title title="Valid report, action taken" class="pt-badge badge-purple" i18n="Abuse report state">Valid</span>
+      } @else if (isAbuseRejected(abuse)) {
+        <span i18n-title title="Dismissed report, no action needed" class="pt-badge badge-grey" i18n="Abuse report state">Dismissed</span>
       }
     </td>
 

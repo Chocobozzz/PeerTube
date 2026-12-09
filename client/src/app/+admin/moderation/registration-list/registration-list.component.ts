@@ -91,13 +91,13 @@ export class RegistrationListComponent implements OnInit {
     const { simpleActions, bulkActions } = buildDropdownSimpleAndBulkActions<UserRegistration>([
       [
         {
-          label: () => $localize`Accept...`,
+          label: () => $localize`Accept and create account...`,
           handler: registrations => this.openRegistrationRequestProcessModal(registrations, 'accept'),
           isDisplayed: registration => registration.state.id === UserRegistrationState.PENDING,
           enableBulk: true
         },
         {
-          label: () => $localize`Reject...`,
+          label: () => $localize`Reject registration...`,
           handler: registrations => this.openRegistrationRequestProcessModal(registrations, 'reject'),
           isDisplayed: registration => registration.state.id === UserRegistrationState.PENDING,
           enableBulk: true

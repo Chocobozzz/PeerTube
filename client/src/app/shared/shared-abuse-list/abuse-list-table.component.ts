@@ -88,8 +88,8 @@ export class AbuseListTableComponent implements OnInit, OnDestroy {
       options: [
         { value: 'all', label: $localize`All` },
         { value: AbuseState.PENDING, label: $localize`Unsolved reports` },
-        { value: AbuseState.ACCEPTED, label: $localize`Accepted reports` },
-        { value: AbuseState.REJECTED, label: $localize`Refused reports` }
+        { value: AbuseState.ACCEPTED, label: $localize`Valid reports` },
+        { value: AbuseState.REJECTED, label: $localize`Dismissed reports` }
       ]
     },
     {
@@ -359,19 +359,19 @@ export class AbuseListTableComponent implements OnInit, OnDestroy {
 
     return [
       {
-        label: () => $localize`Accept/Reject`,
+        label: () => $localize`Resolve report`,
         isHeader: true,
         enableBulk: true
       },
 
       {
-        label: () => $localize`Mark as accepted`,
+        label: () => $localize`Mark as valid (action taken)`,
         handler: abuses => this.updateAbusesState(abuses, AbuseState.ACCEPTED),
         isDisplayed: abuse => this.isAdminView() && !this.isAbuseAccepted(abuse),
         enableBulk: true
       },
       {
-        label: () => $localize`Mark as rejected`,
+        label: () => $localize`Dismiss report`,
         handler: abuses => this.updateAbusesState(abuses, AbuseState.REJECTED),
         isDisplayed: abuse => this.isAdminView() && !this.isAbuseRejected(abuse),
         enableBulk: true
