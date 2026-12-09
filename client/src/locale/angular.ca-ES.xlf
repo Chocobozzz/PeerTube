@@ -16786,7 +16786,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="2996672568437579118" datatype="html" xml:space="preserve">
         <source>Invited to be an editor to manage videos in this channel</source>
-        <target state="translated">Convidat a ser editor(a) per gestionar vídeos d'aquest canal</target>
+        <target state="translated">Us han convidat a ser editor(a) per gestionar vídeos d'aquest canal</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-main/channel/collaborator-state.component.ts</context>
           <context context-type="linenumber">34</context>
@@ -16878,7 +16878,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="5946328882313242926" datatype="html" xml:space="preserve">
         <source><x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/><x id="INTERPOLATION" equiv-text="{{ user.pendingEmail }}"/><x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/> is awaiting email verification. </source>
-        <target state="translated"><x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/><x id="INTERPOLATION" equiv-text="{{ user.pendingEmail }}"/><x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/> està esperant la verificació de l'adreça electrònica. </target>
+        <target state="translated"><x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/><x id="INTERPOLATION" equiv-text="{{ user.pendingEmail }}"/><x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/> està esperant la verificació del correu electrònic. </target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+my-account/my-account-settings/my-account-change-email/my-account-change-email.component.html</context>
           <context context-type="linenumber">11</context>
@@ -16886,7 +16886,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="8737239042780015707" datatype="html" xml:space="preserve">
         <source>Email verification sent!</source>
-        <target state="translated">Correu de verificació enviat!</target>
+        <target state="translated">S'ha enviat el correu de verificació.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+my-account/my-account-settings/my-account-change-email/my-account-change-email.component.html</context>
           <context context-type="linenumber">15</context>
@@ -16894,7 +16894,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="8557236926089115309" datatype="html" xml:space="preserve">
         <source>Resend your verification email</source>
-        <target state="translated">Tornar a enviar el correu de verificació</target>
+        <target state="translated">Torna a enviar el correu de verificació</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+my-account/my-account-settings/my-account-change-email/my-account-change-email.component.html</context>
           <context context-type="linenumber">17</context>
@@ -16910,7 +16910,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="1295676134074258121" datatype="html" xml:space="preserve">
         <source>New video or live from your subscriptions</source>
-        <target state="translated">Vídeo nou o directe de les vostres subscripcions</target>
+        <target state="translated">Vídeo o directe nou de les vostres subscripcions</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+my-account/my-account-settings/my-account-notification-preferences/my-account-notification-preferences.component.ts</context>
           <context context-type="linenumber">96</context>
@@ -16942,7 +16942,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="3686251233087069053" datatype="html" xml:space="preserve">
         <source>UPDATE PLAYLIST</source>
-        <target state="translated">ACTUALITZAR LLISTA DE REPRODUCCIÓ</target>
+        <target state="translated">ACTUALITZA LA LLISTA DE REPRODUCCIÓ</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+my-library/my-video-playlists/my-video-playlist-edit.component.html</context>
           <context context-type="linenumber">32</context>
@@ -16954,7 +16954,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="3438686710205841496" datatype="html" xml:space="preserve">
         <source>Create playlist</source>
-        <target state="translated">Crear una llista de reproducció</target>
+        <target state="translated">Crea una llista de reproducció</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+my-library/my-video-playlists/my-video-playlists.component.html</context>
           <context context-type="linenumber">42</context>
@@ -16986,7 +16986,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="7418836785553125957" datatype="html" xml:space="preserve">
         <source>Create a new video channel</source>
-        <target state="translated">Crear un nou canal de vídeo</target>
+        <target state="translated">Crea un nou canal de vídeo</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+my-library/+my-video-channels/routes.ts</context>
           <context context-type="linenumber">62</context>
@@ -16994,7 +16994,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="6239458663385170891" datatype="html" xml:space="preserve">
         <source>Manage video channel</source>
-        <target state="translated">Gestionar el canal de vídeo</target>
+        <target state="translated">Gestiona el canal de vídeo</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+my-library/+my-video-channels/routes.ts</context>
           <context context-type="linenumber">79</context>
@@ -17022,7 +17022,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="5163476652584280983" datatype="html" xml:space="preserve">
         <source>Browse videos on PeerTube to add them in your playlist.</source>
-        <target state="translated">Navegar pels vídeos a PeerTube per afegir-los a la vostra llista de reproducció.</target>
+        <target state="translated">Navega pels vídeos de PeerTube per afegir-los a la llista de reproducció.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+my-library/my-video-playlists/my-video-playlist-elements.component.html</context>
           <context context-type="linenumber">28,29</context>
@@ -17038,7 +17038,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="6904641160356013310" datatype="html" xml:space="preserve">
         <source>Account request sent</source>
-        <target state="translated">S'ha enviat la sol·licitud de creació de compte</target>
+        <target state="translated">S'ha enviat la sol·licitud de creació del compte</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+signup/shared/signup-success-before-email.component.html</context>
           <context context-type="linenumber">3</context>
@@ -17062,7 +17062,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="3787205057553482493" datatype="html" xml:space="preserve">
         <source>Reset zoom</source>
-        <target state="translated">Restablir el zoom</target>
+        <target state="translated">Restableix el zoom</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+videos-publish-manage/shared-manage/stats/video-stats.component.html</context>
           <context context-type="linenumber">88</context>
@@ -17070,7 +17070,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="7849797693092882170" datatype="html" xml:space="preserve">
         <source>Since the video publication</source>
-        <target state="translated">Des que es va publicar el vídeo</target>
+        <target state="translated">Des de la publicació del vídeo</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+videos-publish-manage/shared-manage/stats/video-stats.component.ts</context>
           <context context-type="linenumber">126</context>
@@ -17142,7 +17142,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="8089238718524110373" datatype="html" xml:space="preserve">
         <source>Live as of <x id="PH" equiv-text="this.toMediumDate(new Date(session.startDate))"/></source>
-        <target state="translated">Directe des de <x id="PH" equiv-text="this.toMediumDate(new Date(session.startDate))"/></target>
+        <target state="translated">En directe des de <x id="PH" equiv-text="this.toMediumDate(new Date(session.startDate))"/></target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+videos-publish-manage/shared-manage/stats/video-stats.component.ts</context>
           <context context-type="linenumber">350</context>
@@ -17190,7 +17190,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="7292844496438783099" datatype="html">
         <source>AVERAGE WATCH TIME</source>
-        <target state="new">AVERAGE WATCH TIME</target>
+        <target state="translated">MITJANA DE TEMPS DE VISUALITZACIÓ</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+videos-publish-manage/shared-manage/stats/video-stats.component.ts</context>
           <context context-type="linenumber">394</context>
@@ -17198,7 +17198,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="4302414285233819411" datatype="html">
         <source>TOTAL WATCH TIME</source>
-        <target state="new">TOTAL WATCH TIME</target>
+        <target state="translated">TEMPS TOTAL DE VISUALITZACIÓ</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+videos-publish-manage/shared-manage/stats/video-stats.component.ts</context>
           <context context-type="linenumber">398</context>
@@ -17206,7 +17206,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="5898795291446911875" datatype="html">
         <source>PEAK VIEWERS</source>
-        <target state="new">PEAK VIEWERS</target>
+        <target state="translated">MÀXIMA AUDIÈNCIA</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+videos-publish-manage/shared-manage/stats/video-stats.component.ts</context>
           <context context-type="linenumber">402</context>
@@ -17302,7 +17302,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="3458449147454605646" datatype="html" xml:space="preserve">
         <source>Request a new verification email</source>
-        <target state="translated">Sol·licitar un nou correu de verificació</target>
+        <target state="translated">Sol·licita un nou correu de verificació</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+signup/+verify-account/verify-account-email/verify-account-email.component.html</context>
           <context context-type="linenumber">15</context>
@@ -17318,7 +17318,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="7264033009244104285" datatype="html" xml:space="preserve">
         <source>Unable to find user id or registration id in URL query.</source>
-        <target state="translated">No s'ha pogut trobar l'ID de compte o de registre a la consulta URL.</target>
+        <target state="translated">No s'ha trobat l'ID de l'usuari ni del registre a la consulta URL.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+signup/+verify-account/verify-account-email/verify-account-email.component.ts</context>
           <context context-type="linenumber">54</context>
@@ -17326,7 +17326,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="4027779086550572813" datatype="html" xml:space="preserve">
         <source>Send verification email</source>
-        <target state="translated">Enviar un correu de verificació</target>
+        <target state="translated">Envia un correu de verificació</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+signup/+verify-account/verify-new-account-ask-send-email/verify-new-account-ask-send-email.component.html</context>
           <context context-type="linenumber">19</context>
@@ -17334,7 +17334,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="7678377121420709355" datatype="html" xml:space="preserve">
         <source><x id="INTERPOLATION" equiv-text="{{ instanceName }}"/> does not require email verification.</source>
-        <target state="translated"><x id="INTERPOLATION" equiv-text="{{ instanceName }}"/> no requereix verificació de l'adreça electrònica.</target>
+        <target state="translated"><x id="INTERPOLATION" equiv-text="{{ instanceName }}"/> no requereix verificació per correu electrònic.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+signup/+verify-account/verify-new-account-ask-send-email/verify-new-account-ask-send-email.component.html</context>
           <context context-type="linenumber">22</context>
@@ -17342,7 +17342,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="248731258067914565" datatype="html" xml:space="preserve">
         <source>Verify account via email</source>
-        <target state="translated">Verificar compte per correu</target>
+        <target state="translated">Verifica el compte per correu electrònic</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+signup/+verify-account/routes.ts</context>
           <context context-type="linenumber">16</context>
@@ -17350,7 +17350,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="6040639330855198542" datatype="html" xml:space="preserve">
         <source>Ask to send an email to verify your account</source>
-        <target state="translated">Demanar enviar-vos un correu per verificar el compte</target>
+        <target state="translated">Demaneu que us enviem un correu electrònic per verificar el compte</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+signup/+verify-account/routes.ts</context>
           <context context-type="linenumber">25</context>
@@ -17358,7 +17358,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="5634180635200972996" datatype="html" xml:space="preserve">
         <source>Email verified!</source>
-        <target state="translated">Adreça electrònica verificada!</target>
+        <target state="translated">S'ha verificat l'adreça electrònica.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+signup/shared/signup-success-after-email.component.html</context>
           <context context-type="linenumber">2</context>
@@ -17366,7 +17366,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="2584956257063845668" datatype="html" xml:space="preserve">
         <source>Your email has been verified and your account request has been sent!</source>
-        <target state="translated">S'ha verificat l'adreça electrònica i la vostra sol·licitud de compte s'ha enviat!</target>
+        <target state="translated">S'ha verificat l'adreça electrònica i la vostra sol·licitud de compte s'ha enviat.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+signup/shared/signup-success-after-email.component.html</context>
           <context context-type="linenumber">7</context>
@@ -17374,7 +17374,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="4255980289409848252" datatype="html" xml:space="preserve">
         <source>A moderator will check your registration request soon and you'll receive an email when it is accepted or rejected.</source>
-        <target state="translated">La moderació revisarà la vostra sol·licitud de registre aviat i rebreu un correu quan sigui acceptada o rebutjada.</target>
+        <target state="translated">La moderació revisarà la vostra sol·licitud de registre aviat i rebreu un correu quan s'accepti o es rebutgi.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+signup/shared/signup-success-after-email.component.html</context>
           <context context-type="linenumber">10</context>
@@ -17386,7 +17386,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="381800444567495906" datatype="html" xml:space="preserve">
         <source>Your email has been verified and your account has been created!</source>
-        <target state="translated">S'ha verificat l'adreça electrònica i s'ha creat el vostre compte!</target>
+        <target state="translated">S'ha verificat l'adreça electrònica i s'ha creat el vostre compte.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+signup/shared/signup-success-after-email.component.html</context>
           <context context-type="linenumber">13</context>
@@ -17406,7 +17406,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="2583157717517675411" datatype="html">
         <source>Log in in the app</source>
-        <target state="new">Log in in the app</target>
+        <target state="translated">Inicieu sessió a l'aplicació</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+signup/shared/signup-success-after-email.component.html</context>
           <context context-type="linenumber">20,21</context>
@@ -17414,7 +17414,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="2336550011721758066" datatype="html">
         <source>Log in</source>
-        <target state="new">Log in</target>
+        <target state="translated">Inicieu sessió</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+signup/shared/signup-success-after-email.component.html</context>
           <context context-type="linenumber">22,24</context>
@@ -17426,7 +17426,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="8412827353958624080" datatype="html" xml:space="preserve">
         <source>Your account request has been sent!</source>
-        <target state="translated">S'ha enviat la vostra sol·licitud de creació de compte!</target>
+        <target state="translated">S'ha enviat la sol·licitud de creació del compte.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+signup/shared/signup-success-before-email.component.html</context>
           <context context-type="linenumber">14</context>
@@ -17434,7 +17434,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="4422394577857179995" datatype="html" xml:space="preserve">
         <source>Your account has been created!</source>
-        <target state="translated">S'ha creat el compte!</target>
+        <target state="translated">S'ha creat el compte.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+signup/shared/signup-success-before-email.component.html</context>
           <context context-type="linenumber">16</context>
@@ -17442,7 +17442,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="7273859988396814188" datatype="html" xml:space="preserve">
         <source><x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/>Check your email<x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/> to validate your account and complete your registration request. </source>
-        <target state="translated"><x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/>Comproveu el correu<x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/> per validar i completar la vostra petició de registre. </target>
+        <target state="translated"><x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/>Comproveu el vostre correu electrònic<x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/> per validar el compte i completar la sol·licitud de registre. </target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+signup/shared/signup-success-before-email.component.html</context>
           <context context-type="linenumber">22</context>
@@ -17450,7 +17450,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="7056036938435794110" datatype="html" xml:space="preserve">
         <source><x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/>Check your email<x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/> to validate your account and complete your registration. </source>
-        <target state="translated"><x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/>Comproveu el correu<x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/> per validar el vostre compte i completar el registre. </target>
+        <target state="translated"><x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/>Comproveu el vostre correu electrònic<x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/> per validar el compte i completar el registre. </target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+signup/shared/signup-success-before-email.component.html</context>
           <context context-type="linenumber">26</context>
@@ -17482,7 +17482,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="8661266239199665830" datatype="html" xml:space="preserve">
         <source>Copy account handle</source>
-        <target state="translated">Copiar l'identificador del compte</target>
+        <target state="translated">Copia l'identificador del compte</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+accounts/accounts.component.html</context>
           <context context-type="linenumber">40</context>
@@ -17506,7 +17506,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="3061133792040537550" datatype="html" xml:space="preserve">
         <source>Show the complete description</source>
-        <target state="translated">Mostrar la descripció completa</target>
+        <target state="translated">Mostra la descripció completa</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+accounts/accounts.component.html</context>
           <context context-type="linenumber">69</context>
@@ -17518,7 +17518,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="9098920722959201547" datatype="html" xml:space="preserve">
         <source>Show more...</source>
-        <target state="translated">Mostrar més…</target>
+        <target state="translated">Mostra'n més…</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+accounts/accounts.component.html</context>
           <context context-type="linenumber">73</context>
@@ -17530,7 +17530,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="7592284673319729048" datatype="html" xml:space="preserve">
         <source>Manage account</source>
-        <target state="translated">Gestionar el compte</target>
+        <target state="translated">Gestiona el compte</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+accounts/accounts.component.html</context>
           <context context-type="linenumber">78,79</context>
@@ -17538,7 +17538,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="1311667768861466464" datatype="html" xml:space="preserve">
         <source>Search account videos</source>
-        <target state="translated">Cercar vídeos del compte</target>
+        <target state="translated">Cerca els vídeos del compte</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+accounts/accounts.component.html</context>
           <context context-type="linenumber">101</context>
@@ -17550,7 +17550,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="3666829335406793239" datatype="html" xml:space="preserve">
         <source>This account does not have channels.</source>
-        <target state="translated">Aquest compte no té cap canal de vídeo.</target>
+        <target state="translated">Aquest compte no té cap canal.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+accounts/account-video-channels/account-video-channels.component.html</context>
           <context context-type="linenumber">6</context>
@@ -17558,7 +17558,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="403587185492002456" datatype="html" xml:space="preserve">
         <source>{VAR_PLURAL, plural, =1 {1 subscriber} other {<x id="INTERPOLATION"/> subscribers}}</source>
-        <target state="translated">{VAR_PLURAL, plural, =1 {1 subscripció} other {<x id="INTERPOLATION"/> subscripcions} }</target>
+        <target state="translated">{VAR_PLURAL, plural, =1 {1 subscriptor} other {<x id="INTERPOLATION"/> subscriptors} }</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-custom-markup/peertube-custom-tags/channel-miniature-markup.component.html</context>
           <context context-type="linenumber">25</context>
@@ -17610,7 +17610,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="4071627711041975501" datatype="html" xml:space="preserve">
         <source>Show this channel</source>
-        <target state="translated">Mostrar aquest canal</target>
+        <target state="translated">Mostra aquest canal</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+accounts/account-video-channels/account-video-channels.component.html</context>
           <context context-type="linenumber">41</context>
