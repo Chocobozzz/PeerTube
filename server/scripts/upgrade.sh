@@ -146,6 +146,30 @@ verify_release_signature() {
   signature_check_failed "the release signature is invalid or was not made by the PeerTube release key ($RELEASE_KEY_FINGERPRINT)" "$file_path" "$signature_path"
 }
 
+download_file() {
+  url="$1"
+  output_path="$2"
+  reach_hint="$3"
+
+  # Keep the output quiet on success, but display wget errors (-q would hide them)
+  if ! wget_output=$(wget -nv "$url" -O "$output_path" 2>&1); then
+    rm -f "$output_path"
+
+    echo "Error - cannot download $url"
+    echo ""
+    echo "Output of wget:"
+    echo "$wget_output" | sed 's/^/    /'
+    echo ""
+    if [ -n "$reach_hint" ]; then
+      echo "Check that this server can reach the URL ($reach_hint),"
+    else
+      echo "Check that this server can reach the URL,"
+    fi
+    echo "and that $(dirname "$output_path") is writable and has enough free space, then retry."
+    exit 1
+  fi
+}
+
 if [ ! -e "$PEERTUBE_PATH" ]; then
   echo "Error - path \"$PEERTUBE_PATH\" wasn't found"
   echo ""
@@ -228,6 +252,8 @@ fi
 NIGHTLY_BUILDS_URL="https://builds.joinpeertube.org/nightly"
 
 if [ "$INSTALL_NIGHTLY" = "true" ]; then
+  echo "Looking for the latest nightly build"
+
   # Nightly archives are named peertube-nightly-YYYY-MM-DD.tar.xz: the lexicographic order is the chronological one
   VERSION=$(curl -s --connect-timeout 10 --max-time 30 "$NIGHTLY_BUILDS_URL/" | grep -o 'peertube-nightly-[0-9]\{4\}-[0-9]\{2\}-[0-9]\{2\}\.tar\.xz' | sort -u | tail -1 | sed 's/^peertube-\(.*\)\.tar\.xz$/\1/')
 
@@ -249,6 +275,8 @@ if [ "$INSTALL_NIGHTLY" = "true" ]; then
     exit 1
   fi
 else
+  echo "Looking for the latest PeerTube release"
+
   # If there is a pre-release, give the user a choice which one to install.
   RELEASE_VERSION=$(curl -s https://api.github.com/repos/chocobozzz/peertube/releases/latest | grep tag_name | cut -d '"' -f 4)
   PRE_RELEASE_VERSION=$(curl -s https://api.github.com/repos/chocobozzz/peertube/releases | grep tag_name | head -1 | cut -d '"' -f 4)
@@ -294,7 +322,8 @@ if [ "$INSTALL_NIGHTLY" = "true" ]; then
   ARCHIVE_NAME="peertube-${VERSION}.tar.xz"
   ARCHIVE_PATH="$PEERTUBE_PATH/versions/$ARCHIVE_NAME"
 
-  wget -q "$NIGHTLY_BUILDS_URL/$ARCHIVE_NAME" -O "$ARCHIVE_PATH"
+  echo "Downloading $NIGHTLY_BUILDS_URL/$ARCHIVE_NAME"
+  download_file "$NIGHTLY_BUILDS_URL/$ARCHIVE_NAME" "$ARCHIVE_PATH"
 
   if [ "$SIGNATURE_CHECK_MODE" = "skip" ]; then
     echo "Warning - skipping the signature check of the release (PEERTUBE_UPGRADE_SIGNATURE_CHECK=skip)"
@@ -302,6 +331,7 @@ if [ "$INSTALL_NIGHTLY" = "true" ]; then
     signature_check_failed "nightly builds are not signed" "$ARCHIVE_PATH" "$ARCHIVE_PATH.asc"
   fi
 
+  echo "Extracting $ARCHIVE_NAME"
   tar -xJf "$ARCHIVE_NAME"
   rm -f "$ARCHIVE_NAME"
 
@@ -310,13 +340,16 @@ else
   ZIP_PATH="$PEERTUBE_PATH/versions/peertube-${VERSION}.zip"
   RELEASE_DOWNLOAD_URL="https://github.com/Chocobozzz/PeerTube/releases/download/${VERSION}/peertube-${VERSION}.zip"
 
-  wget -q "$RELEASE_DOWNLOAD_URL" -O "$ZIP_PATH"
+  echo "Downloading $RELEASE_DOWNLOAD_URL"
+  download_file "$RELEASE_DOWNLOAD_URL" "$ZIP_PATH" "GitHub redirects release downloads to another domain"
   # Do not stop the script if the signature is missing: verify_release_signature handles it
   wget -q "$RELEASE_DOWNLOAD_URL.asc" -O "$ZIP_PATH.asc" || true
 
+  echo "Checking the release signature"
   verify_release_signature "$ZIP_PATH" "$ZIP_PATH.asc"
   rm -f "$ZIP_PATH.asc"
 
+  echo "Extracting peertube-${VERSION}.zip"
   unzip -q -o "peertube-${VERSION}.zip"
   rm -f "peertube-${VERSION}.zip"
 
@@ -326,6 +359,7 @@ fi
 LATEST_VERSION_DIRECTORY="$PEERTUBE_PATH/versions/peertube-${VERSION}"
 cd "$LATEST_VERSION_DIRECTORY"
 
+echo "Installing node dependencies"
 npm run install-node-dependencies -- --production
 
 OLD_VERSION_DIRECTORY=$(readlink "$PEERTUBE_PATH/peertube-latest")
