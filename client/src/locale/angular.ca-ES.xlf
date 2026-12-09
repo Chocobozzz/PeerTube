@@ -15918,7 +15918,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="1456146786867743695" datatype="html" xml:space="preserve">
         <source>Mastodon link</source>
-        <target state="translated">Enllaç Mastodon</target>
+        <target state="translated">Enllaç a Mastodon</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-information.component.html</context>
           <context context-type="linenumber">178</context>
@@ -15926,7 +15926,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="8866534111912344413" datatype="html" xml:space="preserve">
         <source>X link</source>
-        <target state="translated">Enllaç X</target>
+        <target state="translated">Enllaç a X</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-information.component.html</context>
           <context context-type="linenumber">191</context>
@@ -15934,7 +15934,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="3938009584903861509" datatype="html" xml:space="preserve">
         <source>Bluesky link</source>
-        <target state="translated">Enllaç Bluesky</target>
+        <target state="translated">Enllaç a Bluesky</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-information.component.html</context>
           <context context-type="linenumber">204</context>
@@ -15958,7 +15958,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="3000005804987112527" datatype="html" xml:space="preserve">
         <source>Change email</source>
-        <target state="translated">Canviar l'adreça electrònica</target>
+        <target state="translated">Canvia l'adreça electrònica</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+my-account/my-account-settings/my-account-change-email/my-account-change-email.component.html</context>
           <context context-type="linenumber">48</context>
@@ -15978,7 +15978,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="4561174610228620528" datatype="html" xml:space="preserve">
         <source>Select the next owner</source>
-        <target state="translated">Triar el pròxim propietari</target>
+        <target state="translated">Tria el pròxim propietari</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-change-ownership/send-change-ownership.component.html</context>
           <context context-type="linenumber">14</context>
@@ -16138,7 +16138,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="4955509738673204025" datatype="html" xml:space="preserve">
         <source>Add synchronization</source>
-        <target state="translated">Afegir sincronització</target>
+        <target state="translated">Afegeix la sincronització</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+my-library/my-video-channel-syncs/my-video-channel-syncs.component.html</context>
           <context context-type="linenumber">23</context>
@@ -16186,7 +16186,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="6587439290311664751" datatype="html" xml:space="preserve">
         <source>Fully synchronize the channel</source>
-        <target state="translated">Sincronitzar el canal del tot</target>
+        <target state="translated">Sincronitza completament el canal</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+my-library/my-video-channel-syncs/my-video-channel-syncs.component.ts</context>
           <context context-type="linenumber">81</context>
@@ -16194,7 +16194,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="2070181811140868440" datatype="html" xml:space="preserve">
         <source>This fetches any missing videos on the local channel</source>
-        <target state="translated">Açò recupera qualsevol vídeo mancant al canal local</target>
+        <target state="translated">Això recupera qualsevol vídeo que falti en el canal local</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+my-library/my-video-channel-syncs/my-video-channel-syncs.component.ts</context>
           <context context-type="linenumber">82</context>
