@@ -1,5 +1,6 @@
 import { CommonModule } from '@angular/common'
-import { Component, OnInit, inject, viewChild, ChangeDetectionStrategy } from '@angular/core'
+import { ChangeDetectionStrategy, Component, OnInit, inject, viewChild } from '@angular/core'
+import { RouterLink } from '@angular/router'
 import { ConfirmService, Notifier } from '@app/core'
 import { formatICU } from '@app/helpers'
 import { buildDropdownSimpleAndBulkActions } from '@app/shared/shared-main/buttons/action-dropdown-helpers'
@@ -10,7 +11,6 @@ import { ActionDropdownComponent, DropdownAction } from '../../../../shared/shar
 import { NumberFormatterPipe } from '../../../../shared/shared-main/common/number-formatter.pipe'
 import { DataLoaderOptionsBase, TableColumnInfo, TableComponent } from '../../../../shared/shared-tables/table.component'
 import { RunnerJobFormatted, RunnerService } from '../runner.service'
-import { RouterLink } from '@angular/router'
 
 type RunnerJobStateFilter = 'completed' | 'pending' | 'processing' | 'errored'
 
@@ -73,7 +73,7 @@ export class RunnerJobListComponent implements OnInit {
       items: this.jobStates.map(s => ({
         id: s,
         label: s.toLocaleUpperCase(),
-        classes: [ 'pt-badge', this.getRandomRunnerNameBadge(s) ]
+        classes: [ 'pt-badge', this.getStateIdBadgeColor(this.getStatesOfFilter(s)[0]) ]
       }))
     }
   ]
@@ -175,7 +175,11 @@ export class RunnerJobListComponent implements OnInit {
   }
 
   getStateBadgeColor (job: RunnerJob) {
-    switch (job.state.id) {
+    return this.getStateIdBadgeColor(job.state.id)
+  }
+
+  private getStateIdBadgeColor (stateId: RunnerJobStateType) {
+    switch (stateId) {
       case RunnerJobState.ERRORED:
       case RunnerJobState.PARENT_ERRORED:
         return 'badge-danger'
@@ -216,28 +220,34 @@ export class RunnerJobListComponent implements OnInit {
   ) {
     const { pagination, sort, search, state, type } = options
 
-    let stateOneOf: RunnerJobStateType[]
-    let typeOneOf: RunnerJobType[]
+    const stateOneOf = state
+      ? this.getStatesOfFilter(state)
+      : undefined
 
-    if (state) {
-      stateOneOf = []
-
-      if (state === 'completed') stateOneOf.push(RunnerJobState.COMPLETED)
-      else if (state === 'pending') {
-        stateOneOf.push(RunnerJobState.PENDING)
-        stateOneOf.push(RunnerJobState.WAITING_FOR_PARENT_JOB)
-      } else if (state === 'processing') stateOneOf.push(RunnerJobState.PROCESSING)
-      else if (state === 'errored') {
-        stateOneOf.push(RunnerJobState.ERRORED)
-        stateOneOf.push(RunnerJobState.PARENT_ERRORED)
-      }
-    }
-
-    if (type) {
-      typeOneOf = [ type ]
-    }
+    const typeOneOf = type
+      ? [ type ]
+      : undefined
 
     return this.runnerService.listRunnerJobs({ pagination, sort, search, stateOneOf, typeOneOf })
+  }
+
+  private getStatesOfFilter (state: RunnerJobStateFilter): RunnerJobStateType[] {
+    switch (state) {
+      case 'completed':
+        return [ RunnerJobState.COMPLETED ]
+
+      case 'pending':
+        return [ RunnerJobState.PENDING, RunnerJobState.WAITING_FOR_PARENT_JOB ]
+
+      case 'processing':
+        return [ RunnerJobState.PROCESSING ]
+
+      case 'errored':
+        return [ RunnerJobState.ERRORED, RunnerJobState.PARENT_ERRORED ]
+
+      default:
+        return []
+    }
   }
 
   private canCancelJob (job: RunnerJob) {
