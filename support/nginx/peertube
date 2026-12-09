@@ -363,15 +363,10 @@ server {
   # See https://nginx.org/en/docs/http/ngx_http_core_module.html#client_body_temp_path
   #client_body_temp_path /var/www/peertube/storage/nginx/;
 
-  # Optional block
-  # Bypass PeerTube for performance reasons
+  # Overridable default client images
   # Should be consistent with client-overrides assets list in client.ts server controller
-  location ~ ^/client/(assets/images/(default-playlist\.jpg|default-avatar-account\.png|default-avatar-account-48x48\.png|default-avatar-video-channel\.png|default-avatar-video-channel-48x48\.png))$ {
-    add_header Cache-Control "public, max-age=31536000, immutable"; # Cache 1 year
-
-    root /var/www/peertube;
-
-    try_files /storage/client-overrides/$1 /peertube-latest/client/dist/$1 @api;
+  location ~ ^/client/assets/images/(default-playlist\.jpg|default-avatar-account\.png|default-avatar-account-48x48\.png|default-avatar-video-channel\.png|default-avatar-video-channel-48x48\.png)$ {
+    try_files /dev/null @api;
   }
 
   # Optional block
