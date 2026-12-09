@@ -29,6 +29,7 @@ import { sequelizeTypescript } from '@server/initializers/database.js'
 import { PeerTubeSocket } from '@server/lib/peertube-socket.js'
 import { RunnerJobModel } from '@server/models/runner/runner-job.js'
 import { setAsUpdated } from '@server/models/shared/update.js'
+import { VideoModel } from '@server/models/video/video.js'
 import { MRunnerJob } from '@server/types/models/runners/index.js'
 import { Transaction } from 'sequelize'
 import { commitPendingCompletion, registerPendingCompletion, unregisterPendingCompletion } from './shared/pending-completions.js'
@@ -303,6 +304,12 @@ export abstract class AbstractJobHandler<C, UpdatePayload extends RunnerJobUpdat
     const { runnerJob, message, fromParent } = options
 
     await logger.withContext([ runnerJob.uuid, runnerJob.type ], async () => {
+      if (!fromParent && await this.isVideoDeleted(runnerJob)) {
+        logger.info(`Cancelling runner job ${runnerJob.uuid} instead of erroring it because its video has been deleted`, { message })
+
+        return this.cancel({ runnerJob })
+      }
+
       const errorState = fromParent
         ? RunnerJobState.PARENT_ERRORED
         : RunnerJobState.ERRORED
@@ -341,4 +348,11 @@ export abstract class AbstractJobHandler<C, UpdatePayload extends RunnerJobUpdat
     message: string
     nextState: RunnerJobStateType
   }): Promise<void> | void
+
+  private async isVideoDeleted (runnerJob: MRunnerJob) {
+    const videoUUID = runnerJob.privatePayload?.videoUUID
+    if (!videoUUID) return false
+
+    return !await VideoModel.loadOnlyId(videoUUID)
+  }
 }
