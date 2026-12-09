@@ -146,6 +146,26 @@ server {
   #add_header Strict-Transport-Security "max-age=63072000" always;
 
   ##
+  # Error pages
+  # ---------------------------------------------------------------------------
+  #
+  # A location that sets its own `error_page` drops these ones: repeat them there
+  ##
+
+  error_page 502 /nginx-errors/502.html;
+  error_page 503 /nginx-errors/503.html;
+  error_page 504 /nginx-errors/504.html;
+
+  location ^~ /nginx-errors/ {
+    internal;
+
+    alias /var/www/peertube/peertube-latest/support/nginx/errors/;
+  }
+
+  # Maintenance mode: uncomment to answer every request with the 503 error page
+  #if ($uri !~ ^/nginx-errors/) { return 503; }
+
+  ##
   # Application
   # ---------------------------------------------------------------------------
   #
@@ -185,6 +205,13 @@ server {
     # Only intercepts the status codes that have an `error_page`
     proxy_intercept_errors on;
     error_page 421 = @api_primary;
+
+    # This location sets its own `error_page`, so it doesn't inherit the server-level ones
+    # Skip 503 where PeerTube returns JSON
+    error_page 502 /nginx-errors/502.html;
+    error_page 504 /nginx-errors/504.html;
+    # Display the error pages if the primary cannot answer after a 421
+    recursive_error_pages on;
   }
 
   # Same as @api, on the primary

@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <meta http-equiv="refresh" content="30">
+  <title>PeerTube is unavailable</title>
+  <style>
+    :root {
+      color-scheme: light dark;
+      --bg: hsl(240 5% 96%);
+      --fg: hsl(0 0% 4%);
+      --fg-secondary: hsl(0 16% 29%);
+      --primary: hsl(26 100% 61%);
+      --primary-hover: hsl(24 90% 50%);
+      --on-primary: #111;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: hsl(0 0% 7%);
+        --fg: hsl(240 5% 96%);
+        --fg-secondary: hsl(0 12% 72%);
+      }
+    }
+
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      margin: 0;
+      padding: 1rem;
+      box-sizing: border-box;
+      background: var(--bg);
+      color: var(--fg);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      line-height: 1.5;
+    }
+
+    main {
+      max-width: 32rem;
+      text-align: center;
+    }
+
+    h1 {
+      margin: 1.5rem 0 1rem;
+      font-size: 1.75rem;
+      line-height: 1.25;
+    }
+
+    p {
+      margin: 0 0 1rem;
+      color: var(--fg-secondary);
+    }
+
+    .code {
+      margin: 2rem 0 0;
+      font-size: 0.875rem;
+      font-weight: 600;
+      letter-spacing: 0.05em;
+    }
+
+    .button {
+      display: inline-block;
+      margin-top: 1rem;
+      padding: 0.5rem 1.5rem;
+      border-radius: 0.5rem;
+      background: var(--primary);
+      color: var(--on-primary);
+      font-weight: 600;
+      text-decoration: none;
+    }
+
+    .button:hover,
+    .button:focus-visible {
+      background: var(--primary-hover);
+    }
+  </style>
+</head>
+<body>
+  <main>
+    <svg width="72" height="72" viewBox="0 0 34 34" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <rect width="34" height="34" rx="12" fill="#E9DFDF"/>
+      <g style="clip-rule:evenodd;fill-rule:evenodd" transform="translate(9.104 8.0) scale(0.43093)">
+        <path d="M41.076 44.34c.523.726 1.053 1.447 1.577 2.146-4.907 3.769-10.42 7.28-16.248 9.911-1.523.688-2.983.087-3.519-1.49-1.816-5.345-3.239-10.727-4.385-18.609.99-.141 1.991-.273 2.984-.395-.059.353.099.717.444.931 5.747 3.561 11.918 6.466 18.329 7.73a.91.91 0 0 0 .818-.224" style="fill:#553d3d" transform="translate(-17.758 -14.909)"/>
+        <path d="M38.323 23.359c.348-.961.697-1.9 1.035-2.777a99.3 99.3 0 0 1 16.266 8.833c2.087 1.401 1.799 3.065.808 4.161-4.23 4.681-8.918 9.117-13.801 12.918a258 258 0 0 1-1.583-2.128.93.93 0 0 0 .313-.685c.217-6.499-.467-13.107-2.509-19.726a.92.92 0 0 0-.529-.596" style="fill:#ff8f37" transform="translate(-17.758 -14.909)"/>
+        <path d="m21.473 36.042-2.976.27c-.795-6.151-.988-12.633-.385-19.038.151-1.604 1.371-2.616 2.874-2.311 6.413 1.304 12.574 3.193 18.356 5.614-.296.819-.632 1.775-.987 2.796a.92.92 0 0 0-.797.03c-6.062 3.039-11.64 7.137-15.85 12.032a.94.94 0 0 0-.235.607" style="fill:#2e2323" transform="translate(-17.758 -14.909)"/>
+      </g>
+    </svg>
+
+    <h1>This platform is temporarily unavailable</h1>
+
+    <p>PeerTube is not responding. It is probably restarting or being upgraded, and should be back in a few minutes.</p>
+    <p>This page reloads automatically every 30 seconds.</p>
+
+    <a class="button" href="">Retry now</a>
+
+    <p class="code">Error 502 · Bad Gateway</p>
+  </main>
+</body>
+</html>
