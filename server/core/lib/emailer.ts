@@ -35,6 +35,7 @@ interface MailMessage {
   from: MailFrom
   subject: string
   replyTo: string
+  headers?: Record<string, string>
 }
 
 interface SendMailOptions {
@@ -512,8 +513,11 @@ export class Emailer {
       sendMailOptions.message = await Hooks.wrapObject(
         sendMailOptions.message,
         'filter:email.message.result',
-        { template: 'template' in options ? options.template : undefined }
+        { template: 'template' in options ? options.template : undefined, to }
       )
+
+      // The email body displays the subject too
+      sendMailOptions.locals.subject = sendMailOptions.message.subject
 
       try {
         const res = await email.send(sendMailOptions)

@@ -1192,6 +1192,7 @@ describe('Test plugin filter hooks', function () {
       const email = emails[preEmailCount]
 
       expect(email['headers']['x-custom-header']).to.equal('custom value')
+      expect(email['headers']['x-recipient']).to.equal(emailAddress)
     })
   })
 

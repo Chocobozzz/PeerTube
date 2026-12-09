@@ -574,9 +574,9 @@ async function register ({ registerHook, registerSetting, settingsManager, stora
 
   registerHook({
     target: 'filter:email.message.result',
-    handler: (message, { template }) => {
+    handler: (message, { template, to }) => {
       if (template === 'password-reset') {
-        return { ...message, headers: { ...message.headers, 'X-Custom-Header': 'custom value' } }
+        return { ...message, headers: { ...message.headers, 'X-Custom-Header': 'custom value', 'X-Recipient': to.email } }
       }
 
       return message
