@@ -149,7 +149,7 @@ verify_release_signature() {
 download_file() {
   url="$1"
   output_path="$2"
-  reach_hint="$3"
+  reach_hint="${3:-}"
 
   # Keep the output quiet on success, but display wget errors (-q would hide them)
   if ! wget_output=$(wget -nv "$url" -O "$output_path" 2>&1); then
