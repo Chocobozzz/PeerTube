@@ -169,25 +169,27 @@ describe('Image helpers', function () {
       expect((await sharp(imageDestJPG).metadata()).orientation).to.not.exist
     })
 
-    it('Should add black bars to each frame of an animated gif with avoidCrop', async function () {
-      // 320x180
-      const dest = join(imageDestDir, 'animated-letterboxed.gif')
-      await processImage({
-        path: buildAbsoluteFixturePath('animated.gif'),
-        destination: dest,
-        newSize: { width: 120, height: 120 },
-        keepOriginal: true,
-        avoidCrop: true
-      })
+    it('Should add black bars to each frame of an animated gif when the orientation changes', async function () {
+      for (const avoidCrop of [ true, false ]) {
+        // 320x180
+        const dest = join(imageDestDir, `animated-letterboxed-${avoidCrop}.gif`)
+        await processImage({
+          path: buildAbsoluteFixturePath('animated.gif'),
+          destination: dest,
+          newSize: { width: 120, height: 120 },
+          keepOriginal: true,
+          avoidCrop
+        })
 
-      const { data, info } = await sharp(dest, { animated: true }).raw().toBuffer({ resolveWithObject: true })
-      expect(info.pages).to.equal(25)
-      expect(info.pageHeight).to.equal(120)
+        const { data, info } = await sharp(dest, { animated: true }).raw().toBuffer({ resolveWithObject: true })
+        expect(info.pages).to.equal(25)
+        expect(info.pageHeight).to.equal(120)
 
-      for (let page = 0; page < info.pages; page++) {
-        const offset = page * info.pageHeight * info.width * info.channels
+        for (let page = 0; page < info.pages; page++) {
+          const offset = page * info.pageHeight * info.width * info.channels
 
-        expect(data[offset] + data[offset + 1] + data[offset + 2], `frame ${page}`).to.be.below(30)
+          expect(data[offset] + data[offset + 1] + data[offset + 2], `frame ${page} avoidCrop=${avoidCrop}`).to.be.below(30)
+        }
       }
     })
   })

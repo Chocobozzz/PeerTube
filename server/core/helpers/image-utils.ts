@@ -109,7 +109,7 @@ export async function processImagesOrCleanup<T> (tasks: { destination: string, p
 export async function getImageSize (path: string) {
   const metadata = await getMetadata(sharp(path))
 
-  return getDisplayedSize(metadata)
+  return getDisplayedSize({ metadata, animated: false })
 }
 
 // Build new size if height or width is missing, to keep the aspect ratio
@@ -161,7 +161,7 @@ async function sharpProcessor (options: {
 
   await remove(destination)
 
-  const size = getDisplayedSize(metadata)
+  const size = getDisplayedSize({ metadata, animated })
 
   // Optimization if the source file has the appropriate size
 
@@ -179,7 +179,7 @@ async function sharpProcessor (options: {
   }
 
   if (newSize) {
-    await autoResize({ sharpInstance, size, animated: metadata.pages > 1, newSize, avoidCrop, destination })
+    await autoResize({ sharpInstance, size, animated, newSize, avoidCrop, destination })
   } else {
     await writeSharp({ sharpInstance, destination })
   }
@@ -193,8 +193,14 @@ async function getMetadata (sharpInstance: Sharp) {
   }
 }
 
-function getDisplayedSize (metadata: Metadata) {
-  if (metadata.pages > 1 && metadata.pageHeight) {
+function getDisplayedSize (options: {
+  metadata: Metadata
+  animated: boolean
+}) {
+  const { metadata, animated } = options
+
+  // Size of one frame: an animated image is loaded with all its frames stacked vertically
+  if (animated && metadata.pageHeight) {
     return { width: metadata.width, height: metadata.pageHeight }
   }
 
@@ -216,10 +222,10 @@ async function autoResize (options: {
 
   const fit = getImageResizeFit({ source: size, dest: newSize, avoidCrop })
 
-  // Special treatment for animated imagages, that would not work with composite
+  // Special treatment for animated images, that would not work with composite
   if (animated) {
     return writeSharp({
-      sharpInstance: avoidCrop && fit === 'contain'
+      sharpInstance: fit === 'contain'
         ? sharpInstance.resize(newSize.width, newSize.height, { fit: 'contain', background: '#000' })
         : sharpInstance.resize(newSize.width, newSize.height, { fit: 'cover' }),
 
