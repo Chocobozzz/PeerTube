@@ -158,7 +158,7 @@ function _createLocalVideoThumbnailFromImage (options: {
   const { filename, outputPath, height, width, aspectRatio } = metadata
 
   const thumbnailCreator = () => {
-    return processImage({ path: inputPath, destination: outputPath, newSize: { width, height }, keepOriginal })
+    return processImage({ path: inputPath, destination: outputPath, newSize: { width, height }, keepOriginal, avoidCrop: true })
   }
 
   return createThumbnailFromFunction({
@@ -187,14 +187,15 @@ export function createLocalVideoThumbnailsFromVideo (options: {
   const { video, videoFile, ffprobe, fileInput } = options
 
   const create = (input: string) => {
-    const metadata = CONFIG.THUMBNAILS.SIZES.map(size => buildMetadataFromVideo({ video, size, extension: '.jpg' }))
+    const allMetadata = CONFIG.THUMBNAILS.SIZES.map(size => buildMetadataFromVideo({ video, size, extension: '.jpg' }))
 
-    let biggestImagePath: string
+    // Frame extracted from the video when generating the biggest image, to generate the other sizes from the original aspect ratio
+    let framePath: string
 
     return createThumbnailBatch({
       // Get bigger images to generate first
-      metadata: sortBy(metadata, 'width').reverse(),
-      // Smaller images are generated from the biggest one
+      metadata: sortBy(allMetadata, 'width').reverse(),
+      // Smaller images are generated from the frame extracted for the biggest one
       sequential: true,
 
       create: metadata => {
@@ -210,27 +211,29 @@ export function createLocalVideoThumbnailsFromVideo (options: {
               newSize: { width, height },
               keepOriginal: true
             })
-        } else if (biggestImagePath) {
+        } else if (framePath) {
           thumbnailCreator = () =>
             processImage({
-              path: biggestImagePath,
+              path: framePath,
               destination: outputPath,
               newSize: { width, height },
-              keepOriginal: true
+              keepOriginal: true,
+              avoidCrop: true
             })
         } else {
-          thumbnailCreator = () =>
-            generateImageFromVideoFile({
+          thumbnailCreator = async () => {
+            framePath = await generateImageFromVideoFile({
               fromInput: input,
               folder: basePath,
               imageName: filename,
-              size: { height, width },
+              imageSize: { height, width },
+              frameSize: {
+                width: Math.max(...allMetadata.map(m => m.width)),
+                height: Math.max(...allMetadata.map(m => m.height))
+              },
               ffprobe
             })
-        }
-
-        if (!biggestImagePath && aspectRatio === '16:9') {
-          biggestImagePath = outputPath
+          }
         }
 
         return createThumbnailFromFunction({
@@ -243,6 +246,14 @@ export function createLocalVideoThumbnailsFromVideo (options: {
           automaticallyGenerated: true,
           cached: false
         })
+      }
+    }).finally(async () => {
+      if (!framePath) return
+
+      try {
+        await remove(framePath)
+      } catch (err) {
+        logger.error('Cannot remove video frame ' + framePath, { err })
       }
     })
   }
@@ -276,7 +287,7 @@ function _createLocalVideoThumbnailFromUrl (options: {
   const { filename, basePath, outputPath, height, width, aspectRatio } = metadata
 
   const thumbnailCreator = () => {
-    return downloadImage({ url: downloadUrl, destDir: basePath, destName: filename, size: { width, height } })
+    return downloadImage({ url: downloadUrl, destDir: basePath, destName: filename, size: { width, height }, avoidCrop: true })
   }
 
   return createThumbnailFromFunction({ thumbnailCreator, filename, outputPath, height, width, aspectRatio, cached: false })
@@ -522,31 +533,32 @@ async function removeThumbnailFiles (metadata: ThumbnailMetadata[]) {
   }
 }
 
+// Returns the path of the frame extracted from the video, that the caller must remove
 async function generateImageFromVideoFile (options: {
   fromInput: string // Path or URL
   folder: string
   imageName: string
-  size: { width: number, height: number }
+  imageSize: { width: number, height: number }
+  // Box in which the extracted frame fits, keeping the video aspect ratio
+  frameSize: { width: number, height: number }
   ffprobe?: FfprobeData
 }) {
-  const { fromInput, folder, imageName, size, ffprobe } = options
+  const { fromInput, folder, imageName, imageSize, frameSize, ffprobe } = options
 
-  const pendingImageName = 'pending-' + imageName
-  const pendingImagePath = join(folder, pendingImageName)
+  const framePath = join(folder, 'pending-' + imageName)
 
   try {
     const framesToAnalyze = CONFIG.THUMBNAILS.GENERATION_FROM_VIDEO.FRAMES_TO_ANALYZE
-    await generateThumbnailFromVideo({ fromInput, output: pendingImagePath, framesToAnalyze, ffprobe, scale: size })
+    await generateThumbnailFromVideo({ fromInput, output: framePath, framesToAnalyze, ffprobe, scale: frameSize })
 
-    const destination = join(folder, imageName)
-    await processImage({ path: pendingImagePath, destination, newSize: size })
+    await processImage({ path: framePath, destination: join(folder, imageName), newSize: imageSize, keepOriginal: true, avoidCrop: true })
 
-    return destination
+    return framePath
   } catch (err) {
     logger.error('Cannot generate image from video %s.', redactSignedUrls(fromInput), { err })
 
     try {
-      await remove(pendingImagePath)
+      await remove(framePath)
     } catch (err) {
       logger.debug('Cannot remove pending image path after generation error.', { err })
     }

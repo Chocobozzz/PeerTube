@@ -16,6 +16,7 @@ import { Notifier, ServerService } from '@app/core'
 import { ReactiveFileComponent } from '@app/shared/shared-forms/reactive-file.component'
 import { BytesPipe } from '@app/shared/shared-main/common/bytes.pipe'
 import { EmbedComponent } from '@app/shared/shared-main/video/embed.component'
+import { getImageResizeFit } from '@peertube/peertube-core-utils'
 import { HTMLServerConfig, VideoState } from '@peertube/peertube-models'
 import { imageToDataURL } from '@root-helpers/images'
 import { PeerTubePlayer } from '../../../../standalone/embed-player-api/player'
@@ -46,6 +47,8 @@ export class ThumbnailManagerComponent implements OnInit, ControlValueAccessor {
   readonly videoEdit = input.required<VideoEdit>()
 
   imageSrc: string
+  // Display the preview as the server generates the thumbnail: cropped to fill 16:9, or entirely on a dark background
+  previewContain = false
   allowedExtensionsMessage = ''
 
   serverConfig: HTMLServerConfig
@@ -117,6 +120,19 @@ export class ThumbnailManagerComponent implements OnInit, ControlValueAccessor {
 
   registerOnTouched () {
     // Unused
+  }
+
+  onPreviewLoad (event: Event) {
+    const img = event.target as HTMLImageElement
+    if (!img.naturalWidth || !img.naturalHeight) return
+
+    const fit = getImageResizeFit({
+      source: { width: img.naturalWidth, height: img.naturalHeight },
+      dest: { width: 16, height: 9 },
+      avoidCrop: true
+    })
+
+    this.previewContain = fit === 'contain'
   }
 
   private updatePreview () {

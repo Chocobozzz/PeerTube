@@ -1,4 +1,4 @@
-import { getSanitizeSVGOptions } from '@peertube/peertube-core-utils'
+import { getImageResizeFit, getSanitizeSVGOptions } from '@peertube/peertube-core-utils'
 import { HttpStatusCode } from '@peertube/peertube-models'
 import { buildUUID, getLowercaseExtension } from '@peertube/peertube-node-utils'
 import { copy, remove } from 'fs-extra/esm'
@@ -68,8 +68,10 @@ export async function processImage (options: {
   destination: string
   newSize?: { width: number, height: number }
   keepOriginal?: boolean // default false
+  // Fit the whole image on a darkened background instead of cropping it when its aspect ratio is too different from newSize
+  avoidCrop?: boolean // default false
 }) {
-  const { path, destination, newSize, keepOriginal = false } = options
+  const { path, destination, newSize, keepOriginal = false, avoidCrop = false } = options
 
   const extension = getLowercaseExtension(path)
 
@@ -84,7 +86,7 @@ export async function processImage (options: {
 
   logger.debug('Processing image %s to %s.', path, destination)
 
-  await sharpProcessor({ path, destination, newSize, inputExt: extension, animated: extension.toLowerCase() === '.gif' })
+  await sharpProcessor({ path, destination, newSize, avoidCrop, inputExt: extension, animated: extension.toLowerCase() === '.gif' })
 
   if (keepOriginal !== true) await remove(path)
 
@@ -107,10 +109,7 @@ export async function processImagesOrCleanup<T> (tasks: { destination: string, p
 export async function getImageSize (path: string) {
   const metadata = await getMetadata(sharp(path))
 
-  return {
-    width: metadata.width,
-    height: metadata.height
-  }
+  return getDisplayedSize(metadata)
 }
 
 // Build new size if height or width is missing, to keep the aspect ratio
@@ -139,10 +138,11 @@ async function sharpProcessor (options: {
     width: number
     height: number
   }
+  avoidCrop: boolean
   inputExt: string
   animated: boolean
 }) {
-  const { path, newSize, inputExt, destination, animated } = options
+  const { path, newSize, avoidCrop, inputExt, destination, animated } = options
 
   const inputBuffer = await readFile(path)
 
@@ -161,11 +161,14 @@ async function sharpProcessor (options: {
 
   await remove(destination)
 
+  const size = getDisplayedSize(metadata)
+
   // Optimization if the source file has the appropriate size
 
   if (
     skipProcessing({
       metadata,
+      size,
       newSize,
       imageBytes: inputBuffer.byteLength,
       inputExt,
@@ -176,7 +179,7 @@ async function sharpProcessor (options: {
   }
 
   if (newSize) {
-    await autoResize({ sharpInstance, metadata, newSize, destination })
+    await autoResize({ sharpInstance, size, animated: metadata.pages > 1, newSize, avoidCrop, destination })
   } else {
     await writeSharp({ sharpInstance, destination })
   }
@@ -190,23 +193,41 @@ async function getMetadata (sharpInstance: Sharp) {
   }
 }
 
+function getDisplayedSize (metadata: Metadata) {
+  if (metadata.pages > 1 && metadata.pageHeight) {
+    return { width: metadata.width, height: metadata.pageHeight }
+  }
+
+  return {
+    width: metadata.autoOrient?.width ?? metadata.width,
+    height: metadata.autoOrient?.height ?? metadata.height
+  }
+}
+
 async function autoResize (options: {
   sharpInstance: Sharp
-  metadata: Metadata
+  size: { width: number, height: number }
+  animated: boolean
   newSize: { width: number, height: number }
+  avoidCrop: boolean
   destination: string
 }) {
-  const { sharpInstance, metadata, newSize, destination } = options
+  const { sharpInstance, size, animated, newSize, avoidCrop, destination } = options
 
-  const sourceIsPortraitOrSquare = metadata.width <= metadata.height
-  const destIsPortraitOrSquare = newSize.width <= newSize.height
+  const fit = getImageResizeFit({ source: size, dest: newSize, avoidCrop })
 
-  // Portrait source to landscape destination
-  // Or portrait source to landscape destination
-  if (
-    (sourceIsPortraitOrSquare && !destIsPortraitOrSquare) ||
-    (!sourceIsPortraitOrSquare && destIsPortraitOrSquare)
-  ) {
+  // Special treatment for animated imagages, that would not work with composite
+  if (animated) {
+    return writeSharp({
+      sharpInstance: avoidCrop && fit === 'contain'
+        ? sharpInstance.resize(newSize.width, newSize.height, { fit: 'contain', background: '#000' })
+        : sharpInstance.resize(newSize.width, newSize.height, { fit: 'cover' }),
+
+      destination
+    })
+  }
+
+  if (fit === 'contain') {
     const foregroundImage = sharpInstance.clone()
       .resize(newSize.width, newSize.height, { fit: 'inside' })
 
@@ -230,15 +251,16 @@ async function autoResize (options: {
 
 function skipProcessing (options: {
   metadata: Metadata
+  size: { width: number, height: number }
   newSize?: { width: number, height: number }
   imageBytes: number
   inputExt: string
   outputExt: string
 }) {
-  const { metadata, newSize, imageBytes, inputExt, outputExt } = options
+  const { metadata, size, newSize, imageBytes, inputExt, outputExt } = options
 
   if (metadata.exif) return false
-  if (newSize && (metadata.width !== newSize.width || metadata.height !== newSize.height)) return false
+  if (newSize && (size.width !== newSize.width || size.height !== newSize.height)) return false
   if (inputExt !== outputExt) return false
 
   const kB = 1000
@@ -257,7 +279,7 @@ function buildSharp (options: {
 }) {
   const { inputBuffer, animated } = options
 
-  return sharp(inputBuffer, { animated })
+  return sharp(inputBuffer, { animated, autoOrient: true })
 }
 
 function writeSharp (options: {

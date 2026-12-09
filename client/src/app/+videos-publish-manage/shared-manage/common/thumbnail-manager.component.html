@@ -11,7 +11,7 @@
   } @else {
     <div class="preview-container">
       @if (imageSrc) {
-        <img [src]="imageSrc" alt="Current thumbnail" i18n-alt />
+        <img [src]="imageSrc" [class.contain]="previewContain" (load)="onPreviewLoad($event)" alt="Current thumbnail" i18n-alt />
 
         <div class="muted-2 fs-8 mt-1" i18n>Current thumbnail</div>
       } @else {

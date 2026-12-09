@@ -9,8 +9,9 @@ async function downloadImage (options: {
   destDir: string
   destName: string
   size?: { width: number, height: number }
+  avoidCrop?: boolean // default false
 }) {
-  const { url, destDir, destName, size } = options
+  const { url, destDir, destName, size, avoidCrop = false } = options
 
   const tmpPath = join(CONFIG.STORAGE.TMP_DIR, 'pending-' + destName)
   await doRequestAndSaveToFile(url, tmpPath)
@@ -18,7 +19,7 @@ async function downloadImage (options: {
   const destPath = join(destDir, destName)
 
   try {
-    await processImage({ path: tmpPath, destination: destPath, newSize: size })
+    await processImage({ path: tmpPath, destination: destPath, newSize: size, avoidCrop })
   } catch (err) {
     await remove(tmpPath)
 
