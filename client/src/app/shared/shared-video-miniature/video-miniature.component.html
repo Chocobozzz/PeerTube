@@ -123,7 +123,7 @@
 
     <div class="date-and-views">
       @if (displayOptions().date) {
-        <my-date-toggle [date]="video().publishedAt"></my-date-toggle>
+        <my-video-publication-date [video]="video()"></my-video-publication-date>
       }
 
       <span class="views">

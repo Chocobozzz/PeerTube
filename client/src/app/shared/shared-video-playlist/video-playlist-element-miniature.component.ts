@@ -9,7 +9,7 @@ import { HTMLServerConfig, VideoPlaylistElementType, VideoPlaylistElementUpdate,
 import { PeertubeCheckboxComponent } from '../shared-forms/peertube-checkbox.component'
 import { TimestampInputComponent } from '../shared-forms/timestamp-input.component'
 import { GlobalIconComponent } from '../shared-icons/global-icon.component'
-import { DateToggleComponent } from '../shared-main/date/date-toggle.component'
+import { VideoPublicationDateComponent } from '../shared-main/video/video-publication-date.component'
 import { Video } from '../shared-main/video/video.model'
 import { VideoService } from '../shared-main/video/video.service'
 import { VideoThumbnailComponent } from '../shared-thumbnail/video-thumbnail.component'
@@ -29,7 +29,7 @@ import { DisplayHandlePipe } from '@app/shared/shared-main/common/display-handle
     RouterLink,
     GlobalIconComponent,
     VideoThumbnailComponent,
-    DateToggleComponent,
+    VideoPublicationDateComponent,
     VideoViewsCounterComponent,
     NgbDropdownModule,
     PeertubeCheckboxComponent,
