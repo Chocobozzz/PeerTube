@@ -288,7 +288,18 @@ class PluginsManager {
 
     const absURL = (this.backendUrl || window.location.origin) + clientScript.script
     return dynamicImport(absURL)
+      .catch(err => {
+        // The web browser could not fetch the script: an ad/tracker blocker or a network error. Don't send it to the server
+        if (err instanceof TypeError) {
+          logger.clientWarn(`Cannot fetch script ${clientScript.script} of plugin ${plugin.name}`, err)
+          return undefined
+        }
+
+        throw err
+      })
       .then((script: ClientScript) => {
+        if (!script) return
+
         return script.register({
           router: this.router,
           doAction,

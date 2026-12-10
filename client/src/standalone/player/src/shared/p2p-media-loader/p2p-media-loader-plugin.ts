@@ -63,7 +63,7 @@ class P2pMediaLoaderPlugin extends Plugin {
       }
 
       const message = 'HLS.js does not seem to be supported. Cannot fallback to built-in HLS'
-      logger.warn(message)
+      logger.clientWarn(message)
 
       const error: MediaError = {
         code: MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED,
