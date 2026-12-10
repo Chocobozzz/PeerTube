@@ -56,20 +56,44 @@ button {
 
 .dropdown-menu {
   max-width: 75vw;
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
+  padding: 6px 0;
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14), 0 1px 3px rgba(0, 0, 0, 0.1);
 
   .dropdown-header {
-    padding: 0.2rem 1rem;
+    padding: 0.5rem 0.625rem 0.25rem;
+    font-size: 0.8125rem;
+    font-weight: $font-semibold;
+    color: pvar(--fg-200);
+
+    @include margin-left(6px);
   }
 
   .dropdown-item {
     display: flex;
     cursor: pointer;
+    width: auto;
+    margin: 0 6px;
+    padding: 7px 10px;
+    border-radius: 6px;
+    line-height: 1.45;
+
+    @include font-size(15px);
 
     &.with-icon {
-      @include dropdown-with-icon-item;
+      align-items: center;
 
-      .icon-video-lang {
-        top: 0;
+      my-global-icon {
+        width: 18px;
+        opacity: 0.8;
+
+        @include margin-right(10px);
+      }
+
+      my-actor-avatar {
+        @include margin-right(10px);
       }
     }
 
@@ -95,14 +119,27 @@ button {
 .owner-moderator-privilege {
   margin: 0 !important;
   width: 13px !important;
-  top: -1px !important;
 
   @include margin-left(0.5rem !important);
 }
 
 .icon-placeholder {
-  min-width: 22px;
-  max-width: 22px;
+  min-width: 18px;
+  max-width: 18px;
 
-  @include margin-right(0.5rem);
+  @include margin-right(10px);
+}
+
+.danger .dropdown-item {
+  color: pvar(--red);
+
+  &:hover,
+  &:focus-visible {
+    color: pvar(--red);
+    background-color: color-mix(in srgb, pvar(--red) 10%, transparent);
+  }
+
+  my-global-icon {
+    opacity: 1;
+  }
 }

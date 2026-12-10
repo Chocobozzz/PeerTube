@@ -31,6 +31,18 @@ export function uniqify<T> (elements: T[]) {
   return Array.from(new Set(elements))
 }
 
+export function uniqifyBy<T, K> (elements: T[], keyFn: (element: T) => K) {
+  const seen = new Set<K>()
+
+  return elements.filter(e => {
+    const key = keyFn(e)
+    if (seen.has(key)) return false
+
+    seen.add(key)
+    return true
+  })
+}
+
 // Thanks: https://stackoverflow.com/a/12646864
 export function shuffle<T> (elements: T[]) {
   const shuffled = [ ...elements ]

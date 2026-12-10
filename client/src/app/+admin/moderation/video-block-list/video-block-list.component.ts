@@ -3,6 +3,7 @@ import { DomSanitizer, SafeHtml } from '@angular/platform-browser'
 import { AuthService, ConfirmService, MarkdownService, Notifier, ServerService } from '@app/core'
 import { formatICU } from '@app/helpers'
 import { buildDropdownSimpleAndBulkActions } from '@app/shared/shared-main/buttons/action-dropdown-helpers'
+import { buildMuteHostsLabel } from '@app/shared/shared-moderation/mute-labels'
 import { PTDatePipe } from '@app/shared/shared-main/common/date.pipe'
 import { VideoService } from '@app/shared/shared-main/video/video.service'
 import { AccountBlockBadgeInput } from '@app/shared/shared-moderation/account-block-badges.component'
@@ -125,7 +126,7 @@ export class VideoBlockListComponent implements OnInit {
       ],
       [
         {
-          label: () => $localize`Actions for videos`,
+          label: entries => formatICU($localize`{count, plural, =1 {Video} other {Videos}}`, { count: entries.length }),
           isHeader: true,
           enableBulk: true
         },
@@ -144,40 +145,47 @@ export class VideoBlockListComponent implements OnInit {
       ],
       [
         {
-          label: entries => formatICU($localize`Actions for the {count, plural, =1 {account} other {accounts}}`, { count: entries.length }),
+          label: entries =>
+            formatICU($localize`{count, plural, =1 {Account} other {Accounts}}`, {
+              count: this.getEntriesAccountHandles(entries).length
+            }),
           isHeader: true,
           enableBulk: true
         },
 
         {
-          label: entries => formatICU($localize`Mute {count, plural, =1 {account} other {accounts}}`, { count: entries.length }),
+          label: entries =>
+            formatICU($localize`Mute {count, plural, =1 {account} other {accounts}}`, {
+              count: this.getEntriesAccountHandles(entries).length
+            }),
           handler: entries => this.muteAccounts(entries),
           isDisplayed: videoBlock => this.canMuteAccount(videoBlock, false),
           enableBulk: true
         },
         {
-          label: entries => formatICU($localize`Unmute {count, plural, =1 {account} other {accounts}}`, { count: entries.length }),
+          label: entries =>
+            formatICU($localize`Unmute {count, plural, =1 {account} other {accounts}}`, {
+              count: this.getEntriesAccountHandles(entries).length
+            }),
           handler: entries => this.unmuteAccounts(entries),
           isDisplayed: videoBlock => this.canMuteAccount(videoBlock, true),
           enableBulk: true
         },
         {
-          label: entries => formatICU($localize`Mute account {count, plural, =1 {platform} other {platforms}}`, { count: entries.length }),
+          label: entries => buildMuteHostsLabel(this.getEntriesHosts(entries), 'mute'),
           handler: entries => this.mutePlatforms(entries),
           isDisplayed: videoBlock => this.canMutePlatform(videoBlock, false),
           enableBulk: true
         },
         {
-          label: entries => {
-            return formatICU($localize`Unmute account {count, plural, =1 {platform} other {platforms}}`, { count: entries.length })
-          },
+          label: entries => buildMuteHostsLabel(this.getEntriesHosts(entries), 'unmute'),
           handler: entries => this.unmutePlatforms(entries),
           isDisplayed: videoBlock => this.canMutePlatform(videoBlock, true),
           enableBulk: true
         },
 
         {
-          label: $localize`Open account page`,
+          label: $localize`Go to account page`,
           linkBuilder: videoBlock => [ '/a', this.getAccountHandle(videoBlock.video.account) ],
           isDisplayed: videoBlock => !!videoBlock.video?.account,
           enableBulk: false

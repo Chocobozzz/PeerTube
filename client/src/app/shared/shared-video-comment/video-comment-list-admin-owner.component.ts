@@ -18,6 +18,7 @@ import { PTDatePipe } from '../shared-main/common/date.pipe'
 import { NumberFormatterPipe } from '../shared-main/common/number-formatter.pipe'
 import { AccountBlockBadgesComponent } from '../shared-moderation/account-block-badges.component'
 import { BlocklistService } from '../shared-moderation/blocklist.service'
+import { buildMuteHostsLabel } from '../shared-moderation/mute-labels'
 import { DataLoaderOptionsBase, TableColumnInfo, TableComponent } from '../shared-tables/table.component'
 import { DisplayHandlePipe } from '@app/shared/shared-main/common/display-handle.pipe'
 
@@ -122,13 +123,6 @@ export class VideoCommentListAdminOwnerComponent implements OnInit, OnDestroy {
         },
         {
           label: $localize`Delete all comments of this account`,
-
-          description: this.mode() === 'user'
-            ? this.user.isCollaboratingToChannels()
-              ? $localize`Whether they're from channels you own or channels for which you're an editor`
-              : $localize`This will delete comments on all your videos`
-            : $localize`This will delete comments on all videos from your platform`,
-
           handler: comments => this.removeCommentsOfAccount(comments[0]),
 
           isDisplayed: () => {
@@ -187,12 +181,7 @@ export class VideoCommentListAdminOwnerComponent implements OnInit, OnDestroy {
           enableBulk: true
         },
         {
-          label: comments => {
-            return formatICU(
-              $localize`{count, plural, =1 {Mute platform} other {Mute platforms}}`,
-              { count: this.getUniqueHosts(comments).length }
-            )
-          },
+          label: comments => buildMuteHostsLabel(this.getUniqueHosts(comments), 'mute'),
           handler: comments => this.muteServer(comments),
           isDisplayed: comment => {
             return this.mode() === 'admin' &&
@@ -203,12 +192,7 @@ export class VideoCommentListAdminOwnerComponent implements OnInit, OnDestroy {
           enableBulk: true
         },
         {
-          label: comments => {
-            return formatICU(
-              $localize`{count, plural, =1 {Unmute platform} other {Unmute platforms}}`,
-              { count: this.getUniqueHosts(comments).length }
-            )
-          },
+          label: comments => buildMuteHostsLabel(this.getUniqueHosts(comments), 'unmute'),
           handler: comments => this.unmuteServer(comments),
           isDisplayed: comment => {
             return this.mode() === 'admin' &&
@@ -410,7 +394,14 @@ export class VideoCommentListAdminOwnerComponent implements OnInit, OnDestroy {
 
   private async removeCommentsOfAccount (comment: VideoCommentForAdminOrUser) {
     const handle = getDisplayHandle(comment.by)
-    const message = $localize`Do you really want to delete all comments of ${handle}? Comments are deleted after a few minutes.`
+    const scope = this.mode() === 'user'
+      ? this.user.isCollaboratingToChannels()
+        ? $localize`This will delete comments on all videos of channels you own or channels for which you're an editor.`
+        : $localize`This will delete comments on all your videos.`
+      : $localize`This will delete comments on all videos from your platform.`
+
+    const message = $localize`Do you really want to delete all comments of ${handle}? Comments are deleted after a few minutes.` +
+      '<br /><br />' + scope
     const res = await this.confirmService.confirm(message, $localize`Delete`)
     if (res === false) return
 

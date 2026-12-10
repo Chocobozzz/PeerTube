@@ -37,13 +37,11 @@ export class VideoBlockComponent extends FormReactive implements OnInit {
   private openedModal: NgbModalRef
 
   ngOnInit () {
-    const defaultValues = { unfederate: 'true' }
-
     this.buildForm({
       reason: VIDEO_BLOCK_REASON_VALIDATOR,
       internalNote: VIDEO_BLOCK_INTERNAL_NOTE_VALIDATOR,
       unfederate: null
-    }, defaultValues)
+    }, this.getDefaultValues())
   }
 
   isMultiple () {
@@ -68,10 +66,15 @@ export class VideoBlockComponent extends FormReactive implements OnInit {
 
   show (videos: Video[]) {
     this.videos = videos
+    this.form.reset(this.getDefaultValues())
 
     this.openedModal = this.modalService.open(this.modal(), { centered: true, keyboard: false })
 
     this.openedModal.hidden.subscribe(() => this.modalClosed.emit())
+  }
+
+  private getDefaultValues () {
+    return { unfederate: 'true' }
   }
 
   hide () {

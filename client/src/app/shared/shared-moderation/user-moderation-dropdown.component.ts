@@ -1,12 +1,13 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnChanges, inject, input, output, viewChild } from '@angular/core'
 import { AuthService, ConfirmService, HooksService, Notifier, UserService } from '@app/core'
-import { getDisplayHandle } from '@app/helpers'
+import { getDisplayHandle, getDisplayHost } from '@app/helpers'
 import { BulkRemoveCommentsOfBody, User, UserRight } from '@peertube/peertube-models'
 import { Account } from '../shared-main/account/account.model'
 import { ActionDropdownComponent, DropdownAction } from '../shared-main/buttons/action-dropdown.component'
 import { UserAdminService } from '../shared-users/user-admin.service'
 import { BlocklistService } from './blocklist.service'
 import { BulkService } from './bulk.service'
+import { buildMuteHostsLabel } from './mute-labels'
 import { UserBanModalComponent } from './user-ban-modal.component'
 
 export type AccountMutedStatus = Pick<
@@ -103,9 +104,8 @@ export class UserModerationDropdownComponent implements OnChanges {
       return
     }
 
-    const message =
-      // eslint-disable-next-line max-len
-      $localize`If you remove this user, you won't be able to create another user or channel with <strong>${user.username}</strong> username!`
+    const message = $localize`Their videos will be deleted and their comments will be marked as deleted.` + ' ' +
+      $localize`You won't be able to create another user or channel with <strong>${user.username}</strong> username!`
     const res = await this.confirmService.confirm(message, $localize`Delete ${user.username}`)
     if (res === false) return
 
@@ -147,7 +147,9 @@ export class UserModerationDropdownComponent implements OnChanges {
     this.blocklistService.blockAccountByUser(account)
       .subscribe({
         next: () => {
-          this.notifier.success($localize`Account ${getDisplayHandle(account.nameWithHost)} muted.`)
+          this.notifier.success(
+            $localize`Account ${getDisplayHandle(account.nameWithHost)} muted: you will no longer see their videos and comments.`
+          )
 
           this.account().mutedByUser = true
           this.emitUserChanged()
@@ -175,7 +177,7 @@ export class UserModerationDropdownComponent implements OnChanges {
     this.blocklistService.blockServerByUser(host)
       .subscribe({
         next: () => {
-          this.notifier.success($localize`${host} muted.`)
+          this.notifier.success($localize`${getDisplayHost(host)} muted: you will no longer see videos and comments from this platform.`)
 
           this.account().mutedServerByUser = true
           this.emitUserChanged()
@@ -189,7 +191,7 @@ export class UserModerationDropdownComponent implements OnChanges {
     this.blocklistService.unblockServerByUser(host)
       .subscribe({
         next: () => {
-          this.notifier.success($localize`${host} unmuted.`)
+          this.notifier.success($localize`${getDisplayHost(host)} unmuted.`)
 
           this.account().mutedServerByUser = false
           this.emitUserChanged()
@@ -203,7 +205,7 @@ export class UserModerationDropdownComponent implements OnChanges {
     this.blocklistService.blockAccountByInstance(account)
       .subscribe({
         next: () => {
-          this.notifier.success($localize`Account ${getDisplayHandle(account.nameWithHost)} muted by your platform.`)
+          this.notifier.success($localize`Account ${getDisplayHandle(account.nameWithHost)} muted for everyone on your platform.`)
 
           this.account().mutedByInstance = true
           this.emitUserChanged()
@@ -217,7 +219,7 @@ export class UserModerationDropdownComponent implements OnChanges {
     this.blocklistService.unblockAccountByInstance(account)
       .subscribe({
         next: () => {
-          this.notifier.success($localize`Account ${getDisplayHandle(account.nameWithHost)} unmuted by your platform.`)
+          this.notifier.success($localize`Account ${getDisplayHandle(account.nameWithHost)} unmuted for everyone on your platform.`)
 
           this.account().mutedByInstance = false
           this.emitUserChanged()
@@ -231,7 +233,7 @@ export class UserModerationDropdownComponent implements OnChanges {
     this.blocklistService.blockServerByInstance(host)
       .subscribe({
         next: () => {
-          this.notifier.success($localize`Instance ${host} muted by the instance.`)
+          this.notifier.success($localize`${getDisplayHost(host)} muted for everyone on your platform.`)
 
           this.account().mutedServerByInstance = true
           this.emitUserChanged()
@@ -245,7 +247,7 @@ export class UserModerationDropdownComponent implements OnChanges {
     this.blocklistService.unblockServerByInstance(host)
       .subscribe({
         next: () => {
-          this.notifier.success($localize`Instance ${host} unmuted by the instance.`)
+          this.notifier.success($localize`${getDisplayHost(host)} unmuted for everyone on your platform.`)
 
           this.account().mutedServerByInstance = false
           this.emitUserChanged()
@@ -317,36 +319,36 @@ export class UserModerationDropdownComponent implements OnChanges {
 
     const myAccountActions: DropdownAction<{ user: User, account: AccountMutedStatus }>[] = [
       {
-        label: $localize`My account moderation`,
+        label: $localize`Only for you`,
         isHeader: true
       },
       {
-        label: $localize`Mute this account`,
-        description: $localize`Hide any content from that user from you.`,
+        label: $localize`Mute account`,
+        iconName: 'eye-close',
         isDisplayed: ({ account }) => !this.isMyAccount(account) && account.mutedByUser === false,
         handler: ({ account }) => this.blockAccountByUser(account)
       },
       {
-        label: $localize`Unmute this account`,
-        description: $localize`Show back content from that user for you.`,
+        label: $localize`Unmute account`,
+        iconName: 'eye-open',
         isDisplayed: ({ account }) => !this.isMyAccount(account) && account.mutedByUser === true,
         handler: ({ account }) => this.unblockAccountByUser(account)
       },
       {
-        label: $localize`Mute the platform`,
-        description: $localize`Hide any content from that platform for you.`,
+        label: ({ account }) => buildMuteHostsLabel([ account.host ], 'mute'),
+        iconName: 'globe',
         isDisplayed: ({ account }) => !account.userId && account.mutedServerByUser === false,
         handler: ({ account }) => this.blockServerByUser(account.host)
       },
       {
-        label: $localize`Unmute the platform`,
-        description: $localize`Show back content from that platform for you.`,
+        label: ({ account }) => buildMuteHostsLabel([ account.host ], 'unmute'),
+        iconName: 'globe',
         isDisplayed: ({ account }) => !account.userId && account.mutedServerByUser === true,
         handler: ({ account }) => this.unblockServerByUser(account.host)
       },
       {
-        label: $localize`Remove comments from your videos`,
-        description: $localize`Remove comments made by this account on your videos.`,
+        label: $localize`Remove comments on your videos`,
+        iconName: 'message-circle',
         isDisplayed: ({ account }) => !this.isMyAccount(account),
         handler: ({ account }) => this.bulkRemoveCommentsOf({ accountName: account.nameWithHost, scope: 'my-videos' })
       }
@@ -380,114 +382,107 @@ export class UserModerationDropdownComponent implements OnChanges {
 
         {
           label: $localize`Edit user`,
-          description: $localize`Change quota, role, and more.`,
+          iconName: 'user',
           linkBuilder: ({ user }) => this.getRouterUserEditLink(user)
         },
 
         {
-          label: $localize`Set email as verified`,
+          label: $localize`Mark email as verified`,
+          iconName: 'tick',
           handler: ({ user }) => this.setEmailAsVerified(user),
           isDisplayed: ({ user }) => !user.blocked && user.emailVerified !== true
         },
         {
-          label: $localize`Re-send verification email`,
+          label: $localize`Resend verification email`,
+          iconName: 'refresh',
           handler: ({ user }) => this.resendVerificationEmail(user),
           isDisplayed: ({ user }) => !user.blocked && user.emailVerified !== true && !user.pluginAuth
         }
       ])
     }
 
-    // Instance actions on account blocklists
+    // Platform-wide actions: account/server blocklists and ban
 
-    if (hasAccountBlocklistRight || hasManageRight) {
-      let platformModerationActions: DropdownAction<{ user: User, account: AccountMutedStatus }>[] = [
-        { label: $localize`Platform account moderation`, isHeader: true }
+    if (hasAccountBlocklistRight || hasServerBlocklistRight || hasManageRight) {
+      const platformActions: DropdownAction<{ user: User, account: AccountMutedStatus }>[] = [
+        { label: $localize`For everyone on your platform`, isHeader: true }
       ]
 
       if (hasAccountBlocklistRight) {
-        platformModerationActions = platformModerationActions.concat([
+        platformActions.push(
           {
-            label: $localize`Mute this account`,
-            description: $localize`Hide any content from that user from you, your platform and its users.`,
+            label: $localize`Mute account`,
+            iconName: 'eye-close',
             isDisplayed: ({ account }) => !this.isMyAccount(account) && account.mutedByInstance === false,
             handler: ({ account }) => this.blockAccountByInstance(account)
           },
           {
-            label: $localize`Unmute this account`,
-            description: $localize`Show this user's content to the users of this platform again.`,
+            label: $localize`Unmute account`,
+            iconName: 'eye-open',
             isDisplayed: ({ account }) => !this.isMyAccount(account) && account.mutedByInstance === true,
             handler: ({ account }) => this.unblockAccountByInstance(account)
           }
-        ])
+        )
       }
 
-      if (hasManageRight) {
-        platformModerationActions = platformModerationActions.concat([
+      if (hasServerBlocklistRight) {
+        platformActions.push(
           {
-            label: $localize`Ban...`,
-            description: $localize`User won't be able to login anymore, but videos and comments will be kept as is.`,
-            handler: ({ user }) => this.openBanUserModal(user),
-            isDisplayed: ({ user }) => !this.isMyUser(user) && !user.blocked
+            label: ({ account }) => buildMuteHostsLabel([ account.host ], 'mute'),
+            iconName: 'globe',
+            isDisplayed: ({ account }) => !account.userId && account.mutedServerByInstance === false,
+            handler: ({ account }) => this.blockServerByInstance(account.host)
           },
           {
-            label: $localize`Unban user`,
-            description: $localize`Allow the user to login and create videos/comments again`,
-            handler: ({ user }) => this.unbanUser(user),
-            isDisplayed: ({ user }) => !this.isMyUser(user) && user.blocked
-          }
-        ])
-      }
-
-      instanceActions.push(platformModerationActions)
-    }
-
-    // Instance actions on server blocklists
-    if (hasServerBlocklistRight) {
-      instanceActions.push([
-        { label: $localize`Platform server moderation`, isHeader: true },
-
-        {
-          label: $localize`Mute the platform`,
-          description: $localize`Hide any content from that platform from you, your platform and its users.`,
-          isDisplayed: ({ account }) => !account.userId && account.mutedServerByInstance === false,
-          handler: ({ account }) => this.blockServerByInstance(account.host)
-        },
-        {
-          label: $localize`Unmute the platform by your platform`,
-          description: $localize`Show back content from that platform for you, your platform and its users.`,
-          isDisplayed: ({ account }) => !account.userId && account.mutedServerByInstance === true,
-          handler: ({ account }) => this.unblockServerByInstance(account.host)
-        }
-      ])
-    }
-
-    if (hasBulkRemoveCommentsRight || hasManageRight) {
-      const dangerActions: DropdownAction<{ user: User, account: AccountMutedStatus }>[] = [
-        { label: $localize`Platform danger zone`, isHeader: true }
-      ]
-
-      if (hasBulkRemoveCommentsRight) {
-        dangerActions.push(
-          {
-            label: $localize`Remove comments from your platform`,
-            description: $localize`Remove comments made by this account from your platform.`,
-            isDisplayed: ({ account }) => !this.isMyAccount(account),
-            handler: ({ account }) => this.bulkRemoveCommentsOf({ accountName: account.nameWithHost, scope: 'instance' })
+            label: ({ account }) => buildMuteHostsLabel([ account.host ], 'unmute'),
+            iconName: 'globe',
+            isDisplayed: ({ account }) => !account.userId && account.mutedServerByInstance === true,
+            handler: ({ account }) => this.unblockServerByInstance(account.host)
           }
         )
       }
 
       if (hasManageRight) {
-        dangerActions.push({
-          label: $localize`Delete user`,
-          description: $localize`Videos will be deleted, comments will be tombstoned.`,
-          isDisplayed: ({ user }) => !this.isMyUser(user),
-          handler: ({ user }) => this.removeUser(user)
-        })
+        platformActions.push(
+          {
+            label: $localize`Ban...`,
+            iconName: 'user-x',
+            handler: ({ user }) => this.openBanUserModal(user),
+            isDisplayed: ({ user }) => !this.isMyUser(user) && !user.blocked
+          },
+          {
+            label: $localize`Unban`,
+            iconName: 'undo',
+            handler: ({ user }) => this.unbanUser(user),
+            isDisplayed: ({ user }) => !this.isMyUser(user) && user.blocked
+          }
+        )
       }
 
-      instanceActions.push(dangerActions)
+      instanceActions.push(platformActions)
     }
+
+    const dangerActions: DropdownAction<{ user: User, account: AccountMutedStatus }>[] = []
+
+    if (hasBulkRemoveCommentsRight) {
+      dangerActions.push({
+        label: $localize`Remove all comments from your platform`,
+        iconName: 'message-circle',
+        isDisplayed: ({ account }) => !this.isMyAccount(account),
+        handler: ({ account }) => this.bulkRemoveCommentsOf({ accountName: account.nameWithHost, scope: 'instance' })
+      })
+    }
+
+    if (hasManageRight) {
+      dangerActions.push({
+        label: $localize`Delete user`,
+        iconName: 'delete',
+        isDisplayed: ({ user }) => !this.isMyUser(user),
+        handler: ({ user }) => this.removeUser(user)
+      })
+    }
+
+    if (dangerActions.length !== 0) instanceActions.push(dangerActions)
 
     return instanceActions
   }

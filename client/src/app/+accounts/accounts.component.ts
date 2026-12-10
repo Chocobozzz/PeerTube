@@ -235,6 +235,7 @@ export class AccountsComponent implements OnInit, OnDestroy {
       },
       {
         label: $localize`Report this account`,
+        iconName: 'flag',
         handler: () => this.showReportModal()
       }
     ]

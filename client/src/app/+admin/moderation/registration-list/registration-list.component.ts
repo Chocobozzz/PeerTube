@@ -106,7 +106,6 @@ export class RegistrationListComponent implements OnInit {
       [
         {
           label: () => $localize`Remove`,
-          description: $localize`Remove the request from the list. User can register again.`,
           handler: registrations => this.removeRegistrations(registrations),
           enableBulk: true
         }
@@ -170,7 +169,7 @@ export class RegistrationListComponent implements OnInit {
     const message = formatICU(
       $localize`Do you really want to delete {count, plural, =1 {{username} registration request?} other {{count} registration requests?}}`,
       icuParams
-    )
+    ) + ' ' + $localize`They will be able to register again.`
 
     const res = await this.confirmService.confirm(message, $localize`Delete`)
     if (res === false) return
