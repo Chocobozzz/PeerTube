@@ -37,10 +37,10 @@ export class CustomMarkupContainerComponent implements OnChanges, OnDestroy {
       return this.loadElement(content)
     }
 
-    const { rootElement, componentsLoaded, componentRefs } = await this.customMarkupService.buildElement(content)
+    const { rootElement, componentRefs } = await this.customMarkupService.buildElement(content)
     this.dynamicComponentRefs = componentRefs
-    await componentsLoaded
 
+    // Don't wait for all components: each one is displayed when its data is loaded
     return this.loadElement(rootElement)
   }
 

@@ -1,5 +1,17 @@
 import { NgStyle } from '@angular/common'
-import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, computed, inject, input, output } from '@angular/core'
+import {
+  AfterViewInit,
+  ChangeDetectionStrategy,
+  ChangeDetectorRef,
+  Component,
+  ElementRef,
+  OnDestroy,
+  OnInit,
+  computed,
+  inject,
+  input,
+  output
+} from '@angular/core'
 import { Router } from '@angular/router'
 import { Notifier, ServerService, User, UserService } from '@app/core'
 import { LinkComponent } from '@app/shared/shared-main/common/link.component'
@@ -24,7 +36,7 @@ import { CustomMarkupComponent } from './shared'
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: [ NgStyle, VideoMiniatureComponent, LinkComponent ]
 })
-export class VideosListMarkupComponent implements CustomMarkupComponent, OnInit {
+export class VideosListMarkupComponent implements CustomMarkupComponent, OnInit, AfterViewInit, OnDestroy {
   private videoService = inject(VideoService)
   private videoPlaylistService = inject(VideoPlaylistService)
   private notifier = inject(Notifier)
@@ -32,6 +44,7 @@ export class VideosListMarkupComponent implements CustomMarkupComponent, OnInit 
   private serverService = inject(ServerService)
   private router = inject(Router)
   private cd = inject(ChangeDetectorRef)
+  private el = inject(ElementRef<HTMLElement>)
 
   readonly sort = input<string>(undefined)
   readonly categoryOneOf = input<number[]>(undefined)
@@ -57,6 +70,8 @@ export class VideosListMarkupComponent implements CustomMarkupComponent, OnInit 
 
   videos: Video[]
   user: User
+
+  private observer: IntersectionObserver
 
   displayOptions: MiniatureDisplayOptions = {
     date: false,
@@ -93,7 +108,27 @@ export class VideosListMarkupComponent implements CustomMarkupComponent, OnInit 
 
     this.userService.getAnonymousOrLoggedUser()
       .subscribe(user => this.user = user)
+  }
 
+  ngAfterViewInit () {
+    if (!('IntersectionObserver' in window)) return this.loadVideos()
+
+    // Only load videos when the list is close to the viewport
+    this.observer = new IntersectionObserver(entries => {
+      if (!entries.some(e => e.isIntersecting)) return
+
+      this.observer.disconnect()
+      this.loadVideos()
+    }, { rootMargin: '300px' })
+
+    this.observer.observe(this.el.nativeElement)
+  }
+
+  ngOnDestroy () {
+    if (this.observer) this.observer.disconnect()
+  }
+
+  private loadVideos () {
     this.getVideosObservable()
       .pipe(finalize(() => this.loaded.emit(true)))
       .subscribe({
