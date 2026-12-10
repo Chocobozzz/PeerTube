@@ -4,6 +4,7 @@ import { MeterProvider } from '@opentelemetry/sdk-metrics'
 import { PlaybackMetricCreate } from '@peertube/peertube-models'
 import { createLogger } from '@server/helpers/logger.js'
 import { CONFIG } from '@server/initializers/config.js'
+import { isSecondaryProcess } from '@server/initializers/process-role.js'
 import { MVideoImmutable } from '@server/types/models/index.js'
 import { Application, Request, Response } from 'express'
 import {
@@ -75,16 +76,20 @@ class OpenTelemetryMetrics {
     this.playbackMetrics = new PlaybackMetrics(this.meter)
     this.playbackMetrics.buildCounters()
 
+    // Metrics of this process
     new NodeJSObserversBuilder(this.meter).buildObservers()
-    new JobQueueObserversBuilder(this.meter).buildObservers()
-    new RunnerJobQueueObserversBuilder(this.meter).buildObservers()
-    new RunnerObserversBuilder(this.meter).buildObservers()
-    new StatsObserversBuilder(this.meter).buildObservers()
-    new LivesObserversBuilder(this.meter).buildObservers()
-    new ViewersObserversBuilder(this.meter).buildObservers()
     new WorkerThreadsObserversBuilder(this.meter).buildObservers()
     new DatabaseReadReplicasObserversBuilder(this.meter).buildObservers()
-    new BittorrentTrackerObserversBuilder(this.meter, options.trackerServer).buildObservers()
+
+    if (!isSecondaryProcess()) {
+      new JobQueueObserversBuilder(this.meter).buildObservers()
+      new RunnerJobQueueObserversBuilder(this.meter).buildObservers()
+      new RunnerObserversBuilder(this.meter).buildObservers()
+      new StatsObserversBuilder(this.meter).buildObservers()
+      new LivesObserversBuilder(this.meter).buildObservers()
+      new ViewersObserversBuilder(this.meter).buildObservers()
+      new BittorrentTrackerObserversBuilder(this.meter, options.trackerServer).buildObservers()
+    }
   }
 
   observePlaybackMetric (video: MVideoImmutable, metrics: PlaybackMetricCreate) {
