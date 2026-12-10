@@ -20535,8 +20535,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="2154846172321052217" datatype="html">
         <source>Subscribe to a remote watched words lists to automatically keep them synchronized for moderation.</source>
-        <target state="new"> Subscribe to a remote watched words lists to automatically keep them synchronized for moderation.
-</target>
+        <target state="translated">Subscriviu-vos a una llista remota de paraules vigilades per mantenir-les automàticament sincronitzades per a la moderació.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/moderation/watched-words-subscriptions/watched-words-subscriptions.component.html</context>
           <context context-type="linenumber">2,5</context>
@@ -20576,7 +20575,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="931472057457682240" datatype="html" xml:space="preserve">
         <source>Update to <x id="PH"/> </source>
-        <target state="translated">Actualitzar a <x id="PH"/> </target>
+        <target state="translated">Actualitza a <x id="PH"/> </target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/plugins/plugin-list-installed/plugin-list-installed.component.ts</context>
           <context context-type="linenumber">116</context>
