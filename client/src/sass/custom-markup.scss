@@ -26,12 +26,13 @@ peertube-container {
     }
 
     &:has(> peertube-channel-miniature) {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr));
       gap: 1rem;
     }
 
     > peertube-channel-miniature {
-      flex: 1 1 0;
-      min-width: 260px;
+      min-width: 0;
       max-width: none;
       margin-bottom: 0;
     }
@@ -81,6 +82,19 @@ peertube-container {
 
       @include margin-right(8px);
     }
+
+    // Not enough space on mobile: always display the description below the title, without the separator
+    @media screen and (max-width: $mobile-view) {
+      row-gap: 4px;
+
+      > .description {
+        flex-basis: 100%;
+      }
+
+      > h4 + .description::before {
+        content: none;
+      }
+    }
   }
 }
 
@@ -90,11 +104,67 @@ peertube-channel-miniature {
   margin-bottom: 1rem;
 }
 
+// Hide miniatures that could not be loaded
+peertube-video-miniature,
+peertube-playlist-miniature,
+peertube-channel-miniature {
+  &:has(> :empty) {
+    display: none;
+  }
+}
+
+my-embed-markup > iframe {
+  max-width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+}
+
+// Like video list pages, display videos edge to edge on mobile
+// Enabled by the fullWidthOnMobile input of my-custom-markup-container
+@media screen and (max-width: $mobile-view) {
+  .full-width-on-mobile {
+    // Admins may set padding on containers using an inline style
+    peertube-container {
+      padding-inline: 0 !important;
+    }
+
+    // Top level containers only
+    .custom-markup-container > div > peertube-container {
+      margin-bottom: 1.5rem;
+    }
+
+    .custom-markup-container > div,
+    .peertube-container {
+      > peertube-videos-list,
+      > peertube-video-miniature {
+        display: block;
+        width: 100vw;
+        margin-inline: calc(50% - 50vw);
+
+        // Don't stick the text to the screen edge if there is no avatar
+        .video-miniature:not(.has-avatar) .video-info {
+          @include padding-left(0.75rem);
+        }
+      }
+    }
+  }
+}
+
 // ---------------------------------------------------------------------------
+
+$hero-padding-x: 32px;
+$hero-gap: 32px;
+$hero-content-basis: 400px;
+$hero-content-max-width: 640px;
+$hero-actions-basis: 410px;
+
+// Below this width, content and actions cannot be displayed side by side
+$hero-stack-breakpoint: 2 * $hero-padding-x + $hero-content-basis + $hero-gap + $hero-actions-basis - 1px;
 
 peertube-hero {
   display: block;
   margin-bottom: 1.5rem;
+  container-type: inline-size;
 }
 
 .peertube-hero {
@@ -102,8 +172,8 @@ peertube-hero {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 2rem;
-  padding: 32px 32px 16px;
+  gap: $hero-gap;
+  padding: 32px $hero-padding-x 16px;
   border-radius: 14px;
   background: linear-gradient(to bottom, pvar(--bg-secondary-400) 25%, pvar(--bg) 75%);
 
@@ -115,8 +185,8 @@ peertube-hero {
     display: flex;
     flex-direction: column;
     gap: 24px;
-    flex: 1 1 400px;
-    max-width: 640px;
+    flex: 1 1 $hero-content-basis;
+    max-width: $hero-content-max-width;
     color: pvar(--fg-300);
   }
 
@@ -148,7 +218,18 @@ peertube-hero {
     display: flex;
     flex-direction: column;
     gap: 16px;
-    flex: 0 1 410px;
+    flex: 0 1 $hero-actions-basis;
+  }
+
+  @container (max-width: #{$hero-stack-breakpoint}) {
+    flex-direction: column;
+    align-items: stretch;
+
+    .hero-content,
+    .hero-actions {
+      flex: none;
+      max-width: $hero-content-max-width;
+    }
   }
 }
 

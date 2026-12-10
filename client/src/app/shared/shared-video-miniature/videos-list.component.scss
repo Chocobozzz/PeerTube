@@ -45,7 +45,7 @@ my-date-group-label.date-displayed,
   @include grid-videos-miniature-layout-with-margins;
 }
 
-@media screen and (min-width: $mobile-view) {
+@media screen and (min-width: #{$mobile-view + 1px}) {
   .lives {
     grid-column: 1 / -1;
 

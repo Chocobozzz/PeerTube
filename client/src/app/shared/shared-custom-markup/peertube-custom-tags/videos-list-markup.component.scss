@@ -4,6 +4,13 @@
 
 .root {
   @include grid-videos-miniature-layout();
+
+  @media screen and (max-width: $mobile-view) {
+    .videos {
+      display: grid;
+      grid-template-columns: 100%;
+    }
+  }
 }
 
 .more {

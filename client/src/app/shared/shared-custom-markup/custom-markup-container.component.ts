@@ -1,4 +1,15 @@
-import { Component, ComponentRef, ElementRef, OnChanges, OnDestroy, inject, input, viewChild, ChangeDetectionStrategy } from '@angular/core'
+import {
+  ChangeDetectionStrategy,
+  Component,
+  ComponentRef,
+  ElementRef,
+  OnChanges,
+  OnDestroy,
+  booleanAttribute,
+  inject,
+  input,
+  viewChild
+} from '@angular/core'
 import { CustomMarkupService } from './custom-markup.service'
 import { CustomMarkupComponent } from './peertube-custom-tags/shared'
 
@@ -6,7 +17,10 @@ import { CustomMarkupComponent } from './peertube-custom-tags/shared'
   selector: 'my-custom-markup-container',
   templateUrl: './custom-markup-container.component.html',
   changeDetection: ChangeDetectionStrategy.Eager,
-  standalone: true
+  standalone: true,
+  host: {
+    '[class.full-width-on-mobile]': 'fullWidthOnMobile()'
+  }
 })
 export class CustomMarkupContainerComponent implements OnChanges, OnDestroy {
   private customMarkupService = inject(CustomMarkupService)
@@ -14,6 +28,8 @@ export class CustomMarkupContainerComponent implements OnChanges, OnDestroy {
   readonly contentWrapper = viewChild<ElementRef<HTMLInputElement>>('contentWrapper')
 
   readonly content = input<string | HTMLDivElement>(undefined)
+
+  readonly fullWidthOnMobile = input(false, { transform: booleanAttribute })
 
   displayed = false
 

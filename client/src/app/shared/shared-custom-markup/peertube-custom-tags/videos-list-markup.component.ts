@@ -11,7 +11,7 @@ import { ResultList, VideoSortField } from '@peertube/peertube-models'
 import { Observable, throwError } from 'rxjs'
 import { finalize, map, switchMap } from 'rxjs/operators'
 import { MiniatureDisplayOptions, VideoMiniatureComponent } from '../../shared-video-miniature/video-miniature.component'
-import { CustomMarkupComponent } from './shared'
+import { CustomMarkupComponent, MARKUP_MINIATURE_THUMBNAIL_SIZES } from './shared'
 
 /*
  * Markup component list videos depending on criteria
@@ -51,6 +51,8 @@ export class VideosListMarkupComponent implements CustomMarkupComponent, OnInit 
   readonly moreLabel = input<string>(undefined)
 
   readonly loaded = output<boolean>()
+
+  readonly thumbnailSizes = MARKUP_MINIATURE_THUMBNAIL_SIZES
 
   // Parse the path so the router keeps its query params and fragment
   readonly morePathUrlTree = computed(() => this.morePath() ? this.router.parseUrl(this.morePath()) : undefined)

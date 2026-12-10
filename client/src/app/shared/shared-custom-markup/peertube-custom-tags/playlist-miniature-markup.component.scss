@@ -4,4 +4,5 @@
 my-video-playlist-miniature {
   display: inline-block;
   width: $video-thumbnail-width;
+  max-width: 100%;
 }

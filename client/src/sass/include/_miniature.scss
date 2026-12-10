@@ -121,7 +121,7 @@
 }
 
 @mixin grid-videos-miniature-layout($rows-limit: 0) {
-  @media screen and (min-width: $mobile-view) {
+  @media screen and (min-width: #{$mobile-view + 1px}) {
     .videos,
     .playlists {
       --co-miniature-min-width: #{$video-thumbnail-width - 25px};

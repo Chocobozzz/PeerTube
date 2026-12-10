@@ -5,7 +5,7 @@ import { FindInBulkService } from '@app/shared/shared-search/find-in-bulk.servic
 import { objectKeysTyped } from '@peertube/peertube-core-utils'
 import { finalize } from 'rxjs/operators'
 import { MiniatureDisplayOptions, VideoMiniatureComponent } from '../../shared-video-miniature/video-miniature.component'
-import { CustomMarkupComponent } from './shared'
+import { CustomMarkupComponent, MARKUP_MINIATURE_THUMBNAIL_SIZES } from './shared'
 
 /*
  * Markup component that creates a video miniature only
@@ -29,6 +29,8 @@ export class VideoMiniatureMarkupComponent implements CustomMarkupComponent, OnI
   readonly video = model<Video>(undefined)
 
   readonly loaded = output<boolean>()
+
+  readonly thumbnailSizes = MARKUP_MINIATURE_THUMBNAIL_SIZES
 
   displayOptions: MiniatureDisplayOptions = {
     date: true,
