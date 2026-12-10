@@ -141,6 +141,27 @@ describe('Test video blacklist', function () {
       expect(blacklistedVideos.length).to.equal(0)
     })
 
+    it('Should search blacklisted videos by name', async function () {
+      {
+        const body = await command.list({ search: '1st' })
+        expect(body.total).to.equal(1)
+        expect(body.data).to.have.lengthOf(1)
+        expect(body.data[0].video.name).to.equal('My 1st video')
+      }
+
+      {
+        const body = await command.list({ search: 'video', count: 1 })
+        expect(body.total).to.equal(2)
+        expect(body.data).to.have.lengthOf(1)
+      }
+
+      {
+        const body = await command.list({ search: 'nothing' })
+        expect(body.total).to.equal(0)
+        expect(body.data).to.have.lengthOf(0)
+      }
+    })
+
     it('Should get the correct sort when sorting by descending id', async function () {
       const body = await command.list({ sort: '-id' })
       expect(body.total).to.equal(2)

@@ -82,6 +82,14 @@ export class VideoBlacklistModel extends SequelizeModel<VideoBlacklistModel> {
     }
 
     const countQuery = buildBaseQuery()
+    countQuery.include = [
+      {
+        model: VideoModel,
+        required: true,
+        attributes: [],
+        where: searchAttribute(search, 'name')
+      }
+    ]
 
     const findQuery = buildBaseQuery()
     findQuery.include = [
