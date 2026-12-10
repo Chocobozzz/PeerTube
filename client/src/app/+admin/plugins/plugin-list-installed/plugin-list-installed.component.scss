@@ -9,3 +9,9 @@ my-edit-button,
 my-button {
   @include margin-right(10px);
 }
+
+.pt-badge {
+  font-size: 13px;
+
+  @include margin-left(15px);
+}

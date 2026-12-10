@@ -46,6 +46,15 @@ export class PluginsCheckScheduler extends AbstractScheduler {
 
         for (const result of results) {
           const plugin = pluginIndex[result.npmName]
+          if (!plugin) continue
+
+          if (typeof result.deprecated === 'boolean' && plugin.deprecated !== result.deprecated) {
+            plugin.deprecated = result.deprecated
+            await plugin.save()
+
+            logger.info(`Plugin ${result.npmName} is ${result.deprecated ? 'now' : 'no longer'} deprecated`)
+          }
+
           if (!result.latestVersion) continue
 
           if (

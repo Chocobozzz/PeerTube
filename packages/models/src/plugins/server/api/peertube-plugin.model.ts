@@ -4,6 +4,7 @@ export interface PeerTubePlugin {
   name: string
   type: PluginType_Type
   latestVersion: string
+  deprecated: boolean
   version: string
   enabled: boolean
   uninstalled: boolean

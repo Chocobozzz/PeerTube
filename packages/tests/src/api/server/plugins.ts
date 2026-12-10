@@ -203,6 +203,7 @@ describe('Test plugins', function () {
       expect(plugin.description).to.exist
       expect(plugin.homepage).to.exist
       expect(plugin.uninstalled).to.be.false
+      expect(plugin.deprecated).to.be.false
       expect(plugin.enabled).to.be.true
       expect(plugin.description).to.exist
       expect(plugin.version).to.exist
@@ -221,6 +222,7 @@ describe('Test plugins', function () {
       expect(plugin.description).to.exist
       expect(plugin.homepage).to.exist
       expect(plugin.uninstalled).to.be.false
+      expect(plugin.deprecated).to.be.false
       expect(plugin.enabled).to.be.true
       expect(plugin.description).to.exist
       expect(plugin.version).to.exist

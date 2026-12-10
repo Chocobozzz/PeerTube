@@ -7,4 +7,5 @@ export interface PeertubePluginLatestVersionRequest {
 export type PeertubePluginLatestVersionResponse = {
   npmName: string
   latestVersion: string | null
+  deprecated?: boolean
 }[]

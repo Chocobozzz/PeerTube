@@ -15153,6 +15153,9 @@ components:
         latestVersion:
           type: string
           example: 0.0.3
+        deprecated:
+          type: boolean
+          description: The plugin index marks this plugin as deprecated (no longer maintained)
         version:
           type: string
           example: 0.0.1
