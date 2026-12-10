@@ -24,6 +24,7 @@ export class AccountBlockBadgesComponent {
   readonly account = input.required<AccountBlockBadgeInput>()
 
   readonly platformOnly = input(false, { transform: booleanAttribute })
+  readonly small = input(false, { transform: booleanAttribute })
 
   getSubscriptionTitle (subscriptionName: string | undefined) {
     if (!subscriptionName) return undefined

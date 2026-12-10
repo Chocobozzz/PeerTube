@@ -5,4 +5,10 @@
   font-size: 12px;
 
   @include margin-right(10px);
+
+  &.badge-small {
+    font-size: 10px;
+
+    @include margin-right(0.25rem);
+  }
 }
