@@ -1,13 +1,15 @@
 import { VideoBlacklist, type VideoBlacklistType_Type } from '@peertube/peertube-models'
 import { MVideoBlacklist, MVideoBlacklistFormattable } from '@server/types/models/index.js'
-import { FindOptions, Transaction } from 'sequelize'
+import { FindOptions, Op, Transaction } from 'sequelize'
 import { AllowNull, BelongsTo, Column, CreatedAt, DataType, Default, ForeignKey, Is, Table, UpdatedAt } from 'sequelize-typescript'
 import {
-  isVideoBlacklistReasonValid,
   isVideoBlacklistInternalNoteValid,
+  isVideoBlacklistReasonValid,
   isVideoBlacklistTypeValid
 } from '../../helpers/custom-validators/video-blacklist.js'
 import { CONSTRAINTS_FIELDS } from '../../initializers/constants.js'
+import { AutomaticTagModel } from '../automatic-tag/automatic-tag.js'
+import { VideoAutomaticTagModel } from '../automatic-tag/video-automatic-tag.js'
 import { getBlacklistSort, searchAttribute, SequelizeModel, throwIfNotValid } from '../shared/index.js'
 import { thumbnailAPIAttributes, ThumbnailModel } from './thumbnail.js'
 import { VideoChannelModel, ScopeNames as VideoChannelScopeNames } from './video-channel.js'
@@ -61,14 +63,15 @@ export class VideoBlacklistModel extends SequelizeModel<VideoBlacklistModel> {
   })
   declare Video: Awaited<VideoModel>
 
-  static listForApi (parameters: {
+  static async listForApi (parameters: {
     start: number
     count: number
     sort: string
     search?: string
     type?: VideoBlacklistType_Type
+    automaticTagsOfAccountId: number
   }) {
-    const { start, count, sort, search, type } = parameters
+    const { start, count, sort, search, type, automaticTagsOfAccountId } = parameters
 
     function buildBaseQuery (): FindOptions {
       return {
@@ -105,15 +108,41 @@ export class VideoBlacklistModel extends SequelizeModel<VideoBlacklistModel> {
       findQuery.where = { type }
     }
 
-    return Promise.all([
+    const [ total, data ] = await Promise.all([
       VideoBlacklistModel.count(countQuery),
       VideoBlacklistModel.findAll(findQuery)
-    ]).then(([ count, rows ]) => {
-      return {
-        data: rows,
-        total: count
-      }
+    ])
+
+    await VideoBlacklistModel.loadAutomaticTags({ blacklists: data, accountId: automaticTagsOfAccountId })
+
+    return { total, data }
+  }
+
+  private static async loadAutomaticTags (options: {
+    blacklists: VideoBlacklistModel[]
+    accountId: number
+  }) {
+    const { blacklists, accountId } = options
+    if (blacklists.length === 0) return
+
+    const autoTags = await VideoAutomaticTagModel.findAll({
+      where: {
+        accountId,
+        videoId: {
+          [Op.in]: blacklists.map(b => b.videoId)
+        }
+      },
+      include: [
+        {
+          model: AutomaticTagModel,
+          required: true
+        }
+      ]
     })
+
+    for (const blacklist of blacklists) {
+      blacklist.Video.VideoAutomaticTags = autoTags.filter(t => t.videoId === blacklist.videoId)
+    }
   }
 
   static async listVideoIdsOfChannel (options: {
@@ -161,7 +190,11 @@ export class VideoBlacklistModel extends SequelizeModel<VideoBlacklistModel> {
       unfederated: this.unfederated,
       type: this.type,
 
-      video: this.Video.toFormattedJSON()
+      video: this.Video.toFormattedJSON({
+        additionalAttributes: {
+          automaticTags: this.Video.VideoAutomaticTags !== undefined
+        }
+      })
     }
   }
 }

@@ -12085,7 +12085,15 @@ components:
             - `2`: automatic block by instance policy
             - `3`: automatic block by auto-tag policy
         video:
-          $ref: '#/components/schemas/Video'
+          allOf:
+            - $ref: '#/components/schemas/Video'
+            - type: object
+              properties:
+                automaticTags:
+                  description: '**PeerTube >= 9.1** Automatic tags of the platform assigned to the video'
+                  type: array
+                  items:
+                    type: string
         createdAt:
           type: string
           format: date-time
