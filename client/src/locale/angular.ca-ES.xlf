@@ -19154,7 +19154,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="5556839929336386463" datatype="html">
         <source>Custom JavaScript is executed in the web browser of all your users, including administrators.</source>
-        <target state="new">Custom JavaScript is executed in the web browser of all your users, including administrators.</target>
+        <target state="translated">El JavaScript personalitzat s'executa al navegador web de tots els usuaris, incloent-hi els administradors.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-admin/admin-config.service.ts</context>
           <context context-type="linenumber">125</context>
@@ -19170,7 +19170,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="3072354262521481761" datatype="html" xml:space="preserve">
         <source>You cannot allow live replay if you don't enable transcoding.</source>
-        <target state="translated">No pod3u permetre l'emissió en directe si no activeu la transcodificació.</target>
+        <target state="translated">No podeu permetre la repetició del directe si no activeu la transcodificació.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-admin/admin-config.service.ts</context>
           <context context-type="linenumber">235</context>
@@ -19234,7 +19234,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="6659155428791414865" datatype="html" xml:space="preserve">
         <source>x264, targeting maximum device compatibility</source>
-        <target state="translated">x264, amb l'objectiu de la màxima compatibilitat amb dispositius</target>
+        <target state="translated">x264, amb l'objectiu de la màxima compatibilitat de dispositius</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-admin/admin-config.service.ts</context>
           <context context-type="linenumber">182</context>
@@ -19242,7 +19242,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="1473738049081128420" datatype="html" xml:space="preserve">
         <source>Estimating a server's capacity to transcode and stream videos isn't easy and we can't tune PeerTube automatically.</source>
-        <target state="translated">Estimar la capacitat d'un servidor per transcodificar i reproduir vídeos no és senzill i no podem ajustar PeerTube automàticament.</target>
+        <target state="translated">Calcular la capacitat d'un servidor per transcodificar i reproduir vídeos no és senzill i no podem ajustar PeerTube automàticament.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-vod.component.html</context>
           <context context-type="linenumber">20</context>
@@ -19250,7 +19250,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="8538708819525283296" datatype="html" xml:space="preserve">
         <source>However, you may want to read <x id="START_LINK" ctype="x-a" equiv-text="&lt;a class=&quot;link-orange&quot; target=&quot;_blank&quot; rel=&quot;noopener noreferrer&quot; href=&quot;https://docs.joinpeertube.org/admin-configuration?id=transcoding&quot;&gt;"/>our guidelines<x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a&gt;"/> before tweaking the following values. </source>
-        <target state="translated">Tanmateix, potser voldreu llegir <x id="START_LINK" ctype="x-a" equiv-text="&lt;a class=&quot;link-orange&quot; target=&quot;_blank&quot; rel=&quot;noopener noreferrer&quot; href=&quot;https://docs.joinpeertube.org/admin-configuration?id=transcoding&quot;&gt;"/>les nostres directrius<x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a&gt;"/> abans d'ajustar els valors següents. </target>
+        <target state="translated">Tanmateix, potser voleu llegir <x id="START_LINK" ctype="x-a" equiv-text="&lt;a class=&quot;link-orange&quot; target=&quot;_blank&quot; rel=&quot;noopener noreferrer&quot; href=&quot;https://docs.joinpeertube.org/admin-configuration?id=transcoding&quot;&gt;"/>les nostres directrius<x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a&gt;"/> abans d'ajustar els valors següents. </target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-vod.component.html</context>
           <context context-type="linenumber">26</context>
@@ -19286,7 +19286,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="3203902538239082422" datatype="html" xml:space="preserve">
         <source>You enabled signup: we automatically enabled the "Block new videos automatically" checkbox of the "Videos" section just below.</source>
-        <target state="translated">Heu activat el registre: hem activat automàticament la casella de selecció «Bloqueja automàticament els vídeos nous» a la secció «Vídeos» a continuació.</target>
+        <target state="translated">Heu activat el registre. Hem activat automàticament la casella de selecció «Bloqueja automàticament els vídeos nous» a la secció «Vídeos» a continuació.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-general.component.ts</context>
           <context context-type="linenumber">642</context>
@@ -19302,7 +19302,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="6266228793864841619" datatype="html" xml:space="preserve">
         <source>Live configuration updated.</source>
-        <target state="translated">Configuració de directes actualitzada.</target>
+        <target state="translated">Configuració del directe actualitzada.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-live.component.ts</context>
           <context context-type="linenumber">275</context>
@@ -19310,7 +19310,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="3763350567349374283" datatype="html" xml:space="preserve">
         <source>Upload logos</source>
-        <target state="translated">Pujar logos</target>
+        <target state="translated">Puja els logotips</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-logo.component.html</context>
           <context context-type="linenumber">1</context>
@@ -19318,7 +19318,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="931264342164481222" datatype="html" xml:space="preserve">
         <source>Edit your homepage</source>
-        <target state="translated">Editar la vostra pàgina d'inici</target>
+        <target state="translated">Editeu la pàgina d'inici</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-homepage.component.html</context>
           <context context-type="linenumber">1</context>
@@ -19350,7 +19350,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="6549061957433635758" datatype="html" xml:space="preserve">
         <source>Process domains</source>
-        <target state="translated">Processar dominis</target>
+        <target state="translated">Processa els dominis</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-moderation/batch-domains-modal.component.ts</context>
           <context context-type="linenumber">24</context>
@@ -19422,7 +19422,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="5065410539274460415" datatype="html" xml:space="preserve">
         <source>Account reported.</source>
-        <target state="translated">Compte denunciat.</target>
+        <target state="translated">S'ha denunciat el compte.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-moderation/report-modals/account-report.component.ts</context>
           <context context-type="linenumber">93</context>
@@ -19430,7 +19430,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="6245265026120479954" datatype="html" xml:space="preserve">
         <source>Comment reported.</source>
-        <target state="translated">Comentari denunciat.</target>
+        <target state="translated">S'ha denunciat el comentari.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-moderation/report-modals/comment-report.component.ts</context>
           <context context-type="linenumber">95</context>
@@ -19526,7 +19526,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="616370606803836610" datatype="html" xml:space="preserve">
         <source>100MB</source>
-        <target state="translated">100 MO</target>
+        <target state="translated">100 MB</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/shared/user-quota-options.ts</context>
           <context context-type="linenumber">7</context>
@@ -19538,7 +19538,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="9162997081789455476" datatype="html" xml:space="preserve">
         <source>500MB</source>
-        <target state="translated">500 MO</target>
+        <target state="translated">500 MB</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/shared/user-quota-options.ts</context>
           <context context-type="linenumber">8</context>
@@ -19550,7 +19550,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="1541266817985876981" datatype="html" xml:space="preserve">
         <source>1GB</source>
-        <target state="translated">1 GO</target>
+        <target state="translated">1 GB</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/shared/user-quota-options.ts</context>
           <context context-type="linenumber">9</context>
@@ -19558,7 +19558,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="6075751004411938819" datatype="html" xml:space="preserve">
         <source>5GB</source>
-        <target state="translated">5 GO</target>
+        <target state="translated">5 GB</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/shared/user-quota-options.ts</context>
           <context context-type="linenumber">10</context>
@@ -19570,7 +19570,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="246811372655482890" datatype="html" xml:space="preserve">
         <source>20GB</source>
-        <target state="translated">20 GO</target>
+        <target state="translated">20 GB</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/shared/user-quota-options.ts</context>
           <context context-type="linenumber">11</context>
@@ -19582,7 +19582,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="2491910291056632032" datatype="html" xml:space="preserve">
         <source>50GB</source>
-        <target state="translated">50 GO</target>
+        <target state="translated">50 GB</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/shared/user-quota-options.ts</context>
           <context context-type="linenumber">12</context>
@@ -19594,7 +19594,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="5514849824631859021" datatype="html" xml:space="preserve">
         <source>100GB</source>
-        <target state="translated">100 GO</target>
+        <target state="translated">100 GB</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/shared/user-quota-options.ts</context>
           <context context-type="linenumber">13</context>
@@ -19602,7 +19602,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="8245180845645676506" datatype="html" xml:space="preserve">
         <source>200GB</source>
-        <target state="translated">200 GO</target>
+        <target state="translated">200 GB</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/shared/user-quota-options.ts</context>
           <context context-type="linenumber">14</context>
@@ -19610,7 +19610,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="5468089754278798237" datatype="html" xml:space="preserve">
         <source>500GB</source>
-        <target state="translated">500 GO</target>
+        <target state="translated">500 GB</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/shared/user-quota-options.ts</context>
           <context context-type="linenumber">15</context>
@@ -19618,7 +19618,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="3977630500122496087" datatype="html" xml:space="preserve">
         <source>10MB</source>
-        <target state="translated">10 MO</target>
+        <target state="translated">10 MB</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/shared/user-quota-options.ts</context>
           <context context-type="linenumber">23</context>
@@ -19626,7 +19626,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="2060593120571755546" datatype="html" xml:space="preserve">
         <source>50MB</source>
-        <target state="translated">50 MO</target>
+        <target state="translated">50 MB</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/shared/user-quota-options.ts</context>
           <context context-type="linenumber">24</context>
@@ -19634,7 +19634,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="7653028819867308249" datatype="html" xml:space="preserve">
         <source>2GB</source>
-        <target state="translated">2 GO</target>
+        <target state="translated">2 GB</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/shared/user-quota-options.ts</context>
           <context context-type="linenumber">27</context>
@@ -19642,7 +19642,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="7641416475804061087" datatype="html" xml:space="preserve">
         <source>10GB</source>
-        <target state="translated">10 GO</target>
+        <target state="translated">10 GB</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/shared/user-quota-options.ts</context>
           <context context-type="linenumber">29</context>
@@ -19650,7 +19650,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="7378878529334768232" datatype="html" xml:space="preserve">
         <source>Reject</source>
-        <target state="translated">Rebutjar</target>
+        <target state="translated">Rebutja</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/follows/followers-list/followers-list.component.html</context>
           <context context-type="linenumber">45</context>
@@ -19670,7 +19670,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="7022070615528435141" datatype="html" xml:space="preserve">
         <source>Delete</source>
-        <target state="translated">Eliminar</target>
+        <target state="translated">Elimina</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/follows/followers-list/followers-list.component.ts</context>
           <context context-type="linenumber">72</context>
@@ -19806,7 +19806,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="3145156821099755377" datatype="html" xml:space="preserve">
         <source>Accepted {count, plural, =1 {<x id="followerName"/> follow request} other {<x id="count"/> follow requests}}</source>
-        <target state="translated">Acceptat {count, plural, =1 {<x id="followerName"/> sol·licitud} other {<x id="count"/> sol·licituds}} de seguiment</target>
+        <target state="translated">{count, plural, =1 {<x id="followerName"/> Sol·licitud de seguiment acceptada} other {<x id="count"/> Sol·licituds de seguiment acceptades}}</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/follows/followers-list/followers-list.component.ts</context>
           <context context-type="linenumber">84</context>
@@ -19814,7 +19814,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="8823680466537853782" datatype="html" xml:space="preserve">
         <source>Do you really want to reject {count, plural, =1 {<x id="followerName"/> follow request?} other {<x id="count"/> follow requests?}}</source>
-        <target state="translated">Confirmeu que voleu rebutjar {count, plural, =1 {<x id="followerName"/> sol·licitud} other {<x id="count"/> sol·licituds}} de seguiment?</target>
+        <target state="translated">Segur que voleu rebutjar {count, plural, =1 {<x id="followerName"/> la sol·licitud de seguiment} other {<x id="count"/> les sol·licituds de seguiment}}?</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/follows/followers-list/followers-list.component.ts</context>
           <context context-type="linenumber">98</context>
@@ -19822,7 +19822,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="7182104881582756649" datatype="html" xml:space="preserve">
         <source>Rejected {count, plural, =1 {<x id="followerName"/> follow request} other {<x id="count"/> follow requests}}</source>
-        <target state="translated">Rebutjat {count, plural, =1 {<x id="followerName"/> sol·licitud} other {<x id="count"/> sol·licituds}} de seguiment</target>
+        <target state="translated">{count, plural, =1 {<x id="followerName"/> Sol·licitud de seguiment rebutjada} other {<x id="count"/> Sol·licituds de seguiment rebutjades}}</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/follows/followers-list/followers-list.component.ts</context>
           <context context-type="linenumber">109</context>
@@ -19830,7 +19830,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="4309656190692990192" datatype="html" xml:space="preserve">
         <source>Deleted followers will be able to send again a follow request.</source>
-        <target state="translated">Els comptes suprimits podran tornar a enviar una sol·licitud de subscripció.</target>
+        <target state="translated">Els seguidors eliminats podran tornar a enviar una sol·licitud de seguiment.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/follows/followers-list/followers-list.component.ts</context>
           <context context-type="linenumber">124</context>
@@ -19838,7 +19838,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="4187075675930483010" datatype="html" xml:space="preserve">
         <source>Do you really want to delete {count, plural, =1 {<x id="followerName"/> follow request?} other {<x id="count"/> follow requests?}}</source>
-        <target state="translated">Confirmeu la supressió de {count, plural, =1 {<x id="followerName"/> petició} other {<x id="count"/> peticions}} de seguiment?</target>
+        <target state="translated">Segur que voleu suprimir {count, plural, =1 {<x id="followerName"/> la sol·licitud de seguiment?} other {<x id="count"/> les sol·licituds seguiment?}}</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/follows/followers-list/followers-list.component.ts</context>
           <context context-type="linenumber">128</context>
@@ -19846,7 +19846,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="805843790553313750" datatype="html" xml:space="preserve">
         <source>Removed {count, plural, =1 {<x id="followerName"/> follow request} other {<x id="count"/> follow requests}}</source>
-        <target state="translated">Eliminat {count, plural, =1 {<x id="followerName"/> petició} other {<x id="count"/> peticions}} de seguiment</target>
+        <target state="translated">{count, plural, =1 {<x id="followerName"/> Sol·licitud de seguiment eliminada} other {<x id="count"/> Sol·licituds de seguiment eliminades}}</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/follows/followers-list/followers-list.component.ts</context>
           <context context-type="linenumber">139</context>
@@ -19854,7 +19854,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="6018246591673612412" datatype="html" xml:space="preserve">
         <source>Follow</source>
-        <target state="translated">Seguir</target>
+        <target state="translated">Segueix</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/follows/following-list/follow-modal.component.html</context>
           <context context-type="linenumber">3</context>
@@ -19887,7 +19887,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="9160510009013134726" xml:space="preserve">
         <source>Unfollow</source>
-        <target state="translated">Deixar de seguir</target>
+        <target state="translated">Deixa de seguir</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/follows/following-list/following-list.component.ts</context>
           <context context-type="linenumber">90</context>
@@ -19895,7 +19895,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="1289115499993408300" datatype="html" xml:space="preserve">
         <source>You are not following {count, plural, =1 {<x id="entryName"/> anymore.} other {these <x id="count"/> entries anymore.}}</source>
-        <target state="translated">Ja no seguiu {count, plural, =1 {a <x id="entryName"/> .} other {aquestes <x id="count"/> entrades.}}</target>
+        <target state="translated">Ja no seguiu {count, plural, =1 {a <x id="entryName"/>.} other {aquestes <x id="count"/> entrades.}}</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/follows/following-list/following-list.component.ts</context>
           <context context-type="linenumber">97</context>
@@ -19951,7 +19951,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="5875705095657098468" datatype="html" xml:space="preserve">
         <source>Do you really want to remove this video redundancy?</source>
-        <target state="translated">Confirmeu la supressió d'aquesta redundància de vídeo?</target>
+        <target state="translated">Segur que voleu eliminar aquesta redundància de vídeo?</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/follows/video-redundancies-list/video-redundancies-list.component.ts</context>
           <context context-type="linenumber">172</context>
@@ -19959,7 +19959,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="9098272570113000349" datatype="html" xml:space="preserve">
         <source>Remove redundancy</source>
-        <target state="translated">Eliminar redundància</target>
+        <target state="translated">Elimina la redundància</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/follows/video-redundancies-list/video-redundancies-list.component.ts</context>
           <context context-type="linenumber">173</context>
@@ -19967,7 +19967,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="6537102123107780785" datatype="html" xml:space="preserve">
         <source>Video redundancies removed!</source>
-        <target state="translated">S'han eliminat les redundàncies de vídeo!</target>
+        <target state="translated">S'han eliminat les redundàncies de vídeo.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/follows/video-redundancies-list/video-redundancies-list.component.ts</context>
           <context context-type="linenumber">179</context>
@@ -19983,7 +19983,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="2493388551376623687" datatype="html" xml:space="preserve">
         <source>Hateful or Abusive</source>
-        <target state="translated">Odiós o abusiu</target>
+        <target state="translated">D'odi o abusiu</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-abuse-list/abuse-details.component.ts</context>
           <context context-type="linenumber">29</context>
@@ -20071,7 +20071,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="6216661324057095572" datatype="html" xml:space="preserve">
         <source>Insert at the first position in your channel's playlist list</source>
-        <target state="translated">Inserir a la primera posició de la llista de reproducció del vostre canal</target>
+        <target state="translated">Inseriu a la primera posició de la llista de reproducció del canal</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+my-library/my-video-playlists/my-video-playlist-edit.component.html</context>
           <context context-type="linenumber">100</context>
@@ -20083,7 +20083,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="751822067989856554" datatype="html" xml:space="preserve">
         <source>Playlists can be manually sorted in your channel.</source>
-        <target state="translated">Les llistes de reproducció es poden ordenar manualment al vostre canal.</target>
+        <target state="translated">Les llistes de reproducció es poden ordenar manualment en el canal.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+my-library/my-video-playlists/my-video-playlist-edit.component.html</context>
           <context context-type="linenumber">103</context>
@@ -20199,7 +20199,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="1679841953757186358" datatype="html" xml:space="preserve">
         <source>Mark as accepted</source>
-        <target state="translated">Marcar com a acceptat</target>
+        <target state="translated">Marca com a acceptat</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-abuse-list/abuse-list-table.component.ts</context>
           <context context-type="linenumber">368</context>
@@ -20207,7 +20207,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="7993358694073742566" datatype="html" xml:space="preserve">
         <source>Mark as rejected</source>
-        <target state="translated">Marcar com a rebutjat</target>
+        <target state="translated">Marca com a rebutjat</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-abuse-list/abuse-list-table.component.ts</context>
           <context context-type="linenumber">374</context>
@@ -20215,7 +20215,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="759552082340137565" datatype="html">
         <source>{count, plural, =1 {Delete report} other {Delete reports}}</source>
-        <target state="translated">{count, plural, =1 {Suprimeix l'informe} other {Suprimeix els informes}}</target>
+        <target state="translated">{count, plural, =1 {Suprimeix la denúncia} other {Suprimeix les denúncies}}</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-abuse-list/abuse-list-table.component.ts</context>
           <context context-type="linenumber">395</context>
@@ -20223,7 +20223,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="1893484749636135486" datatype="html">
         <source>Actions for the flagged {count, plural, =1 {account} other {accounts}}</source>
-        <target state="new">Actions for the flagged {count, plural, =1 {account} other {accounts}}</target>
+        <target state="translated">Accions per {count, plural, =1 {al compte marcat} other {als comptes marcats}}</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-abuse-list/abuse-list-table.component.ts</context>
           <context context-type="linenumber">409</context>
@@ -20231,7 +20231,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="2052464115821785206" datatype="html">
         <source>Mute flagged {count, plural, =1 {account} other {accounts}}</source>
-        <target state="new">Mute flagged {count, plural, =1 {account} other {accounts}}</target>
+        <target state="translated">Silencia {count, plural, =1 {el compte marcat} other {els comptes marcats}}</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-abuse-list/abuse-list-table.component.ts</context>
           <context context-type="linenumber">417</context>
@@ -20239,7 +20239,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="6244674823326566150" datatype="html">
         <source>Mute flagged {count, plural, =1 {platform} other {platforms}}</source>
-        <target state="new">Mute flagged {count, plural, =1 {platform} other {platforms}}</target>
+        <target state="translated">Silencia {count, plural, =1 {la plataforma marcada} other {les plataformes marcades}}</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-abuse-list/abuse-list-table.component.ts</context>
           <context context-type="linenumber">424</context>
@@ -20247,7 +20247,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="8383232244666739811" datatype="html">
         <source>Actions for the {count, plural, =1 {reporter} other {reporters}}</source>
-        <target state="new">Actions for the {count, plural, =1 {reporter} other {reporters}}</target>
+        <target state="translated">Accions per {count, plural, =1 {al denunciant} other {als denunciants}}</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-abuse-list/abuse-list-table.component.ts</context>
           <context context-type="linenumber">437</context>
@@ -20255,7 +20255,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="4773177228589861902" datatype="html">
         <source>Mute {count, plural, =1 {reporter} other {reporters}}</source>
-        <target state="new">Mute {count, plural, =1 {reporter} other {reporters}}</target>
+        <target state="translated">Silencia {count, plural, =1 {el denunciant} other {els denunciants}}</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-abuse-list/abuse-list-table.component.ts</context>
           <context context-type="linenumber">444</context>
@@ -20263,7 +20263,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="7197879989894863275" datatype="html">
         <source>Mute reporter {count, plural, =1 {platform} other {platforms}}</source>
-        <target state="new">Mute reporter {count, plural, =1 {platform} other {platforms}}</target>
+        <target state="translated">Silencia {count, plural, =1 {la plataforma} other {les plataformes}} del denunciant</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-abuse-list/abuse-list-table.component.ts</context>
           <context context-type="linenumber">451</context>
@@ -20271,7 +20271,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="7394226533516335523" datatype="html">
         <source>Actions for the {count, plural, =1 {video} other {videos}}</source>
-        <target state="new">Actions for the {count, plural, =1 {video} other {videos}}</target>
+        <target state="translated">Accions per {count, plural, =1 {al vídeo} other {als vídeos}}</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-abuse-list/abuse-list-table.component.ts</context>
           <context context-type="linenumber">464</context>
@@ -20303,7 +20303,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="7476104506257949513" datatype="html">
         <source>Actions for {count, plural, =1 {the comment} other {the comments}}</source>
-        <target state="new">Actions for {count, plural, =1 {the comment} other {the comments}}</target>
+        <target state="translated">Accions per {count, plural, =1 {al comentari} other {als comentaris}}</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-abuse-list/abuse-list-table.component.ts</context>
           <context context-type="linenumber">496</context>
@@ -20327,7 +20327,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="4116081436059310531" datatype="html" xml:space="preserve">
         <source>Send a message to the admins/moderators (currently {count, plural, =1 {<x id="count"/> message} other {<x id="count"/> messages}})</source>
-        <target state="translated">Enviar un missatge a l'administració/moderació (actualment {count, plural, =1 {<x id="count"/> missatge} other {<x id="count"/> missatges}})</target>
+        <target state="translated">Envia un missatge a l'administració/moderació (actualment {count, plural, =1 {<x id="count"/> missatge} other {<x id="count"/> missatges}})</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-abuse-list/abuse-list-table.component.ts</context>
           <context context-type="linenumber">258</context>
@@ -20343,7 +20343,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="6241663452799238433" datatype="html">
         <source>Messages with reporter...</source>
-        <target state="translated">Missatges amb l'informador...</target>
+        <target state="translated">Missatges amb el denunciant...</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-abuse-list/abuse-list-table.component.ts</context>
           <context context-type="linenumber">351</context>
@@ -20391,7 +20391,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="4985871382843824389" datatype="html">
         <source>Actions for videos</source>
-        <target state="new">Actions for videos</target>
+        <target state="translated">Accions per als vídeos</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/moderation/video-block-list/video-block-list.component.ts</context>
           <context context-type="linenumber">120</context>
@@ -20399,7 +20399,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="7293356040886494773" datatype="html" xml:space="preserve">
         <source>Do you really want to unblock this video? It will be available again in the videos list.</source>
-        <target state="translated">Realment voleu desblocar aquest vídeo? Tornarà a estar disponible a la llista de vídeos.</target>
+        <target state="translated">Segur que voleu desbloquejar aquest vídeo? Tornarà a estar disponible a la llista de vídeos.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/moderation/video-block-list/video-block-list.component.ts</context>
           <context context-type="linenumber">158</context>
@@ -20407,7 +20407,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="4859202148272511129" datatype="html" xml:space="preserve">
         <source>Unblock</source>
-        <target state="translated">Desblocar</target>
+        <target state="translated">Desbloqueja</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/moderation/video-block-list/video-block-list.component.ts</context>
           <context context-type="linenumber">126</context>
@@ -20439,7 +20439,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="4922469417589203720" datatype="html" xml:space="preserve">
         <source>Video <x id="PH"/> unblocked.</source>
-        <target state="translated">Vídeo <x id="PH"/> desblocat.</target>
+        <target state="translated">Vídeo <x id="PH"/> desbloquejat.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/moderation/video-block-list/video-block-list.component.ts</context>
           <context context-type="linenumber">166</context>
@@ -20451,7 +20451,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="5448145793737546019" datatype="html">
         <source>Do you really want to unblock {count, plural, =1 {this video?} other {these <x id="count"/> videos?}}</source>
-        <target state="translated">Confirmeu que voleu desbloquejar {count, plural, =1 {aquest vídeo?} other {aquests <x id="count"/> vídeos?}}</target>
+        <target state="translated">Segur que voleu desbloquejar {count, plural, =1 {aquest vídeo?} other {aquests <x id="count"/> vídeos?}}</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/moderation/video-block-list/video-block-list.component.ts</context>
           <context context-type="linenumber">176</context>
@@ -20471,7 +20471,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="1828494663226140635" datatype="html">
         <source>Switch {count, plural, =1 {this auto block to manual?} other {<x id="count"/> auto blocks to manual?}}</source>
-        <target state="translated">Canvia {count, plural, =1 {aquest bloqueig al manual?} other {<x id="count"/> els bloquejos automàtics al manual?}}</target>
+        <target state="translated">Canvia {count, plural, =1 {aquest bloqueig a manual?} other {<x id="count"/> els bloquejos automàtics a manual?}}</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/moderation/video-block-list/video-block-list.component.ts</context>
           <context context-type="linenumber">202</context>
@@ -20495,7 +20495,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="4506177846215251976" datatype="html">
         <source>Do you really want to delete {count, plural, =1 {this video?} other {<x id="count"/> videos?}}</source>
-        <target state="translated">Confirmeu que voleu suprimir {count, plural, =1 {aquest vídeo?} other {<x id="count"/> vídeos?}}</target>
+        <target state="translated">Segur que voleu suprimir {count, plural, =1 {aquest vídeo?} other {<x id="count"/> vídeos?}}</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/moderation/video-block-list/video-block-list.component.ts</context>
           <context context-type="linenumber">231</context>
