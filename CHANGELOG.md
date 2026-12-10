@@ -82,7 +82,7 @@
   * :tada: Introduce horizontal scalability :tada:
     * Secondary nodes can be run on the same server or on a remote server to take most of the HTTP traffic off the main process
     * PostgreSQL replicas can be configured so PeerTube uses them for routes that consume PostgreSQL CPU (video listing, search, etc.)
-    * See the dedicated documentation for more information: https://docs.joinpeertube.org/horizontal-scalability
+    * See the dedicated documentation for more information: https://docs.joinpeertube.org/maintain/horizontal-scalability
   * :tada: Object storage support for actor images (avatars/banners), thumbnails, storyboards, torrents and uploads :tada:
   * :tada: Add video files lifecycle management so PeerTube can automatically prune video files depending on criteria ("no views for 6 months", for example) :tada:
   * :tada: Allow video makers to save the result of the Studio into a new video :tada: https://github.com/Chocobozzz/PeerTube/pull/7813
