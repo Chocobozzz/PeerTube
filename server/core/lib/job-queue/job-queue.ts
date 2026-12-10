@@ -227,9 +227,8 @@ const secondaryProcessJobTypes = new Set<JobType>([
   'activitypub-http-broadcast-parallel',
   'activitypub-http-broadcast',
   'activitypub-http-unicast',
-
-  // Same processing as the inbox, which secondaries already handle
   'activitypub-http-fetcher',
+  'activitypub-refresher',
 
   // The import reads the staged archive and creates videos, avatars, etc. in object storage
   'import-user-archive',
