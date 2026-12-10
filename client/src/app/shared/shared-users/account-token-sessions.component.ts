@@ -20,7 +20,7 @@ export class AccountTokenSessionsComponent implements OnInit {
 
   readonly user = input.required<User>()
 
-  sessions: (TokenSession & { browserName: string, browserVersion: string, osName: string, osVersion: string })[] = []
+  sessions: (TokenSession & { deviceLabel: string })[] = []
 
   ngOnInit () {
     this.listSessions()
@@ -50,21 +50,28 @@ export class AccountTokenSessionsComponent implements OnInit {
   private listSessions () {
     this.tokenSessionService.list({ userId: this.user().id }).subscribe({
       next: ({ data }) => {
-        this.sessions = data.map(session => {
-          const uaParser = new UAParser(session.lastActivityDevice)
+        this.sessions = data.map(session => ({
+          ...session,
 
-          return {
-            ...session,
-
-            browserName: uaParser.getBrowser().name,
-            browserVersion: uaParser.getBrowser().version,
-            osName: uaParser.getOS().name,
-            osVersion: uaParser.getOS().version
-          }
-        })
+          deviceLabel: this.buildDeviceLabel(session.lastActivityDevice)
+        }))
       },
 
       error: err => this.notifier.handleError(err)
     })
+  }
+
+  // Non browser clients (mobile app, CLI...) have a user agent that cannot be parsed: display it as is
+  private buildDeviceLabel (userAgent: string) {
+    if (!userAgent) return $localize`Unknown device`
+
+    const { browser, os } = new UAParser(userAgent).getResult()
+
+    const browserLabel = [ browser.name, browser.version ].filter(v => !!v).join(' ')
+    const osLabel = [ os.name, os.version ].filter(v => !!v).join(' ')
+
+    if (browserLabel && osLabel) return $localize`${browserLabel} on ${osLabel}`
+
+    return browserLabel || osLabel || userAgent
   }
 }

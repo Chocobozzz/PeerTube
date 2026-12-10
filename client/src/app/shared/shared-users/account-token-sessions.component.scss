@@ -11,3 +11,7 @@ th {
 td {
   @include font-size(14px);
 }
+
+.device {
+  word-break: break-word;
+}
