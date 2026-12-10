@@ -29,7 +29,7 @@ export class VideoHtml {
     ])
 
     if (video?.privacy === VideoPrivacy.PASSWORD_PROTECTED) {
-      return html
+      return this.buildPasswordProtectedVideoHTML(html, video)
     }
 
     // Let Angular application handle errors
@@ -89,6 +89,13 @@ export class VideoHtml {
     if (await getCachedMuteOfServer(video.VideoChannel.Account)) return false
 
     return true
+  }
+
+  private static buildPasswordProtectedVideoHTML (html: string, video: MVideoSeo) {
+    let customHTML = TagsHtml.addTitleTag(html)
+    customHTML = TagsHtml.addDescriptionTag(customHTML, escapeHTML(CONFIG.INSTANCE.SHORT_DESCRIPTION))
+
+    return TagsHtml.addTags(customHTML, { forbidIndexation: true, embedIndexation: false }, { video })
   }
 
   private static buildVideoHTML (options: {

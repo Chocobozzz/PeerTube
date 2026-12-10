@@ -194,6 +194,32 @@ describe('Test syndication feeds', () => {
       })
     })
 
+    it('Should forbid indexation of feeds, including cached responses', async function () {
+      const paths = [
+        '/feeds/videos.xml',
+        '/feeds/videos.json',
+        '/feeds/video-comments.xml'
+      ]
+
+      for (const path of paths) {
+        for (let i = 0; i < 2; i++) {
+          const res = await makeGetRequest({ url: servers[0].url, path, accept: '*/*', expectedStatus: HttpStatusCode.OK_200 })
+
+          expect(res.headers['x-robots-tag'], path).to.equal('noindex')
+        }
+      }
+    })
+
+    it('Should not forbid indexation of podcast feeds', async function () {
+      const path = '/feeds/podcast/videos.xml?videoChannelId=' + rootChannelIdServer1
+
+      for (let i = 0; i < 2; i++) {
+        const res = await makeGetRequest({ url: servers[0].url, path, accept: '*/*', expectedStatus: HttpStatusCode.OK_200 })
+
+        expect(res.headers['x-robots-tag']).to.not.exist
+      }
+    })
+
     it('Should refuse to serve the endpoint without accept header', async function () {
       await makeGetRequest({ url: servers[0].url, path: '/feeds/videos.xml', expectedStatus: HttpStatusCode.NOT_ACCEPTABLE_406 })
     })
