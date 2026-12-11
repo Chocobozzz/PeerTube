@@ -1,0 +1,5 @@
+@use '_button-mixins' as *;
+
+button {
+  @include button-with-icon(18px, 5px);
+}
