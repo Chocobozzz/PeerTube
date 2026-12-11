@@ -157,7 +157,7 @@ import {
 import { ScheduleVideoUpdateModel } from './schedule-video-update.js'
 import {
   BuildVideosListQueryOptions,
-  DisplayOnlyForFollowerOptions,
+  VideosFollowScope,
   QueryVideosListOptions,
   VideoModelGetQueryBuilder,
   VideosIdListQueryBuilder,
@@ -989,8 +989,6 @@ export class VideoModel extends SequelizeModel<VideoModel> {
   }
 
   static async saveEssentialDataToAbuses (instance: MVideoFormattableDetails, transaction: Transaction) {
-    const tasks: Promise<any>[] = []
-
     const videoAbuses = await instance.$get('VideoAbuses', { transaction })
     if (videoAbuses.length === 0) return undefined
 
@@ -1001,10 +999,8 @@ export class VideoModel extends SequelizeModel<VideoModel> {
 
     for (const abuse of videoAbuses) {
       abuse.deletedVideo = details
-      tasks.push(abuse.save({ transaction }))
+      await abuse.save({ transaction })
     }
-
-    await Promise.all(tasks)
   }
 
   // ---------------------------------------------------------------------------
@@ -1227,7 +1223,7 @@ export class VideoModel extends SequelizeModel<VideoModel> {
         | 'isLocal'
         | 'include'
         | 'includeScheduledLive'
-        | 'displayOnlyForFollower'
+        | 'followScope'
         | 'hasFiles'
         | 'accountId'
         | 'includeCollaborations'
@@ -1279,7 +1275,7 @@ export class VideoModel extends SequelizeModel<VideoModel> {
         'isLocal',
         'include',
         'includeScheduledLive',
-        'displayOnlyForFollower',
+        'followScope',
         'hasFiles',
         'accountId',
         'includeCollaborations',
@@ -1332,7 +1328,7 @@ export class VideoModel extends SequelizeModel<VideoModel> {
     stateOneOf?: VideoStateType[]
     includeScheduledLive?: boolean
 
-    displayOnlyForFollower: DisplayOnlyForFollowerOptions | null
+    followScope: VideosFollowScope | null
 
     user?: MUserAccountId
 
@@ -1395,7 +1391,7 @@ export class VideoModel extends SequelizeModel<VideoModel> {
         'hasWebVideoFiles',
         'uuids',
         'search',
-        'displayOnlyForFollower',
+        'followScope',
         'excludeAlreadyWatched'
       ]),
 
@@ -1648,9 +1644,9 @@ export class VideoModel extends SequelizeModel<VideoModel> {
       count: 0,
       sort: '-publishedAt',
       nsfw: null,
-      displayOnlyForFollower: {
-        actorId: serverActor.id,
-        orLocalVideos: true
+      followScope: {
+        type: 'instance' as const,
+        serverActorId: serverActor.id
       }
     }
 
@@ -1673,7 +1669,7 @@ export class VideoModel extends SequelizeModel<VideoModel> {
       sort: '-publishedAt',
       nsfw: null,
       isLocal: true,
-      displayOnlyForFollower: null,
+      followScope: null,
       privacyOneOf: [ videoPrivacy ],
       skipPrivateIncludeCheck: true
     })
@@ -1825,9 +1821,9 @@ export class VideoModel extends SequelizeModel<VideoModel> {
       sort: 'random',
       count,
       serverAccountIdForBlock: serverActor.Account.id,
-      displayOnlyForFollower: {
-        actorId: serverActor.id,
-        orLocalVideos: true
+      followScope: {
+        type: 'instance' as const,
+        serverActorId: serverActor.id
       },
       trendingDays: CONFIG.TRENDING.VIDEOS.INTERVAL_DAYS
     }
@@ -1841,7 +1837,7 @@ export class VideoModel extends SequelizeModel<VideoModel> {
   // Group available videos by ranges of idsPerPage ids, so pages don't shift when a video is deleted
   static async listIdRangePages (
     options:
-      & Pick<BuildVideosListQueryOptions, 'nsfw' | 'nsfwFlagsIncluded' | 'nsfwFlagsExcluded' | 'isLocal' | 'displayOnlyForFollower'>
+      & Pick<BuildVideosListQueryOptions, 'nsfw' | 'nsfwFlagsIncluded' | 'nsfwFlagsExcluded' | 'isLocal' | 'followScope'>
       & {
         idsPerPage: number
       }
@@ -1850,7 +1846,7 @@ export class VideoModel extends SequelizeModel<VideoModel> {
     const idsPerPage = forceNumber(options.idsPerPage)
 
     const queryOptions: BuildVideosListQueryOptions = {
-      ...pick(options, [ 'nsfw', 'nsfwFlagsIncluded', 'nsfwFlagsExcluded', 'isLocal', 'displayOnlyForFollower' ]),
+      ...pick(options, [ 'nsfw', 'nsfwFlagsIncluded', 'nsfwFlagsExcluded', 'isLocal', 'followScope' ]),
 
       attributes: [
         `("video"."id" - 1) / ${idsPerPage} + 1 AS "page"`,
@@ -1906,7 +1902,7 @@ export class VideoModel extends SequelizeModel<VideoModel> {
       sort: '-total',
       videoChannelId,
       videoPlaylistId,
-      displayOnlyForFollower: null,
+      followScope: null,
       serverAccountIdForBlock: null,
       trendingDays: CONFIG.TRENDING.VIDEOS.INTERVAL_DAYS
     }

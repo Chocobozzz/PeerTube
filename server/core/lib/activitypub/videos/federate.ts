@@ -75,16 +75,12 @@ export async function federateVideoIfNeeded (options: {
   if (!alreadyShared) {
     await sendCreateVideo(video, transaction)
 
-    await Promise.all([
-      shareByServerIfNeeded({ video, skipFederation: false, transaction }),
-      shareByVideoChannelIfNeeded({ video, skipFederation: false, transaction })
-    ])
+    await shareByServerIfNeeded({ video, skipFederation: false, transaction })
+    await shareByVideoChannelIfNeeded({ video, skipFederation: false, transaction })
   } else {
     // Keep send update after these functions, so it takes into account new shares created
-    await Promise.all([
-      shareByServerIfNeeded({ video, skipFederation: true, transaction }),
-      shareByVideoChannelIfNeeded({ video, skipFederation: true, transaction })
-    ])
+    await shareByServerIfNeeded({ video, skipFederation: true, transaction })
+    await shareByVideoChannelIfNeeded({ video, skipFederation: true, transaction })
 
     await sendUpdateVideo(video, transaction, overriddenByActor)
   }

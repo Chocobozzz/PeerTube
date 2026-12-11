@@ -7,7 +7,7 @@ import {
   type FileStorageType
 } from '@peertube/peertube-models'
 import { getLowercaseExtension } from '@peertube/peertube-node-utils'
-import { afterCommitIfTransaction } from '@server/helpers/database-utils.js'
+import { afterCommitIfTransaction, runQueryTasks } from '@server/helpers/database-utils.js'
 import { removeCachedFile } from '@server/lib/object-storage/cache.js'
 import { buildCommonFileObjectStorageUrl, removeCommonFileObjectStorage } from '@server/lib/object-storage/common-files.js'
 import { MActorId, MActorImage, MActorImageFormattable, MActorImagePath } from '@server/types/models/index.js'
@@ -142,9 +142,10 @@ export class ActorImageModel extends SequelizeModel<ActorImageModel> {
   }
 
   static async listActorImages (actor: MActorId, transaction?: Transaction) {
-    const promises = [ ActorImageType.AVATAR, ActorImageType.BANNER ].map(type => ActorImageModel.listByActor(actor, type, transaction))
-
-    const [ avatars, banners ] = await Promise.all(promises)
+    const [ avatars, banners ] = await runQueryTasks(transaction, [
+      () => ActorImageModel.listByActor(actor, ActorImageType.AVATAR, transaction),
+      () => ActorImageModel.listByActor(actor, ActorImageType.BANNER, transaction)
+    ])
 
     return { avatars, banners }
   }

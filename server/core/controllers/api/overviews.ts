@@ -125,9 +125,9 @@ async function getVideos (
     start: 0,
     count: 12,
     sort: '-createdAt',
-    displayOnlyForFollower: {
-      actorId: serverActor.id,
-      orLocalVideos: true
+    followScope: {
+      type: 'instance' as const,
+      serverActorId: serverActor.id
     },
     user: res.locals.oauth ? res.locals.oauth.token.User : undefined,
     countVideos: false,

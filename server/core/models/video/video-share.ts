@@ -1,3 +1,4 @@
+import { runQueryTasks } from '@server/helpers/database-utils.js'
 import { forceNumber } from '@peertube/peertube-core-utils'
 import { literal, Op, QueryTypes, Transaction } from 'sequelize'
 import { AllowNull, BelongsTo, Column, CreatedAt, DataType, ForeignKey, Is, Scopes, Table, UpdatedAt } from 'sequelize-typescript'
@@ -186,9 +187,9 @@ export class VideoShareModel extends SequelizeModel<VideoShareModel> {
       transaction: t
     }
 
-    return Promise.all([
-      VideoShareModel.count(query),
-      VideoShareModel.findAll(query)
+    return runQueryTasks(t, [
+      () => VideoShareModel.count(query),
+      () => VideoShareModel.findAll(query)
     ]).then(([ total, data ]) => ({ total, data }))
   }
 

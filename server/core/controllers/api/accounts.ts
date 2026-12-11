@@ -235,11 +235,11 @@ async function listAccountVideos (req: express.Request, res: express.Response) {
 
   const account = res.locals.account
 
-  const displayOnlyForFollower = isUserAbleToSearchRemoteURI(res)
+  const followScope = isUserAbleToSearchRemoteURI(res)
     ? null
     : {
-      actorId: serverActor.id,
-      orLocalVideos: true
+      type: 'instance' as const,
+      serverActorId: serverActor.id
     }
 
   const countVideos = getCountVideos(req)
@@ -250,7 +250,7 @@ async function listAccountVideos (req: express.Request, res: express.Response) {
     ...buildNSFWFilters({ req, res }),
     ...buildAIUsageFilters({ req, res }),
 
-    displayOnlyForFollower,
+    followScope,
     accountId: account.id,
     user: res.locals.oauth ? res.locals.oauth.token.User : undefined,
     countVideos

@@ -1,3 +1,4 @@
+import { runQueryTasks } from '@server/helpers/database-utils.js'
 import { PlaylistElementObject, VideoPlaylistElement, VideoPlaylistElementType, VideoPrivacy } from '@peertube/peertube-models'
 import { InternalEventEmitter } from '@server/lib/internal-event-emitter.js'
 import { PROTECTED_VIDEO_PRIVACIES } from '@server/lib/video-privacy.js'
@@ -278,9 +279,9 @@ export class VideoPlaylistElementModel extends SequelizeModel<VideoPlaylistEleme
       }
     }
 
-    return Promise.all([
-      VideoPlaylistElementModel.count(getQuery(true)),
-      VideoPlaylistElementModel.findAll(getQuery(false))
+    return runQueryTasks(t, [
+      () => VideoPlaylistElementModel.count(getQuery(true)),
+      () => VideoPlaylistElementModel.findAll(getQuery(false))
     ]).then(([ total, rows ]) => ({
       total,
       data: rows.map(e => e.url)

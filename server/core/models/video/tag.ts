@@ -79,18 +79,19 @@ export class TagModel extends SequelizeModel<TagModel> {
       .then(data => data.map(d => d.name))
   }
 
-  static findOrCreateMultiple (options: {
+  static async findOrCreateMultiple (options: {
     tags: string[]
     transaction?: Transaction
   }): Promise<MTag[]> {
     const { tags, transaction } = options
 
-    if (tags === null) return Promise.resolve([])
+    if (tags === null) return []
 
-    const uniqueTags = new Set(tags)
+    const result: MTag[] = []
 
-    const tasks = Array.from(uniqueTags).map(tag => {
-      const query = {
+    for (const tag of new Set(tags)) {
+      // Sequentially: concurrent queries are not supported in a transaction
+      const [ tagInstance ] = await this.findOrCreate({
         where: {
           name: tag
         },
@@ -98,12 +99,11 @@ export class TagModel extends SequelizeModel<TagModel> {
           name: tag
         },
         transaction
-      }
+      })
 
-      return this.findOrCreate(query)
-        .then(([ tagInstance ]) => tagInstance)
-    })
+      result.push(tagInstance)
+    }
 
-    return Promise.all(tasks)
+    return result
   }
 }

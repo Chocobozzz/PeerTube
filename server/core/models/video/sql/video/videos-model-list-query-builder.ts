@@ -1,3 +1,4 @@
+import { runQueryTasks } from '@server/helpers/database-utils.js'
 import { pick } from '@peertube/peertube-core-utils'
 import { VideoInclude } from '@peertube/peertube-models'
 import { getServerActor } from '@server/models/application/application.js'
@@ -55,9 +56,9 @@ export class VideosModelListQueryBuilder extends AbstractVideoQueryBuilder {
           includeInfohashes: true
         }
 
-        const [ rowsWebVideoFiles, rowsStreamingPlaylist ] = await Promise.all([
-          this.webVideoFilesQueryBuilder.queryWebVideos(fileQueryOptions),
-          this.streamingPlaylistFilesQueryBuilder.queryStreamingPlaylistVideos(fileQueryOptions)
+        const [ rowsWebVideoFiles, rowsStreamingPlaylist ] = await runQueryTasks(options.transaction, [
+          () => this.webVideoFilesQueryBuilder.queryWebVideos(fileQueryOptions),
+          () => this.streamingPlaylistFilesQueryBuilder.queryStreamingPlaylistVideos(fileQueryOptions)
         ])
 
         return this.videoModelBuilder.buildVideosFromRows({

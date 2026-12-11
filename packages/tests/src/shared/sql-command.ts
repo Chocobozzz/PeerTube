@@ -102,6 +102,20 @@ export class SQLCommand {
     )
   }
 
+  createActorFollow (options: {
+    followerActorUrl: string
+    targetActorUrl: string
+  }) {
+    const { followerActorUrl, targetActorUrl } = options
+
+    return this.updateQuery(
+      `INSERT INTO "actorFollow" ("state", "score", "actorId", "targetActorId", "createdAt", "updatedAt") VALUES (` +
+        `'accepted', 5000, (SELECT "id" FROM "actor" WHERE "url" = :followerActorUrl), ` +
+        `(SELECT "id" FROM "actor" WHERE "url" = :targetActorUrl), NOW(), NOW())`,
+      { followerActorUrl, targetActorUrl }
+    )
+  }
+
   setActorField (to: string, field: string, value: string) {
     return this.updateQuery(`UPDATE actor SET ${this.escapeColumnName(field)} = :value WHERE url = :to`, { value, to })
   }

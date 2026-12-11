@@ -130,9 +130,9 @@ async function generateVideoFeedForSubscriptions (req: express.Request, res: exp
     sort: req.query.sort || '-publishedAt',
     isLocal: req.query.isLocal,
     include: req.query.include | VideoInclude.FILES,
-    displayOnlyForFollower: {
-      actorId: res.locals.user.Account.Actor.id,
-      orLocalVideos: false
+    followScope: {
+      type: 'subscriptions' as const,
+      userActorId: res.locals.user.Account.Actor.id
     },
     user: res.locals.user
   })

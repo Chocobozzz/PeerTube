@@ -56,17 +56,18 @@ function buildTSQueryTerms (search: string) {
     .join(' & ')
 }
 
-export type DisplayOnlyForFollowerOptions = {
-  actorId: number
-  orLocalVideos: boolean
-}
+export type VideosFollowScope =
+  // Local videos + videos of actors (instances, channels, accounts) followed by the server
+  | { type: 'instance', serverActorId: number }
+  // Only videos of channels/accounts followed by the user, or shared by actors followed by the user
+  | { type: 'subscriptions', userActorId: number }
 
 export type BuildVideosListQueryOptions = {
   attributes?: string[]
 
   serverAccountIdForBlock: number
 
-  displayOnlyForFollower: DisplayOnlyForFollowerOptions
+  followScope: VideosFollowScope
 
   count: number
   start: number
@@ -306,11 +307,8 @@ export class VideosIdListQueryBuilder extends AbstractRunQuery {
       this.whereChannelOneOf(options.channelNameOneOf)
     }
 
-    // Every local video is displayed when the follower also accepts local videos: skip the costly follow constraint
-    const followConstraintIsNoop = options.isLocal === true && options.displayOnlyForFollower?.orLocalVideos === true
-
-    if (options.displayOnlyForFollower && !followConstraintIsNoop) {
-      this.whereFollowerActorId({ ...options.displayOnlyForFollower, isCount: options.isCount === true, sortColumn })
+    if (options.followScope) {
+      this.whereFollowScope(options.followScope, { isLocal: options.isLocal, isCount: options.isCount === true, sortColumn })
     }
 
     if (options.hasFiles === true) {
@@ -670,7 +668,28 @@ export class VideosIdListQueryBuilder extends AbstractRunQuery {
     this.replacements.channelOneOf = channelOneOf
   }
 
-  private whereFollowerActorId (options: { sortColumn: string, actorId: number, orLocalVideos: boolean, isCount: boolean }) {
+  private whereFollowScope (scope: VideosFollowScope, options: {
+    isLocal: boolean
+    isCount: boolean
+    sortColumn: string
+  }) {
+    if (scope.type === 'subscriptions') {
+      return this.whereInUserSubscriptions(scope.userActorId)
+    }
+
+    // Every local video is in the instance scope: skip the costly follow constraint
+    if (options.isLocal === true) return
+
+    return this.whereKnownByInstance(scope.serverActorId, options)
+  }
+
+  // The server may follow many actors (instances): use EXISTS, or a CTE for counts and complex sorts
+  private whereKnownByInstance (serverActorId: number, options: {
+    isCount: boolean
+    sortColumn: string
+  }) {
+    this.replacements.followerActorId = serverActorId
+
     const complexSorts = new Set([
       'trending',
       'hot',
@@ -687,7 +706,7 @@ export class VideosIdListQueryBuilder extends AbstractRunQuery {
       const targetActorIdQuery =
         `SELECT "targetActorId" FROM "actorFollow" WHERE "actorFollow"."actorId" = :followerActorId AND "actorFollow"."state" = 'accepted'`
 
-      let cteQuery = '"videoCandidates" AS (' +
+      const cteQuery = '"videoCandidates" AS (' +
         `SELECT "videoShare"."videoId" FROM "videoShare" WHERE "videoShare"."actorId" IN (${targetActorIdQuery}) ` +
         `UNION ` +
         `SELECT "video"."id" FROM "video" INNER JOIN "videoChannel" ON "videoChannel"."id" = "video"."channelId" ` +
@@ -697,13 +716,10 @@ export class VideosIdListQueryBuilder extends AbstractRunQuery {
         `SELECT "video"."id" FROM "video" INNER JOIN "videoChannel" ON "videoChannel"."id" = "video"."channelId" ` +
         `  INNER JOIN "account" ON "account"."id" = "videoChannel"."accountId" ` +
         `  INNER JOIN "actor" "accountActor" ON "account"."id" = "accountActor"."accountId" ` +
-        `  WHERE "accountActor"."id" IN (${targetActorIdQuery}) `
-
-      if (options.orLocalVideos) {
-        cteQuery += 'UNION SELECT "video"."id" FROM "video" WHERE "remote" = false'
-      }
-
-      cteQuery += ')'
+        `  WHERE "accountActor"."id" IN (${targetActorIdQuery}) ` +
+        `UNION ` +
+        `SELECT "video"."id" FROM "video" WHERE "remote" = false` +
+        ')'
 
       this.cte.push(cteQuery)
 
@@ -713,7 +729,7 @@ export class VideosIdListQueryBuilder extends AbstractRunQuery {
 
       // PostgreSQL evaluates OR operands in order: check the cheap local condition first to skip the EXISTS subquery for local videos
       const query = '(' +
-        (options.orLocalVideos ? '"video"."remote" = false OR ' : '') +
+        '"video"."remote" = false OR ' +
         '  EXISTS (' + // Videos shared by actors (instances, channels) we follow
         '    SELECT 1 FROM "videoShare" ' +
         '    INNER JOIN "actorFollow" "actorFollowShare" ON "actorFollowShare"."targetActorId" = "videoShare"."actorId" ' +
@@ -735,8 +751,31 @@ export class VideosIdListQueryBuilder extends AbstractRunQuery {
 
       this.and.push(query)
     }
+  }
 
-    this.replacements.followerActorId = options.actorId
+  // A user follows few actors: build the channel/video id lists once instead of using EXISTS. Includes:
+  //  * Videos of followed channels (or of channels of followed accounts)
+  //  * Videos shared by followed actors that are not channels (a channel only shares its own videos)
+  private whereInUserSubscriptions (userActorId: number) {
+    this.replacements.followerActorId = userActorId
+
+    const followedActorIdQuery =
+      `SELECT "targetActorId" FROM "actorFollow" WHERE "actorFollow"."actorId" = :followerActorId AND "actorFollow"."state" = 'accepted'`
+
+    this.and.push(
+      '(' +
+        '"video"."channelId" = ANY(ARRAY(' +
+        '  SELECT "videoChannel"."id" FROM "actor" ' +
+        '  INNER JOIN "videoChannel" ON "videoChannel"."id" = "actor"."videoChannelId" OR "videoChannel"."accountId" = "actor"."accountId" ' +
+        `  WHERE "actor"."id" IN (${followedActorIdQuery})` +
+        ')) ' +
+        'OR "video"."id" = ANY(ARRAY(' +
+        '  SELECT "videoShare"."videoId" FROM "videoShare" ' +
+        '  INNER JOIN "actor" ON "actor"."id" = "videoShare"."actorId" AND "actor"."videoChannelId" IS NULL ' +
+        `  WHERE "videoShare"."actorId" IN (${followedActorIdQuery})` +
+        '))' +
+        ')'
+    )
   }
 
   private whereFileExists () {

@@ -1,10 +1,10 @@
 import { CONSTRAINTS_FIELDS } from '@server/initializers/constants.js'
-import { AllowNull, BelongsToMany, Column, CreatedAt, DataType, Table, UpdatedAt } from 'sequelize-typescript'
-import { Transaction } from 'sequelize'
 import { MTracker } from '@server/types/models/server/tracker.js'
+import { Transaction } from 'sequelize'
+import { AllowNull, BelongsToMany, Column, CreatedAt, DataType, Table, UpdatedAt } from 'sequelize-typescript'
+import { SequelizeModel } from '../shared/sequelize-type.js'
 import { VideoModel } from '../video/video.js'
 import { VideoTrackerModel } from './video-tracker.js'
-import { SequelizeModel } from '../shared/sequelize-type.js'
 
 @Table({
   tableName: 'tracker',
@@ -49,12 +49,14 @@ export class TrackerModel extends SequelizeModel<TrackerModel> {
       .then(rows => rows.map(rows => rows.url))
   }
 
-  static findOrCreateTrackers (trackers: string[], transaction: Transaction): Promise<MTracker[]> {
-    if (trackers === null) return Promise.resolve([])
+  static async findOrCreateTrackers (trackers: string[], transaction: Transaction): Promise<MTracker[]> {
+    if (trackers === null) return []
 
-    const tasks: Promise<MTracker>[] = []
-    trackers.forEach(tracker => {
-      const query = {
+    const result: MTracker[] = []
+
+    for (const tracker of new Set(trackers)) {
+      // Sequentially: concurrent queries are not supported in a transaction
+      const [ trackerInstance ] = await TrackerModel.findOrCreate<MTracker>({
         where: {
           url: tracker
         },
@@ -62,13 +64,11 @@ export class TrackerModel extends SequelizeModel<TrackerModel> {
           url: tracker
         },
         transaction
-      }
+      })
 
-      const promise = TrackerModel.findOrCreate<MTracker>(query)
-        .then(([ trackerInstance ]) => trackerInstance)
-      tasks.push(promise)
-    })
+      result.push(trackerInstance)
+    }
 
-    return Promise.all(tasks)
+    return result
   }
 }

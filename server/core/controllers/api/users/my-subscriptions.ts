@@ -168,9 +168,9 @@ async function getUserSubscriptionVideos (req: express.Request, res: express.Res
     ...buildNSFWFilters({ req, res }),
     ...buildAIUsageFilters({ req, res }),
 
-    displayOnlyForFollower: {
-      actorId: user.Account.Actor.id,
-      orLocalVideos: false
+    followScope: {
+      type: 'subscriptions' as const,
+      userActorId: user.Account.Actor.id
     },
     user,
     countVideos

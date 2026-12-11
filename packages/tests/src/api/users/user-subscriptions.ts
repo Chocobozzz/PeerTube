@@ -1,6 +1,5 @@
 /* oxlint-disable @typescript-eslint/no-unused-expressions,@typescript-eslint/require-await */
 
-import { expect } from 'chai'
 import { VideoPrivacy } from '@peertube/peertube-models'
 import {
   cleanupTests,
@@ -13,9 +12,12 @@ import {
   SubscriptionsCommand,
   waitJobs
 } from '@peertube/peertube-server-commands'
+import { SQLCommand } from '@tests/shared/sql-command.js'
+import { expect } from 'chai'
 
 describe('Test users subscriptions', function () {
   let servers: PeerTubeServer[] = []
+  let sqlCommand: SQLCommand
   const users: { accessToken: string }[] = []
   let video3UUID: string
 
@@ -610,7 +612,116 @@ describe('Test users subscriptions', function () {
     })
   })
 
+  describe('Subscription videos of followed accounts and of actors sharing videos', function () {
+    let followerToken: string
+    let followerAccountId: number
+    let followerFeedToken: string
+
+    const ownerVideoNames = [ 'scope owner video 1', 'scope owner video 2' ]
+    const server2VideoNames = [ 'video 1-2', 'video 2-2' ]
+
+    async function listAllNames (query: { sort?: string, isLocal?: boolean } = {}) {
+      const names: string[] = []
+      let total: number
+
+      for (let start = 0;; start += 2) {
+        const body = await servers[0].videos.listMySubscriptionVideos({ token: followerToken, start, count: 2, ...query })
+
+        if (total === undefined) total = body.total
+        expect(body.total).to.equal(total)
+
+        names.push(...body.data.map(v => v.name))
+        if (body.data.length < 2) break
+      }
+
+      expect(names).to.have.lengthOf(total)
+
+      return names
+    }
+
+    async function checkFeed (expectedNames: string[]) {
+      const json = await servers[0].feed.getJSON({
+        feed: 'subscriptions',
+        query: { accountId: followerAccountId, token: followerFeedToken },
+        ignoreCache: true
+      })
+
+      const titles = JSON.parse(json).items.map((i: { title: string }) => i.title)
+      expect(titles).to.have.members(expectedNames)
+    }
+
+    before(async function () {
+      this.timeout(120000)
+
+      sqlCommand = new SQLCommand(servers[0])
+
+      const owner = await servers[0].users.generate('scope_owner')
+      const channel2 = await servers[0].channels.create({ token: owner.token, attributes: { name: 'scope_owner_channel2' } })
+
+      await servers[0].videos.upload({ token: owner.token, attributes: { name: ownerVideoNames[0] } })
+      await servers[0].videos.upload({ token: owner.token, attributes: { name: ownerVideoNames[1], channelId: channel2.id } })
+
+      const follower = await servers[0].users.generate('scope_follower')
+      followerToken = follower.token
+
+      const me = await servers[0].users.getMyInfo({ token: followerToken })
+      followerAccountId = me.account.id
+
+      const scopedTokens = await servers[0].users.getMyScopedTokens({ token: followerToken })
+      followerFeedToken = scopedTokens.feedToken
+
+      await waitJobs(servers)
+    })
+
+    it('Should list videos of every channel of a followed account', async function () {
+      await sqlCommand.createActorFollow({
+        followerActorUrl: servers[0].url + '/accounts/scope_follower',
+        targetActorUrl: servers[0].url + '/accounts/scope_owner'
+      })
+
+      const names = await listAllNames()
+      expect(names).to.have.members(ownerVideoNames)
+
+      await checkFeed(ownerVideoNames)
+    })
+
+    it('Should list videos shared by a followed actor that is not a channel', async function () {
+      await sqlCommand.createActorFollow({
+        followerActorUrl: servers[0].url + '/accounts/scope_follower',
+        targetActorUrl: servers[1].url + '/accounts/peertube'
+      })
+
+      const names = await listAllNames()
+      expect(names).to.have.members([ ...ownerVideoNames, ...server2VideoNames ])
+
+      await checkFeed([ ...ownerVideoNames, ...server2VideoNames ])
+    })
+
+    it('Should not duplicate a video from a followed channel that is also shared by a followed actor', async function () {
+      this.timeout(60000)
+
+      await servers[0].subscriptions.add({ token: followerToken, targetUri: 'user2_channel@' + servers[1].host })
+      await waitJobs(servers)
+
+      const expected = [ ...ownerVideoNames, ...server2VideoNames ]
+
+      for (const sort of [ '-publishedAt', 'name', '-trending', '-hot', '-likes' ]) {
+        const names = await listAllNames({ sort })
+        expect(names, sort).to.have.members(expected)
+      }
+
+      await checkFeed(expected)
+    })
+
+    it('Should filter local videos among subscription videos', async function () {
+      const names = await listAllNames({ isLocal: true })
+      expect(names).to.have.members(ownerVideoNames)
+    })
+  })
+
   after(async function () {
+    await sqlCommand?.cleanup()
+
     await cleanupTests(servers)
   })
 })

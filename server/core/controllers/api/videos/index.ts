@@ -178,9 +178,9 @@ async function listVideos (req: express.Request, res: express.Response) {
     ...buildNSFWFilters({ req, res }),
     ...buildAIUsageFilters({ req, res }),
 
-    displayOnlyForFollower: {
-      actorId: serverActor.id,
-      orLocalVideos: true
+    followScope: {
+      type: 'instance' as const,
+      serverActorId: serverActor.id
     },
     user: res.locals.oauth ? res.locals.oauth.token.User : undefined,
     trendingMaxVideosPerChannel: CONFIG.TRENDING.VIDEOS.MAX_VIDEOS_PER_CHANNEL,

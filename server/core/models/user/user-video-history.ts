@@ -67,7 +67,7 @@ export class UserVideoHistoryModel extends SequelizeModel<UserVideoHistoryModel>
       search,
       sort: '-userVideoHistory.updatedAt',
       nsfw: null, // All
-      displayOnlyForFollower: null,
+      followScope: null,
       user,
       historyOfUser: user
     })

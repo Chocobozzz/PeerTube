@@ -118,9 +118,9 @@ async function searchVideosDB (query: VideosSearchQueryAfterSanitize, req: expre
       ...buildNSFWFilters({ req, res }),
       ...buildAIUsageFilters({ req, res }),
 
-      displayOnlyForFollower: {
-        actorId: serverActor.id,
-        orLocalVideos: true
+      followScope: {
+        type: 'instance' as const,
+        serverActorId: serverActor.id
       },
 
       countVideos: getCountVideos(req),

@@ -1,7 +1,7 @@
 import { ActorFollow, type FollowState } from '@peertube/peertube-models'
 import { isTestInstance } from '@peertube/peertube-node-utils'
 import { isActivityPubUrlValid } from '@server/helpers/custom-validators/activitypub/misc.js'
-import { afterCommitIfTransaction } from '@server/helpers/database-utils.js'
+import { afterCommitIfTransaction, runQueryTasks } from '@server/helpers/database-utils.js'
 import { getServerActor } from '@server/models/application/application.js'
 import {
   MActor,
@@ -807,29 +807,32 @@ export class ActorFollowModel extends SequelizeModel<ActorFollowModel> {
 
     if (selectTotal) selections.push('COUNT(*) AS "total"')
 
-    const tasks: Promise<any>[] = []
+    const tasks: (() => Promise<any>)[] = []
 
-    for (const selection of selections) {
+    for (const [ index, selection ] of selections.entries()) {
       let query = 'SELECT ' + selection + ' FROM "actor" ' +
         'INNER JOIN "actorFollow" ON "actorFollow"."' + firstJoin + '" = "actor"."id" ' +
         'INNER JOIN "actor" AS "Follows" ON "actorFollow"."' + secondJoin + '" = "Follows"."id" ' +
         `WHERE "actor"."id" = ANY ($actorIds) AND "actorFollow"."state" = 'accepted' AND ${columnUrlExpr} IS NOT NULL `
 
-      if (count !== undefined) query += 'LIMIT ' + count
-      if (start !== undefined) query += ' OFFSET ' + start
+      // Do not paginate count query
+      if (index === 0) {
+        if (count !== undefined) query += 'LIMIT ' + count
+        if (start !== undefined) query += ' OFFSET ' + start
+      }
 
       const options = {
         bind: { actorIds },
         type: QueryTypes.SELECT,
         transaction: t
       }
-      tasks.push(ActorFollowModel.sequelize.query(query, options))
+      tasks.push(() => ActorFollowModel.sequelize.query(query, options))
     }
 
-    const [ followers, resDataTotal ] = await Promise.all(tasks)
+    const [ followers, resDataTotal ] = await runQueryTasks(t, tasks)
 
     return {
-      data: followers.map(f => ({ selectionUrl: f.selectionUrl, createdAt: f.createdAt })) as { selectionUrl: string, createdAt: string }[],
+      data: followers.map(f => ({ selectionUrl: f.selectionUrl })) as { selectionUrl: string }[],
 
       total: selectTotal
         ? parseInt(resDataTotal?.[0]?.total || 0, 10)

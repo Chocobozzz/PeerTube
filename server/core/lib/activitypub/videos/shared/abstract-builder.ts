@@ -269,15 +269,17 @@ export abstract class APVideoAbstractBuilder {
       await removeRedundanciesOfStreamingPlaylist(toDelete[0].videoStreamingPlaylistId, t)
     }
 
-    // Update or add other one
-    const upsertTasks = toCreate.map(async ({ file, infoHash }) => {
+    // Update or add other one, sequentially: concurrent queries are not supported in a transaction
+    const newFiles: MVideoFile[] = []
+
+    for (const { file, infoHash } of toCreate) {
       const newFile = await VideoFileModel.customUpsert(file, mode, t)
 
       newFile.InfoHash = await VideoInfohashModel.replaceFileInfohash(newFile.id, infoHash, t)
 
-      return newFile
-    })
+      newFiles.push(newFile)
+    }
 
-    return Promise.all(upsertTasks)
+    return newFiles
   }
 }

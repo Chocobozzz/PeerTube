@@ -1,4 +1,5 @@
 import { LiveVideoSchedule } from '@peertube/peertube-models'
+import { runQueryTasks } from '@server/helpers/database-utils.js'
 import { Transaction } from 'sequelize'
 import { AllowNull, BelongsTo, Column, CreatedAt, ForeignKey, Table, UpdatedAt } from 'sequelize-typescript'
 import { SequelizeModel } from '../shared/index.js'
@@ -50,12 +51,15 @@ export class VideoLiveScheduleModel extends SequelizeModel<VideoLiveScheduleMode
   }
 
   static addToLiveId (id: number, schedules: (Date | string)[], t?: Transaction): Promise<VideoLiveScheduleModel[]> {
-    return Promise.all(schedules.map(startAt => {
-      return VideoLiveScheduleModel.create({
-        liveVideoId: id,
-        startAt: new Date(startAt)
-      }, { transaction: t })
-    }))
+    return runQueryTasks(
+      t,
+      schedules.map(startAt => () => {
+        return VideoLiveScheduleModel.create({
+          liveVideoId: id,
+          startAt: new Date(startAt)
+        }, { transaction: t })
+      })
+    )
   }
 
   toFormattedJSON (): LiveVideoSchedule {

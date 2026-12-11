@@ -40,9 +40,9 @@ export async function listRecommendedVideos (options: ListRecommendedVideosOptio
     aiUsageOneOf: options.aiUsageOneOf,
     languageOneOf: options.languageOneOf,
 
-    displayOnlyForFollower: {
-      actorId: serverActor.id,
-      orLocalVideos: true
+    followScope: {
+      type: 'instance' as const,
+      serverActorId: serverActor.id
     },
 
     user,

@@ -411,11 +411,11 @@ async function listVideoChannelVideos (req: express.Request, res: express.Respon
 
   const videoChannelInstance = res.locals.videoChannel
 
-  const displayOnlyForFollower = isUserAbleToSearchRemoteURI(res)
+  const followScope = isUserAbleToSearchRemoteURI(res)
     ? null
     : {
-      actorId: serverActor.id,
-      orLocalVideos: true
+      type: 'instance' as const,
+      serverActorId: serverActor.id
     }
 
   const countVideos = getCountVideos(req)
@@ -426,7 +426,7 @@ async function listVideoChannelVideos (req: express.Request, res: express.Respon
     ...buildNSFWFilters({ req, res }),
     ...buildAIUsageFilters({ req, res }),
 
-    displayOnlyForFollower,
+    followScope,
     videoChannelId: videoChannelInstance.id,
     user: res.locals.oauth ? res.locals.oauth.token.User : undefined,
     countVideos

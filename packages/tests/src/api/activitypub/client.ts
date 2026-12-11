@@ -358,6 +358,15 @@ describe('Test ActivityPub', function () {
     }
   })
 
+  it('Should return the total of a followers collection on any page', async function () {
+    for (const page of [ 1, 2 ]) {
+      const { body } = await makeActivityPubGetRequest(servers[0].url, '/accounts/peertube/followers?page=' + page, HttpStatusCode.OK_200)
+
+      expect(body.type).to.equal('OrderedCollectionPage')
+      expect(body.totalItems).to.equal(1)
+    }
+  })
+
   it('Should not return private video or private playlist', async function () {
     await makeActivityPubGetRequest(servers[0].url, '/videos/watch/' + privateVideo.uuid, HttpStatusCode.UNAUTHORIZED_401)
     await makeActivityPubGetRequest(servers[0].url, '/video-playlists/' + privatePlaylist.uuid, HttpStatusCode.UNAUTHORIZED_401)

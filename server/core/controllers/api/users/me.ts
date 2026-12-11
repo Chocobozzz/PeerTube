@@ -164,7 +164,7 @@ async function listMyVideos (req: express.Request, res: express.Response) {
 
       user,
       accountId: user.Account.id,
-      displayOnlyForFollower: null,
+      followScope: null,
 
       videoChannelId: res.locals.videoChannel?.id,
       channelNameOneOf: req.query.channelNameOneOf,
