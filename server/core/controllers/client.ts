@@ -228,7 +228,7 @@ async function generateManifest (req: express.Request, res: express.Response) {
     }))
     : defaultIcons
 
-  return res.json({
+  const manifest = await Hooks.wrapObject({
     name: CONFIG.INSTANCE.NAME,
     short_name: CONFIG.INSTANCE.NAME,
     start_url: '/',
@@ -237,7 +237,9 @@ async function generateManifest (req: express.Request, res: express.Response) {
     description: CONFIG.INSTANCE.SHORT_DESCRIPTION,
     display: 'standalone',
     icons
-  })
+  }, 'filter:pwa.manifest.result')
+
+  return res.json(manifest)
 }
 
 function serveClientOverride (path: string) {

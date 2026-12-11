@@ -848,6 +848,21 @@ describe('Test plugin filter hooks', function () {
     })
   })
 
+  describe('PWA manifest filters', function () {
+    it('Should run filter:pwa.manifest.result', async function () {
+      const res = await makeGetRequest({ url: servers[0].url, path: '/manifest.webmanifest', expectedStatus: HttpStatusCode.OK_200 })
+
+      expect(res.body.name).to.equal('PeerTube')
+      expect(res.body.theme_color).to.equal('#2f5fd0')
+      expect(res.body.icons.find(i => i.purpose === 'maskable')).to.deep.equal({
+        src: '/plugins/test/static/maskable.png',
+        sizes: '512x512',
+        type: 'image/png',
+        purpose: 'maskable'
+      })
+    })
+  })
+
   describe('Search filters', function () {
     before(async function () {
       await servers[0].config.updateExistingConfig({

@@ -540,6 +540,19 @@ async function register ({ registerHook, registerSetting, settingsManager, stora
   // ---------------------------------------------------------------------------
 
   registerHook({
+    target: 'filter:pwa.manifest.result',
+    handler: manifest => {
+      return {
+        ...manifest,
+        theme_color: '#2f5fd0',
+        icons: manifest.icons.concat({ src: '/plugins/test/static/maskable.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' })
+      }
+    }
+  })
+
+  // ---------------------------------------------------------------------------
+
+  registerHook({
     target: 'filter:api.server.stats.get.result',
     handler: (result) => {
       return { ...result, customStats: 14 }

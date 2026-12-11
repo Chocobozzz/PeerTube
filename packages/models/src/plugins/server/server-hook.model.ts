@@ -197,7 +197,10 @@ export const serverFilterHookObject = {
   'filter:sitemap.pages.list.result': true,
 
   // Peertube >= 9.1
-  'filter:email.message.result': true
+  'filter:email.message.result': true,
+
+  // Peertube >= 9.1
+  'filter:pwa.manifest.result': true
 }
 
 export type ServerFilterHookName = keyof typeof serverFilterHookObject
