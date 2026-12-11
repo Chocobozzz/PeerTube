@@ -8,6 +8,7 @@ import {
   parseChapters,
   redactRTMPStreamKeys,
   redactSignedUrls,
+  sliceWithoutSplittingGraphemes,
   sliceWithoutSplittingSurrogates,
   timeToInt
 } from '@peertube/peertube-core-utils'
@@ -269,6 +270,29 @@ describe('Slice without splitting surrogates', function () {
     expect(sliceWithoutSplittingSurrogates('a😀b', 2)).to.equal('a')
     expect(sliceWithoutSplittingSurrogates('a😀b', 3)).to.equal('a😀')
     expect(sliceWithoutSplittingSurrogates('😀😀', 3)).to.equal('😀')
+  })
+})
+
+describe('Slice without splitting graphemes', function () {
+  it('Should slice like String.prototype.slice', function () {
+    expect(sliceWithoutSplittingGraphemes('hello world', 5)).to.equal('hello')
+    expect(sliceWithoutSplittingGraphemes('hello', 10)).to.equal('hello')
+    expect(sliceWithoutSplittingGraphemes('hello', 0)).to.equal('')
+    expect(sliceWithoutSplittingGraphemes('hello', -1)).to.equal('')
+  })
+
+  it('Should drop a grapheme cluster that does not fit', function () {
+    // '😀' is 2 code units
+    expect(sliceWithoutSplittingGraphemes('a😀b', 2)).to.equal('a')
+    expect(sliceWithoutSplittingGraphemes('a😀b', 3)).to.equal('a😀')
+
+    // ZWJ family emoji is 8 code units
+    expect(sliceWithoutSplittingGraphemes('a👨‍👩‍👧b', 5)).to.equal('a')
+    expect(sliceWithoutSplittingGraphemes('a👨‍👩‍👧b', 9)).to.equal('a👨‍👩‍👧')
+
+    // 'e' + combining acute accent is 2 code units
+    expect(sliceWithoutSplittingGraphemes('ae\u0301b', 2)).to.equal('a')
+    expect(sliceWithoutSplittingGraphemes('ae\u0301b', 3)).to.equal('ae\u0301')
   })
 })
 
