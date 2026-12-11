@@ -21,12 +21,12 @@ peertube_directory=$(basename $(pwd))
 
 npm run build -- --source-map
 
-# Clean up declaration files
+# Clean up declaration/build info files
 find dist/ packages/core-utils/dist/ \
   packages/ffmpeg/dist/ \
   packages/node-utils/dist/ \
   packages/models/dist/ \
-  \( -name '*.d.ts' -o -name '*.d.ts.map' \) -type f -delete
+  \( -name '*.d.ts' -o -name '*.d.ts.map' -o -name '*.tsbuildinfo' \) -type f -delete
 
 nightly_version="nightly-$today"
 sed -i 's/"version": "\([^"]\+\)"/"version": "\1-'"$nightly_version"'"/' ./package.json

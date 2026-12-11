@@ -1,11 +1,15 @@
-import { defineConfig } from 'vite'
-import { resolve } from 'path'
-import { nodePolyfills } from 'vite-plugin-node-polyfills'
-import { dirname } from 'path'
+import { dirname, resolve } from 'path'
 import { fileURLToPath } from 'url'
+import { defineConfig } from 'vite'
 import checker from 'vite-plugin-checker'
 
-import { getCSSConfig, getAliasConfig } from '../build-tools/vite-utils.js'
+import {
+  getAliasConfig,
+  getCSSConfig,
+  getNodePolyfillsPlugin,
+  getResolveConditions,
+  shouldInlineAsset
+} from '../build-tools/vite-utils.js'
 
 const nodeConfig = process.env.NODE_CONFIG
   ? JSON.parse(process.env.NODE_CONFIG)
@@ -50,7 +54,14 @@ export default defineConfig(({ mode }) => {
     },
 
     resolve: {
-      alias: getAliasConfig(root),
+      alias: [
+        ...getAliasConfig(root),
+
+        // Bundle the player from its sources, built files are only used by Angular
+        { find: /^@peertube\/player$/, replacement: resolve(root, 'src', 'standalone', 'player', 'src', 'index.ts') }
+      ],
+
+      conditions: getResolveConditions()
     },
 
     css: getCSSConfig(root),
@@ -61,6 +72,8 @@ export default defineConfig(({ mode }) => {
       sourcemap: mode === 'development',
 
       target: [ 'firefox78', 'ios14' ],
+
+      assetsInlineLimit: shouldInlineAsset,
 
       rolldownOptions: {
         input: {
@@ -77,7 +90,7 @@ export default defineConfig(({ mode }) => {
         }
       }),
 
-      nodePolyfills()
+      getNodePolyfillsPlugin(root)
     ]
   }
 })

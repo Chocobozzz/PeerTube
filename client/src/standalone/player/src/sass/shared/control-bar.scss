@@ -108,7 +108,7 @@ $chapter-marker-size: 9px;
 
   .vjs-next-video,
   .vjs-previous-video {
-    @include inject-icon("./svg/next.svg", 15px);
+    @include inject-icon(url("../svg/next.svg"), 15px);
   }
 
   .vjs-previous-video .vjs-icon-placeholder {
@@ -228,7 +228,7 @@ $chapter-marker-size: 9px;
     width: var(--button-width);
 
     @include disable-outline;
-    @include inject-icon("./svg/settings.svg", calc(var(--icon-size) - 4px));
+    @include inject-icon(url("../svg/settings.svg"), calc(var(--icon-size) - 4px));
   }
 
   .vjs-fullscreen-control {
@@ -236,7 +236,7 @@ $chapter-marker-size: 9px;
     margin-inline-start: 2px;
 
     @include disable-outline;
-    @include inject-icon("./svg/fullscreen.svg", var(--icon-size));
+    @include inject-icon(url("../svg/fullscreen.svg"), var(--icon-size));
   }
 
   .vjs-peertube-link {
@@ -261,7 +261,7 @@ $chapter-marker-size: 9px;
     cursor: pointer;
 
     @include disable-outline;
-    @include inject-icon("./svg/theater.svg", calc(var(--icon-size) - 4px));
+    @include inject-icon(url("../svg/theater.svg"), calc(var(--icon-size) - 4px));
 
     .vjs-icon-placeholder {
       transition: transform 0.2s ease;
@@ -487,11 +487,11 @@ $chapter-marker-size: 9px;
     @include disable-outline;
 
     &:not(.vjs-vol-0) {
-      @include inject-icon("./svg/volume.svg", var(--icon-size));
+      @include inject-icon(url("../svg/volume.svg"), var(--icon-size));
     }
 
     &.vjs-vol-0 {
-      @include inject-icon("./svg/volume-mute.svg", var(--icon-size));
+      @include inject-icon(url("../svg/volume-mute.svg"), var(--icon-size));
     }
   }
 
@@ -540,15 +540,15 @@ $chapter-marker-size: 9px;
     }
 
     .vjs-play-control:not(.vjs-paused) {
-      @include inject-icon("./svg/theme-lucide/pause-lucide.svg", var(--icon-size));
+      @include inject-icon(url("../svg/theme-lucide/pause-lucide.svg"), var(--icon-size));
     }
 
     .vjs-play-control.vjs-paused:not(.vjs-ended) {
-      @include inject-icon("./svg/theme-lucide/play-lucide.svg", var(--icon-size));
+      @include inject-icon(url("../svg/theme-lucide/play-lucide.svg"), var(--icon-size));
     }
 
     .vjs-play-control.vjs-paused.vjs-ended {
-      @include inject-icon("./svg/theme-lucide/restart-lucide.svg", var(--icon-size));
+      @include inject-icon(url("../svg/theme-lucide/restart-lucide.svg"), var(--icon-size));
     }
 
     .vjs-peertube {
@@ -556,35 +556,35 @@ $chapter-marker-size: 9px;
     }
 
     .vjs-settings {
-      @include update-icon("./svg/theme-lucide/settings-lucide.svg", var(--icon-size));
+      @include update-icon(url("../svg/theme-lucide/settings-lucide.svg"), var(--icon-size));
     }
 
     .vjs-fullscreen-control {
-      @include update-icon("./svg/theme-lucide/open-fullscreen-lucide.svg", var(--icon-size));
+      @include update-icon(url("../svg/theme-lucide/open-fullscreen-lucide.svg"), var(--icon-size));
     }
 
     .vjs-caption-toggle-control:not(.enabled) {
-      @include inject-icon("./svg/theme-lucide/cc-disabled-lucide.svg", var(--icon-size));
+      @include inject-icon(url("../svg/theme-lucide/cc-disabled-lucide.svg"), var(--icon-size));
     }
 
     .vjs-caption-toggle-control.enabled {
-      @include inject-icon("./svg/theme-lucide/cc-enabled-lucide.svg", var(--icon-size));
+      @include inject-icon(url("../svg/theme-lucide/cc-enabled-lucide.svg"), var(--icon-size));
     }
 
     .vjs-mute-control {
-      @include inject-icon("./svg/theme-lucide/volume-lucide.svg", var(--icon-size));
+      @include inject-icon(url("../svg/theme-lucide/volume-lucide.svg"), var(--icon-size));
     }
 
     .vjs-mute-control.vjs-vol-2 {
-      @include update-icon("./svg/theme-lucide/volume-2-lucide.svg", var(--icon-size));
+      @include update-icon(url("../svg/theme-lucide/volume-2-lucide.svg"), var(--icon-size));
     }
 
     .vjs-mute-control.vjs-vol-1 {
-      @include update-icon("./svg/theme-lucide/volume-1-lucide.svg", var(--icon-size));
+      @include update-icon(url("../svg/theme-lucide/volume-1-lucide.svg"), var(--icon-size));
     }
 
     .vjs-mute-control.vjs-vol-0 {
-      @include update-icon("./svg/theme-lucide/volume-0-lucide.svg", var(--icon-size));
+      @include update-icon(url("../svg/theme-lucide/volume-0-lucide.svg"), var(--icon-size));
     }
 
     .vjs-progress-control {
@@ -597,7 +597,7 @@ $chapter-marker-size: 9px;
 
     .vjs-next-video,
     .vjs-previous-video {
-      @include update-icon("./svg/theme-lucide/next-lucide.svg", var(--icon-size));
+      @include update-icon(url("../svg/theme-lucide/next-lucide.svg"), var(--icon-size));
     }
 
     .vjs-pt-live-control {
@@ -646,7 +646,7 @@ $chapter-marker-size: 9px;
 
 .video-js.vjs-peertube-theme-lucide.vjs-fullscreen .vjs-control-bar {
   .vjs-fullscreen-control {
-    @include update-icon("./svg/theme-lucide/close-fullscreen-lucide.svg", var(--icon-size));
+    @include update-icon(url("../svg/theme-lucide/close-fullscreen-lucide.svg"), var(--icon-size));
   }
 }
 

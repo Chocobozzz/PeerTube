@@ -72,12 +72,12 @@ npm run build -- --source-map
 rm -f "./client/dist/en-US/stats.json"
 rm -f "./client/dist/embed-stats.json"
 
-# Clean up declaration files
+# Clean up declaration/build info files
 find dist/ packages/core-utils/dist/ \
   packages/ffmpeg/dist/ \
   packages/node-utils/dist/ \
   packages/models/dist/ \
-  \( -name '*.d.ts' -o -name '*.d.ts.map' \) -type f -delete
+  \( -name '*.d.ts' -o -name '*.d.ts.map' -o -name '*.tsbuildinfo' \) -type f -delete
 
 # Creating the archives
 (
