@@ -1,5 +1,6 @@
 import { Routes, UrlMatchResult, UrlSegment } from '@angular/router'
 import { AVAILABLE_LOCALES } from '@peertube/peertube-core-utils'
+import { logger } from '@root-helpers/logger'
 import { MetaGuard } from './core'
 import { EmptyComponent } from './empty.component'
 import { HomepageRedirectComponent } from './homepage-redirect.component'
@@ -167,7 +168,13 @@ const routes: Routes = [
   },
   {
     path: 'w',
-    loadChildren: () => import('./+video-watch/routes'),
+    loadChildren: () => {
+      // The player is lazy loaded by the watch component: start to download it in parallel
+      import('@peertube/player')
+        .catch(err => logger.error('Cannot preload the player', err))
+
+      return import('./+video-watch/routes')
+    },
     data: {
       preload: 5000
     }

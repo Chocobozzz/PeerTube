@@ -32,7 +32,9 @@ import {
 } from '@app/core'
 import { HooksService } from '@app/core/plugins/hooks.service'
 import { getAPIUrl, getOriginUrl, isXPercentInViewport, scrollToTop, toBoolean } from '@app/helpers'
+import { DisplayHandlePipe } from '@app/shared/shared-main/common/display-handle.pipe'
 import { VideoCaptionService } from '@app/shared/shared-main/video-caption/video-caption.service'
+import { VideoAIUsageBadgeComponent } from '@app/shared/shared-main/video/video-ai-usage-badge.component'
 import { VideoChapterService } from '@app/shared/shared-main/video/video-chapter.service'
 import { VideoDetails } from '@app/shared/shared-main/video/video-details.model'
 import { VideoFileTokenService } from '@app/shared/shared-main/video/video-file-token.service'
@@ -60,17 +62,14 @@ import {
   VideoState,
   VideoStateType
 } from '@peertube/peertube-models'
-import {
-  cleanupVideoWatch,
-  getStoredTheater,
-  getStoredVideoWatchHistory,
+import type {
   HLSOptions,
   PeerTubePlayer,
   PeerTubePlayerConstructorOptions,
   PeerTubePlayerLoadOptions,
-  videojs,
   VideojsPlayer
 } from '@peertube/player'
+import { cleanupVideoWatch, getStoredTheater, getStoredVideoWatchHistory } from '@peertube/player/local-storage'
 import { logger } from '@root-helpers/logger'
 import { isP2PEnabled, videoRequiresFileToken, videoRequiresUserAuth } from '@root-helpers/video'
 import debug from 'debug'
@@ -85,15 +84,18 @@ import { ActionButtonsComponent, VideoWatchModalName } from './shared/action-but
 import { VideoCommentsComponent } from './shared/comment/video-comments.component'
 import { PrivacyConcernsComponent } from './shared/information/privacy-concerns.component'
 import { VideoAlertComponent } from './shared/information/video-alert.component'
-import { VideoAIUsageBadgeComponent } from '@app/shared/shared-main/video/video-ai-usage-badge.component'
 import { VideoAttributesComponent } from './shared/metadata/video-attributes.component'
 import { VideoDescriptionComponent } from './shared/metadata/video-description.component'
 import { VideoTranscriptionComponent } from './shared/player-widgets/video-transcription.component'
 import { VideoWatchPlaylistComponent } from './shared/player-widgets/video-watch-playlist.component'
 import { RecommendedVideosComponent } from './shared/recommendations/recommended-videos.component'
-import { DisplayHandlePipe } from '@app/shared/shared-main/common/display-handle.pipe'
 
 const debugLogger = debug('peertube:watch:VideoWatchComponent')
+
+// The player is heavy: load it lazily so it is downloaded in parallel
+function loadPlayerModule () {
+  return import('@peertube/player')
+}
 
 type URLOptions = {
   playerMode: PlayerMode
@@ -198,6 +200,9 @@ export class VideoWatchComponent implements OnInit, OnDestroy {
   private initialModalQueryParamHandled = false
   private initialTranscriptionQueryParamHandled = false
 
+  private peertubePlayerPromise: Promise<PeerTubePlayer>
+  private destroyed = false
+
   private lastHandledStartQueryParam: string
 
   private nextRecommendedVideoId = ''
@@ -252,8 +257,10 @@ export class VideoWatchComponent implements OnInit, OnDestroy {
 
   // ---------------------------------------------------------------------------
 
-  async ngOnInit () {
+  ngOnInit () {
     this.serverConfig = this.serverService.getHTMLConfig()
+
+    this.peertubePlayerPromise = this.buildPeerTubePlayer()
 
     this.loadRouteParams()
     this.loadRouteQuery()
@@ -263,19 +270,11 @@ export class VideoWatchComponent implements OnInit, OnDestroy {
     this.hooks.runAction('action:video-watch.init', 'video-watch')
 
     setTimeout(cleanupVideoWatch, 1500) // Run in timeout to ensure we're not blocking the UI
-
-    const constructorOptions = await this.hooks.wrapFun(
-      this.buildPeerTubePlayerConstructorOptions.bind(this),
-      { urlOptions: this.getUrlOptions() },
-      'video-watch',
-      'filter:internal.video-watch.player.build-options.params',
-      'filter:internal.video-watch.player.build-options.result'
-    )
-
-    this.peertubePlayer = new PeerTubePlayer(constructorOptions)
   }
 
   ngOnDestroy () {
+    this.destroyed = true
+
     this.unbindPlayerEventListeners()
 
     if (this.peertubePlayer) this.peertubePlayer.destroy()
@@ -729,11 +728,39 @@ export class VideoWatchComponent implements OnInit, OnDestroy {
       .catch(err => logger.error('Cannot build the player', err))
 
     const hookOptions = {
-      videojs,
       video: this.video,
       playlist: this.playlist
     }
-    this.hooks.runAction('action:video-watch.video.loaded', 'video-watch', hookOptions)
+
+    loadPlayerModule()
+      .then(({ videojs }) => this.hooks.runAction('action:video-watch.video.loaded', 'video-watch', { videojs, ...hookOptions }))
+      .catch(err => logger.error('Cannot run video loaded hook', err))
+  }
+
+  private async buildPeerTubePlayer () {
+    try {
+      const urlOptions = this.getUrlOptions()
+
+      const { PeerTubePlayer } = await loadPlayerModule()
+
+      const constructorOptions = await this.hooks.wrapFun(
+        this.buildPeerTubePlayerConstructorOptions.bind(this),
+        { urlOptions },
+        'video-watch',
+        'filter:internal.video-watch.player.build-options.params',
+        'filter:internal.video-watch.player.build-options.result'
+      )
+
+      if (this.destroyed) return undefined
+
+      this.peertubePlayer = new PeerTubePlayer(constructorOptions)
+
+      return this.peertubePlayer
+    } catch (err) {
+      logger.error('Cannot build the player', err)
+
+      return undefined
+    }
   }
 
   private async loadPlayer (options: {
@@ -741,6 +768,9 @@ export class VideoWatchComponent implements OnInit, OnDestroy {
     forceAutoplay: boolean
   }) {
     const { loggedInOrAnonymousUser, forceAutoplay } = options
+
+    // The player is built asynchronously, wait for it the first time
+    if (!await this.peertubePlayerPromise) return
 
     const videoState = this.video.state.id
     if (videoState === VideoState.LIVE_ENDED || videoState === VideoState.WAITING_FOR_LIVE) {
@@ -779,6 +809,9 @@ export class VideoWatchComponent implements OnInit, OnDestroy {
       const player = this.peertubePlayer.getPlayer()
 
       this.bindPlayerEventListeners(player, this.video.isLive)
+
+      // Already loaded
+      const { videojs } = await loadPlayerModule()
 
       this.hooks.runAction('action:video-watch.player.loaded', 'video-watch', {
         player,
@@ -1139,6 +1172,9 @@ export class VideoWatchComponent implements OnInit, OnDestroy {
   }
 
   private updatePlayerOnNoLive ({ hasPlayed }: { hasPlayed: boolean }) {
+    // `loadPlayer()` will handle the live state when the player is ready
+    if (!this.peertubePlayer) return
+
     this.peertubePlayer.unload()
     this.peertubePlayer.disable()
 

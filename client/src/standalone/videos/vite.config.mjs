@@ -90,7 +90,42 @@ export default defineConfig(({ mode }) => {
         }
       }),
 
-      getNodePolyfillsPlugin(root)
+      getNodePolyfillsPlugin(root),
+
+      preloadPlayerPlugin()
     ]
   }
 })
+
+function preloadPlayerPlugin () {
+  let base
+
+  return {
+    name: 'peertube-embed-preload-player',
+    apply: 'build',
+
+    configResolved (config) {
+      base = config.base
+    },
+
+    transformIndexHtml: {
+      order: 'post',
+      handler (_html, ctx) {
+        if (!ctx.bundle || !ctx.filename.endsWith('embed.html') || ctx.filename.endsWith('test-embed.html')) return
+
+        const playerChunk = Object.values(ctx.bundle)
+          .find(c => c.type === 'chunk' && c.isDynamicEntry && c.facadeModuleId?.endsWith('/standalone/player/src/index.ts'))
+
+        if (!playerChunk) throw new Error('Cannot find player chunk to preload in embed')
+
+        return [
+          {
+            tag: 'link',
+            attrs: { rel: 'modulepreload', crossorigin: true, href: base + playerChunk.fileName },
+            injectTo: 'head'
+          }
+        ]
+      }
+    }
+  }
+}

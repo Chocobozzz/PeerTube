@@ -17,8 +17,22 @@ export function getDateLocale (localeId: string) {
   return browserLocales.find(l => l?.includes('-') && l.split('-')[0] === language) ?? localeId
 }
 
+const dateTimeFormatters = new Map<string, Intl.DateTimeFormat>()
+
 export function dateTimeToHuman (localeId: string, date: Date | string | number) {
-  return new Date(date).toLocaleString(getDateLocale(localeId), { dateStyle: 'medium', timeStyle: 'short' })
+  const d = new Date(date)
+
+  if (isNaN(d.getTime())) return d.toLocaleString()
+
+  const locale = getDateLocale(localeId)
+
+  let formatter = dateTimeFormatters.get(locale)
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' })
+    dateTimeFormatters.set(locale, formatter)
+  }
+
+  return formatter.format(d)
 }
 
 export function dateToHuman (localeId: string, date: Date, format: 'medium' | 'precise' = 'medium') {

@@ -121,6 +121,7 @@ export class ButtonComponent implements OnChanges, AfterViewInit {
   }
 
   private getLabel () {
-    return this.label() || (this.labelContent()?.nativeElement as HTMLElement)?.innerText
+    // Use textContent and not innerText, which forces a synchronous layout on every button render
+    return this.label() || (this.labelContent()?.nativeElement as HTMLElement)?.textContent?.replace(/\s+/g, ' ').trim()
   }
 }

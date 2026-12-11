@@ -17,9 +17,14 @@ export default defineConfig(({ mode }) => {
       sourcemap: mode === 'dev',
       lib: {
         formats: [ 'es' ],
-        entry: resolve(__dirname, './src/bundle-entry.ts'),
+        entry: {
+          'peertube-player': resolve(__dirname, './src/bundle-entry.ts'),
+
+          // So the web app can use local storage helpers without loading the whole player
+          'peertube-player-local-storage': resolve(__dirname, './src/peertube-player-local-storage.ts')
+        },
         name: 'PeerTubePlayer',
-        fileName: 'peertube-player',
+        fileName: (_format, entryName) => `${entryName}.js`,
         cssFileName: 'peertube-player'
       }
     },
