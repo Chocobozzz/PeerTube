@@ -28,6 +28,7 @@
 
 my-video-thumbnail {
   display: block;
+  flex-shrink: 0;
   height: var(--co-image-height);
   width: var(--co-image-width);
 
