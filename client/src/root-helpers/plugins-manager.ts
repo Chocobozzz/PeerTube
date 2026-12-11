@@ -292,7 +292,7 @@ class PluginsManager {
         // The web browser could not fetch the script: an ad/tracker blocker or a network error. Don't send it to the server
         if (err instanceof TypeError) {
           logger.clientWarn(`Cannot fetch script ${clientScript.script} of plugin ${plugin.name}`, err)
-          return undefined
+          return undefined as any
         }
 
         throw err
