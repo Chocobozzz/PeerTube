@@ -2,7 +2,6 @@ FROM node:22-trixie-slim AS build
 
 ARG ALREADY_BUILT=0
 
-# Build tools are only needed here (native modules, pnpm), not in the final image
 RUN apt update \
  && apt install -y --no-install-recommends python3 ca-certificates build-essential \
  && rm /var/lib/apt/lists/* -fR
@@ -28,10 +27,14 @@ RUN if [ "${ALREADY_BUILT}" = 0 ]; then \
 FROM node:22-trixie-slim
 
 # Install dependencies
+# pnpm, build-essential and git are kept at runtime: PeerTube installs plugins
+# with pnpm, and some plugins need to compile native modules or fetch git dependencies
 RUN apt update \
- && apt install -y --no-install-recommends openssl ffmpeg python3 ca-certificates gnupg gosu curl va-driver-all \
+ && apt install -y --no-install-recommends openssl ffmpeg python3 ca-certificates gnupg gosu build-essential curl git va-driver-all \
  && gosu nobody true \
  && rm /var/lib/apt/lists/* -fR
+
+RUN npm install -g pnpm
 
 # Node images hardcode the node uid to 1000 so that number is not available.
 # The "peertube" user is created as a system account which selects a UID from
