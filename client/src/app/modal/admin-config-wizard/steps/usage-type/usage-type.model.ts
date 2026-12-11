@@ -2,7 +2,7 @@ import { exists } from '@peertube/peertube-core-utils'
 import { CustomConfig, VideoCommentPolicy, VideoPrivacy, VideoRecommendationScope } from '@peertube/peertube-models'
 import { AttributesOnly } from '@peertube/peertube-typescript-utils'
 import { getBytes } from '@root-helpers/bytes'
-import merge from 'lodash-es/merge'
+import { deepMerge } from '@app/helpers'
 import { Jsonify, PartialDeep } from 'type-fest'
 
 export type RegistrationType = 'open' | 'closed' | 'approval'
@@ -512,7 +512,7 @@ export class UsageType {
   }
 
   private addConfig (newConfig: PartialDeep<CustomConfig>) {
-    return this.config = merge(this.config, newConfig)
+    return this.config = deepMerge(this.config, newConfig)
   }
 
   private addExplanation (explanation: string) {

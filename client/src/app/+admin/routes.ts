@@ -1,13 +1,8 @@
 import { Route, Routes, UrlSegment } from '@angular/router'
-import { configRoutes } from '@app/+admin/config'
-import { moderationRoutes } from '@app/+admin/moderation/moderation.routes'
-import { pluginsRoutes } from '@app/+admin/plugins/plugins.routes'
-import { AuditLogService, DebugService, JobService, LogsService, RunnerService, systemRoutes } from '@app/+admin/system'
-import { CustomMarkupService } from '@app/shared/shared-custom-markup/custom-markup.service'
-import { DynamicElementService } from '@app/shared/shared-custom-markup/dynamic-element.service'
 import { InstanceFollowService } from '@app/shared/shared-instance/instance-follow.service'
 import { CustomPageService } from '@app/shared/shared-main/custom-page/custom-page.service'
 import { AbuseService } from '@app/shared/shared-moderation/abuse.service'
+import { AutomaticTagService } from '@app/shared/shared-moderation/automatic-tag.service'
 import { BlocklistService } from '@app/shared/shared-moderation/blocklist.service'
 import { BulkService } from '@app/shared/shared-moderation/bulk.service'
 import { VideoBlockService } from '@app/shared/shared-moderation/video-block.service'
@@ -15,17 +10,26 @@ import { FindInBulkService } from '@app/shared/shared-search/find-in-bulk.servic
 import { SearchService } from '@app/shared/shared-search/search.service'
 import { TwoFactorService } from '@app/shared/shared-users/two-factor.service'
 import { UserAdminService } from '@app/shared/shared-users/user-admin.service'
-import { AutomaticTagService } from '@app/shared/shared-moderation/automatic-tag.service'
 import { VideoCommentService } from '@app/shared/shared-video-comment/video-comment.service'
 import { WatchedWordsListService } from '@app/shared/shared-watched-words/watched-words-list.service'
+import { AdminConfigService } from '../shared/shared-admin/admin-config.service'
+import { PluginApiService } from '../shared/shared-admin/plugin-api.service'
 import { AdminModerationComponent } from './admin-moderation.component'
 import { AdminOverviewComponent } from './admin-overview.component'
 import { AdminSettingsComponent } from './admin-settings.component'
-import { AdminConfigService } from '../shared/shared-admin/admin-config.service'
-import { followsRoutes } from './follows'
-import { AdminRegistrationService } from './moderation/registration-list'
-import { overviewRoutes, VideoAdminService } from './overview'
-import { PluginApiService } from '../shared/shared-admin/plugin-api.service'
+import { configRoutes } from './config/config.routes'
+import { followsRoutes } from './follows/follows.routes'
+import { moderationRoutes } from './moderation/moderation.routes'
+import { AdminRegistrationService } from './moderation/registration-list/admin-registration.service'
+import { overviewRoutes } from './overview/overview.routes'
+import { VideoAdminService } from './overview/videos/video-admin.service'
+import { pluginsRoutes } from './plugins/plugins.routes'
+import { AuditLogService } from './system/audit-logs/audit-log.service'
+import { DebugService } from './system/debug/debug.service'
+import { JobService } from './system/jobs/job.service'
+import { LogsService } from './system/logs/logs.service'
+import { RunnerService } from './system/runners/runner.service'
+import { systemRoutes } from './system/system.routes'
 
 const commonConfig = {
   path: '',
@@ -35,7 +39,6 @@ const commonConfig = {
     BulkService,
     AdminRegistrationService,
     AuditLogService,
-    CustomMarkupService,
     CustomPageService,
     DebugService,
     InstanceFollowService,
@@ -50,7 +53,6 @@ const commonConfig = {
     VideoCommentService,
     AdminConfigService,
     AbuseService,
-    DynamicElementService,
     FindInBulkService,
     SearchService,
     WatchedWordsListService,

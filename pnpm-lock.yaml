@@ -825,9 +825,6 @@ importers:
       '@types/linkifyjs':
         specifier: ^2.1.7
         version: 2.1.7
-      '@types/lodash-es':
-        specifier: ^4.17.12
-        version: 4.17.12
       '@types/node':
         specifier: ^22.20.5
         version: 22.20.5
@@ -915,9 +912,6 @@ importers:
       linkifyjs:
         specifier: ^4.4.0
         version: 4.4.0
-      lodash-es:
-        specifier: ^4.18.1
-        version: 4.18.1
       markdown-it:
         specifier: 15.0.3
         version: 15.0.3

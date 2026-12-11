@@ -1,10 +1,10 @@
 import { Component, OnInit, inject, model, ChangeDetectionStrategy } from '@angular/core'
 import { FormsModule } from '@angular/forms'
 import { Notifier, ServerService, User } from '@app/core'
+import { debounce } from '@app/helpers'
 import { UserNotificationService } from '@app/shared/shared-main/users/user-notification.service'
 import { objectKeysTyped } from '@peertube/peertube-core-utils'
 import { UserNotificationSetting, UserNotificationSettingValue, UserRight, UserRightType } from '@peertube/peertube-models'
-import { debounce } from 'lodash-es'
 import { InputSwitchComponent } from '../../../shared/shared-forms/input-switch.component'
 
 @Component({

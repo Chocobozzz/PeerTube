@@ -1,9 +1,10 @@
-import { Component, inject, OnInit, ChangeDetectionStrategy } from '@angular/core'
+import { ChangeDetectionStrategy, Component, inject, OnInit } from '@angular/core'
 import { FormControl, FormGroup, FormsModule, ReactiveFormsModule } from '@angular/forms'
 import { ActivatedRoute } from '@angular/router'
 import { CanComponentDeactivate, Notifier } from '@app/core'
 import { BuildFormArgument } from '@app/shared/form-validators/form-validator.model'
 import { CustomMarkupService } from '@app/shared/shared-custom-markup/custom-markup.service'
+import { DynamicElementService } from '@app/shared/shared-custom-markup/dynamic-element.service'
 import { FormReactiveErrors, FormReactiveMessages, FormReactiveService } from '@app/shared/shared-forms/form-reactive.service'
 import { CustomPageService } from '@app/shared/shared-main/custom-page/custom-page.service'
 import { CustomMarkupHelpComponent } from '../../../shared/shared-custom-markup/custom-markup-help.component'
@@ -25,7 +26,9 @@ type Form = {
     CustomMarkupHelpComponent,
     MarkdownTextareaComponent,
     AdminSaveBarComponent
-  ]
+  ],
+  // Not provided in admin routes because CustomMarkupService imports many components
+  providers: [ CustomMarkupService, DynamicElementService ]
 })
 export class AdminConfigHomepageComponent implements OnInit, CanComponentDeactivate {
   private formReactiveService = inject(FormReactiveService)

@@ -20,8 +20,9 @@
   }
 
   .moderation-expanded-text {
-    display: inline-flex;
-    word-wrap: break-word;
+    display: block;
+    min-width: 0;
+    overflow-wrap: anywhere;
 
     ::ng-deep p:last-child {
       margin-bottom: 0 !important;

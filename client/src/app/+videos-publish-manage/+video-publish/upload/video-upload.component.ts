@@ -20,7 +20,6 @@ import { NgbTooltip } from '@ng-bootstrap/ng-bootstrap'
 import { UserVideoQuota, VideoPrivacyType } from '@peertube/peertube-models'
 import { SelectChannelItem } from '@pt-types'
 import debug from 'debug'
-import { truncate } from 'lodash-es'
 import { Subscription } from 'rxjs'
 import { ImageInputComponent } from '../../../shared/shared-forms/image-input.component'
 import { SelectChannelUserComponent } from '../../../shared/shared-forms/select/channel/select-channel-user.component'
@@ -250,7 +249,8 @@ export class VideoUploadComponent implements OnInit, OnDestroy, AfterViewInit, C
 
     const videoNameMaxSize = 110
     if (name.length > videoNameMaxSize) {
-      name = truncate(name, { length: videoNameMaxSize, omission: '' })
+      // Count code points, not UTF-16 code units
+      name = Array.from(name).slice(0, videoNameMaxSize).join('')
     }
 
     return name

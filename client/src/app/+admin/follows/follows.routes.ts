@@ -1,9 +1,6 @@
 import { Routes } from '@angular/router'
-import { VideoRedundanciesListComponent } from '@app/+admin/follows/video-redundancies-list'
 import { UserRightGuard } from '@app/core'
 import { UserRight } from '@peertube/peertube-models'
-import { FollowersListComponent } from './followers-list'
-import { FollowingListComponent } from './following-list/following-list.component'
 
 export const followsRoutes: Routes = [
   {
@@ -20,7 +17,7 @@ export const followsRoutes: Routes = [
       },
       {
         path: 'following-list',
-        component: FollowingListComponent,
+        loadComponent: () => import('./following-list/following-list.component').then(m => m.FollowingListComponent),
         data: {
           meta: {
             title: $localize`Following`
@@ -29,7 +26,7 @@ export const followsRoutes: Routes = [
       },
       {
         path: 'followers-list',
-        component: FollowersListComponent,
+        loadComponent: () => import('./followers-list/followers-list.component').then(m => m.FollowersListComponent),
         data: {
           meta: {
             title: $localize`Followers`
@@ -42,7 +39,8 @@ export const followsRoutes: Routes = [
       },
       {
         path: 'video-redundancies-list',
-        component: VideoRedundanciesListComponent,
+        loadComponent: () =>
+          import('./video-redundancies-list/video-redundancies-list.component').then(m => m.VideoRedundanciesListComponent),
         data: {
           meta: {
             title: $localize`Redundancy`

@@ -6,7 +6,7 @@ import { HtmlRendererService, PasswordConfirmationService, ServerService } from 
 import { AdminConfigService } from '@app/shared/shared-admin/admin-config.service'
 import { PluginApiService } from '@app/shared/shared-admin/plugin-api.service'
 import { CustomConfig } from '@peertube/peertube-models'
-import merge from 'lodash-es/merge'
+import { deepMerge } from '@app/helpers'
 import { ColorPickerModule } from 'primeng/colorpicker'
 import { concatMap, from, switchMap, toArray } from 'rxjs'
 import { PartialDeep } from 'type-fest'
@@ -59,7 +59,7 @@ export class AdminConfigWizardPreviewComponent implements OnChanges {
         .getUnsafeExplanations()
         .map(e => this.html.toSimpleSafeHtml(e))
 
-      this.config = merge(
+      this.config = deepMerge(
         {
           instance: {
             name: this.instanceInfo().platformName,

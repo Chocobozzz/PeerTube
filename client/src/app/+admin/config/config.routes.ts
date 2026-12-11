@@ -11,18 +11,7 @@ import {
   VideoRecommendationScopeType
 } from '@peertube/peertube-models'
 import { map } from 'rxjs'
-import { AdminConfigComponent } from './admin-config.component'
-import {
-  AdminConfigAdvancedComponent,
-  AdminConfigGeneralComponent,
-  AdminConfigHomepageComponent,
-  AdminConfigInformationComponent,
-  AdminConfigLiveComponent,
-  AdminConfigVODComponent
-} from './pages'
-import { AdminConfigCustomizationComponent } from './pages/admin-config-customization.component'
 import { AdminConfigService } from '../../shared/shared-admin/admin-config.service'
-import { AdminConfigLogoComponent } from './pages/admin-config-logo.component'
 import { InstanceLogoService } from '../../shared/shared-instance/instance-logo.service'
 import { PlayerSettingsService } from '@app/shared/shared-video/player-settings.service'
 
@@ -89,7 +78,7 @@ export const configRoutes: Routes = [
       InstanceLogoService,
       PlayerSettingsService
     ],
-    component: AdminConfigComponent,
+    loadComponent: () => import('./admin-config.component').then(m => m.AdminConfigComponent),
     children: [
       {
         // Old path with PeerTube < 7.3
@@ -104,7 +93,7 @@ export const configRoutes: Routes = [
       },
       {
         path: 'homepage',
-        component: AdminConfigHomepageComponent,
+        loadComponent: () => import('./pages/admin-config-homepage.component').then(m => m.AdminConfigHomepageComponent),
         canDeactivate: [ CanDeactivateGuard ],
         resolve: {
           homepageContent: homepageResolver
@@ -117,7 +106,7 @@ export const configRoutes: Routes = [
       },
       {
         path: 'customization',
-        component: AdminConfigCustomizationComponent,
+        loadComponent: () => import('./pages/admin-config-customization.component').then(m => m.AdminConfigCustomizationComponent),
         canDeactivate: [ CanDeactivateGuard ],
         data: {
           meta: {
@@ -127,7 +116,7 @@ export const configRoutes: Routes = [
       },
       {
         path: 'information',
-        component: AdminConfigInformationComponent,
+        loadComponent: () => import('./pages/admin-config-information.component').then(m => m.AdminConfigInformationComponent),
         canDeactivate: [ CanDeactivateGuard ],
         resolve: {
           categories: categoriesResolver,
@@ -141,7 +130,7 @@ export const configRoutes: Routes = [
       },
       {
         path: 'logo',
-        component: AdminConfigLogoComponent,
+        loadComponent: () => import('./pages/admin-config-logo.component').then(m => m.AdminConfigLogoComponent),
         canDeactivate: [ CanDeactivateGuard ],
         resolve: {
           logos: logosResolver
@@ -154,7 +143,7 @@ export const configRoutes: Routes = [
       },
       {
         path: 'general',
-        component: AdminConfigGeneralComponent,
+        loadComponent: () => import('./pages/admin-config-general.component').then(m => m.AdminConfigGeneralComponent),
         canDeactivate: [ CanDeactivateGuard ],
         resolve: {
           privacies: privaciesResolver,
@@ -170,7 +159,7 @@ export const configRoutes: Routes = [
       },
       {
         path: 'vod',
-        component: AdminConfigVODComponent,
+        loadComponent: () => import('./pages/admin-config-vod.component').then(m => m.AdminConfigVODComponent),
         canDeactivate: [ CanDeactivateGuard ],
         data: {
           meta: {
@@ -180,7 +169,7 @@ export const configRoutes: Routes = [
       },
       {
         path: 'live',
-        component: AdminConfigLiveComponent,
+        loadComponent: () => import('./pages/admin-config-live.component').then(m => m.AdminConfigLiveComponent),
         canDeactivate: [ CanDeactivateGuard ],
         data: {
           meta: {
@@ -190,7 +179,7 @@ export const configRoutes: Routes = [
       },
       {
         path: 'advanced',
-        component: AdminConfigAdvancedComponent,
+        loadComponent: () => import('./pages/admin-config-advanced.component').then(m => m.AdminConfigAdvancedComponent),
         canDeactivate: [ CanDeactivateGuard ],
         data: {
           meta: {

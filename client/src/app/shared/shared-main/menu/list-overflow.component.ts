@@ -18,9 +18,10 @@ import { ScreenService } from '@app/core'
 import { NgbDropdown, NgbDropdownMenu, NgbDropdownToggle, NgbModal } from '@ng-bootstrap/ng-bootstrap'
 import { randomInt } from '@peertube/peertube-core-utils'
 import debug from 'debug'
-import { lowerFirst, uniqueId } from 'lodash-es'
 
 const debugLogger = debug('peertube:main:ListOverflowItem')
+
+let idCounter = 0
 
 export interface ListOverflowItem {
   label: string
@@ -110,7 +111,9 @@ export class ListOverflowComponent<T extends ListOverflowItem> implements OnInit
     this.modalService.open(this.modal(), { centered: true })
   }
 
-  getId (id: number | string = uniqueId()): string {
-    return lowerFirst(this.constructor.name) + '_' + this.randomInt + '_' + id
+  getId (id: number | string = ++idCounter): string {
+    const name = this.constructor.name
+
+    return name.charAt(0).toLowerCase() + name.slice(1) + '_' + this.randomInt + '_' + id
   }
 }

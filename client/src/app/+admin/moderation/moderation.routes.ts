@@ -1,17 +1,6 @@
 import { Routes } from '@angular/router'
-import { AbuseListComponent } from '@app/+admin/moderation/abuse-list'
-import {
-  InstanceAccountBlocklistComponent,
-  InstanceBlocklistSubscriptionsComponent,
-  InstanceServerBlocklistComponent
-} from '@app/+admin/moderation/instance-blocklist'
-import { VideoBlockListComponent } from '@app/+admin/moderation/video-block-list'
 import { UserRightGuard } from '@app/core'
 import { UserRight } from '@peertube/peertube-models'
-import { RegistrationListComponent } from './registration-list'
-import { WatchedWordsListAdminComponent } from './watched-words-list/watched-words-list-admin.component'
-import { WatchedWordsSubscriptionsComponent } from './watched-words-subscriptions/watched-words-subscriptions.component'
-import { AutomaticTagPoliciesAdminComponent } from './automatic-tag-policies/automatic-tag-policies-admin.component'
 import { automaticTagPoliciesAdminResolver } from './automatic-tag-policies/automatic-tag-policies-admin.resolver'
 
 export const moderationRoutes: Routes = [
@@ -35,7 +24,7 @@ export const moderationRoutes: Routes = [
       },
       {
         path: 'abuses/list',
-        component: AbuseListComponent,
+        loadComponent: () => import('./abuse-list/abuse-list.component').then(m => m.AbuseListComponent),
         canActivate: [ UserRightGuard ],
         data: {
           userRight: UserRight.MANAGE_ABUSES,
@@ -62,7 +51,7 @@ export const moderationRoutes: Routes = [
       },
       {
         path: 'video-blocks/list',
-        component: VideoBlockListComponent,
+        loadComponent: () => import('./video-block-list/video-block-list.component').then(m => m.VideoBlockListComponent),
         canActivate: [ UserRightGuard ],
         data: {
           userRight: UserRight.MANAGE_VIDEO_BLACKLIST,
@@ -74,7 +63,7 @@ export const moderationRoutes: Routes = [
 
       {
         path: 'registrations/list',
-        component: RegistrationListComponent,
+        loadComponent: () => import('./registration-list/registration-list.component').then(m => m.RegistrationListComponent),
         canActivate: [ UserRightGuard ],
         data: {
           userRight: UserRight.MANAGE_REGISTRATIONS,
@@ -98,7 +87,8 @@ export const moderationRoutes: Routes = [
 
       {
         path: 'blocklist/accounts',
-        component: InstanceAccountBlocklistComponent,
+        loadComponent: () =>
+          import('./instance-blocklist/instance-account-blocklist.component').then(m => m.InstanceAccountBlocklistComponent),
         canActivate: [ UserRightGuard ],
         data: {
           userRight: UserRight.MANAGE_SERVER_ACCOUNTS_BLOCKLIST,
@@ -109,7 +99,8 @@ export const moderationRoutes: Routes = [
       },
       {
         path: 'blocklist/servers',
-        component: InstanceServerBlocklistComponent,
+        loadComponent: () =>
+          import('./instance-blocklist/instance-server-blocklist.component').then(m => m.InstanceServerBlocklistComponent),
         canActivate: [ UserRightGuard ],
         data: {
           userRight: UserRight.MANAGE_SERVER_SERVERS_BLOCKLIST,
@@ -121,7 +112,8 @@ export const moderationRoutes: Routes = [
 
       {
         path: 'blocklist/subscriptions',
-        component: InstanceBlocklistSubscriptionsComponent,
+        loadComponent: () =>
+          import('./instance-blocklist/instance-blocklist-subscriptions.component').then(m => m.InstanceBlocklistSubscriptionsComponent),
         canActivate: [ UserRightGuard ],
         data: {
           userRight: UserRight.MANAGE_SERVER_BLOCKLIST_SUBSCRIPTIONS,
@@ -133,7 +125,7 @@ export const moderationRoutes: Routes = [
 
       {
         path: 'watched-words/list',
-        component: WatchedWordsListAdminComponent,
+        loadComponent: () => import('./watched-words-list/watched-words-list-admin.component').then(m => m.WatchedWordsListAdminComponent),
         canActivate: [ UserRightGuard ],
         data: {
           userRight: UserRight.MANAGE_INSTANCE_WATCHED_WORDS,
@@ -145,7 +137,8 @@ export const moderationRoutes: Routes = [
 
       {
         path: 'watched-words/subscriptions',
-        component: WatchedWordsSubscriptionsComponent,
+        loadComponent: () =>
+          import('./watched-words-subscriptions/watched-words-subscriptions.component').then(m => m.WatchedWordsSubscriptionsComponent),
         canActivate: [ UserRightGuard ],
         data: {
           userRight: UserRight.MANAGE_INSTANCE_WATCHED_WORDS,
@@ -157,7 +150,8 @@ export const moderationRoutes: Routes = [
 
       {
         path: 'watched-words/automatic-tag-policies',
-        component: AutomaticTagPoliciesAdminComponent,
+        loadComponent: () =>
+          import('./automatic-tag-policies/automatic-tag-policies-admin.component').then(m => m.AutomaticTagPoliciesAdminComponent),
         resolve: {
           tags: automaticTagPoliciesAdminResolver
         },

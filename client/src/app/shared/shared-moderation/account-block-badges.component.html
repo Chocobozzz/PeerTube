@@ -1,25 +1,23 @@
-@if (account().mutedByUser || (platformOnly() && account().mutedByInstance)) {
+@if (visible().muted) {
   <span class="pt-badge badge-danger" [class.badge-small]="small()" i18n>Muted</span>
 }
 
-@if (account().mutedServerByUser || (platformOnly() && account().mutedServerByInstance)) {
+@if (visible().serverMuted) {
   <span class="pt-badge badge-danger" [class.badge-small]="small()" i18n>Platform muted</span>
 }
 
-@if (!platformOnly()) {
-  @if (account().mutedByInstance) {
-    <span
-      class="pt-badge badge-danger" [class.badge-small]="small()"
-      [title]="getSubscriptionTitle(account().mutedByInstanceSubscription)"
-      i18n
-    >Muted by your platform</span>
-  }
+@if (visible().mutedByInstance) {
+  <span
+    class="pt-badge badge-danger" [class.badge-small]="small()"
+    [title]="getSubscriptionTitle(account().mutedByInstanceSubscription)"
+    i18n
+  >Muted by your platform</span>
+}
 
-  @if (account().mutedServerByInstance) {
-    <span
-      class="pt-badge badge-danger" [class.badge-small]="small()"
-      [title]="getSubscriptionTitle(account().mutedServerByInstanceSubscription)"
-      i18n
-    >Platform muted by your platform</span>
-  }
+@if (visible().serverMutedByInstance) {
+  <span
+    class="pt-badge badge-danger" [class.badge-small]="small()"
+    [title]="getSubscriptionTitle(account().mutedServerByInstanceSubscription)"
+    i18n
+  >Platform muted by your platform</span>
 }

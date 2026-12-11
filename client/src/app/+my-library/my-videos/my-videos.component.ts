@@ -13,9 +13,8 @@ import { TableColumnInfo, TableComponent, TableQueryParams } from '@app/shared/s
 import { BulkUpdateVideosInPlaylistModalComponent } from '@app/shared/shared-video-playlist/bulk-update-videos-in-playlist-modal.component'
 import { VideoPlaylistService } from '@app/shared/shared-video-playlist/video-playlist.service'
 import { NgbTooltipModule } from '@ng-bootstrap/ng-bootstrap'
-import { arrayify } from '@peertube/peertube-core-utils'
+import { arrayify, uniqifyBy } from '@peertube/peertube-core-utils'
 import { VideoChannel, VideoExistInPlaylist, VideoPrivacy, VideoPrivacyType, VideosExistInPlaylists } from '@peertube/peertube-models'
-import uniqBy from 'lodash-es/uniqBy'
 import { SortMeta } from 'primeng/api'
 import { tap } from 'rxjs/operators'
 import { DropdownAction } from '../../shared/shared-main/buttons/action-dropdown.component'
@@ -280,7 +279,7 @@ export class MyVideosComponent implements OnInit, OnDestroy {
       .subscribe(result => {
         this.videosContainedInPlaylists = Object.keys(result).reduce((acc, videoId) => ({
           ...acc,
-          [videoId]: uniqBy(result[+videoId], (p: VideoExistInPlaylist) => p.playlistId)
+          [videoId]: uniqifyBy(result[+videoId], (p: VideoExistInPlaylist) => p.playlistId)
         }), this.videosContainedInPlaylists)
       })
   }

@@ -1,4 +1,5 @@
-import { objectToFormData, PeerTubeUploaderX } from '@app/helpers'
+import { objectToFormData } from '@app/helpers'
+import { PeerTubeUploaderX } from '@app/helpers/upload'
 import { resolveUrl } from 'ngx-uploadx'
 
 /**

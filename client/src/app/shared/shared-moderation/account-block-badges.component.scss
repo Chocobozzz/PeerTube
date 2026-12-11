@@ -1,14 +1,25 @@
 @use '_variables' as *;
 @use '_mixins' as *;
 
+:host {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 10px;
+  vertical-align: top;
+
+  &.small {
+    gap: 0.25rem;
+  }
+
+  &.empty {
+    display: none;
+  }
+}
+
 .pt-badge {
   font-size: 12px;
 
-  @include margin-right(10px);
-
   &.badge-small {
     font-size: 10px;
-
-    @include margin-right(0.25rem);
   }
 }

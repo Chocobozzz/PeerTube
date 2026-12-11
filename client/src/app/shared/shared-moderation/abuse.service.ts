@@ -13,7 +13,6 @@ import {
   UserAbuse
 } from '@peertube/peertube-models'
 import { arrayify } from '@peertube/peertube-core-utils'
-import { omit } from 'lodash-es'
 import { SortMeta } from 'primeng/api'
 import { VideoPasswordService } from '../shared-main/video/video-password.service'
 import { Observable, from } from 'rxjs'
@@ -81,10 +80,9 @@ export class AbuseService {
   reportVideo (parameters: AbuseCreate, options: { videoPassword?: string } = {}) {
     const url = AbuseService.BASE_ABUSE_URL
 
-    const body = omit(parameters, [ 'id' ])
     const headers = VideoPasswordService.buildVideoPasswordHeader(options.videoPassword)
 
-    return this.authHttp.post(url, body, { headers })
+    return this.authHttp.post(url, parameters, { headers })
       .pipe(catchError(res => this.restExtractor.handleError(res)))
   }
 

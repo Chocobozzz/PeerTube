@@ -76,14 +76,14 @@
       <div class="d-flex moderation-expanded">
         <div class="left">
           @if (videoBlock.reasonHtml) {
-            <div>
+            <div class="d-flex">
               <span class="moderation-expanded-label" i18n>Block reason:</span>
               <span class="moderation-expanded-text" [innerHTML]="videoBlock.reasonHtml"></span>
             </div>
           }
 
           @if (videoBlock.internalNote) {
-            <div>
+            <div class="d-flex">
               <span class="moderation-expanded-label" i18n>Internal note:</span>
               <span class="moderation-expanded-text" [innerHTML]="videoBlock.internalNote | nl2br"></span>
             </div>

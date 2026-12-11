@@ -28,7 +28,7 @@
             </div>
           </a>
 
-          <my-account-block-badges class="d-inline-block ms-3" [account]="abuse.reporterAccount" platformOnly="true"></my-account-block-badges>
+          <my-account-block-badges class="ms-3" [account]="abuse.reporterAccount" platformOnly="true"></my-account-block-badges>
         } @else {
           <span i18n>Deleted account</span>
         }
@@ -77,7 +77,7 @@
         @if (abuse.flaggedAccount) {
           <span class="comment-flagged-account">by {{ abuse.flaggedAccount.displayName }}</span>
 
-          <my-account-block-badges class="d-inline-block ms-3 align-top" [account]="abuse.flaggedAccount" platformOnly="true"></my-account-block-badges>
+          <my-account-block-badges class="ms-3" [account]="abuse.flaggedAccount" platformOnly="true"></my-account-block-badges>
         }
       </td>
     } @else if(abuse.flaggedAccount) {
@@ -89,7 +89,7 @@
           <div class="account-flagged-handle">{{ abuse.flaggedAccount.nameWithHostForced | displayHandle }}</div>
         </a>
 
-        <my-account-block-badges class="d-inline-block ms-3 align-top" [account]="abuse.flaggedAccount" platformOnly="true"></my-account-block-badges>
+        <my-account-block-badges class="ms-3" [account]="abuse.flaggedAccount" platformOnly="true"></my-account-block-badges>
         </div>
       </td>
     } @else {

@@ -113,4 +113,6 @@
   <my-button title="Open menu" i18n-title theme="tertiary" rounded="true" class="menu-button margin-button" icon="menu" (click)="toggleMenu()"></my-button>
 </div>
 
-<my-quick-settings #quickSettingsModal></my-quick-settings>
+@defer (when quickSettingsLoaded; prefetch on idle) {
+  <my-quick-settings></my-quick-settings>
+}

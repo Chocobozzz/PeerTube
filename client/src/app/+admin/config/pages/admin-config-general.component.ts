@@ -38,7 +38,7 @@ import {
   VideoRecommendationScopeType
 } from '@peertube/peertube-models'
 import { SelectOptionsItem } from '@pt-types'
-import merge from 'lodash-es/merge'
+import { deepMerge } from '@app/helpers'
 import { Subscription } from 'rxjs'
 import { pairwise } from 'rxjs/operators'
 import { PartialDeep } from 'type-fest'
@@ -512,7 +512,7 @@ export class AdminConfigGeneralComponent implements OnInit, OnDestroy, CanCompon
   }
 
   private buildFormValue (customConfig: CustomConfig) {
-    return merge(
+    return deepMerge(
       customConfig,
       {
         defaults: {
@@ -660,7 +660,7 @@ export class AdminConfigGeneralComponent implements OnInit, OnDestroy, CanCompon
     this.adminConfigService.saveAndUpdateCurrent({
       currentConfig: this.customConfig,
       form: this.form,
-      formConfig: merge(
+      formConfig: deepMerge(
         getFormValueToSubmit(this.form),
         {
           defaults: {

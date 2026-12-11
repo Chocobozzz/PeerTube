@@ -1,6 +1,6 @@
-import { Injectable, inject } from '@angular/core'
+import { inject, Injectable } from '@angular/core'
 import { AuthService, Notifier, ServerService } from '@app/core'
-import { getUploadXRetryConfig, PeerTubeUploaderX } from '@app/helpers'
+import { getUploadXRetryConfig, PeerTubeUploaderX } from '@app/helpers/upload'
 import { BytesPipe } from '@app/shared/shared-main/common/bytes.pipe'
 import { VideoService } from '@app/shared/shared-main/video/video.service'
 import { UploadxOptions } from 'ngx-uploadx'
