@@ -1,16 +1,15 @@
 import { buildAspectRatio } from '@peertube/peertube-core-utils'
-import { auditLog, buildVideoSourceAuditEntity, getAuditActorFromRes } from '@server/lib/audit-log/index.js'
 import { HttpStatusCode, VideoChannelActivityAction, VideoState } from '@peertube/peertube-models'
 import { retryTransactionWrapper, runTransaction } from '@server/helpers/database-utils.js'
 import { buildNonDuplicatedFederateVideoJob } from '@server/lib/activitypub/videos/federate.js'
+import { auditLog, buildVideoSourceAuditEntity, getAuditActorFromRes } from '@server/lib/audit-log/index.js'
 import { buildNonDuplicatedVideoAutomaticTagsJob } from '@server/lib/automatic-tags/automatic-tags.js'
 import { CreateJobOptions, CreateJobTypeAndPayload, JobQueue } from '@server/lib/job-queue/index.js'
 import { Hooks } from '@server/lib/plugins/hooks.js'
-import { Redis } from '@server/lib/redis/index.js'
 import { regenerateLocalVideoThumbnailsFromVideoIfNeeded } from '@server/lib/thumbnail.js'
-import { getUploadXFileInput, safeUploadXCleanup, setupUploadResumableRoutes, videoUploadx } from '@server/lib/uploadx.js'
-import { autoBlacklistVideoIfNeeded } from '@server/lib/video-blacklist.js'
 import { regenerateTranscriptionTaskIfNeeded } from '@server/lib/transcription/video-transcription.js'
+import { cleanupUploadXAndEndSession, getUploadXFileInput, setupUploadResumableRoutes, videoUploadx } from '@server/lib/uploadx.js'
+import { autoBlacklistVideoIfNeeded } from '@server/lib/video-blacklist.js'
 import { buildNewFile, createVideoSource, storeNewWebVideoFile } from '@server/lib/video-file.js'
 import { addRemoteStoryboardJobIfNeeded, buildLocalStoryboardJobIfNeeded, buildMoveVideoJob } from '@server/lib/video-jobs.js'
 import { VideoPathManager } from '@server/lib/video-path-manager.js'
@@ -98,11 +97,16 @@ function getVideoLatestSource (req: express.Request, res: express.Response) {
 
 function replaceVideoSourceResumable (req: express.Request, res: express.Response) {
   return logger.withContext([ res.locals.videoFull.uuid ], async () => {
+    let response: Awaited<ReturnType<typeof doReplaceVideoSourceResumable>>
+
     try {
-      await doReplaceVideoSourceResumable(req, res)
+      response = await doReplaceVideoSourceResumable(req, res)
     } finally {
-      await Redis.Instance.deleteUploadSession(req.query.upload_id)
+      // Also when the file could not be built: remove the staged object and its local copy
+      await cleanupUploadXAndEndSession(res.locals.updateVideoFileResumable, videoUploadx, req.query.upload_id)
     }
+
+    return res.json(response)
   })
 }
 
@@ -216,15 +220,12 @@ async function doReplaceVideoSourceResumable (req: express.Request, res: express
 
     await cleanup()
 
-    return res.json(source.toFormattedJSON())
+    return source.toFormattedJSON()
   } catch (err) {
     await rollbackLocalFile?.()
     throw err
   } finally {
     videoFileMutexReleaser?.()
-
-    // Also when the file could not be built: remove the staged object and its local copy
-    safeUploadXCleanup(uploadFile, videoUploadx)
   }
 }
 

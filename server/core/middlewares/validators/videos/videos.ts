@@ -8,12 +8,11 @@ import {
 } from '@peertube/peertube-models'
 import { isHostValid } from '@server/helpers/custom-validators/servers.js'
 import { VideoLoadType } from '@server/lib/model-loaders/video.js'
-import { Redis } from '@server/lib/redis/index.js'
 import {
   buildVideoUploadXFile,
   makeUploadXFileAvailableForHookIfNeeded,
-  safeUploadXCleanup,
   stageResumableUploadImagesIfNeeded,
+  validateCompletedUploadX,
   videoUploadx
 } from '@server/lib/uploadx.js'
 import { ChangeOwnershipModel } from '@server/models/video/change-ownership.js'
@@ -65,7 +64,6 @@ import { getVideoWithAttributes } from '../../../helpers/video.js'
 import { CONFIG } from '../../../initializers/config.js'
 import { CONSTRAINTS_FIELDS, OVERVIEWS } from '../../../initializers/constants.js'
 import { VideoModel } from '../../../models/video/video.js'
-import { checkUploadSessionCanStart } from '../resumable-upload.js'
 import {
   areValidationErrors,
   checkCanAccessVideoStaticFiles,
@@ -137,40 +135,36 @@ export const videosAddLegacyValidator = [
  */
 export const videosAddResumableValidator = [
   async (req: express.Request, res: express.Response, next: express.NextFunction) => {
-    if (!await checkUploadSessionCanStart(req, res)) return
+    const file = await validateCompletedUploadX({
+      req,
+      res,
+      uploadxInstance: videoUploadx,
+      buildFile: () => buildVideoUploadXFile(req.body as express.CustomUploadXFile<express.UploadNewVideoXFileMetadata>),
+      validate: async file => {
+        const channelOk = await doesChannelIdExist({
+          id: file.metadata.channelId,
+          req,
+          res,
+          checkCanManage: true,
+          checkIsLocal: true,
+          checkIsOwner: false
+        })
+        if (!channelOk) return false
 
-    const file = await buildVideoUploadXFile(req.body as express.CustomUploadXFile<express.UploadNewVideoXFileMetadata>)
-    const cleanup = () => {
-      safeUploadXCleanup(file, videoUploadx)
+        await makeUploadXFileAvailableForHookIfNeeded(file, 'filter:api.video.upload.accept.result')
 
-      Redis.Instance.deleteUploadSession(req.query.upload_id)
-        .catch(err => logger.error('Cannot delete upload session', { err }))
-    }
+        if (!await addDurationToVideoFileIfNeeded({ uploadFile: file, res, middlewareName: 'videosAddResumableValidator' })) return false
 
-    if (
-      !await doesChannelIdExist({ id: file.metadata.channelId, req, res, checkCanManage: true, checkIsLocal: true, checkIsOwner: false })
-    ) {
-      return cleanup()
-    }
-
-    try {
-      await makeUploadXFileAvailableForHookIfNeeded(file, 'filter:api.video.upload.accept.result')
-    } catch (err) {
-      cleanup()
-      throw err
-    }
-
-    if (!await addDurationToVideoFileIfNeeded({ uploadFile: file, res, middlewareName: 'videosAddResumableValidator' })) return cleanup()
-
-    if (
-      !await isVideoFileAccepted({
-        req,
-        res,
-        uploadFile: file,
-        videoBody: file.metadata,
-        hook: 'filter:api.video.upload.accept.result'
-      })
-    ) return cleanup()
+        return isVideoFileAccepted({
+          req,
+          res,
+          uploadFile: file,
+          videoBody: file.metadata,
+          hook: 'filter:api.video.upload.accept.result'
+        })
+      }
+    })
+    if (!file) return
 
     res.locals.uploadVideoFileResumable = { ...file, originalname: file.filename }
 

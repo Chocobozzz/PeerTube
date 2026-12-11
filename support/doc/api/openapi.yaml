@@ -2364,6 +2364,13 @@ paths:
               schema:
                 type: number
                 example: 0
+        '503':
+          description: a previous upload of the same file is still being processed
+          headers:
+            'Retry-After':
+              schema:
+                type: number
+                example: 300
     put:
       summary: Send chunk for the resumable user import
       description: "**PeerTube >= 6.1** Uses [a resumable protocol](https://github.com/kukhariev/node-uploadx/blob/master/proto.md) to continue, pause or resume the import of the archive"
@@ -2431,6 +2438,13 @@ paths:
               schema:
                 type: number
                 example: 0
+        '503':
+          description: upload is being processed and cannot be cancelled anymore
+          headers:
+            'Retry-After':
+              schema:
+                type: number
+                example: 300
 
   /api/v1/users/{userId}/imports/latest:
     get:
@@ -4431,6 +4445,13 @@ paths:
             - `quota_reached` for quota limits whether daily or global
         '415':
           description: video type unsupported
+        '503':
+          description: a previous upload of the same file is still being processed
+          headers:
+            'Retry-After':
+              schema:
+                type: number
+                example: 300
     put:
       summary: Send chunk for the resumable upload of a video
       description: Uses [a resumable protocol](https://github.com/kukhariev/node-uploadx/blob/master/proto.md) to continue, pause or resume the upload of a video
@@ -4518,6 +4539,13 @@ paths:
                 example: 0
         '404':
           description: upload not found
+        '503':
+          description: upload is being processed and cannot be cancelled anymore
+          headers:
+            'Retry-After':
+              schema:
+                type: number
+                example: 300
 
   /api/v1/videos/imports:
     post:
@@ -4916,6 +4944,13 @@ paths:
             - `quota_reached` for quota limits whether daily or global
         '415':
           description: video type unsupported
+        '503':
+          description: a previous upload of the same file is still being processed
+          headers:
+            'Retry-After':
+              schema:
+                type: number
+                example: 300
     put:
       summary: Send chunk for the resumable replacement of a video
       description: "**PeerTube >= 6.0** Uses [a resumable protocol](https://github.com/kukhariev/node-uploadx/blob/master/proto.md) to continue, pause or resume the replacement of a video"
@@ -4997,6 +5032,13 @@ paths:
                 example: 0
         '404':
           description: source file replacement not found
+        '503':
+          description: upload is being processed and cannot be cancelled anymore
+          headers:
+            'Retry-After':
+              schema:
+                type: number
+                example: 300
 
   /api/v1/users/me/abuses:
     get:

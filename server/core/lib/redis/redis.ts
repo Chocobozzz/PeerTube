@@ -370,6 +370,10 @@ export class Redis {
     return uploadSession.startUploadSession(uploadId)
   }
 
+  isUploadSessionStarted (uploadId: string) {
+    return uploadSession.isUploadSessionStarted(uploadId)
+  }
+
   deleteUploadSession (uploadId: string) {
     return uploadSession.deleteUploadSession(uploadId)
   }

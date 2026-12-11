@@ -17,11 +17,15 @@ import {
   storeStagingObject
 } from '@server/lib/object-storage/staging.js'
 import { PluginManager } from '@server/lib/plugins/plugin-manager.js'
+import { Redis } from '@server/lib/redis/index.js'
+import { asyncMiddleware } from '@server/middlewares/async.js'
 import { authenticate } from '@server/middlewares/auth.js'
 import {
+  checkUploadSessionCanStart,
   resumableChunkSizeValidatorFactory,
   resumableInitMetadataFieldsFactory,
-  resumableInitValidator
+  resumableInitValidator,
+  resumableUploadDeleteValidator
 } from '@server/middlewares/validators/resumable-upload.js'
 import { DiskStorage, FileQuery, Uploadx, File as UploadxCoreFile, Metadata as UploadXMetadata } from '@uploadx/core'
 import express, { NextFunction, Request, RequestHandler, Response, ResumableUploadImageFile, VideoUploadMetadata } from 'express'
@@ -77,10 +81,7 @@ export class PeerTubeUploadx extends Uploadx<UploadxCoreFile> {
     const originalname = reqBody.originalName
 
     const objectStorage = this.isObjectStorageEnabled()
-
-    const stagingKey = objectStorage
-      ? fromStagingFullKey(reqBody.name) // Full staging object key, file is not available locally
-      : undefined
+    const { stagingKey } = this.buildCleanableFile(reqBody)
 
     const extension = this.peertubeOptions.buildFileExtension({ filename, mimetype: reqBody.contentType })
 
@@ -97,6 +98,17 @@ export class PeerTubeUploadx extends Uploadx<UploadxCoreFile> {
 
       filename,
       originalname
+    }
+  }
+
+  buildCleanableFile<T extends UploadXMetadata> (reqBody: T): T & { stagingKey: string } {
+    return {
+      // oxlint-disable-next-line @typescript-eslint/no-misused-spread
+      ...reqBody,
+
+      stagingKey: this.isObjectStorageEnabled()
+        ? fromStagingFullKey(reqBody.name) // Full staging object key, file is not available locally
+        : undefined
     }
   }
 }
@@ -122,22 +134,75 @@ export async function initUploadxStorages () {
 type CleanableUploadXFile = FileQuery & Pick<VideoUploadMetadata, 'path' | 'stagingKey'> & { metadata?: UploadXMetadata }
 
 export async function uploadXCleanup (file: CleanableUploadXFile, uploadxInstance: PeerTubeUploadx) {
-  await uploadxInstance.storage.delete(file)
+  const steps: (() => Promise<any>)[] = [
+    () => uploadxInstance.storage.delete(file)
+  ]
 
   if (file.stagingKey) {
-    if (file.path) await remove(file.path)
+    if (file.path) steps.push(() => remove(file.path))
 
     // Uploadx only aborts incomplete multipart uploads
     // Remove the completed staging object ourselves
-    await removeStagingObject(file.stagingKey)
+    steps.push(() => removeStagingObject(file.stagingKey))
   }
 
-  await removeStagedImages(file.metadata)
+  steps.push(() => removeStagedImages(file.metadata))
+
+  let firstError: Error
+
+  for (const step of steps) {
+    try {
+      await step()
+    } catch (err) {
+      firstError ??= err
+    }
+  }
+
+  if (firstError) throw firstError
 }
 
-export function safeUploadXCleanup (file: CleanableUploadXFile, uploadxInstance: PeerTubeUploadx) {
-  uploadXCleanup(file, uploadxInstance)
-    .catch(err => logger.error('Cannot delete the file %s', file.name, { err }))
+// Never throws
+export async function cleanupUploadXAndEndSession (file: CleanableUploadXFile, uploadxInstance: PeerTubeUploadx, uploadId: string) {
+  try {
+    await uploadXCleanup(file, uploadxInstance)
+  } catch (err) {
+    logger.error('Cannot delete the file %s', file.name, { err })
+  }
+
+  try {
+    await Redis.Instance.deleteUploadSession(uploadId)
+  } catch (err) {
+    logger.error('Cannot delete upload session %s', uploadId, { err })
+  }
+}
+
+export async function validateCompletedUploadX<T extends CleanableUploadXFile> (options: {
+  req: express.Request
+  res: express.Response
+  uploadxInstance: PeerTubeUploadx
+  buildFile: () => Promise<T>
+  validate: (file: T) => Promise<boolean>
+}): Promise<T> {
+  const { req, res, uploadxInstance, buildFile, validate } = options
+  const uploadId = req.query.upload_id as string
+
+  if (!await checkUploadSessionCanStart(req, res)) return undefined
+
+  let file: T
+
+  try {
+    file = await buildFile()
+
+    if (await validate(file)) return file
+  } catch (err) {
+    await cleanupUploadXAndEndSession(file ?? uploadxInstance.buildCleanableFile(req.body), uploadxInstance, uploadId)
+
+    throw err
+  }
+
+  await cleanupUploadXAndEndSession(file, uploadxInstance, uploadId)
+
+  return undefined
 }
 
 // FFmpeg reads a staged video upload using a presigned URL
@@ -246,8 +311,6 @@ export function setupUploadResumableRoutes (options: {
 
   uploadedMiddlewares?: ((req: Request<any>, res: Response, next: NextFunction) => void)[]
   uploadedController: (req: Request<any>, res: Response, next: NextFunction) => void
-
-  uploadDeleteMiddlewares?: RequestHandler[]
 }) {
   const {
     router,
@@ -257,8 +320,7 @@ export function setupUploadResumableRoutes (options: {
     uploadedMiddlewares = [],
     uploadedController,
     uploadInitBeforeMiddlewares = [],
-    uploadInitAfterMiddlewares = [],
-    uploadDeleteMiddlewares = []
+    uploadInitAfterMiddlewares = []
   } = options
 
   router.post(
@@ -275,7 +337,7 @@ export function setupUploadResumableRoutes (options: {
   router.delete(
     routePath,
     authenticate,
-    ...uploadDeleteMiddlewares,
+    asyncMiddleware(resumableUploadDeleteValidator),
     // Prevent next() call, explicitly tell to uploadx it's the end
     (req, res) => uploadxInstance.upload(req, res)
   )

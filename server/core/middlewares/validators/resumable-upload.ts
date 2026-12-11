@@ -2,7 +2,9 @@ import { getResumableUploadChunkSize, pick } from '@peertube/peertube-core-utils
 import { HttpStatusCode } from '@peertube/peertube-models'
 import { cleanUpReqFiles } from '@server/helpers/express-utils.js'
 import { createLogger } from '@server/helpers/logger.js'
+import { RESUMABLE_UPLOAD_PROCESSING_RETRY_AFTER } from '@server/initializers/constants.js'
 import { Redis } from '@server/lib/redis/index.js'
+import { UploadSessionStartedFile } from '@server/lib/redis/upload-session.js'
 import express from 'express'
 import { body, header } from 'express-validator'
 import { areValidationErrors } from './shared/utils.js'
@@ -72,18 +74,31 @@ export const resumableInitValidator = [
 
 // The last chunk may be sent again while its upload is being processed (the client didn't get the response in time...)
 // Only one request, of any process, must process the completed upload
-// The session must be deleted with Redis.Instance.deleteUploadSession() once the upload is processed
+// The session must be ended with cleanupUploadXAndEndSession() once the upload is processed
 export async function checkUploadSessionCanStart (req: express.Request, res: express.Response) {
+  // Started by the S3 storage
+  if ((req.body as UploadSessionStartedFile).uploadSessionStarted === true) return true
+
   if (await Redis.Instance.startUploadSession(req.query.upload_id)) return true
 
-  res.setHeader('Retry-After', 300) // ask to retry after 5 min, knowing the upload_id is kept for up to 15 min after completion
+  failUploadBeingProcessed(req, res)
+
+  return false
+}
+
+export async function resumableUploadDeleteValidator (req: express.Request, res: express.Response, next: express.NextFunction) {
+  if (await Redis.Instance.isUploadSessionStarted(req.query.upload_id)) return failUploadBeingProcessed(req, res)
+
+  return next()
+}
+
+function failUploadBeingProcessed (req: express.Request, res: express.Response) {
+  res.setHeader('Retry-After', RESUMABLE_UPLOAD_PROCESSING_RETRY_AFTER)
 
   res.fail({
     status: HttpStatusCode.SERVICE_UNAVAILABLE_503,
     message: req.t('The upload is already being processed')
   })
-
-  return false
 }
 
 // When resumable uploads are streamed to object storage, each chunk becomes a multipart part

@@ -1368,6 +1368,7 @@ export const DIRECTORIES = {
 export const VIDEO_FILE_TOKEN_LIFETIME = parseDurationToMs('8 hours')
 
 export const RESUMABLE_UPLOAD_SESSION_LIFETIME = SCHEDULER_INTERVALS_MS.REMOVE_DANGLING_RESUMABLE_UPLOADS
+export const RESUMABLE_UPLOAD_PROCESSING_RETRY_AFTER = 300 // seconds
 
 // Sockets per process to the object storage
 // Proxified files (private files, /object-storage-proxy/) hold a socket until the client has downloaded the file

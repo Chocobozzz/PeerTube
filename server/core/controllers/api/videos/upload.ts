@@ -4,11 +4,10 @@ import { uuidToShort } from '@peertube/peertube-node-utils'
 import { getResumableUploadPath } from '@server/helpers/upload.js'
 import { getVideoThumbnailFile } from '@server/helpers/video.js'
 import { LocalVideoCreator } from '@server/lib/local-video-creator.js'
-import { Redis } from '@server/lib/redis/index.js'
 import {
   getUploadXFileInput,
   makeResumableUploadImagesAvailable,
-  safeUploadXCleanup,
+  cleanupUploadXAndEndSession,
   setupUploadResumableRoutes,
   videoUploadx
 } from '@server/lib/uploadx.js'
@@ -93,8 +92,6 @@ setupUploadResumableRoutes({
 
   uploadInitAfterMiddlewares: [ asyncMiddleware(videosAddResumableInitValidator) ],
 
-  uploadDeleteMiddlewares: [ asyncMiddleware(deleteUploadResumableCache) ],
-
   uploadedMiddlewares: [
     openapiOperationDoc({ operationId: 'uploadResumable' }),
     asyncMiddleware(videosAddResumableValidator)
@@ -125,18 +122,21 @@ async function addVideoResumable (req: express.Request, res: express.Response) {
   const videoInfo = uploadFile.metadata
   const files = { previewfile: videoInfo.previewfile, thumbnailfile: videoInfo.thumbnailfile }
 
+  let response: Awaited<ReturnType<typeof addVideo>>
+
   try {
     // The upload may have been initialized by another process
     await makeResumableUploadImagesAvailable(videoInfo)
 
-    const response = await addVideo({ req, res, uploadFile, videoInfo, files })
-
-    return res.json(response)
+    response = await addVideo({ req, res, uploadFile, videoInfo, files })
   } finally {
-    await Redis.Instance.deleteUploadSession(req.query.upload_id)
-    // The response may already be sent: don't throw
-    safeUploadXCleanup(res.locals.uploadVideoFileResumable, videoUploadx)
+    await cleanupUploadXAndEndSession(res.locals.uploadVideoFileResumable, videoUploadx, req.query.upload_id)
   }
+
+  // Once the session is ended: the client may upload the same file again right after
+  if (res.headersSent) return
+
+  return res.json(response)
 }
 
 function addVideo (options: {
@@ -228,10 +228,4 @@ function addVideo (options: {
       throw err
     }
   })
-}
-
-async function deleteUploadResumableCache (req: express.Request, res: express.Response, next: express.NextFunction) {
-  await Redis.Instance.deleteUploadSession(req.query.upload_id)
-
-  return next()
 }

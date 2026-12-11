@@ -1,9 +1,17 @@
+import { HttpStatusCode } from '@peertube/peertube-models'
+import { buildUUID } from '@peertube/peertube-node-utils'
 import { createLogger } from '@server/helpers/logger.js'
-import { OBJECT_STORAGE_STAGING } from '@server/initializers/constants.js'
+import { OBJECT_STORAGE_STAGING, RESUMABLE_UPLOAD_PROCESSING_RETRY_AFTER } from '@server/initializers/constants.js'
 import { getObjectStorageFileConfig } from '@server/lib/object-storage/config.js'
 import { getACL, listObjectsOfPrefix } from '@server/lib/object-storage/object-storage-helpers.js'
 import { buildS3ClientConfig } from '@server/lib/object-storage/shared/client.js'
-import { buildStagingKey, StagingSubPrefix, toStagingFullKey } from '@server/lib/object-storage/staging.js'
+import {
+  buildStagingKey,
+  fromStagingFullKey,
+  removeStagingObject,
+  StagingSubPrefix,
+  toStagingFullKey
+} from '@server/lib/object-storage/staging.js'
 import { NodeHttpHandler } from '@smithy/node-http-handler'
 import {
   ERRORS,
@@ -13,12 +21,16 @@ import {
   FileQuery,
   hasContent,
   IncomingMessage,
+  isUploadxError,
   Metadata,
   UploadList,
-  UploadListEntry
+  UploadListEntry,
+  UploadxError
 } from '@uploadx/core'
 import { S3File, S3MetaStorage, S3Storage, S3StorageOptions } from '@uploadx/s3'
 import { acquireDistributedLock } from './distributed-lock.js'
+import { Redis } from './redis/index.js'
+import { UploadSessionStartedFile } from './redis/upload-session.js'
 
 const logger = createLogger('staging')
 
@@ -57,8 +69,20 @@ export function buildResumableUploadsS3Storage (options: {
 
     // The S3 object key of the completed upload, kept under the same staging sub prefix as its meta entry
     // No extension: it would come from the client filename, and FFmpeg picks some demuxers from the URL extension (HLS playlist...)
-    namingFunction: file => toStagingFullKey(buildStagingKey(subPrefix, `${file.userId}-${file.id}`))
+    // Random suffix: the same file uploaded again has the same id, but must not share the object of another upload
+    namingFunction: file => toStagingFullKey(buildStagingKey(subPrefix, `${file.userId}-${file.id}-${buildUUID()}`))
   }, onMetadataDiscarded)
+}
+
+export function isUploadMetaNotFoundError (err: any) {
+  // Corrupted meta
+  if (err instanceof SyntaxError) return true
+
+  if (err?.name === 'NoSuchKey') return true
+
+  // 403 for a missing key without the s3:ListBucket permission
+  const status = err?.$metadata?.httpStatusCode
+  return status === HttpStatusCode.NOT_FOUND_404 || status === HttpStatusCode.FORBIDDEN_403
 }
 
 export class PeerTubeS3MetaStorage<T extends S3File = S3File> extends S3MetaStorage<T> {
@@ -110,6 +134,8 @@ export class PeerTubeS3MetaStorage<T extends S3File = S3File> extends S3MetaStor
 // Private
 // ---------------------------------------------------------------------------
 
+const UPLOAD_BEING_PROCESSED = 'UploadBeingProcessed'
+
 // The stock S3Storage keeps the list of uploaded parts in an in-memory cache only
 // Re-implement it since multiple processes can handle chunks of the same upload
 // Store the meta object in object storage as the source of truth: it's read before, and saved after, every chunk
@@ -119,6 +145,36 @@ class PeerTubeS3Storage extends S3Storage {
     private readonly onMetadataDiscarded: (metadata: Metadata) => Promise<void>
   ) {
     super(config)
+
+    this.errorResponses = {
+      [UPLOAD_BEING_PROCESSED]: {
+        statusCode: HttpStatusCode.SERVICE_UNAVAILABLE_503,
+        code: UPLOAD_BEING_PROCESSED,
+        message: 'The upload is already being processed',
+        headers: { 'Retry-After': RESUMABLE_UPLOAD_PROCESSING_RETRY_AFTER + '' }
+      }
+    }
+  }
+
+  // 503 instead of 404 for an upload being processed: on 404, the client starts the upload again from scratch
+  async getMeta (id: string): Promise<S3File> {
+    let file = this.cache.get(id)
+
+    if (!file) {
+      try {
+        file = await this.meta.get(id)
+      } catch (err) {
+        if (!isUploadMetaNotFoundError(err)) return fail(ERRORS.STORAGE_ERROR, err)
+
+        if (await Redis.Instance.isUploadSessionStarted(id)) return failBeingProcessed()
+
+        return fail(ERRORS.FILE_NOT_FOUND)
+      }
+
+      this.cache.set(file.id, file)
+    }
+
+    return { ...file, metadata: { ...file.metadata } }
   }
 
   // The stock create() also sends the upload metadata (video name, description...) as S3 user metadata of the multipart upload
@@ -131,10 +187,26 @@ class PeerTubeS3Storage extends S3Storage {
 
     await this.validate(file)
 
+    // Same file uploaded again while being processed: same upload id
+    if (await Redis.Instance.isUploadSessionStarted(file.id)) {
+      await this.safeDiscardMetadata(file)
+
+      return failBeingProcessed()
+    }
+
+    this.cache.delete(file.id)
+
     let existing: S3File
     try {
       existing = await this.getMeta(file.id)
-    } catch {}
+    } catch (err) {
+      // Don't overwrite an upload we could not read
+      if (!isUploadxErrorCode(err, ERRORS.FILE_NOT_FOUND)) {
+        await this.safeDiscardMetadata(file)
+
+        throw err
+      }
+    }
 
     // Same user and metadata: resume the existing upload
     if (existing?.bytesWritten >= 0) {
@@ -173,7 +245,21 @@ class PeerTubeS3Storage extends S3Storage {
   }
 
   // Called when the client cancels the upload, and for expired uploads by purge()
-  async delete (query: FileQuery): Promise<S3File[]> {
+  async delete (query: FileQuery & Partial<Pick<S3File, 'UploadId'>>): Promise<S3File[]> {
+    // Don't delete a new upload of the same file (same id)
+    if (query.UploadId) {
+      this.cache.delete(query.id)
+
+      let current: S3File
+      try {
+        current = await this.getMeta(query.id)
+      } catch (err) {
+        if (!isUploadxErrorCode(err, ERRORS.FILE_NOT_FOUND) && !isUploadxErrorCode(err, UPLOAD_BEING_PROCESSED)) throw err
+      }
+
+      if (current && current.UploadId !== query.UploadId) return []
+    }
+
     const files = await super.delete(query)
 
     for (const file of files) {
@@ -205,6 +291,16 @@ class PeerTubeS3Storage extends S3Storage {
     }
   }
 
+  private async safeRemoveCompletedUpload (file: S3File) {
+    try {
+      await removeStagingObject(fromStagingFullKey(file.name))
+    } catch (err) {
+      logger.error('Cannot remove completed staging object %s of upload %s', file.name, file.id, { err })
+    }
+
+    await this.safeDiscardMetadata(file)
+  }
+
   private async writeWithoutLock (part: FilePart | FileQuery): Promise<S3File> {
     this.cache.delete(part.id)
 
@@ -226,14 +322,33 @@ class PeerTubeS3Storage extends S3Storage {
       }
     }
 
-    const file = await super.write(part)
+    const file: S3File & UploadSessionStartedFile = await super.write(part)
+
+    // super.write() deleted the meta: start the session before releasing the lock, so a last chunk sent again gets 503 instead of 404
+    if (file.status === 'completed') {
+      if (!await Redis.Instance.startUploadSession(file.id)) {
+        await this.safeRemoveCompletedUpload(file)
+
+        return failBeingProcessed()
+      }
+
+      file.uploadSessionStarted = true
+
+      return file
+    }
 
     // Store the uploaded parts for the process that will receive the next chunk
     // It also refreshes the last modified date of the meta object, used by purge() to find inactive uploads
-    // If completed, super.write() already deleted the meta
-    // So a chunk sent again after that is refused (404) instead of passing the completed upload to the controller a second time
-    if (isChunk && file.status !== 'completed') await this.saveMeta(file)
+    if (isChunk) await this.saveMeta(file)
 
     return file
   }
+}
+
+function isUploadxErrorCode (err: any, code: string) {
+  return isUploadxError(err) && err.uploadxErrorCode === code
+}
+
+function failBeingProcessed (): Promise<never> {
+  return Promise.reject(new UploadxError(UPLOAD_BEING_PROCESSED, 'The upload is already being processed'))
 }
