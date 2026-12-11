@@ -1,8 +1,8 @@
 import { sortBy } from '@peertube/peertube-core-utils'
-import { getLuminance, parse, toHSLA } from 'color-bits'
 import { HTMLServerConfig, ServerConfig, ServerConfigTheme } from '@peertube/peertube-models'
-import { logger } from './logger'
+import { getLuminance, parse, toHSLA } from 'color-bits'
 import debug from 'debug'
+import { logger } from './logger'
 
 const debugLogger = debug('peertube:theme')
 
@@ -15,6 +15,7 @@ export class ThemeManager {
   private configVariablesStyle: HTMLStyleElement
   private colorPaletteStyle: HTMLStyleElement
   private configuredCSSVariables = new Set<string>()
+  private cancelPendingColorPaletteInjection: () => void
 
   private readonly configCSSVariableMap: ConfigCSSVariableMap = {
     primaryColor: '--primary',
@@ -99,6 +100,12 @@ export class ThemeManager {
       link.setAttribute('title', theme.name)
       link.setAttribute('disabled', '')
 
+      const markAsSettled = () => {
+        link.dataset.ptStylesheetSettled = 'true'
+      }
+      link.addEventListener('load', markAsSettled)
+      link.addEventListener('error', markAsSettled)
+
       head.appendChild(link)
 
       result.push(link)
@@ -130,18 +137,64 @@ export class ThemeManager {
   injectColorPalette (options: {
     config: ColorPaletteThemeConfig
     currentTheme: string
-  }, iteration = 0) {
-    if (iteration > 100) {
-      logger.error('Too many iteration when checking color palette injection. The theme may be missing the --is-dark CSS variable')
-    } else if (!this.canInjectCoreColorPalette()) {
-      return setTimeout(() => this.injectColorPalette(options, iteration + 1), Math.floor(iteration / 10))
+  }) {
+    this.cancelPendingColorPaletteInjection?.()
+    this.cancelPendingColorPaletteInjection = undefined
+
+    if (this.canInjectCoreColorPalette()) return this.doInjectColorPalette(options)
+
+    // The core stylesheet is loaded asynchronously in production (critical CSS inlining), and theme stylesheets are injected by JS
+    // So wait for pending stylesheets that may define the --is-dark CSS variable
+    const pendingLinks = new Set(this.getPendingStylesheetLinks())
+    const listenedLinks = [ ...pendingLinks ]
+
+    debugLogger(`Waiting for ${pendingLinks.size} stylesheets before injecting the color palette`)
+
+    if (pendingLinks.size === 0) return this.injectWithoutCoreVariables(options)
+
+    const timeout = setTimeout(() => {
+      debugLogger(`${pendingLinks.size} stylesheets are still loading, injecting the color palette without the --is-dark CSS variable`)
+
+      this.doInjectColorPalette(options)
+    }, 10000)
+
+    const cleanup = () => {
+      clearTimeout(timeout)
+
+      for (const link of listenedLinks) {
+        link.removeEventListener('load', onStylesheetEvent)
+        link.removeEventListener('error', onStylesheetEvent)
+      }
+
+      if (this.cancelPendingColorPaletteInjection === cleanup) this.cancelPendingColorPaletteInjection = undefined
     }
 
-    debugLogger(`Update color palette`, options.config)
+    const onStylesheetEvent = (event: Event) => {
+      const link = event.target as HTMLLinkElement
 
-    this.injectConfigVariables(options)
+      pendingLinks.delete(link)
 
-    return this._injectColorPalette()
+      if (this.canInjectCoreColorPalette()) {
+        cleanup()
+        this.doInjectColorPalette(options)
+        return
+      }
+
+      if (pendingLinks.size === 0) {
+        cleanup()
+        this.injectWithoutCoreVariables(options)
+        return
+      }
+
+      debugLogger(`Stylesheet ${link.href} loaded but --is-dark is still missing`)
+    }
+
+    for (const link of listenedLinks) {
+      link.addEventListener('load', onStylesheetEvent)
+      link.addEventListener('error', onStylesheetEvent)
+    }
+
+    this.cancelPendingColorPaletteInjection = cleanup
   }
 
   removeThemeLink (linkEl: HTMLLinkElement) {
@@ -163,6 +216,31 @@ export class ThemeManager {
     }
 
     return false
+  }
+
+  private doInjectColorPalette (options: {
+    config: ColorPaletteThemeConfig
+    currentTheme: string
+  }) {
+    debugLogger(`Update color palette`, options.config)
+
+    this.injectConfigVariables(options)
+    this._injectColorPalette()
+  }
+
+  private injectWithoutCoreVariables (options: {
+    config: ColorPaletteThemeConfig
+    currentTheme: string
+  }) {
+    logger.error('Cannot find the --is-dark CSS variable to inject the color palette. The theme may be missing it')
+
+    this.doInjectColorPalette(options)
+  }
+
+  private getPendingStylesheetLinks () {
+    // A stylesheet that failed to load also has a null sheet, but will never fire load/error events again
+    return Array.from(document.querySelectorAll<HTMLLinkElement>('link[rel~="stylesheet"]'))
+      .filter(link => !link.disabled && !link.sheet && link.dataset.ptStylesheetSettled !== 'true')
   }
 
   private canInjectCoreColorPalette () {
