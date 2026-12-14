@@ -9,6 +9,8 @@ import {
   LiveVideoErrorType,
   RunnerJob,
   RunnerJobLiveRTMPHLSTranscodingPayload,
+  RunnerJobState,
+  RunnerJobStateType,
   Video,
   VideoPrivacy,
   VideoState
@@ -325,6 +327,102 @@ describe('Test runner live transcoding', function () {
       ])
 
       await checkSessionError(LiveVideoError.RUNNER_JOB_ERROR)
+    })
+  })
+
+  describe('With transcoding enabled on a permanent live session that ends', function () {
+    let live: LiveVideo
+    let video: Video
+    let previousJob: RunnerJob & { jobToken: string }
+
+    const chunkPayload: LiveRTMPHLSTranscodingUpdatePayload = {
+      masterPlaylistFile: 'live/master.m3u8',
+      resolutionPlaylistFile: 'live/0.m3u8',
+      resolutionPlaylistFilename: '0.m3u8',
+      type: 'add-chunk',
+      videoChunkFile: 'live/0-000067.ts',
+      videoChunkFilename: '0-000067.ts'
+    }
+
+    async function startSession () {
+      const ffmpegCommand = sendRTMPStream({ rtmpBaseUrl: live.rtmpUrl, streamKey: live.streamKey })
+      await server.runnerJobs.requestLiveJob(runnerToken)
+
+      const { job } = await server.runnerJobs.autoAccept({ runnerToken, type: 'live-rtmp-hls-transcoding' })
+
+      return { ffmpegCommand, job }
+    }
+
+    async function waitUntilJobState (jobUUID: string, state: RunnerJobStateType) {
+      while ((await server.runnerJobs.getJob({ uuid: jobUUID })).state.id !== state) {
+        await wait(500)
+      }
+    }
+
+    before(async function () {
+      await server.config.enableLive({
+        allowReplay: false,
+        resolutions: 'min',
+        transcoding: true
+      })
+
+      const data = await server.live.quickCreate({ permanentLive: true, saveReplay: false, privacy: VideoPrivacy.PUBLIC })
+      live = data.live
+      video = data.video
+    })
+
+    it('Should cancel the runner job of an ended session and refuse its updates', async function () {
+      this.timeout(120000)
+
+      const { ffmpegCommand, job } = await startSession()
+      previousJob = job
+
+      await server.runnerJobs.update({ jobUUID: job.uuid, runnerToken, jobToken: job.jobToken, payload: chunkPayload })
+
+      // The publisher disconnects, the runner job is still processing
+      await stopFfmpeg(ffmpegCommand)
+      await waitUntilJobState(job.uuid, RunnerJobState.CANCELLED)
+
+      // A normal end, not a runner job cancellation
+      await waitJobs([ server ])
+      const session = await server.live.findLatestSession({ videoId: video.uuid })
+      expect(session.endDate).to.exist
+      expect(session.error).to.be.null
+
+      // The runner of the ended session can't write in the live directory anymore: the cancelled job lost its job token
+      await server.runnerJobs.update({
+        jobUUID: job.uuid,
+        runnerToken,
+        jobToken: job.jobToken,
+        payload: chunkPayload,
+        expectedStatus: HttpStatusCode.NOT_FOUND_404
+      })
+    })
+
+    it('Should not let the runner of the previous session write in the directory of the new session', async function () {
+      this.timeout(120000)
+
+      const { ffmpegCommand, job } = await startSession()
+      expect(job.uuid).to.not.equal(previousJob.uuid)
+
+      await server.runnerJobs.update({ jobUUID: job.uuid, runnerToken, jobToken: job.jobToken, payload: chunkPayload })
+      await wait(1000)
+
+      await makeRawRequest({ url: `${baseUrl}/${video.uuid}/0-000067.ts`, expectedStatus: HttpStatusCode.OK_200 })
+
+      await server.runnerJobs.update({
+        jobUUID: previousJob.uuid,
+        runnerToken,
+        jobToken: previousJob.jobToken,
+        payload: { type: 'remove-chunk', videoChunkFilename: '0-000067.ts' },
+        expectedStatus: HttpStatusCode.NOT_FOUND_404
+      })
+
+      await wait(1000)
+      await makeRawRequest({ url: `${baseUrl}/${video.uuid}/0-000067.ts`, expectedStatus: HttpStatusCode.OK_200 })
+
+      await stopFfmpeg(ffmpegCommand)
+      await waitUntilJobState(job.uuid, RunnerJobState.CANCELLED)
     })
   })
 

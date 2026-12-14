@@ -312,11 +312,30 @@ export class ObjectStorageCommand {
     return Body.transformToString()
   }
 
+  async putMockObject (bucketName: string, key: string, content: string) {
+    const { PutObjectCommand } = await import('@aws-sdk/client-s3')
+    const client = await ObjectStorageCommand.getMockClient()
+
+    await client.send(new PutObjectCommand({ Bucket: bucketName, Key: key, Body: content }))
+  }
+
   async removeMockObject (bucketName: string, key: string) {
     const { DeleteObjectCommand } = await import('@aws-sdk/client-s3')
     const client = await ObjectStorageCommand.getMockClient()
 
     await client.send(new DeleteObjectCommand({ Bucket: bucketName, Key: key }))
+  }
+
+  async removeMockObjects (bucketName: string, keys: string[]) {
+    const { DeleteObjectsCommand } = await import('@aws-sdk/client-s3')
+    const client = await ObjectStorageCommand.getMockClient()
+
+    // S3 accepts 1000 keys per request
+    for (let i = 0; i < keys.length; i += 1000) {
+      const Objects = keys.slice(i, i + 1000).map(Key => ({ Key }))
+
+      await client.send(new DeleteObjectsCommand({ Bucket: bucketName, Delete: { Objects } }))
+    }
   }
 
   // Multipart uploads that were neither completed nor aborted

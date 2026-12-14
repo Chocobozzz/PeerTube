@@ -40,7 +40,7 @@ import { RedisChannels } from '../redis/index.js'
 import { computeResolutionsToTranscode } from '../transcoding/transcoding-resolutions.js'
 import { isUserQuotaValid } from '../user.js'
 import { LiveQuotaStore } from './live-quota-store.js'
-import { cleanupAndDestroyPermanentLive, getLiveSegmentTime, removeLiveDirectoriesOfDeletedVideo } from './live-utils.js'
+import { cleanupAndDestroyPermanentLive, getLiveSegmentTime, lockLiveFiles, removeLiveDirectoriesOfDeletedVideo } from './live-utils.js'
 import { MuxingSession } from './shared/index.js'
 
 const logger = createLogger('live')
@@ -257,6 +257,10 @@ class LiveManager {
     return this.getContext().sessions.has(sessionId)
   }
 
+  hasSessionOfVideo (videoUUID: string) {
+    return this.videoSessions.has(videoUUID)
+  }
+
   // Live sessions only exist in the primary process, the one running the RTMP server
   // The other processes of the platform ask it to stop a session through Redis
   async listenForSessionStopRequests () {
@@ -442,13 +446,20 @@ class LiveManager {
         }
 
         // Cleanup old potential live (could happen with a permanent live)
-        const oldStreamingPlaylist = await VideoStreamingPlaylistModel.loadHLSByVideo(video.id)
-        if (oldStreamingPlaylist) {
-          if (!videoLive.permanentLive) throw new Error('Found previous session in a non permanent live: ' + video.uuid)
+        // Under the lock, so we don't race with the ending job of the previous session, that cleans up the same files
+        const liveFilesReleaser = await lockLiveFiles(video.uuid)
 
-          PeerTubeSocket.Instance.sendVideoForceEnd(video)
+        try {
+          const oldStreamingPlaylist = await VideoStreamingPlaylistModel.loadHLSByVideo(video.id)
+          if (oldStreamingPlaylist) {
+            if (!videoLive.permanentLive) throw new Error('Found previous session in a non permanent live: ' + video.uuid)
 
-          await cleanupAndDestroyPermanentLive(video, oldStreamingPlaylist)
+            PeerTubeSocket.Instance.sendVideoForceEnd(video)
+
+            await cleanupAndDestroyPermanentLive(video, oldStreamingPlaylist)
+          }
+        } finally {
+          liveFilesReleaser()
         }
       } catch (err) {
         if (this.ownsVideo(video.uuid, sessionId)) this.videoSessions.delete(video.uuid)

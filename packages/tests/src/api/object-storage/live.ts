@@ -1,5 +1,6 @@
 /* oxlint-disable @typescript-eslint/no-unused-expressions,@typescript-eslint/require-await */
 
+import { promiseMap, wait } from '@peertube/peertube-core-utils'
 import { HttpStatusCode, LiveVideoCreate, VideoPrivacy, VideoResolution } from '@peertube/peertube-models'
 import { areMockObjectStorageTestsDisabled } from '@peertube/peertube-node-utils'
 import {
@@ -25,13 +26,13 @@ import { SQLCommand } from '@tests/shared/sql-command.js'
 import { expect } from 'chai'
 import merge from 'lodash-es/merge.js'
 
-async function createLive (server: PeerTubeServer, permanent: boolean) {
+async function createLive (server: PeerTubeServer, permanent: boolean, saveReplay = true) {
   const attributes: LiveVideoCreate = {
     channelId: server.store.channel.id,
     privacy: VideoPrivacy.PUBLIC,
     name: 'my super live',
-    saveReplay: true,
-    replaySettings: { privacy: VideoPrivacy.PUBLIC },
+    saveReplay,
+    replaySettings: saveReplay ? { privacy: VideoPrivacy.PUBLIC } : undefined,
     permanentLive: permanent
   }
 
@@ -246,6 +247,76 @@ describe('Object storage for lives', function () {
       it('Should have cleaned up live files from object storage', async function () {
         await checkFilesCleanup({ server: servers[0], videoUUID: videoUUIDPermanent, resolutions, objectStorage })
       })
+    })
+  })
+
+  describe('Restream while the ending job of the previous session cleans up its files', function () {
+    // Sorted before master.m3u8, so the ending job removes them before the master playlist
+    const dummyCount = 5000
+    let videoUUID: string
+    let bucketName: string
+
+    function listDummyKeys () {
+      return objectStorage.listMockObjectKeys(bucketName, `hls/${videoUUID}/dummy-`)
+    }
+
+    before(async function () {
+      this.timeout(120000)
+
+      bucketName = objectStorage.getMockStreamingPlaylistsBucketName()
+
+      await servers[0].config.enableLive({ transcoding: true, resolutions: 'min' })
+
+      videoUUID = await createLive(servers[0], true, false)
+      await waitJobs(servers)
+    })
+
+    it('Should not remove the files of the new session', async function () {
+      this.timeout(240000)
+
+      // Session #1
+      let ffmpegCommand = await servers[0].live.sendRTMPStreamInVideo({ videoId: videoUUID })
+      await servers[0].live.waitUntilPublished({ videoId: videoUUID })
+
+      // Live temporary files that the ending job of session #1 will remove one by one
+      const dummyKeys = Array.from({ length: dummyCount }, (_, i) => `hls/${videoUUID}/dummy-${i.toString().padStart(5, '0')}.ts`)
+      await promiseMap(dummyKeys, key => objectStorage.putMockObject(bucketName, key, 'dummy'), { concurrency: 50 })
+
+      await stopFfmpeg(ffmpegCommand)
+      await servers[0].live.waitUntilWaiting({ videoId: videoUUID })
+
+      // Wait for the ending job of session #1 to list the live files and start to remove them
+      while ((await listDummyKeys()).length === dummyCount) {
+        await wait(100)
+      }
+
+      await objectStorage.removeMockObjects(bucketName, await listDummyKeys())
+
+      // Session #2
+      ffmpegCommand = await servers[0].live.sendRTMPStreamInVideo({ videoId: videoUUID })
+      await servers[0].live.waitUntilPublished({ videoId: videoUUID })
+
+      const masterKey = `hls/${videoUUID}/master.m3u8`
+
+      while (!(await objectStorage.listMockObjectKeys(bucketName, masterKey)).includes(masterKey)) {
+        await wait(100)
+      }
+
+      await waitJobs(servers)
+
+      const video = await servers[0].videos.get({ id: videoUUID })
+      expect(video.streamingPlaylists).to.have.lengthOf(1)
+
+      const hlsPlaylist = video.streamingPlaylists[0]
+      expectStartWith(hlsPlaylist.playlistUrl, objectStorage.getMockPlaylistBaseUrl())
+
+      expect(await objectStorage.listMockObjectKeys(bucketName, masterKey)).to.deep.equal([ masterKey ])
+      await makeRawRequest({ url: hlsPlaylist.playlistUrl, expectedStatus: HttpStatusCode.OK_200 })
+
+      await stopFfmpeg(ffmpegCommand)
+      await servers[0].live.waitUntilWaiting({ videoId: videoUUID })
+
+      await servers[0].videos.remove({ id: videoUUID })
     })
   })
 
