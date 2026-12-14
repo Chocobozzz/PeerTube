@@ -20583,7 +20583,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="9107383323119159110" datatype="html" xml:space="preserve">
         <source>Do you really want to uninstall <x id="PH"/>?</source>
-        <target state="translated">Confirmeu la desinstal·lació de <x id="PH"/>?</target>
+        <target state="translated">Segur que voleu desinstal·lar <x id="PH"/>?</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/plugins/plugin-list-installed/plugin-list-installed.component.ts</context>
           <context context-type="linenumber">136</context>
@@ -20591,7 +20591,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="4474510732215437338" datatype="html" xml:space="preserve">
         <source>Uninstall</source>
-        <target state="translated">Desinstal·lar</target>
+        <target state="translated">Desinstal·la</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/plugins/plugin-list-installed/plugin-list-installed.component.html</context>
           <context context-type="linenumber">28</context>
@@ -20611,7 +20611,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="7914215986085479339" datatype="html" xml:space="preserve">
         <source>This is a major plugin upgrade. Please go on the plugin homepage to check potential release notes.</source>
-        <target state="translated">Aquesta és una actualització de complement important. Aneu a la pàgina del complement per consultar les notes de la versió.</target>
+        <target state="translated">És una actualització de complement important. Aneu a la pàgina del complement per consultar les notes de la versió.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/plugins/plugin-list-installed/plugin-list-installed.component.ts</context>
           <context context-type="linenumber">167</context>
@@ -20619,7 +20619,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="2849750161085431718" datatype="html" xml:space="preserve">
         <source>Upgrade</source>
-        <target state="translated">Actualitzar</target>
+        <target state="translated">Actualitza</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/plugins/plugin-list-installed/plugin-list-installed.component.ts</context>
           <context context-type="linenumber">168</context>
@@ -20627,7 +20627,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="7686590072950686188" datatype="html" xml:space="preserve">
         <source>Proceed upgrade</source>
-        <target state="translated">Procediu a l'actualització</target>
+        <target state="translated">Continua amb l'actualització</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/plugins/plugin-list-installed/plugin-list-installed.component.ts</context>
           <context context-type="linenumber">169</context>
@@ -20635,7 +20635,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="2434595409001012885" datatype="html">
         <source>Update <x id="PH" equiv-text="plugin.name"/>?</source>
-        <target state="new">Update <x id="PH" equiv-text="plugin.name"/>?</target>
+        <target state="translated">Voleu actualitzar <x id="PH" equiv-text="plugin.name"/>?</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/plugins/plugin-list-installed/plugin-list-installed.component.ts</context>
           <context context-type="linenumber">176</context>
@@ -20643,7 +20643,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="5021832812436580427" datatype="html">
         <source>Updating a plugin or a theme executes its new code on your platform.</source>
-        <target state="new">Updating a plugin or a theme executes its new code on your platform.</target>
+        <target state="translated">Si actualitzeu un complement o un tema, s'executa el nou codi a la vostra plataforma.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/plugins/plugin-list-installed/plugin-list-installed.component.ts</context>
           <context context-type="linenumber">177</context>
@@ -20667,7 +20667,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="3229595422546554334" datatype="html" xml:space="preserve">
         <source>Jobs</source>
-        <target state="translated">Treballs</target>
+        <target state="translated">Tasques</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/system/system.routes.ts</context>
           <context context-type="linenumber">26</context>
@@ -20687,7 +20687,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="3150704904301058778" datatype="html" xml:space="preserve">
         <source>The plugin index is not available. Please retry later.</source>
-        <target state="translated">L'índex del complememt no està disponible. Torneu-ho a provar més tard.</target>
+        <target state="translated">L'índex del complement no està disponible. Torneu-ho a provar més tard.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/plugins/plugin-search/plugin-search.component.ts</context>
           <context context-type="linenumber">114</context>
@@ -20703,7 +20703,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="2994182849694226596" datatype="html" xml:space="preserve">
         <source>Install <x id="PH"/>?</source>
-        <target state="translated">Instal·lar <x id="PH"/>?</target>
+        <target state="translated">Voleu instal·lar <x id="PH"/>?</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/plugins/plugin-search/plugin-search.component.ts</context>
           <context context-type="linenumber">144</context>
@@ -20735,7 +20735,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="1875025899004073421" datatype="html" xml:space="preserve">
         <source>Settings updated.</source>
-        <target state="translated">Configuració actualitzada.</target>
+        <target state="translated">S'ha actualitzat la configuració.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/plugins/plugin-show-installed/plugin-show-installed.component.ts</context>
           <context context-type="linenumber">57</context>
@@ -20767,7 +20767,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="5216768473834595914" datatype="html" xml:space="preserve">
         <source>NPM page (new window)</source>
-        <target state="translated">Pàgina NPM (finestra nova)</target>
+        <target state="translated">Pàgina de NPM (finestra nova)</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/plugins/shared/plugin-card.component.html</context>
           <context context-type="linenumber">12,13</context>
@@ -20775,7 +20775,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="2483018961011868950" datatype="html" xml:space="preserve">
         <source>IP address</source>
-        <target state="translated">adreça IP</target>
+        <target state="translated">Adreça IP</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/system/debug/debug.component.html</context>
           <context context-type="linenumber">3</context>
@@ -20791,7 +20791,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="722088235348685072" datatype="html" xml:space="preserve">
         <source>If this is not your correct public IP, please consider fixing it because:</source>
-        <target state="translated">Si aquesta no és la vostra IP pública correcta, considereu arreglar-la perquè:</target>
+        <target state="translated">Si aquesta no és la vostra IP pública correcta, penseu en arreglar-la perquè:</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/system/debug/debug.component.html</context>
           <context context-type="linenumber">7</context>
@@ -20799,7 +20799,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="8079826195972333513" datatype="html" xml:space="preserve">
         <source>Views may not be counted correctly (reduced compared to what they should be)</source>
-        <target state="translated">És possible que les visualitzacions no es comptin correctament (reduïdes en comparació amb les que haurien de ser)</target>
+        <target state="translated">És possible que les visualitzacions no es comptin correctament (potser són menys de les que haurien de ser)</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/system/debug/debug.component.html</context>
           <context context-type="linenumber">9</context>
@@ -20815,7 +20815,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="4468853448271686046" datatype="html" xml:space="preserve">
         <source>P2P system could not work correctly</source>
-        <target state="translated">El sistema P2P podría no funcionar correctament</target>
+        <target state="translated">Pot ser que el sistema P2P no funcioni correctament</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/system/debug/debug.component.html</context>
           <context context-type="linenumber">11</context>
@@ -20839,7 +20839,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="6786637141307824568" datatype="html" xml:space="preserve">
         <source>Emails</source>
-        <target state="translated">Correus</target>
+        <target state="translated">Correus electrònics</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/system/debug/debug.component.html</context>
           <context context-type="linenumber">21,23</context>
@@ -20863,7 +20863,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="6987725468508696319" datatype="html" xml:space="preserve">
         <source>Send test emails</source>
-        <target state="translated">Enviar correus de prova</target>
+        <target state="translated">Envia correus electrònics de prova</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/system/debug/debug.component.html</context>
           <context context-type="linenumber">30</context>
@@ -20879,7 +20879,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="3323881181022144889" datatype="html">
         <source>Some jobs are also processed by <x id="START_LINK" ctype="x-a" equiv-text="&lt;a routerLink=&quot;/admin/settings/system/runners/jobs-list&quot;&gt;"/>remote runners<x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a&gt;"/>.</source>
-        <target state="new">Some jobs are also processed by <x id="START_LINK" ctype="x-a" equiv-text="&lt;a routerLink=&quot;/admin/settings/system/runners/jobs-list&quot;&gt;"/>remote runners<x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a&gt;"/>.</target>
+        <target state="translated">Algunes tasques es processen mitjançant <x id="START_LINK" ctype="x-a" equiv-text="&lt;a routerLink=&quot;/admin/settings/system/runners/jobs-list&quot;&gt;"/>executors remots<x id="CLOSE_LINK" ctype="x-a" equiv-text="&lt;/a&gt;"/>.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/system/jobs/jobs.component.html</context>
           <context context-type="linenumber">2,5</context>
@@ -20887,7 +20887,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="9215315749822099607" datatype="html" xml:space="preserve">
         <source>jobs per page</source>
-        <target state="translated">treballs per pàgina</target>
+        <target state="translated">tasques per pàgina</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/system/jobs/jobs.component.html</context>
           <context context-type="linenumber">11</context>
@@ -20943,7 +20943,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="3379167598974960777" datatype="html" xml:space="preserve">
         <source>warning</source>
-        <target state="translated">advertiment</target>
+        <target state="translated">avís</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/config/pages/admin-config-general.component.html</context>
           <context context-type="linenumber">154</context>
@@ -20967,7 +20967,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="3422890808980876594" datatype="html" xml:space="preserve">
         <source>Debug</source>
-        <target state="translated">Depurar</target>
+        <target state="translated">Depura</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/admin-settings.component.ts</context>
           <context context-type="linenumber">163</context>
@@ -20991,7 +20991,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="4116911651502837995" datatype="html" xml:space="preserve">
         <source>Files</source>
-        <target state="translated">fitxers per pàgina</target>
+        <target state="translated">Fitxers</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/overview/videos/video-list.component.ts</context>
           <context context-type="linenumber">118</context>
@@ -21007,7 +21007,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="7751069057792041822" datatype="html" xml:space="preserve">
         <source>Stay on page</source>
-        <target state="translated">Romandre a la pàgina</target>
+        <target state="translated">Roman a la pàgina</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/routing/can-deactivate-guard.service.ts</context>
           <context context-type="linenumber">43</context>
@@ -21015,7 +21015,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="729881853265307704" datatype="html" xml:space="preserve">
         <source>Leave page</source>
-        <target state="translated">Abandonar la pàgina</target>
+        <target state="translated">Surt de la pàgina</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/routing/can-deactivate-guard.service.ts</context>
           <context context-type="linenumber">44</context>
@@ -21023,7 +21023,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="8447575918459582040" datatype="html" xml:space="preserve">
         <source>Comments are disabled</source>
-        <target state="translated">Els comentaris estan deshabilitats</target>
+        <target state="translated">Els comentaris estan desactivats</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/server/server.service.ts</context>
           <context context-type="linenumber">130</context>
@@ -21031,7 +21031,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="5018413305553485964" datatype="html" xml:space="preserve">
         <source>Comments are enabled</source>
-        <target state="translated">Els comentaris estan habilitats</target>
+        <target state="translated">Els comentaris estan activats</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/server/server.service.ts</context>
           <context context-type="linenumber">134</context>
@@ -21111,7 +21111,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="95213720452925222" datatype="html">
         <source>Not specified</source>
-        <target state="new">Not specified</target>
+        <target state="translated">Sense especificar</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/server/server.service.ts</context>
           <context context-type="linenumber">186</context>
@@ -21123,7 +21123,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="3747245840568357919" datatype="html">
         <source>No AI-generated content</source>
-        <target state="new">No AI-generated content</target>
+        <target state="translated">Cap contingut generat amb IA</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/server/server.service.ts</context>
           <context context-type="linenumber">190</context>
@@ -21131,7 +21131,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="4083136598608573807" datatype="html">
         <source>Nothing seen or heard in the video has been generated by AI</source>
-        <target state="new">Nothing seen or heard in the video has been generated by AI</target>
+        <target state="translated">Res del que es veu o se sent en el vídeo s'ha generat amb IA</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/server/server.service.ts</context>
           <context context-type="linenumber">191</context>
@@ -21139,7 +21139,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="6826695322343439784" datatype="html">
         <source>Contains AI-generated content</source>
-        <target state="new">Contains AI-generated content</target>
+        <target state="translated">Conté contingut generat amb IA</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/server/server.service.ts</context>
           <context context-type="linenumber">195</context>
@@ -21147,7 +21147,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="362047212351529539" datatype="html">
         <source>Some parts of the video have been generated by AI: images, shots, voice, music, script...</source>
-        <target state="new">Some parts of the video have been generated by AI: images, shots, voice, music, script...</target>
+        <target state="translated">Algunes parts del vídeo s'han generat amb IA: les imatges, les captures, la veu, la música, el guió...</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/server/server.service.ts</context>
           <context context-type="linenumber">196</context>
@@ -21155,7 +21155,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="3650869122115361316" datatype="html">
         <source>AI-generated</source>
-        <target state="new">AI-generated</target>
+        <target state="translated">Generat amb IA</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/server/server.service.ts</context>
           <context context-type="linenumber">200</context>
@@ -21163,7 +21163,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="3413821025302426279" datatype="html">
         <source>The whole video, or most of it, has been generated by AI</source>
-        <target state="new">The whole video, or most of it, has been generated by AI</target>
+        <target state="translated">Tot el vídeo, o la majoria, s'ha generat amb IA</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/server/server.service.ts</context>
           <context context-type="linenumber">201</context>
@@ -21171,7 +21171,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="6252070156626006029" datatype="html">
         <source>None</source>
-        <target state="new">None</target>
+        <target state="translated">Cap</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/server/server.service.ts</context>
           <context context-type="linenumber">210</context>
@@ -21183,7 +21183,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="1565194330198188290" datatype="html">
         <source>Promotional content</source>
-        <target state="new">Promotional content</target>
+        <target state="translated">Contingut promocional</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/server/server.service.ts</context>
           <context context-type="linenumber">214</context>
@@ -21191,7 +21191,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="8450673762016031416" datatype="html">
         <source>You promote your own products, services or business</source>
-        <target state="new">You promote your own products, services or business</target>
+        <target state="translated">Promoveu els vostres productes, serveis o empresa</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/server/server.service.ts</context>
           <context context-type="linenumber">215</context>
@@ -21199,7 +21199,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="217091333612239596" datatype="html">
         <source>Paid partnership</source>
-        <target state="new">Paid partnership</target>
+        <target state="translated">Col·laboració patrocinada</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/server/server.service.ts</context>
           <context context-type="linenumber">219</context>
@@ -21207,7 +21207,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="903720712116244371" datatype="html">
         <source>A brand or a third party paid you, or gave you products or services, in exchange for the promotion</source>
-        <target state="new">A brand or a third party paid you, or gave you products or services, in exchange for the promotion</target>
+        <target state="translated">Una marca o un tercer us ha pagat, o us a donat productes o serveis, a canvi de la promoció</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/server/server.service.ts</context>
           <context context-type="linenumber">220</context>
@@ -21215,7 +21215,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="5217863338130648698" datatype="html" xml:space="preserve">
         <source>Light (Beige) or Dark (Brown)</source>
-        <target state="translated">Clar (Beix) o Fosc (Marró)</target>
+        <target state="translated">Clar (beix) o fosc (marró)</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/theme/theme.service.ts</context>
           <context context-type="linenumber">52</context>
@@ -21223,7 +21223,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="4012645514712660678" datatype="html" xml:space="preserve">
         <source>PeerTube selects the appropriate theme depending on web browser preferences</source>
-        <target state="translated">PeerTube tria el tema adequat en funció de les preferències del navegador</target>
+        <target state="translated">PeerTube tria el tema adequat en funció de les preferències del navegador web</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/theme/theme.service.ts</context>
           <context context-type="linenumber">54</context>
@@ -21231,7 +21231,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="8421126018613018698" datatype="html" xml:space="preserve">
         <source>Dark (Brown)</source>
-        <target state="translated">Fosc (Marró)</target>
+        <target state="translated">Fosc (marró)</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/theme/theme.service.ts</context>
           <context context-type="linenumber">62</context>
@@ -21239,7 +21239,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="258909519768317409" datatype="html" xml:space="preserve">
         <source>Light (Beige)</source>
-        <target state="translated">Clar (Beix)</target>
+        <target state="translated">Clar (beix)</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/theme/theme.service.ts</context>
           <context context-type="linenumber">66</context>
@@ -21247,7 +21247,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="3815462293609499731" datatype="html">
         <source>Log in in the application?</source>
-        <target state="new">Log in in the application?</target>
+        <target state="translated">Voleu iniciar sessió a l'aplicació?</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/header/header.component.html</context>
           <context context-type="linenumber">4,5</context>
@@ -21255,7 +21255,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="839435106282863105" datatype="html" xml:space="preserve">
         <source>Open in the application?</source>
-        <target state="translated">Obrir a l'aplicació?</target>
+        <target state="translated">Voleu obrir-ho a l'aplicació?</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/header/header.component.html</context>
           <context context-type="linenumber">7</context>
@@ -21271,7 +21271,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="5538640554435353258" datatype="html" xml:space="preserve">
         <source>Open settings modal</source>
-        <target state="translated">Obrir la finestra de configuració</target>
+        <target state="translated">Obre la finestra de configuració</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/header/header.component.html</context>
           <context context-type="linenumber">33</context>
@@ -21279,7 +21279,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="27173108314474680" datatype="html" xml:space="preserve">
         <source>Go to the page where you can manage your account</source>
-        <target state="translated">Anar a la pàgina on per gestionar el teu compte</target>
+        <target state="translated">Aneu a la pàgina on podeu gestionar el compte</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/header/header.component.html</context>
           <context context-type="linenumber">49</context>
@@ -21303,7 +21303,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="6250956071546896586" datatype="html" xml:space="preserve">
         <source>You need to reconnect</source>
-        <target state="translated">Heu de tornar a connectar</target>
+        <target state="translated">Us heu de tornar a connectar</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/auth/auth.service.ts</context>
           <context context-type="linenumber">211</context>
@@ -21315,7 +21315,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="2784250050046176017" datatype="html" xml:space="preserve">
         <source>Your authentication has expired, you need to reconnect.</source>
-        <target state="translated">La vostra autenticació ha caducat, heu de tornar a connectar.</target>
+        <target state="translated">La vostra autenticació ha caducat, us heu de tornar a connectar.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/auth/auth.service.ts</context>
           <context context-type="linenumber">236</context>
@@ -21323,7 +21323,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="8045850008295701295" datatype="html">
         <source>This action requires a password confirmation, but your account uses an external authentication. Ask your system administrator to disable security.password_confirmation in the configuration file.</source>
-        <target state="new">This action requires a password confirmation, but your account uses an external authentication. Ask your system administrator to disable security.password_confirmation in the configuration file.</target>
+        <target state="translated">Aquesta acció requereix confirmació de la contrasenya, però el vostre compte utilitza autenticació externa. Demaneu a l'administrador del sistema que desactivi security.password_confirmation en el fitxer de configuració.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/confirm/password-confirmation.service.ts</context>
           <context context-type="linenumber">35</context>
@@ -21331,7 +21331,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="984445691951880174" datatype="html">
         <source>Please type your password to confirm.</source>
-        <target state="new">Please type your password to confirm.</target>
+        <target state="translated">Escriu la contrasenya per confirmar-la.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/confirm/password-confirmation.service.ts</context>
           <context context-type="linenumber">43</context>
@@ -21379,7 +21379,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="1776007048264915988" datatype="html">
         <source>No job found.</source>
-        <target state="translated">No s'han trobat tasques.</target>
+        <target state="translated">No s'ha trobat cap tasca.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/system/jobs/jobs.component.html</context>
           <context context-type="linenumber">107</context>
@@ -21395,7 +21395,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="492731212914442494" datatype="html" xml:space="preserve">
         <source>Runner</source>
-        <target state="translated">Codificador</target>
+        <target state="translated">Executor</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/system/runners/runner-job-list/runner-job-list.component.ts</context>
           <context context-type="linenumber">87</context>
@@ -21419,7 +21419,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="6133673901299224277" datatype="html" xml:space="preserve">
         <source>No runner jobs found.</source>
-        <target state="translated">No s'han trobat treballs de codificador.</target>
+        <target state="translated">No s'ha trobat cap tasca de l'executor.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/system/runners/runner-job-list/runner-job-list.component.html</context>
           <context context-type="linenumber">118</context>
@@ -21427,7 +21427,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="693664545987486839" datatype="html" xml:space="preserve">
         <source>Do you really want to cancel {count, plural, =1 {this job} other {<x id="count"/> jobs}}? Children jobs will also be cancelled.</source>
-        <target state="translated">Realment voleu cancel·lar {count, plural, =1 {aquest treball} other {<x id="count"/> treballs}}? També es cancel·laran els treballs dependents (fills).</target>
+        <target state="translated">Segur que voleu cancel·lar {count, plural, =1 {aquesta tasca} other {<x id="count"/> tasques}}? També es cancel·laran les tasques dependents.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/system/runners/runner-job-list/runner-job-list.component.ts</context>
           <context context-type="linenumber">125</context>
@@ -21435,7 +21435,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="6494788464560085904" datatype="html" xml:space="preserve">
         <source>{count, plural, =1 {Job cancelled} other {<x id="count"/> jobs cancelled}}</source>
-        <target state="translated">{count, plural, =1 {treball cancel·lat} other {<x id="count"/> treballs cancel·lats}}</target>
+        <target state="translated">{count, plural, =1 {tasca cancel·lada} other {<x id="count"/> tasques cancel·lades}}</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/system/runners/runner-job-list/runner-job-list.component.ts</context>
           <context context-type="linenumber">140</context>
@@ -21443,7 +21443,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="2175266358082397536" datatype="html" xml:space="preserve">
         <source>Do you really want to remove {count, plural, =1 {this job} other {<x id="count"/> jobs}}? Children jobs will also be removed.</source>
-        <target state="translated">Realment voleu eliminar {count, plural, =1 {aquest treball} other {<x id="count"/> treballs}}? També s'eliminaran els treballs dependents (fills).</target>
+        <target state="translated">Segur que voleu eliminar {count, plural, =1 {aquesta tasca} other {<x id="count"/> tasques}}? També s'eliminaran les tasques dependents.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/system/runners/runner-job-list/runner-job-list.component.ts</context>
           <context context-type="linenumber">152</context>
@@ -21483,7 +21483,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="6329354273972175246" datatype="html" xml:space="preserve">
         <source>No remote runners found.</source>
-        <target state="translated">No s'han trobat codificadors remots.</target>
+        <target state="translated">No s'ha trobat cap executor remot.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/system/runners/runner-list/runner-list.component.html</context>
           <context context-type="linenumber">36</context>
@@ -21491,7 +21491,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="1886888801485703107" xml:space="preserve">
         <source>User <x id="PH"/> created.</source>
-        <target state="translated">Compte <x id="PH"/> creat.</target>
+        <target state="translated">Usuari <x id="PH"/> creat.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/overview/users/user-edit/user-create.component.ts</context>
           <context context-type="linenumber">117</context>
@@ -21499,7 +21499,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="8286337167859377104" datatype="html" xml:space="preserve">
         <source>Create user</source>
-        <target state="translated">Crear compte</target>
+        <target state="translated">Crea l'usuari</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/overview/users/user-edit/user-create.component.ts</context>
           <context context-type="linenumber">136</context>
@@ -21511,7 +21511,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="7098180453085889026" datatype="html" xml:space="preserve">
         <source>Blocked videos</source>
-        <target state="translated">Vídeos blocats</target>
+        <target state="translated">Vídeos bloquejats</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/moderation/moderation.routes.ts</context>
           <context context-type="linenumber">70</context>
@@ -21519,7 +21519,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="2434590176499222618" datatype="html" xml:space="preserve">
         <source>User registrations</source>
-        <target state="translated">Registre de comptes</target>
+        <target state="translated">Registre dels usuaris</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/moderation/moderation.routes.ts</context>
           <context context-type="linenumber">82</context>
@@ -21535,7 +21535,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="5534835221072307085" datatype="html">
         <source>Mute list subscriptions</source>
-        <target state="new">Mute list subscriptions</target>
+        <target state="translated">Llista de subscripcions silenciada</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/moderation/moderation.routes.ts</context>
           <context context-type="linenumber">129</context>
@@ -21543,7 +21543,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="7329047197238325084" datatype="html">
         <source>Watched words subscriptions</source>
-        <target state="new">Watched words subscriptions</target>
+        <target state="translated">Subscripcions de paraules vigilades</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/moderation/moderation.routes.ts</context>
           <context context-type="linenumber">153</context>
@@ -21555,7 +21555,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="5647203923592380711" datatype="html">
         <source>At least one registration email has not been verified. Email delivery has been disabled by default for all selected registrations.</source>
-        <target state="new"> At least one registration email has not been verified. Email delivery has been disabled by default for all selected registrations. </target>
+        <target state="translated">Almenys un correu electrònic de registre no s'ha verificat. L'enviament de correus electrònics s'ha desactivat per defecte per tots els registres seleccionats.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/moderation/registration-list/process-registration-modal.component.html</context>
           <context context-type="linenumber">4,5</context>
@@ -21579,7 +21579,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="8749700256419340367" datatype="html">
         <source><x id="START_BLOCK_IF" equiv-text="@if (hasMultipleRegistrations()) {"/> No email will be sent to the users. <x id="CLOSE_BLOCK_IF" equiv-text="}"/><x id="START_BLOCK_ELSE" equiv-text="@else {"/> No email will be sent to <x id="START_EMPHASISED_TEXT" ctype="x-em" equiv-text="&lt;em&gt;"/><x id="INTERPOLATION" equiv-text="{{ registration.email }}"/><x id="CLOSE_EMPHASISED_TEXT" ctype="x-em" equiv-text="&lt;/em&gt;"/>. <x id="CLOSE_BLOCK_ELSE" equiv-text="}"/></source>
-        <target state="new"><x id="START_BLOCK_IF" equiv-text="@if (hasMultipleRegistrations()) {"/> No email will be sent to the users. <x id="CLOSE_BLOCK_IF" equiv-text="}"/><x id="START_BLOCK_ELSE" equiv-text="@else {"/> No email will be sent to <x id="START_EMPHASISED_TEXT" ctype="x-em" equiv-text="&lt;em&gt;"/><x id="INTERPOLATION" equiv-text="{{ registration.email }}"/><x id="CLOSE_EMPHASISED_TEXT" ctype="x-em" equiv-text="&lt;/em&gt;"/>. <x id="CLOSE_BLOCK_ELSE" equiv-text="}"/></target>
+        <target state="translated"><x id="START_BLOCK_IF" equiv-text="@if (hasMultipleRegistrations()) {"/> No s'enviarà cap correu electrònic als usuaris. <x id="CLOSE_BLOCK_IF" equiv-text="}"/><x id="START_BLOCK_ELSE" equiv-text="@else {"/> No s'enviarà cap correu electrònic a <x id="START_EMPHASISED_TEXT" ctype="x-em" equiv-text="&lt;em&gt;"/><x id="INTERPOLATION" equiv-text="{{ registration.email }}"/><x id="CLOSE_EMPHASISED_TEXT" ctype="x-em" equiv-text="&lt;/em&gt;"/>. <x id="CLOSE_BLOCK_ELSE" equiv-text="}"/></target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/moderation/registration-list/process-registration-modal.component.html</context>
           <context context-type="linenumber">15,21</context>
@@ -21587,7 +21587,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="3002015479721765483" datatype="html">
         <source><x id="START_BLOCK_IF" equiv-text="@if (hasMultipleRegistrations()) {"/> An email will be sent to each user explaining its account has been created with the moderation response you'll write below. <x id="CLOSE_BLOCK_IF" equiv-text="}"/><x id="START_BLOCK_ELSE" equiv-text="@else {"/> An email will be sent to <x id="START_EMPHASISED_TEXT" ctype="x-em" equiv-text="&lt;em&gt;"/><x id="INTERPOLATION" equiv-text="{{ registration.email }}"/><x id="CLOSE_EMPHASISED_TEXT" ctype="x-em" equiv-text="&lt;/em&gt;"/> explaining its account has been created with the moderation response you'll write below. <x id="CLOSE_BLOCK_ELSE" equiv-text="}"/></source>
-        <target state="new"><x id="START_BLOCK_IF" equiv-text="@if (hasMultipleRegistrations()) {"/> An email will be sent to each user explaining its account has been created with the moderation response you'll write below. <x id="CLOSE_BLOCK_IF" equiv-text="}"/><x id="START_BLOCK_ELSE" equiv-text="@else {"/> An email will be sent to <x id="START_EMPHASISED_TEXT" ctype="x-em" equiv-text="&lt;em&gt;"/><x id="INTERPOLATION" equiv-text="{{ registration.email }}"/><x id="CLOSE_EMPHASISED_TEXT" ctype="x-em" equiv-text="&lt;/em&gt;"/> explaining its account has been created with the moderation response you'll write below. <x id="CLOSE_BLOCK_ELSE" equiv-text="}"/></target>
+        <target state="translated"><x id="START_BLOCK_IF" equiv-text="@if (hasMultipleRegistrations()) {"/> S'enviarà un correu electrònic a cada usuari explicant que el seu compte s'ha creat amb la resposta de la moderació que escriureu a sota. <x id="CLOSE_BLOCK_IF" equiv-text="}"/><x id="START_BLOCK_ELSE" equiv-text="@else {"/> S'enviarà un correu electrònic a <x id="START_EMPHASISED_TEXT" ctype="x-em" equiv-text="&lt;em&gt;"/><x id="INTERPOLATION" equiv-text="{{ registration.email }}"/><x id="CLOSE_EMPHASISED_TEXT" ctype="x-em" equiv-text="&lt;/em&gt;"/> explicant que el seu compte s'ha creat amb la resposta de la moderació que escriureu a sota. <x id="CLOSE_BLOCK_ELSE" equiv-text="}"/></target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/moderation/registration-list/process-registration-modal.component.html</context>
           <context context-type="linenumber">55</context>
@@ -21603,7 +21603,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="616706496397696409" datatype="html">
         <source><x id="START_BLOCK_IF" equiv-text="@if (hasMultipleRegistrations()) {"/> An email will be sent to each user explaining its registration request has been <x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/>rejected<x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/> with the moderation response you'll write below. <x id="CLOSE_BLOCK_IF" equiv-text="}"/><x id="START_BLOCK_ELSE" equiv-text="@else {"/> An email will be sent to <x id="START_EMPHASISED_TEXT" ctype="x-em" equiv-text="&lt;em&gt;"/><x id="INTERPOLATION" equiv-text="{{ registration.email }}"/><x id="CLOSE_EMPHASISED_TEXT" ctype="x-em" equiv-text="&lt;/em&gt;"/> explaining its registration request has been <x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/>rejected<x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/> with the moderation response you'll write below. <x id="CLOSE_BLOCK_ELSE" equiv-text="}"/></source>
-        <target state="new"><x id="START_BLOCK_IF" equiv-text="@if (hasMultipleRegistrations()) {"/> An email will be sent to each user explaining its registration request has been <x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/>rejected<x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/> with the moderation response you'll write below. <x id="CLOSE_BLOCK_IF" equiv-text="}"/><x id="START_BLOCK_ELSE" equiv-text="@else {"/> An email will be sent to <x id="START_EMPHASISED_TEXT" ctype="x-em" equiv-text="&lt;em&gt;"/><x id="INTERPOLATION" equiv-text="{{ registration.email }}"/><x id="CLOSE_EMPHASISED_TEXT" ctype="x-em" equiv-text="&lt;/em&gt;"/> explaining its registration request has been <x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/>rejected<x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/> with the moderation response you'll write below. <x id="CLOSE_BLOCK_ELSE" equiv-text="}"/></target>
+        <target state="translated"><x id="START_BLOCK_IF" equiv-text="@if (hasMultipleRegistrations()) {"/> S'enviarà un correu electrònic a cada usuari explicant que la seva sol·licitud de registre s'ha <x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/>rebutjat<x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/> amb la resposta de la moderació que escriureu a sota. <x id="CLOSE_BLOCK_IF" equiv-text="}"/><x id="START_BLOCK_ELSE" equiv-text="@else {"/> S'enviarà un correu electrònic a <x id="START_EMPHASISED_TEXT" ctype="x-em" equiv-text="&lt;em&gt;"/><x id="INTERPOLATION" equiv-text="{{ registration.email }}"/><x id="CLOSE_EMPHASISED_TEXT" ctype="x-em" equiv-text="&lt;/em&gt;"/> explicant que la seva sol·licitud de registre s'ha <x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/>rebutjat<x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/> amb la resposta de la moderació que escriureu a sota. <x id="CLOSE_BLOCK_ELSE" equiv-text="}"/></target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/moderation/registration-list/process-registration-modal.component.html</context>
           <context context-type="linenumber">78</context>
@@ -21611,7 +21611,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="2941249138625577938" datatype="html">
         <source>Emails are not enabled on this instance so PeerTube won't be able to send an email explaining registration requests have been rejected.</source>
-        <target state="new"> Emails are not enabled on this instance so PeerTube won't be able to send an email explaining registration requests have been rejected. </target>
+        <target state="translated">L'enviament de correus electrònics no està habilitat en aquesta instància, per tant, PeerTube no podrà enviar un correu electrònic per informar que les sol·licituds de registre s'han rebutjat.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/moderation/registration-list/process-registration-modal.component.html</context>
           <context context-type="linenumber">89</context>
@@ -21619,7 +21619,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="8494092276635837685" datatype="html" xml:space="preserve">
         <source>Send a message to the user</source>
-        <target state="translated">Envia un missatge a la persona</target>
+        <target state="translated">Envia un missatge a l'usuari</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/moderation/registration-list/process-registration-modal.component.html</context>
           <context context-type="linenumber">96</context>
@@ -21627,7 +21627,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="608706297814044931" datatype="html" xml:space="preserve">
         <source>Prevent email from being sent to the user</source>
-        <target state="translated">Impedir l'enviament de missatges a la persona</target>
+        <target state="translated">Impedeix l'enviament de correus electrònics a l'usuari</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/moderation/registration-list/process-registration-modal.component.html</context>
           <context context-type="linenumber">119</context>
@@ -21635,7 +21635,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="1508051499475223445" datatype="html">
         <source>{count, plural, =1 {Accept registration} other {Accept registrations}}</source>
-        <target state="new">{count, plural, =1 {Accept registration} other {Accept registrations}}</target>
+        <target state="translated">{count, plural, =1 {Accepta el registre} other {Accepta els registres}}</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/moderation/registration-list/process-registration-modal.component.ts</context>
           <context context-type="linenumber">81</context>
@@ -21643,7 +21643,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="6146369807737651886" datatype="html">
         <source>{count, plural, =1 {Reject registration} other {Reject registrations}}</source>
-        <target state="new">{count, plural, =1 {Reject registration} other {Reject registrations}}</target>
+        <target state="translated">{count, plural, =1 {Rebutja el registre} other {Rebutja els registres}}</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/moderation/registration-list/process-registration-modal.component.ts</context>
           <context context-type="linenumber">82</context>
