@@ -7,7 +7,7 @@ import { MVideoPlaylist, MVideoPlaylistFull } from '@server/types/models/index.j
 import express from 'express'
 import validator from 'validator'
 import { CONFIG } from '../../../initializers/config.js'
-import { MEMOIZE_TTL, WEBSERVER } from '../../../initializers/constants.js'
+import { MEMOIZE_LENGTH, MEMOIZE_TTL, WEBSERVER } from '../../../initializers/constants.js'
 import { buildEmptyEmbedHTML } from './common.js'
 import { PageHtml } from './page-html.js'
 import { TagsHtml } from './tags-html.js'
@@ -43,13 +43,20 @@ export class PlaylistHtml {
     })
   }
 
-  @Memoize({ maxAge: MEMOIZE_TTL.EMBED_HTML })
   static async getEmbedPlaylistHTML (playlistId: string) {
-    const playlistPromise: Promise<MVideoPlaylistFull> = validator.default.isInt(playlistId) || validator.default.isUUID(playlistId, 4)
-      ? VideoPlaylistModel.loadWithAccountAndChannel(playlistId, null)
-      : Promise.resolve(undefined)
+    if (!validator.default.isInt(playlistId) && !validator.default.isUUID(playlistId, 4)) {
+      return buildEmptyEmbedHTML({ html: await PageHtml.getEmbedHTML() })
+    }
 
-    const [ html, playlist ] = await Promise.all([ PageHtml.getEmbedHTML(), playlistPromise ])
+    return this.getEmbedPlaylistHTMLOfValidId(playlistId)
+  }
+
+  @Memoize({ promise: true, primitive: true, max: MEMOIZE_LENGTH.EMBED_HTML, maxAge: MEMOIZE_TTL.EMBED_HTML })
+  private static async getEmbedPlaylistHTMLOfValidId (playlistId: string) {
+    const [ html, playlist ] = await Promise.all([
+      PageHtml.getEmbedHTML(),
+      VideoPlaylistModel.loadWithAccountAndChannel(playlistId, null)
+    ])
 
     if (!this.canBuildPlaylistTags(playlist, playlistId)) {
       return buildEmptyEmbedHTML({ html, playlist })

@@ -6,6 +6,7 @@ import {
   toVideoViewUADeviceOrNull
 } from '@server/helpers/custom-validators/video-view.js'
 import { createLogger } from '@server/helpers/logger.js'
+import { CONSTRAINTS_FIELDS } from '@server/initializers/constants.js'
 import { getLocalVideoViewerActivityPubUrl } from '@server/lib/activitypub/url.js'
 import { getCachedVideoDuration } from '@server/lib/video.js'
 import { LocalVideoViewerModel } from '@server/models/stat/local-video-viewer.js'
@@ -48,11 +49,12 @@ export const videoViewValidator = [
 
   body('currentTime')
     .customSanitizer(toIntOrNull)
-    .isInt(),
+    .isInt(CONSTRAINTS_FIELDS.VIDEO_VIEW.CURRENT_TIME),
 
   body('sessionId')
     .optional()
-    .isAlphanumeric(undefined, { ignore: '-' }),
+    .isAlphanumeric(undefined, { ignore: '-' })
+    .isLength(CONSTRAINTS_FIELDS.VIDEO_VIEW.SESSION_ID),
 
   body('viewEvent')
     .optional()

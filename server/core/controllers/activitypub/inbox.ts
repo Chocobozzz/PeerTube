@@ -14,6 +14,9 @@ import {
 } from '../../middlewares/index.js'
 import { activityPubValidator } from '../../middlewares/validators/activitypub/activity.js'
 
+// Senders retry later when the queue of their host is full
+const INBOX_RETRY_AFTER_SECONDS = 60
+
 const logger = createLogger()
 
 const inboxRouter = express.Router()
@@ -88,6 +91,20 @@ function inboxController (req: express.Request, res: express.Response) {
 
   const accountOrChannel = res.locals.account || res.locals.videoChannel
 
+  const host = new URL(res.locals.signature.actor.url).host
+  const size = req.rawBody?.length ?? 0
+
+  if (!InboxManager.Instance.canAddInboxMessage({ host, size })) {
+    logger.warn('Refusing inbox request of %s: too many inbox messages of this host are waiting to be processed.', host)
+
+    res.setHeader('Retry-After', INBOX_RETRY_AFTER_SECONDS + '')
+
+    return res.fail({
+      status: HttpStatusCode.TOO_MANY_REQUESTS_429,
+      message: 'Too many inbox messages waiting to be processed'
+    })
+  }
+
   logger.info('Receiving inbox requests for %d activities by %s.', activities.length, res.locals.signature.actor.url)
 
   InboxManager.Instance.addInboxMessage({
@@ -95,7 +112,9 @@ function inboxController (req: express.Request, res: express.Response) {
     signatureActor: res.locals.signature.actor,
     inboxActor: accountOrChannel
       ? accountOrChannel.Actor
-      : undefined
+      : undefined,
+    host,
+    size
   })
 
   return res.status(HttpStatusCode.NO_CONTENT_204).end()

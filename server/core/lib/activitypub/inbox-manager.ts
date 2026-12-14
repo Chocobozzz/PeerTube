@@ -1,6 +1,11 @@
 import { Activity, ActivityType } from '@peertube/peertube-models'
 import { createLogger } from '@server/helpers/logger.js'
-import { INBOX_CONCURRENCY, INBOX_WAITING_SYNC_THROTTLE_MS, SCHEDULER_INTERVALS_MS } from '@server/initializers/constants.js'
+import {
+  INBOX_CONCURRENCY,
+  INBOX_MAX_QUEUED_BYTES,
+  INBOX_WAITING_SYNC_THROTTLE_MS,
+  SCHEDULER_INTERVALS_MS
+} from '@server/initializers/constants.js'
 import { MActorDefault, MActorSignature } from '@server/types/models/index.js'
 import PQueue from 'p-queue'
 import { currentProcessId, Redis } from '../redis/index.js'
@@ -14,6 +19,9 @@ export class InboxManager {
   private readonly viewsAndDownloadsInboxQueue: PQueue
 
   private readonly viewsAndDownloadsActivities = new Set<ActivityType>([ 'View', 'Download' ])
+
+  private queuedBytes = 0
+  private readonly queuedBytesByHost = new Map<string, number>()
 
   // Throttled Redis updates of our waiting messages count, only one at a time
   private waitingSync: Promise<unknown>
@@ -38,25 +46,55 @@ export class InboxManager {
     this.waitingSyncInterval = setInterval(() => this.syncMessagesWaitingStats(), SCHEDULER_INTERVALS_MS.UPDATE_INBOX_STATS)
   }
 
+  canAddInboxMessage (options: {
+    host: string
+    size: number // In bytes
+  }) {
+    const bytes = options.size + INBOX_MAX_QUEUED_BYTES.MESSAGE_OVERHEAD
+
+    if ((this.queuedBytesByHost.get(options.host) ?? 0) + bytes > INBOX_MAX_QUEUED_BYTES.PER_HOST) return false
+    if (this.queuedBytes + bytes > INBOX_MAX_QUEUED_BYTES.TOTAL) return false
+
+    return true
+  }
+
   addInboxMessage (param: {
     activities: Activity[]
     signatureActor?: MActorSignature
     inboxActor?: MActorDefault
+    host: string
+    size: number // In bytes
   }) {
     const queue = param.activities.every(activity => this.viewsAndDownloadsActivities.has(activity.type))
       ? this.viewsAndDownloadsInboxQueue
       : this.inboxQueue
 
-    queue.add(() => {
+    const bytes = param.size + INBOX_MAX_QUEUED_BYTES.MESSAGE_OVERHEAD
+    this.updateQueuedBytes(param.host, bytes)
+
+    queue.add(async () => {
       const options = { signatureActor: param.signatureActor, inboxActor: param.inboxActor }
 
-      return processActivities(param.activities, options)
+      try {
+        await processActivities(param.activities, options)
+      } finally {
+        this.updateQueuedBytes(param.host, -bytes)
+      }
     }).catch(err => {
       // Messages removed from the queue when stopping, already logged by drain()
       if (err?.name === 'AbortError') return
 
       logger.error('Error with inbox queue.', { err })
     })
+  }
+
+  private updateQueuedBytes (host: string, delta: number) {
+    this.queuedBytes += delta
+
+    const hostBytes = (this.queuedBytesByHost.get(host) ?? 0) + delta
+
+    if (hostBytes <= 0) this.queuedBytesByHost.delete(host)
+    else this.queuedBytesByHost.set(host, hostBytes)
   }
 
   static async drain (timeoutMs: number) {

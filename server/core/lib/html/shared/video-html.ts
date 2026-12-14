@@ -7,7 +7,7 @@ import { VideoCaptionModel } from '@server/models/video/video-caption.js'
 import express from 'express'
 import validator from 'validator'
 import { CONFIG } from '../../../initializers/config.js'
-import { MEMOIZE_TTL, WEBSERVER } from '../../../initializers/constants.js'
+import { MEMOIZE_LENGTH, MEMOIZE_TTL, WEBSERVER } from '../../../initializers/constants.js'
 import { VideoModel } from '../../../models/video/video.js'
 import { MVideo, MVideoSeo } from '../../../types/models/index.js'
 import { isVideoInPrivateDirectory } from '../../video-privacy.js'
@@ -50,13 +50,17 @@ export class VideoHtml {
     })
   }
 
-  @Memoize({ maxAge: MEMOIZE_TTL.EMBED_HTML })
   static async getEmbedVideoHTML (videoId: string) {
-    const videoPromise: Promise<MVideoSeo> = validator.default.isInt(videoId) || validator.default.isUUID(videoId, 4)
-      ? VideoModel.loadForSEO(videoId)
-      : Promise.resolve(undefined)
+    if (!validator.default.isInt(videoId) && !validator.default.isUUID(videoId, 4)) {
+      return buildEmptyEmbedHTML({ html: await PageHtml.getEmbedHTML() })
+    }
 
-    const [ html, video ] = await Promise.all([ PageHtml.getEmbedHTML(), videoPromise ])
+    return this.getEmbedVideoHTMLOfValidId(videoId)
+  }
+
+  @Memoize({ promise: true, primitive: true, max: MEMOIZE_LENGTH.EMBED_HTML, maxAge: MEMOIZE_TTL.EMBED_HTML })
+  private static async getEmbedVideoHTMLOfValidId (videoId: string) {
+    const [ html, video ] = await Promise.all([ PageHtml.getEmbedHTML(), VideoModel.loadForSEO(videoId) ])
 
     if (!await this.canBuildVideoTags(video, videoId)) {
       return buildEmptyEmbedHTML({ html, video })

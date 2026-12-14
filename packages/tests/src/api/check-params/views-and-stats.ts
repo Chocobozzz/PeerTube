@@ -52,6 +52,8 @@ describe('Test videos views API validators', function () {
       await servers[0].views.view({ id: videoId, currentTime: null, expectedStatus: HttpStatusCode.BAD_REQUEST_400 })
       await servers[0].views.view({ id: videoId, currentTime: -1, expectedStatus: HttpStatusCode.BAD_REQUEST_400 })
       await servers[0].views.view({ id: videoId, currentTime: 10, expectedStatus: HttpStatusCode.BAD_REQUEST_400 })
+
+      await servers[0].views.view({ id: liveVideoId, currentTime: 2147483648, expectedStatus: HttpStatusCode.BAD_REQUEST_400 })
     })
 
     it('Should fail with an invalid view event', async function () {
@@ -65,6 +67,15 @@ describe('Test videos views API validators', function () {
 
     it('Should fail with an invalid session id', async function () {
       await servers[0].views.view({ id: videoId, currentTime: 1, sessionId: 'tito_t', expectedStatus: HttpStatusCode.BAD_REQUEST_400 })
+    })
+
+    it('Should fail with a too long session id', async function () {
+      await servers[0].views.view({
+        id: videoId,
+        currentTime: 1,
+        sessionId: 'a'.repeat(65),
+        expectedStatus: HttpStatusCode.BAD_REQUEST_400
+      })
     })
 
     it('Should fail with an invalid client', async function () {

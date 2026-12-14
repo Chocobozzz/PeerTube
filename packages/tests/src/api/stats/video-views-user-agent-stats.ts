@@ -95,6 +95,26 @@ describe('Test views user agent stats', function () {
     expect(stats.devices.map(d => d.name)).to.deep.members([ 'desktop', 'mobile' ])
   })
 
+  it('Should save the stats of an operating system longer than its database column', async function () {
+    this.timeout(60000)
+
+    const { uuid } = await server.videos.quickUpload({ name: 'video long os' })
+    await waitJobs(server)
+
+    await server.views.simulateView({
+      id: uuid,
+      sessionId: buildUUID(),
+      client: 'Chrome',
+      device: 'desktop',
+      operatingSystem: 'a'.repeat(400)
+    })
+
+    await processViewersStats([ server ])
+
+    const stats = await server.videoStats.getUserAgentStats({ videoId: uuid })
+    expect(stats.operatingSystems).to.deep.equal([ { name: 'a'.repeat(255), viewers: 1 } ])
+  })
+
   after(async function () {
     await cleanupTests([ server ])
   })

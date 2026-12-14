@@ -61,6 +61,8 @@ export type PeerTubeRequestOptions = {
 
   preventCrossHostRedirect?: boolean
 
+  retryLimit?: number // default 2
+
   // Support AbortSignal for request cancellation (e.g., on job timeout)
   signal?: AbortSignal
 } & Pick<OptionsInit, 'headers' | 'json' | 'method' | 'searchParams'>
@@ -360,7 +362,7 @@ function buildGotOptions (options: PeerTubeRequestOptions): OptionsOfUnknownResp
     followRedirect: options.followRedirect,
     signal: options.signal,
     retry: {
-      limit: 2
+      limit: options.retryLimit ?? 2
     },
     headers,
     context

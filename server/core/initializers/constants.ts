@@ -428,6 +428,12 @@ export const RUNNER_JOBS = {
 
 export const BROADCAST_CONCURRENCY = 30 // How many requests in parallel we do in activitypub-http-broadcast job
 
+export const INBOX_MAX_QUEUED_BYTES = {
+  PER_HOST: 20 * 1024 * 1024, // 20MB
+  TOTAL: 100 * 1024 * 1024, // 100MB
+  MESSAGE_OVERHEAD: 1024 // Counted for every message, in addition to its size
+}
+
 export const INBOX_CONCURRENCY = {
   // Views and downloads are frequent and cheap
   VIEWS_AND_DOWNLOADS: 10,
@@ -448,6 +454,11 @@ export const AP_CLEANER = {
 export const REQUEST_TIMEOUTS = {
   DEFAULT: 7000, // 7 seconds
   FILE: 30000, // 30 seconds
+
+  // youtube-dl runs in the API request that creates the import
+  YOUTUBE_DL_INFO: 60000, // 1 minute
+  YOUTUBE_DL_SUBTITLES: 60000, // 1 minute
+
   REDUNDANCY: JOB_TTL['video-redundancy'],
 
   GENERATE_DOWNLOAD: {
@@ -690,10 +701,15 @@ export const CONSTRAINTS_FIELDS = {
   WATCHED_WORDS: {
     LIST_NAME: { min: 1, max: 100 }, // Length
     WORDS: { min: 1, max: 500 }, // Number of total words
-    WORD: { min: 1, max: 100 } // Length
+    WORD: { min: 1, max: 100 }, // Length
+    // Every list is tested against every comment of the account videos: bound the cost of the automatic tagger
+    LISTS: { max: 20 } // Number of lists and subscriptions per account
   },
   VIDEO_VIEW: {
-    UA_INFO: { min: 1, max: 500 } // Length
+    UA_INFO: { min: 1, max: 500 }, // Length
+    OPERATING_SYSTEM_COLUMN: { max: 255 }, // Length of the database column
+    SESSION_ID: { min: 1, max: 64 }, // Length
+    CURRENT_TIME: { min: 0, max: 2147483647 } // Stored in an integer column, even for lives that have no duration
   }
 }
 
@@ -1340,6 +1356,12 @@ export const LRU_CACHE = {
   REMOTE_HOST_FAILURES: {
     MAX_SIZE: 1000,
     TTL: parseDurationToMs('1 minute')
+  },
+  // Torrents of remote videos proxified to anonymous users
+  REMOTE_TORRENTS: {
+    MAX_BYTES: 50 * 1024 * 1024, // 50MB
+    TTL: parseDurationToMs('1 hour'),
+    FAILURE_TTL: parseDurationToMs('1 minute')
   }
 }
 
@@ -1453,7 +1475,8 @@ export const MEMOIZE_TTL = {
 export const MEMOIZE_LENGTH = {
   INFO_HASH_EXISTS: 200,
   VIDEO_DURATION: 200,
-  VIDEO_SEO: 200
+  VIDEO_SEO: 200,
+  EMBED_HTML: 500
 }
 
 export const totalCPUs = Math.max(cpus().length, 1)
@@ -1490,7 +1513,11 @@ export const LANGUAGE_HEADER = 'x-peertube-language'
 
 export const OTP = {
   HEADER_NAME: 'x-peertube-otp',
-  HEADER_REQUIRED_VALUE: 'required; app'
+  HEADER_REQUIRED_VALUE: 'required; app',
+
+  // Counted per account even if login lockout is disabled: the attacker already knows the password
+  MAX_ATTEMPTS: 10,
+  ATTEMPTS_WINDOW_MS: 60000 * 10 // 10 minutes
 }
 
 export const ASSETS_PATH = {
@@ -1634,6 +1661,8 @@ if (process.env.PRODUCTION_CONSTANTS !== 'true') {
 
     VIEW_LIFETIME.VIEWER_COUNTER = 1000 * 5 // 5 second
     VIEW_LIFETIME.VIEWER_STATS = 1000 * 5 // 5 second
+
+    OTP.ATTEMPTS_WINDOW_MS = 5000
 
     VIDEO_LIVE.CLEANUP_DELAY = getIntEnv('PEERTUBE_TEST_CONSTANTS_VIDEO_LIVE_CLEANUP_DELAY') ?? 5000
     VIDEO_LIVE.SEGMENT_TIME_SECONDS.DEFAULT_LATENCY = 2

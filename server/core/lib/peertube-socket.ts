@@ -1,6 +1,5 @@
 import { LiveVideoEventPayload, LiveVideoEventType } from '@peertube/peertube-models'
 import { isDevInstance } from '@peertube/peertube-node-utils'
-import { isIdValid } from '@server/helpers/custom-validators/misc.js'
 import { Debounce } from '@server/helpers/debounce.js'
 import { Redis } from '@server/lib/redis/index.js'
 import { MVideo, MVideoImmutable } from '@server/types/models/index.js'
@@ -15,6 +14,11 @@ import { authenticateRunnerSocket, authenticateSocket } from '../middlewares/ind
 const logger = createLogger()
 
 const RUNNERS_ROOM = 'runners'
+
+// Anonymous clients can subscribe to live videos: rooms are kept in memory until the socket disconnects
+// The web client subscribes to one live video at a time
+const MAX_LIVE_VIDEO_ROOMS_PER_SOCKET = 20
+const MAX_SQL_INT = 2147483647
 
 class PeerTubeSocket {
   private static instance: PeerTubeSocket
@@ -64,6 +68,11 @@ class PeerTubeSocket {
           safeSocketHandler('subscribe', params => {
             const videoId = getLiveVideoRoom(params)
             if (!videoId) return
+
+            if (!socket.rooms.has(videoId) && socket.rooms.size > MAX_LIVE_VIDEO_ROOMS_PER_SOCKET) {
+              logger.debug('Socket %s subscribed to too many live videos, ignoring subscription to %s.', socket.id, videoId)
+              return
+            }
 
             void socket.join(videoId)
           })
@@ -187,10 +196,17 @@ function getLiveVideoRoom (params: any) {
   // Anonymous clients can send anything
   if (!params || typeof params !== 'object') return undefined
 
-  const videoId = params.videoId + ''
-  if (!isIdValid(videoId)) return undefined
+  const videoId = params.videoId
+  if (typeof videoId !== 'number' && typeof videoId !== 'string') return undefined
 
-  return videoId
+  // Bounded and normalized ("007" and "7" must not create different rooms), like the video id column
+  const str = videoId + ''
+  if (!/^[1-9][0-9]{0,9}$/.test(str)) return undefined
+
+  const id = parseInt(str, 10)
+  if (id > MAX_SQL_INT) return undefined
+
+  return id + ''
 }
 
 // Don't crash the process
