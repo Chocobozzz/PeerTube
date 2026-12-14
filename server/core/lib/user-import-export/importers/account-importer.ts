@@ -3,7 +3,6 @@ import { AccountExportJSON, ActorImageType } from '@peertube/peertube-models'
 import { isUserDescriptionValid, isUserDisplayNameValid } from '@server/helpers/custom-validators/users.js'
 import { saveInTransactionWithRetries } from '@server/helpers/database-utils.js'
 import { createLogger } from '@server/helpers/logger.js'
-import { CONSTRAINTS_FIELDS } from '@server/initializers/constants.js'
 import { updateLocalActorImageFiles } from '@server/lib/local-actor.js'
 import { MAccountDefault } from '@server/types/models/index.js'
 import { AbstractUserImporter } from './abstract-user-importer.js'
@@ -44,7 +43,7 @@ export class AccountImporter extends AbstractUserImporter<AccountExportJSON, Acc
     const avatarPath = this.getSafeArchivePathOrThrow(accountImportData.archiveFiles.avatar)
     if (!avatarPath) return undefined
 
-    if (!await this.isFileValidOrLog(avatarPath, CONSTRAINTS_FIELDS.ACTORS.IMAGE.FILE_SIZE.max)) return undefined
+    if (!await this.isActorImageFileValidOrLog(avatarPath)) return undefined
 
     await updateLocalActorImageFiles({
       accountOrChannel: account,

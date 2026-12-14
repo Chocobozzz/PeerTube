@@ -957,6 +957,61 @@ function runTest (withObjectStorage: boolean) {
     })
   })
 
+  describe('Actor images', function () {
+
+    it('Should not import account and channel images with a non image extension', async function () {
+      this.timeout(120000)
+
+      const zip = await JSZip.loadAsync(await readFile(archivePath))
+
+      for (const path of Object.keys(zip.files)) {
+        if (path.startsWith('peertube/') && path.endsWith('.json') && path !== 'peertube/account.json' && path !== 'peertube/channels.json') {
+          zip.remove(path)
+        }
+      }
+
+      // Keep the image bytes, but with an .html extension
+      const renameToHTML = async (relativePath: string) => {
+        const zipPath = join('peertube', relativePath)
+        const newRelativePath = relativePath.replace(/\.[^.]+$/, '.html')
+
+        zip.file(join('peertube', newRelativePath), await zip.file(zipPath).async('nodebuffer'))
+
+        return newRelativePath
+      }
+
+      const accountJSON = JSON.parse(await zip.file('peertube/account.json').async('string'))
+      expect(accountJSON.archiveFiles.avatar).to.exist
+      accountJSON.archiveFiles.avatar = await renameToHTML(accountJSON.archiveFiles.avatar)
+      zip.file('peertube/account.json', JSON.stringify(accountJSON))
+
+      const channelsJSON = JSON.parse(await zip.file('peertube/channels.json').async('string'))
+      const channel = channelsJSON.channels.find(c => !!c.archiveFiles.avatar)
+      expect(channel).to.exist
+
+      channel.name = 'html_images_channel'
+      channel.archiveFiles.avatar = await renameToHTML(channel.archiveFiles.avatar)
+      channelsJSON.channels = [ channel ]
+      zip.file('peertube/channels.json', JSON.stringify(channelsJSON))
+
+      const fixture = join(remoteServer.getDirectoryPath('tmp'), 'archive-html-images.zip')
+      await writeFile(fixture, await zip.generateAsync({ type: 'nodebuffer' }))
+
+      const { token, userId } = await remoteServer.users.generate('html_images_user')
+      await remoteServer.userImports.importArchive({ fixture, userId, token })
+      await waitJobs([ remoteServer ])
+
+      const userImport = await remoteServer.userImports.getLatestImport({ userId, token })
+      expect(userImport.state.id).to.equal(UserImportState.COMPLETED)
+
+      const me = await remoteServer.users.getMyInfo({ token })
+      expect(me.account.avatars).to.have.lengthOf(0)
+
+      const importedChannel = await remoteServer.channels.get({ channelName: 'html_images_channel' })
+      expect(importedChannel.avatars).to.have.lengthOf(0)
+    })
+  })
+
   after(async function () {
     await MockSmtpServer.Instance.kill()
 
