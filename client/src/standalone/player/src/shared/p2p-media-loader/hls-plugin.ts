@@ -117,6 +117,7 @@ export class Html5Hlsjs {
   private readonly vjs: typeof videojs
 
   private maxNetworkErrorRecovery = 5
+  private waitingNetworkRecovery = false
 
   private hls: HlsWithP2PInstance<Hlsjs>
   private hlsjsConfig: HLSPluginOptions = null
@@ -161,6 +162,9 @@ export class Html5Hlsjs {
         case mediaError.MEDIA_ERR_DECODE:
           errorTxt = 'The video playback was aborted due to a corruption problem or because the video used features ' +
             'your browser did not support'
+
+          // HLS.js only logs native media errors: count it here so the recovery steps run
+          this.errorCounts[Hlsjs.ErrorTypes.MEDIA_ERROR] = (this.errorCounts[Hlsjs.ErrorTypes.MEDIA_ERROR] || 0) + 1
           this._handleMediaError(mediaError)
           break
         case mediaError.MEDIA_ERR_NETWORK:
@@ -207,6 +211,9 @@ export class Html5Hlsjs {
   dispose () {
     this.videoElement.removeEventListener('play', this.handlers.play)
     this.videoElement.removeEventListener('error', this.handlers.error)
+
+    // The FRAG_LOADED listener that resets the network error count is destroyed with this HLS.js instance
+    this.waitingNetworkRecovery = false
 
     this.hls.destroy()
   }
@@ -257,7 +264,7 @@ export class Html5Hlsjs {
     }
   }
 
-  private _handleNetworkError (error: any) {
+  private _handleNetworkError (error: any, fatal: boolean) {
     if (navigator.onLine === false) return
 
     // We may have errors if the live ended because of a fast-restream in the same permanent live
@@ -269,6 +276,9 @@ export class Html5Hlsjs {
       return
     }
 
+    // HLS.js already retries non fatal network errors
+    if (!fatal) return
+
     if (this.errorCounts[Hlsjs.ErrorTypes.NETWORK_ERROR] <= this.maxNetworkErrorRecovery) {
       logger.info('trying to recover network error')
 
@@ -276,9 +286,14 @@ export class Html5Hlsjs {
       setTimeout(() => this.hls.startLoad(), 1000)
 
       // Reset error count on success
-      this.hls.once(Hlsjs.Events.FRAG_LOADED, () => {
-        this.errorCounts[Hlsjs.ErrorTypes.NETWORK_ERROR] = 0
-      })
+      if (!this.waitingNetworkRecovery) {
+        this.waitingNetworkRecovery = true
+
+        this.hls.once(Hlsjs.Events.FRAG_LOADED, () => {
+          this.waitingNetworkRecovery = false
+          this.errorCounts[Hlsjs.ErrorTypes.NETWORK_ERROR] = 0
+        })
+      }
 
       return
     }
@@ -287,13 +302,18 @@ export class Html5Hlsjs {
   }
 
   private _onError (_event: any, data: ErrorData) {
+    // A fragment load was cancelled for example on user seek
+    if (data.details === Hlsjs.ErrorDetails.INTERNAL_ABORTED) return
+
     const error: { message: string, code?: number } = {
       message: `HLS.js error: ${data.type} - fatal: ${data.fatal} - ${data.details}`
     }
 
-    // increment/set error count
-    if (this.errorCounts[data.type]) this.errorCounts[data.type] += 1
-    else this.errorCounts[data.type] = 1
+    // Only count fatal errors: HLS.js recovers from the others by itself
+    if (data.fatal) {
+      if (this.errorCounts[data.type]) this.errorCounts[data.type] += 1
+      else this.errorCounts[data.type] = 1
+    }
 
     // Google Bot doesn't support our codecs, but it should not prevent indexing
     if (!/googlebot/i.test(navigator.userAgent)) {
@@ -303,7 +323,7 @@ export class Html5Hlsjs {
 
     if (data.type === Hlsjs.ErrorTypes.NETWORK_ERROR) {
       error.code = 2
-      this._handleNetworkError(error)
+      this._handleNetworkError(error, data.fatal)
     } else if (
       data.fatal && data.type === Hlsjs.ErrorTypes.MEDIA_ERROR &&
       data.details !== Hlsjs.ErrorDetails.MANIFEST_INCOMPATIBLE_CODECS_ERROR
