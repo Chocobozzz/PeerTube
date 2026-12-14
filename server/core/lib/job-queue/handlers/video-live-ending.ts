@@ -9,6 +9,8 @@ import {
   cleanupAndDestroyPermanentLive,
   cleanupTMPLiveFiles,
   cleanupUnsavedNormalLive,
+  LiveManager,
+  lockLiveFiles,
   removeLiveDirectoriesOfDeletedVideo
 } from '@server/lib/live/index.js'
 import { withLocalCommonFile } from '@server/lib/object-storage/common-files.js'
@@ -28,7 +30,8 @@ import { createTranscriptionTaskIfNeeded } from '@server/lib/transcription/video
 import { getNewHLSPlaylistStorage } from '@server/lib/video-file.js'
 import { addLocalOrRemoteStoryboardJobIfNeeded } from '@server/lib/video-jobs.js'
 import { VideoPathManager } from '@server/lib/video-path-manager.js'
-import { isVideoInPublicDirectory } from '@server/lib/video-privacy.js'
+import { createRegeneratePlaylistThumbnailsJob } from '@server/lib/video-playlist.js'
+import { isVideoInPublicDirectory, PROTECTED_VIDEO_PRIVACIES } from '@server/lib/video-privacy.js'
 import { moveToNextState } from '@server/lib/video-state.js'
 import { setVideoTags } from '@server/lib/video.js'
 import { PlayerSettingModel } from '@server/models/video/player-setting.js'
@@ -92,7 +95,7 @@ export async function processVideoLiveEnding (job: Job) {
     await liveSession.save()
 
     if (liveSession.saveReplay !== true) {
-      return cleanupLiveAndFederate({ permanentLive, video, streamingPlaylistId: payload.streamingPlaylistId })
+      return cleanupLiveAndFederate({ permanentLive, video, liveSession, streamingPlaylistId: payload.streamingPlaylistId })
     }
 
     let replayDirectory = payload.replayDirectory
@@ -100,7 +103,7 @@ export async function processVideoLiveEnding (job: Job) {
     if (!replayDirectory) {
       logger.info(`No replay directory found for live ${video.uuid}, skipping video replay creation.`)
 
-      return cleanupLiveAndFederate({ permanentLive, video, streamingPlaylistId: payload.streamingPlaylistId })
+      return cleanupLiveAndFederate({ permanentLive, video, liveSession, streamingPlaylistId: payload.streamingPlaylistId })
     }
 
     // Introduced in PeerTube 7.2, allow to use the appropriate base directory even if the live privacy changed
@@ -116,7 +119,7 @@ export async function processVideoLiveEnding (job: Job) {
       if (await hasReplayFiles(replayDirectory) !== true) {
         logger.info(`No replay files found for live ${video.uuid}, skipping video replay creation.`)
 
-        await cleanupLiveAndFederate({ permanentLive, video, streamingPlaylistId: payload.streamingPlaylistId })
+        await cleanupLiveAndFederate({ permanentLive, video, liveSession, streamingPlaylistId: payload.streamingPlaylistId })
       } else if (permanentLive) {
         await saveReplayToExternalVideo({
           liveVideo: video,
@@ -125,7 +128,7 @@ export async function processVideoLiveEnding (job: Job) {
           replayDirectory
         })
 
-        await cleanupLiveAndFederate({ permanentLive, video, streamingPlaylistId: payload.streamingPlaylistId })
+        await cleanupLiveAndFederate({ permanentLive, video, liveSession, streamingPlaylistId: payload.streamingPlaylistId })
       } else {
         await replaceLiveByReplay({
           video,
@@ -314,12 +317,18 @@ async function replaceLiveByReplay (options: {
 
   await live.destroy()
 
+  const oldPrivacy = videoWithFiles.privacy
+
   videoWithFiles.isLive = false
   videoWithFiles.privacy = replaySettings.privacy
   videoWithFiles.waitTranscoding = true
   videoWithFiles.state = VideoState.TO_TRANSCODE
 
   await videoWithFiles.save()
+
+  if (PROTECTED_VIDEO_PRIVACIES.has(oldPrivacy) !== PROTECTED_VIDEO_PRIVACIES.has(replaySettings.privacy)) {
+    createRegeneratePlaylistThumbnailsJob(videoWithFiles)
+  }
 
   liveSession.replayVideoId = videoWithFiles.id
   await liveSession.save()
@@ -413,18 +422,33 @@ async function assignReplayFilesToVideo (options: {
 async function cleanupLiveAndFederate (options: {
   video: MVideo
   permanentLive: boolean
+  liveSession: MVideoLiveSession
   streamingPlaylistId: number
 }) {
-  const { permanentLive, video, streamingPlaylistId } = options
+  const { permanentLive, video, liveSession, streamingPlaylistId } = options
 
-  const streamingPlaylist = await VideoStreamingPlaylistModel.loadWithVideo(streamingPlaylistId)
+  // A new session of a permanent live cleans up the files of the previous one under this lock before starting
+  const liveFilesReleaser = await lockLiveFiles(video.uuid)
 
-  if (streamingPlaylist) {
-    if (permanentLive) {
-      await cleanupAndDestroyPermanentLive(video, streamingPlaylist)
-    } else {
-      await cleanupUnsavedNormalLive(video, streamingPlaylist)
+  try {
+    // Load it under the lock: a new session of the permanent live may have destroyed it
+    const streamingPlaylist = await VideoStreamingPlaylistModel.loadWithVideo(streamingPlaylistId)
+
+    if (streamingPlaylist) {
+      if (permanentLive) {
+        // The files belong to the new session now, it already cleaned up ours
+        if (await hasNewerLiveSession(video, liveSession)) {
+          logger.info(`A new session of permanent live ${video.uuid} started, skipping the cleanup of session ${liveSession.id}.`)
+          return
+        }
+
+        await cleanupAndDestroyPermanentLive(video, streamingPlaylist)
+      } else {
+        await cleanupUnsavedNormalLive(video, streamingPlaylist)
+      }
     }
+  } finally {
+    liveFilesReleaser()
   }
 
   try {
@@ -436,6 +460,14 @@ async function cleanupLiveAndFederate (options: {
   } catch (err) {
     logger.warn('Cannot federate live after cleanup', { videoId: video.id, err })
   }
+}
+
+async function hasNewerLiveSession (video: MVideo, liveSession: MVideoLiveSession) {
+  if (LiveManager.Instance.hasSessionOfVideo(video.uuid)) return true
+
+  const latestSession = await VideoLiveSessionModel.findLatestSessionOf(video.id)
+
+  return !!latestSession && latestSession.id !== liveSession.id
 }
 
 function createStoryboardJob (video: MVideo) {

@@ -1,58 +1,107 @@
-import { omit, pick } from '@peertube/peertube-core-utils'
+import { arrayify, omit, pick, uniqify } from '@peertube/peertube-core-utils'
 import { sha256 } from '@peertube/peertube-node-utils'
 import { ACTIVITY_PUB } from '@server/initializers/constants.js'
 import { createSign, createVerify } from 'crypto'
 import cloneDeep from 'lodash-es/cloneDeep.js'
+import { LRUCache } from 'lru-cache'
 import { MActor } from '../types/models/index.js'
 import { getAllContext } from './activity-pub-utils.js'
-import { jsonld } from './custom-jsonld-signature.js'
+import { buildUntrustedJsonLDDocumentLoader, isPinnedJsonLDContext, jsonld, JsonLDRemoteContexts } from './custom-jsonld-signature.js'
+import { isActivityPubUrlValid } from './custom-validators/activitypub/misc.js'
 import { isArray } from './custom-validators/misc.js'
 import { createLogger } from './logger.js'
+import { doJSONRequest } from './requests.js'
 import { assertIsInWorkerThread } from './threads.js'
 
 const logger = createLogger()
 
 type ExpressRequest = { body: any }
 
-export async function compactJSONLDAndCheckSignature (fromActor: MActor, req: ExpressRequest): Promise<boolean> {
-  if (req.body.signature.type === 'RsaSignature2017') {
-    // URDNA2015 canonicalization of the whole body is ~O(n²) in the number of blank nodes
-    // It runs before the signature is verified, so bound the input size before canonicalizing
-    const bodySize = Buffer.byteLength(JSON.stringify(req.body))
-    if (bodySize > ACTIVITY_PUB.CHECK_JSON_LD_SIGNATURE.MAX_BODY_SIZE) {
-      logger.warn(
-        'Refusing to check JSON-LD signature of a %d bytes body sent by %s (max: %d).',
-        bodySize,
-        fromActor.url,
-        ACTIVITY_PUB.CHECK_JSON_LD_SIGNATURE.MAX_BODY_SIZE
-      )
+export type JsonLDSignatureCheckResult = { verified: boolean, body: any }
+export type JsonLDSignatureChecker = (options: {
+  publicKey: string
+  body: any
+  remoteContexts?: JsonLDRemoteContexts
+}) => Promise<JsonLDSignatureCheckResult>
 
-      return false
-    }
-
-    return compactJSONLDAndCheckRSA2017Signature(fromActor, req)
+// Returns false if the signature cannot be verified
+// Throws on temporary errors (a remote context cannot be fetched, the checker failed...)
+export async function compactJSONLDAndCheckSignature (
+  fromActor: MActor,
+  req: ExpressRequest,
+  checker: JsonLDSignatureChecker = checkJsonLDSignature
+): Promise<boolean> {
+  // Fetch remote contexts here, so the checker never waits for the network
+  const { remoteContexts, unsupported } = await fetchRemoteJsonLDContexts(req.body)
+  if (unsupported) {
+    logger.warn('Refusing to check JSON-LD signature of a body with an unsupported context: %s.', unsupported)
+    return false
   }
 
-  logger.warn('Unknown JSON LD signature %s.', req.body.signature.type, req.body)
-
-  return false
-}
-
-// Backward compatibility with "other" implementations
-export async function compactJSONLDAndCheckRSA2017Signature (fromActor: MActor, req: ExpressRequest) {
-  const { verified, body } = await checkRSA2017Signature(fromActor.publicKey, req.body)
+  const { verified, body } = await checker({ publicKey: fromActor.publicKey, body: req.body, remoteContexts })
 
   req.body = body
 
   return verified
 }
 
+// Compaction and canonicalization run before the signature is verified, so the body is not trusted
+// Run it in a worker thread, that bounds its time and memory
+export async function checkJsonLDSignature (options: {
+  publicKey: string
+  body: any
+  // Fetched and checked
+  remoteContexts?: JsonLDRemoteContexts
+}): Promise<JsonLDSignatureCheckResult> {
+  const { publicKey, body, remoteContexts } = options
+
+  if (body.signature?.type !== 'RsaSignature2017') {
+    logger.warn('Unknown JSON LD signature %s.', body.signature?.type)
+
+    return { verified: false, body }
+  }
+
+  // URDNA2015 canonicalization of the whole body is ~O(n²) in the number of blank nodes
+  // It runs before the signature is verified, so bound the input size before canonicalizing
+  const bodySize = Buffer.byteLength(JSON.stringify(body))
+  if (bodySize > ACTIVITY_PUB.CHECK_JSON_LD_SIGNATURE.MAX_BODY_SIZE) {
+    logger.warn(
+      'Refusing to check JSON-LD signature of a %d bytes body (max: %d).',
+      bodySize,
+      ACTIVITY_PUB.CHECK_JSON_LD_SIGNATURE.MAX_BODY_SIZE
+    )
+
+    return { verified: false, body }
+  }
+
+  const unsupported = getUnsupportedJsonLDInput(body)
+  if (unsupported) {
+    logger.warn('Refusing to check JSON-LD signature of a body with an unsupported structure: %s.', unsupported)
+
+    return { verified: false, body }
+  }
+
+  try {
+    return await checkRSA2017Signature({ publicKey, originalBody: body, remoteContexts })
+  } catch (err) {
+    logger.warn('Cannot check JSON-LD signature: %s.', err.message)
+
+    return { verified: false, body }
+  }
+}
+
 // Core signature verification logic (canonicalization + RSA check)
-async function checkRSA2017Signature (publicKey: string, originalBody: any): Promise<{
+async function checkRSA2017Signature (options: {
+  publicKey: string
+  originalBody: any
+  remoteContexts: JsonLDRemoteContexts
+}): Promise<{
   verified: boolean
   body: any
 }> {
-  const compacted = await jsonldCompact(omit(originalBody, [ 'signature' ]))
+  const { publicKey, originalBody, remoteContexts } = options
+
+  const compacted = await jsonldCompact(omit(originalBody, [ 'signature' ]), remoteContexts)
 
   // Check the structure before fixCompacted, that rewrites some values depending on their position in the original body
   const invalidKeys = containInvalidJsonldKeys(compacted)
@@ -102,7 +151,11 @@ function fixCompacted (original: any, compacted: any, depth = 1) {
 
   for (const [ k, v ] of Object.entries(original)) {
     if (k === '@context' || k === 'signature') continue
+    if (FORBIDDEN_KEYS.has(k)) continue
     if (v === undefined || v === null) continue
+
+    // Don't read inherited properties (Object.prototype, constructor...)
+    if (!Object.hasOwn(compacted, k)) continue
 
     const cv = compacted[k]
     if (cv === undefined || cv === null) continue
@@ -166,8 +219,10 @@ async function hashObject (obj: any): Promise<any> {
   return sha256(res)
 }
 
-function jsonldCompact (obj: any) {
-  return (jsonld as any).promises.compact(obj, getAllContext())
+function jsonldCompact (obj: any, remoteContexts: JsonLDRemoteContexts) {
+  return (jsonld as any).promises.compact(obj, getAllContext(), {
+    documentLoader: buildUntrustedJsonLDDocumentLoader(remoteContexts)
+  })
 }
 
 function jsonldNormalize (obj: any) {
@@ -203,6 +258,154 @@ function createDocWithoutSignatureHash (doc: any) {
   delete docWithoutSignature.signature
 
   return hashObject(docWithoutSignature)
+}
+
+// ---------------------------------------------------------------------------
+
+type RemoteContextResult = { document?: any, unsupported?: string, failed?: boolean }
+
+const remoteContextCache = new LRUCache<string, RemoteContextResult>({
+  max: 500,
+  ttl: ACTIVITY_PUB.CHECK_JSON_LD_SIGNATURE.REMOTE_CONTEXT_CACHE_TTL,
+  fetchMethod: (url, _staleValue, { options }) => fetchAndCheckRemoteContext(url, options)
+})
+
+async function fetchRemoteJsonLDContexts (body: any): Promise<{ remoteContexts?: JsonLDRemoteContexts, unsupported?: string }> {
+  if (typeof body !== 'object' || body === null || Array.isArray(body)) return { remoteContexts: {} }
+
+  const context = body['@context']
+
+  const unsupported = getUnsupportedContext(context, { allowRemoteUrls: true })
+  if (unsupported) return { unsupported }
+
+  const urls = uniqify(arrayify(context ?? []).filter(c => typeof c === 'string' && !isPinnedJsonLDContext(c)) as string[])
+  if (urls.length > ACTIVITY_PUB.CHECK_JSON_LD_SIGNATURE.MAX_REMOTE_CONTEXTS) return { unsupported: 'too many remote contexts' }
+
+  const results = await Promise.all(urls.map(url => remoteContextCache.fetch(url)))
+
+  const remoteContexts: JsonLDRemoteContexts = {}
+
+  for (let i = 0; i < urls.length; i++) {
+    const url = urls[i]
+    const result = results[i]
+
+    if (result.failed) throw new Error(`Cannot fetch JSON-LD context ${url}`)
+    if (result.unsupported) return { unsupported: `remote context ${url}: ${result.unsupported}` }
+
+    remoteContexts[url] = result.document
+  }
+
+  return { remoteContexts }
+}
+
+async function fetchAndCheckRemoteContext (url: string, cacheOptions: { ttl?: number }): Promise<RemoteContextResult> {
+  logger.debug('Fetching non-pinned JSON-LD context %s.', url)
+
+  let document: any
+
+  try {
+    const { body } = await doJSONRequest<any>(url, {
+      timeout: ACTIVITY_PUB.CHECK_JSON_LD_SIGNATURE.REMOTE_CONTEXT_FETCH_TIMEOUT,
+      bodyKBLimit: ACTIVITY_PUB.CHECK_JSON_LD_SIGNATURE.REMOTE_CONTEXT_MAX_SIZE_KB,
+      headers: { accept: 'application/ld+json, application/json' }
+    })
+
+    document = body
+  } catch (err) {
+    logger.info('Cannot fetch JSON-LD context %s.', url, { err })
+
+    cacheOptions.ttl = ACTIVITY_PUB.CHECK_JSON_LD_SIGNATURE.REMOTE_CONTEXT_FAILURE_CACHE_TTL
+    return { failed: true }
+  }
+
+  if (typeof document !== 'object' || document === null || Array.isArray(document)) {
+    return { unsupported: 'not an object' }
+  }
+
+  const unsupported = getUnsupportedContext(document['@context'], { allowRemoteUrls: false })
+  if (unsupported) return { unsupported }
+
+  return { document: { '@context': document['@context'] ?? {} } }
+}
+
+// ---------------------------------------------------------------------------
+
+const MAX_DEPTH = 20
+
+// Prevent prototype pollution when walking the original body and the compacted document together
+const FORBIDDEN_KEYS = new Set([ '__proto__', 'constructor', 'prototype' ])
+
+// JSON-LD keywords that load remote documents
+const FORBIDDEN_CONTEXT_KEYWORDS = new Set([ '@import' ])
+
+// Checked on the original body, before JSON-LD processing
+// Nested and scoped contexts make compaction cost grow quadratically: only accept a root context without scoped contexts
+function getUnsupportedJsonLDInput (body: any): string {
+  if (typeof body !== 'object' || body === null || Array.isArray(body)) return 'body is not an object'
+
+  const unsupportedContext = getUnsupportedContext(body['@context'], { allowRemoteUrls: true })
+  if (unsupportedContext) return unsupportedContext
+
+  for (const key of Object.keys(body)) {
+    if (key === '@context') continue
+    if (FORBIDDEN_KEYS.has(key)) return `forbidden key ${key}`
+
+    const unsupported = getUnsupportedInObject(body[key], { inContext: false, depth: 2 })
+    if (unsupported) return unsupported
+  }
+
+  return undefined
+}
+
+// Remote contexts get the same checks as the context of the body
+// They cannot reference other remote contexts: they would be fetched while processing the body
+function getUnsupportedContext (context: any, options: { allowRemoteUrls: boolean }): string {
+  if (context === undefined) return undefined
+
+  for (const item of arrayify(context)) {
+    if (typeof item === 'string') {
+      if (isPinnedJsonLDContext(item)) continue
+      if (!options.allowRemoteUrls) return `remote context ${item} in a remote context`
+      if (!isActivityPubUrlValid(item)) return 'invalid @context URL'
+
+      continue
+    }
+
+    if (typeof item !== 'object' || item === null || Array.isArray(item)) return 'invalid @context'
+
+    const unsupported = getUnsupportedInObject(item, { inContext: true, depth: 2 })
+    if (unsupported) return unsupported
+  }
+
+  return undefined
+}
+
+function getUnsupportedInObject (obj: any, options: { inContext: boolean, depth: number }): string {
+  const { inContext, depth } = options
+
+  if (depth > MAX_DEPTH) return 'too deep'
+  if (typeof obj !== 'object' || obj === null) return undefined
+
+  if (Array.isArray(obj)) {
+    for (const item of obj) {
+      const unsupported = getUnsupportedInObject(item, { inContext, depth: depth + 1 })
+      if (unsupported) return unsupported
+    }
+
+    return undefined
+  }
+
+  for (const key of Object.keys(obj)) {
+    if (FORBIDDEN_KEYS.has(key)) return `forbidden key ${key}`
+
+    if (key === '@context') return inContext ? 'scoped @context' : 'nested @context'
+    if (inContext && FORBIDDEN_CONTEXT_KEYWORDS.has(key)) return `forbidden context keyword ${key}`
+
+    const unsupported = getUnsupportedInObject(obj[key], { inContext, depth: depth + 1 })
+    if (unsupported) return unsupported
+  }
+
+  return undefined
 }
 
 function containInvalidJsonldKeys (obj: any, depth = 1) {

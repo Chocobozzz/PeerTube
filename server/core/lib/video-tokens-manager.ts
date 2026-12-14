@@ -1,7 +1,14 @@
 import { buildUUID } from '@peertube/peertube-node-utils'
 import { createLogger } from '@server/helpers/logger.js'
 import { LRU_CACHE, VIDEO_FILE_TOKEN_LIFETIME } from '@server/initializers/constants.js'
-import { getVideoTokenTTL, hashVideoTokenAccessToken, isVideoTokenRevoked, Redis } from '@server/lib/redis/index.js'
+import {
+  getVideoTokenTTL,
+  hashVideoTokenAccessToken,
+  isVideoTokenRevoked,
+  isVideoTokenRevokedForVideo,
+  Redis,
+  RedisChannels
+} from '@server/lib/redis/index.js'
 import { UserModel } from '@server/models/user/user.js'
 import { MUserAccountUrl } from '@server/types/models/index.js'
 import { LRUCache } from 'lru-cache'
@@ -22,41 +29,34 @@ class VideoTokensManager {
   private static instance: VideoTokensManager
 
   // A player requests many files with the same token, so resolve it once per process
-  // The payload of a token never changes: an entry lives as long as its token, unless its user is updated, deleted or its tokens revoked
   private readonly resolvedTokens = new LRUCache<string, ResolvedToken>({
     max: LRU_CACHE.VIDEO_TOKENS.MAX_SIZE,
     ttl: VIDEO_FILE_TOKEN_LIFETIME,
     onInsert: (resolved, token) => {
+      addToIndex(this.tokensOfVideo, resolved.videoUUID, token)
+
       if (!resolved.user) return
 
-      const userId = resolved.user.id
-
-      if (this.tokensOfUser.has(userId)) {
-        this.tokensOfUser.get(userId).add(token)
-      } else {
-        this.tokensOfUser.set(userId, new Set([ token ]))
-      }
+      addToIndex(this.tokensOfUser, resolved.user.id, token)
     },
     dispose: (resolved, token) => {
+      removeFromIndex(this.tokensOfVideo, resolved.videoUUID, token)
+
       if (!resolved.user) return
 
-      const userId = resolved.user.id
-      const tokens = this.tokensOfUser.get(userId)
-      if (!tokens) return
-
-      tokens.delete(token)
-      if (tokens.size === 0) this.tokensOfUser.delete(userId)
+      removeFromIndex(this.tokensOfUser, resolved.user.id, token)
     }
   })
 
   private readonly tokensOfUser = new Map<number, Set<string>>()
+  private readonly tokensOfVideo = new Map<string, Set<string>>()
 
   // Concurrent requests using a token that is not resolved yet share the same Redis and database queries
   private readonly pendingResolutions = new Map<string, Promise<ResolvedToken>>()
 
-  // Prevent concurrency issues on user invalidation
-  // Global on purpose: any user invalidation during a load prevents caching its result (safe and rare)
-  private userInvalidations = 0
+  // Prevent concurrency issues on user or video invalidation
+  // Global on purpose: any invalidation during a load prevents caching its result (safe and rare)
+  private invalidations = 0
 
   private constructor () {
     TokensCache.Instance.registerUserTokensDeletedHandler(userId => this.deleteUserTokensLocally(userId))
@@ -72,7 +72,7 @@ class VideoTokensManager {
     const { token, expires, createdAt } = this.generateVideoToken()
 
     // The user may be invalidated while we write the token, prevent caching it if that happens
-    const invalidationsBefore = this.userInvalidations
+    const invalidationsBefore = this.invalidations
 
     await Redis.Instance.setVideoToken(token, {
       videoUUID,
@@ -83,11 +83,24 @@ class VideoTokensManager {
     })
 
     const ttl = getVideoTokenTTL(expires.getTime())
-    if (ttl > 0 && invalidationsBefore === this.userInvalidations) {
+    if (ttl > 0 && invalidationsBefore === this.invalidations) {
       this.resolvedTokens.set(token, { videoUUID, user }, { ttl })
     }
 
     return { token, expires }
+  }
+
+  async listenForInvalidations () {
+    await RedisChannels.videoTokensInvalidation.subscribe(payload => {
+      if (payload?.videoUUID) this.deleteVideoTokensLocally(payload.videoUUID)
+    })
+  }
+
+  async revokeVideoTokens (videoUUID: string) {
+    await Redis.Instance.setVideoTokensRevocation(videoUUID, Date.now())
+
+    this.deleteVideoTokensLocally(videoUUID)
+    RedisChannels.videoTokensInvalidation.broadcast({ videoUUID })
   }
 
   // Check the token exists for this video and resolve the user that generated it
@@ -124,13 +137,21 @@ class VideoTokensManager {
 
   private async loadToken (token: string): Promise<ResolvedToken> {
     // Ensure we don't reload a token while a user is invalidated
-    const invalidationsBefore = this.userInvalidations
+    const invalidationsBefore = this.invalidations
 
     const payload = await Redis.Instance.getVideoToken(token)
     if (!payload) return undefined
 
     const ttl = getVideoTokenTTL(payload.expires)
     if (ttl <= 0) return undefined
+
+    const videoRevokedAt = await Redis.Instance.getVideoTokensRevocation(payload.videoUUID)
+
+    if (isVideoTokenRevokedForVideo(payload, videoRevokedAt)) {
+      logger.debug('Video file token of video %s generated before the revocation of its tokens.', payload.videoUUID)
+
+      return undefined
+    }
 
     let user: MUserAccountUrl
 
@@ -161,7 +182,7 @@ class VideoTokensManager {
 
     const resolved: ResolvedToken = { videoUUID: payload.videoUUID, user }
 
-    if (invalidationsBefore === this.userInvalidations) {
+    if (invalidationsBefore === this.invalidations) {
       this.resolvedTokens.set(token, resolved, { ttl })
     }
 
@@ -169,11 +190,21 @@ class VideoTokensManager {
   }
 
   private deleteUserTokensLocally (userId: number) {
-    this.userInvalidations++
+    this.invalidations++
 
-    const tokens = this.tokensOfUser.get(userId)
+    this.deleteTokensLocally(this.tokensOfUser.get(userId))
+  }
+
+  private deleteVideoTokensLocally (videoUUID: string) {
+    this.invalidations++
+
+    this.deleteTokensLocally(this.tokensOfVideo.get(videoUUID))
+  }
+
+  private deleteTokensLocally (tokens: Set<string>) {
     if (!tokens) return
 
+    // Copy the set: deleting a token updates it
     for (const token of [ ...tokens ]) {
       this.resolvedTokens.delete(token)
     }
@@ -186,6 +217,24 @@ class VideoTokensManager {
 
     return { token, expires, createdAt }
   }
+}
+
+// ---------------------------------------------------------------------------
+
+function addToIndex<K> (index: Map<K, Set<string>>, key: K, token: string) {
+  if (index.has(key)) {
+    index.get(key).add(token)
+  } else {
+    index.set(key, new Set([ token ]))
+  }
+}
+
+function removeFromIndex<K> (index: Map<K, Set<string>>, key: K, token: string) {
+  const tokens = index.get(key)
+  if (!tokens) return
+
+  tokens.delete(token)
+  if (tokens.size === 0) index.delete(key)
 }
 
 // ---------------------------------------------------------------------------

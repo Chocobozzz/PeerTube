@@ -40,7 +40,7 @@ import { RedisChannels } from '../redis/index.js'
 import { computeResolutionsToTranscode } from '../transcoding/transcoding-resolutions.js'
 import { isUserQuotaValid } from '../user.js'
 import { LiveQuotaStore } from './live-quota-store.js'
-import { cleanupAndDestroyPermanentLive, getLiveSegmentTime, removeLiveDirectoriesOfDeletedVideo } from './live-utils.js'
+import { cleanupAndDestroyPermanentLive, getLiveSegmentTime, lockLiveFiles, removeLiveDirectoriesOfDeletedVideo } from './live-utils.js'
 import { MuxingSession } from './shared/index.js'
 
 const logger = createLogger('live')
@@ -170,7 +170,7 @@ class LiveManager {
 
         session.inputOriginLocalUrl = 'rtmp://127.0.0.1:' + CONFIG.LIVE.RTMP.PORT
         session.inputOriginPublicUrl = WEBSERVER.RTMP_URL
-        session.run()
+        this.runRTMPSession(session)
       })
 
       this.rtmpServer.on('error', err => {
@@ -194,7 +194,7 @@ class LiveManager {
 
         session.inputOriginLocalUrl = 'rtmps://127.0.0.1:' + CONFIG.LIVE.RTMPS.PORT
         session.inputOriginPublicUrl = WEBSERVER.RTMPS_URL
-        session.run()
+        this.runRTMPSession(session)
       })
 
       this.rtmpsServer.on('error', err => {
@@ -203,6 +203,29 @@ class LiveManager {
 
       this.rtmpsServer.listen(CONFIG.LIVE.RTMPS.PORT, CONFIG.LIVE.RTMPS.HOSTNAME)
     }
+  }
+
+  // node-media-server doesn't catch errors thrown when handling packets of an RTMP client
+  private runRTMPSession (session: NodeRtmpSession) {
+    const onSocketData = session.onSocketData
+
+    session.onSocketData = function (this: NodeRtmpSession, data: Buffer) {
+      try {
+        return onSocketData.call(this, data)
+      } catch (err) {
+        logger.warn('Error in RTMP session %s, closing it.', this.id, { err })
+
+        try {
+          this.stop()
+        } catch (stopErr) {
+          logger.error('Cannot stop RTMP session %s.', this.id, { err: stopErr })
+
+          this.socket.destroy()
+        }
+      }
+    }
+
+    session.run()
   }
 
   stop () {
@@ -232,6 +255,10 @@ class LiveManager {
 
   hasSession (sessionId: string) {
     return this.getContext().sessions.has(sessionId)
+  }
+
+  hasSessionOfVideo (videoUUID: string) {
+    return this.videoSessions.has(videoUUID)
   }
 
   // Live sessions only exist in the primary process, the one running the RTMP server
@@ -419,13 +446,20 @@ class LiveManager {
         }
 
         // Cleanup old potential live (could happen with a permanent live)
-        const oldStreamingPlaylist = await VideoStreamingPlaylistModel.loadHLSByVideo(video.id)
-        if (oldStreamingPlaylist) {
-          if (!videoLive.permanentLive) throw new Error('Found previous session in a non permanent live: ' + video.uuid)
+        // Under the lock, so we don't race with the ending job of the previous session, that cleans up the same files
+        const liveFilesReleaser = await lockLiveFiles(video.uuid)
 
-          PeerTubeSocket.Instance.sendVideoForceEnd(video)
+        try {
+          const oldStreamingPlaylist = await VideoStreamingPlaylistModel.loadHLSByVideo(video.id)
+          if (oldStreamingPlaylist) {
+            if (!videoLive.permanentLive) throw new Error('Found previous session in a non permanent live: ' + video.uuid)
 
-          await cleanupAndDestroyPermanentLive(video, oldStreamingPlaylist)
+            PeerTubeSocket.Instance.sendVideoForceEnd(video)
+
+            await cleanupAndDestroyPermanentLive(video, oldStreamingPlaylist)
+          }
+        } finally {
+          liveFilesReleaser()
         }
       } catch (err) {
         if (this.ownsVideo(video.uuid, sessionId)) this.videoSessions.delete(video.uuid)

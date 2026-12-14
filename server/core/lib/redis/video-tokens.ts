@@ -68,10 +68,30 @@ export async function getUserVideoTokensRevocation (userId: number): Promise<Use
 export function isVideoTokenRevoked (payload: VideoTokenPayload, revocation: UserVideoTokensRevocation) {
   if (!revocation) return false
 
-  const createdAt = payload.createdAt ?? payload.expires - VIDEO_FILE_TOKEN_LIFETIME
-  if (createdAt > revocation.revokedAt) return false
+  if (getVideoTokenCreatedAt(payload) > revocation.revokedAt) return false
 
   return !revocation.keptAccessTokenHash || payload.accessTokenHash !== revocation.keptAccessTokenHash
+}
+
+// Video file tokens of a video generated before this date (timestamp in milliseconds) are invalid
+export function setVideoTokensRevocation (videoUUID: string, revokedAt: number) {
+  return setValue(generateVideoTokensRevocationKey(videoUUID), revokedAt.toString(), VIDEO_FILE_TOKEN_LIFETIME)
+}
+
+export async function getVideoTokensRevocation (videoUUID: string): Promise<number> {
+  const value = await getValue(generateVideoTokensRevocationKey(videoUUID))
+  if (!value) return undefined
+
+  const revokedAt = parseInt(value, 10)
+  if (isNaN(revokedAt)) return undefined
+
+  return revokedAt
+}
+
+export function isVideoTokenRevokedForVideo (payload: VideoTokenPayload, revokedAt: number) {
+  if (!revokedAt) return false
+
+  return getVideoTokenCreatedAt(payload) <= revokedAt
 }
 
 // Don't store access tokens in Redis, only what is needed to recognize their session
@@ -88,10 +108,18 @@ export function getVideoTokenTTL (expires: number) {
 
 // ---------------------------------------------------------------------------
 
+function getVideoTokenCreatedAt (payload: VideoTokenPayload) {
+  return payload.createdAt ?? payload.expires - VIDEO_FILE_TOKEN_LIFETIME
+}
+
 function generateVideoTokenKey (token: string) {
   return 'video-token-' + token
 }
 
 function generateUserVideoTokensRevocationKey (userId: number) {
   return 'video-tokens-revocation-' + userId
+}
+
+function generateVideoTokensRevocationKey (videoUUID: string) {
+  return 'video-tokens-revocation-video-' + videoUUID
 }

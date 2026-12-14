@@ -29,6 +29,7 @@ import { isPrivacyForFederation, scheduleVideoFederation } from './activitypub/v
 import { LiveManager } from './live/live-manager.js'
 import { Notifier } from './notifier/index.js'
 import { Hooks } from './plugins/hooks.js'
+import { createRegeneratePlaylistThumbnailsJob } from './video-playlist.js'
 
 const logger = createLogger('blacklist')
 
@@ -220,7 +221,7 @@ async function _autoBlacklist (options: {
 }) {
   const { video, notify, user, transaction, type } = options
 
-  const [ videoBlacklist ] = await VideoBlacklistModel.findOrCreate<MVideoBlacklistVideo>({
+  const [ videoBlacklist, created ] = await VideoBlacklistModel.findOrCreate<MVideoBlacklistVideo>({
     where: {
       videoId: video.id
     },
@@ -239,6 +240,10 @@ async function _autoBlacklist (options: {
 
   if (notify) {
     afterCommitIfTransaction(transaction, () => Notifier.Instance.notifyOnVideoAutoBlacklist(videoBlacklist))
+  }
+
+  if (created) {
+    afterCommitIfTransaction(transaction, () => createRegeneratePlaylistThumbnailsJob(video))
   }
 
   logger.info('Video %s auto-blacklisted.', video.uuid)
@@ -320,6 +325,8 @@ export async function blacklistVideo (videoInstance: MVideoAccountLight, options
   })
   blacklist.Video = videoInstance
 
+  createRegeneratePlaylistThumbnailsJob(videoInstance)
+
   if (options.unfederate === true && videoInstance.isLocal() && isPrivacyForFederation(videoInstance.privacy)) {
     await sendDeleteVideo({ video: videoInstance, transaction: undefined })
   }
@@ -351,6 +358,8 @@ function _removeBlacklist (videoBlacklist: MVideoBlacklist, video: MVideoWithRig
 
     await videoBlacklist.destroy({ transaction: t })
     video.VideoBlacklist = undefined
+
+    afterCommitIfTransaction(t, () => createRegeneratePlaylistThumbnailsJob(video))
 
     // Re federate the video
     if (unfederated === true) {

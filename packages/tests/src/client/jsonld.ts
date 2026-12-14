@@ -79,8 +79,8 @@ describe('Test JSONLD HTML tags', function () {
       })
 
       await servers[0].videos.rate({ id: publicVideo.id, rating: 'like' })
-      await servers[0].views.simulateView({ id: publicVideo.id, xForwardedFor: '0.0.0.1,127.0.0.1' })
-      await servers[0].views.simulateView({ id: publicVideo.id, xForwardedFor: '0.0.0.2,127.0.0.1' })
+      await servers[0].views.simulateView({ id: publicVideo.uuid, xForwardedFor: '0.0.0.1,127.0.0.1' })
+      await servers[0].views.simulateView({ id: publicVideo.uuid, xForwardedFor: '0.0.0.2,127.0.0.1' })
       await servers[0].debug.sendCommand({ body: { command: 'process-video-stats-buffer' } })
     }
 

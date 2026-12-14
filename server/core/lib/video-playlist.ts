@@ -10,13 +10,15 @@ import { copy, remove } from 'fs-extra/esm'
 import { extname, join } from 'path'
 import { Transaction } from 'sequelize'
 import { VideoPlaylistModel } from '../models/video/video-playlist.js'
-import { MAccount, MVideoPlaylistElement, MVideoThumbnails } from '../types/models/index.js'
+import { MAccount, MVideoId, MVideoPlaylistElement, MVideoThumbnails, MVideoThumbnailsBlacklist } from '../types/models/index.js'
 import { MVideoPlaylistOwner, MVideoPlaylistThumbnail } from '../types/models/video/video-playlist.js'
 import { sendUpdateVideoPlaylist } from './activitypub/send/send-update.js'
 import { getLocalVideoPlaylistActivityPubUrl } from './activitypub/url.js'
 import downloadImage from './image-downloader.js'
+import { JobQueue } from './job-queue/job-queue.js'
 import { withLocalCommonFile } from './object-storage/common-files.js'
 import { createLocalPlaylistThumbnailsFromImage } from './thumbnail.js'
+import { PROTECTED_VIDEO_PRIVACIES } from './video-privacy.js'
 
 const logger = createLogger()
 
@@ -41,9 +43,12 @@ export async function createWatchLaterPlaylist (account: MAccount, t: Transactio
 export function generateThumbnailForPlaylistIfNeeded (options: {
   videoPlaylist: MVideoPlaylistThumbnail
   element: MVideoPlaylistElement
-  video: MVideoThumbnails
+  video: MVideoThumbnailsBlacklist
 }) {
   const { videoPlaylist, element, video } = options
+
+  // The thumbnail of a public playlist must not expose a video that its viewers cannot see
+  if (!isVideoVisibleInPlaylistThumbnail(video)) return
 
   return runInPlaylistThumbnailMutex(videoPlaylist, async () => {
     if (videoPlaylist.shouldGenerateThumbnailWithNewElement(element) !== true) return
@@ -52,16 +57,64 @@ export function generateThumbnailForPlaylistIfNeeded (options: {
   })
 }
 
-// The first element of the playlist changed: regenerate the automatic thumbnail from the new first element
+// The first visible element of the playlist may have changed: regenerate the automatic thumbnail from it
+// Returns true if the thumbnail of the playlist may have changed
 export function regeneratePlaylistThumbnailIfNeeded (videoPlaylist: MVideoPlaylistThumbnail) {
   return runInPlaylistThumbnailMutex(videoPlaylist, async () => {
-    if (videoPlaylist.hasGeneratedThumbnail() !== true) return
+    // Keep a thumbnail set by the user
+    if (videoPlaylist.hasThumbnail() && videoPlaylist.hasGeneratedThumbnail() !== true) return false
 
+    const hadThumbnail = videoPlaylist.hasThumbnail()
     await videoPlaylist.removeThumbnails(undefined)
 
-    const firstElement = await VideoPlaylistElementModel.loadFirstElementWithVideoThumbnail(videoPlaylist.id)
-    if (firstElement) await generateThumbnailForPlaylist(videoPlaylist, firstElement.Video)
+    const firstElement = await VideoPlaylistElementModel.loadFirstVisibleElementWithVideoThumbnail(videoPlaylist.id)
+    if (!firstElement) return hadThumbnail
+
+    await generateThumbnailForPlaylist(videoPlaylist, firstElement.Video)
+
+    return true
   })
+}
+
+export async function getFirstVisiblePlaylistElementId (videoPlaylist: { id: number }) {
+  const element = await VideoPlaylistElementModel.loadFirstVisibleElementId(videoPlaylist.id)
+
+  return element?.id
+}
+
+// The automatic thumbnail comes from the first visible element: removing or moving any element can change it
+export async function regeneratePlaylistThumbnailIfFirstVisibleChanged (
+  videoPlaylist: MVideoPlaylistThumbnail,
+  previousFirstVisibleElementId: number
+) {
+  const firstVisibleElementId = await getFirstVisiblePlaylistElementId(videoPlaylist)
+  if (firstVisibleElementId === previousFirstVisibleElementId) return false
+
+  return regeneratePlaylistThumbnailIfNeeded(videoPlaylist)
+}
+
+export async function regeneratePlaylistThumbnailsOfVideo (video: MVideoId) {
+  const playlistIds = await VideoPlaylistElementModel.listLocalPlaylistIdsWithFirstVisibleVideo(video.id)
+
+  for (const playlistId of playlistIds) {
+    try {
+      const videoPlaylist = await VideoPlaylistModel.loadWithAccountAndChannel(playlistId, undefined)
+      if (!videoPlaylist) continue
+
+      const changed = await regeneratePlaylistThumbnailIfNeeded(videoPlaylist)
+      if (changed) await sendUpdateVideoPlaylist(videoPlaylist, undefined)
+    } catch (err) {
+      logger.error('Cannot regenerate thumbnail of playlist %d after a visibility change of video %d.', playlistId, video.id, { err })
+    }
+  }
+}
+
+export function createRegeneratePlaylistThumbnailsJob (video: MVideoId) {
+  JobQueue.Instance.createJobAsync({ type: 'regenerate-playlist-thumbnails', payload: { videoId: video.id } })
+}
+
+function isVideoVisibleInPlaylistThumbnail (video: Pick<MVideoThumbnailsBlacklist, 'privacy' | 'isBlacklisted'>) {
+  return !PROTECTED_VIDEO_PRIVACIES.has(video.privacy) && !video.isBlacklisted()
 }
 
 async function generateThumbnailForPlaylist (videoPlaylist: MVideoPlaylistThumbnail, video: MVideoThumbnails) {

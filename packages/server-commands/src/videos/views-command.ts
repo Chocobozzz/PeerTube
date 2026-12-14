@@ -6,7 +6,7 @@ import { AbstractCommand, OverrideCommandOptions } from '../shared/index.js'
 export class ViewsCommand extends AbstractCommand {
   view (
     options: OverrideCommandOptions & VideoView & {
-      id: number | string
+      id: string
       xForwardedFor?: string
     }
   ) {
@@ -26,7 +26,7 @@ export class ViewsCommand extends AbstractCommand {
 
   async simulateView (
     options: OverrideCommandOptions & Omit<VideoView, 'currentTime'> & {
-      id: number | string
+      id: string
       xForwardedFor?: string
     }
   ) {
@@ -36,7 +36,7 @@ export class ViewsCommand extends AbstractCommand {
 
   async simulateViewer (
     options: OverrideCommandOptions & {
-      id: number | string
+      id: string
       currentTimes: number[]
       xForwardedFor?: string
       sessionId?: string

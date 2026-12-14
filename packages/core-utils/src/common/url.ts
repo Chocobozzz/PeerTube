@@ -32,8 +32,17 @@ function redactRTMPStreamKeys (text: string) {
   return text.replace(/(rtmps?:\/\/[^/\s'"]+\/[^/\s'"]+\/)[^\s'"?/:]+/gi, '$1REDACTED')
 }
 
+// Hide the credentials of URLs (user:password@host, of proxies...)
+function redactUrlCredentials (text: string) {
+  if (!text) return text
+
+  // Greedy so a password containing an unencoded "@" is entirely hidden: the host cannot contain one
+  // Quotes are allowed (including shell escaped ones in commands), but not "/", "?", "#" or whitespace
+  return text.replace(/([a-z][a-z0-9+.-]*:\/\/)[^\s/?#]+@/gi, '$1REDACTED@')
+}
+
 function redactUrlSecrets (text: string) {
-  return redactRTMPStreamKeys(redactSignedUrls(text))
+  return redactUrlCredentials(redactRTMPStreamKeys(redactSignedUrls(text)))
 }
 
 function queryParamsToObject (entries: URLSearchParams) {
@@ -188,6 +197,7 @@ export {
   queryParamsToObject,
   redactRTMPStreamKeys,
   redactSignedUrls,
+  redactUrlCredentials,
   redactUrlSecrets,
   removeQueryParams
 }

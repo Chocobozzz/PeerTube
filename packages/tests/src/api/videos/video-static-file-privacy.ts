@@ -8,6 +8,7 @@ import {
   UserRole,
   VideoDetails,
   VideoPrivacy,
+  VideoPrivacyType,
   VideoResolution
 } from '@peertube/peertube-models'
 import {
@@ -483,6 +484,139 @@ describe('Test video static file privacy', function () {
           const newVideoFileToken = await server.videoToken.getVideoFileToken({ videoId: uuid, token: passwordToken })
           await makeRawRequest({ url, query: { videoFileToken: newVideoFileToken }, expectedStatus: HttpStatusCode.OK_200 })
         }
+      })
+    })
+
+    describe('Revoked video tokens', function () {
+      async function uploadVideo (attributes: { privacy: VideoPrivacyType, videoPasswords?: string[] }) {
+        const { uuid } = await server.videos.quickUpload({ name: 'video', ...attributes })
+        await waitJobs([ server ])
+
+        return uuid
+      }
+
+      async function checkWebVideoFile (uuid: string, videoFileToken: string, expectedStatus: HttpStatusCodeType) {
+        const video = await server.videos.getWithToken({ id: uuid })
+
+        await makeRawRequest({ url: video.files[0].fileUrl, query: { videoFileToken }, expectedStatus })
+      }
+
+      async function checkHLSFiles (uuid: string, videoFileToken: string, expectedStatus: HttpStatusCodeType) {
+        const video = await server.videos.getWithToken({ id: uuid })
+        const hls = video.streamingPlaylists[0]
+
+        for (const url of [ hls.playlistUrl, hls.segmentsSha256Url, hls.files[0].fileUrl ]) {
+          await makeRawRequest({ url, query: { videoFileToken }, expectedStatus })
+        }
+      }
+
+      it('Should keep the file tokens of a password protected video if its passwords did not change', async function () {
+        this.timeout(120000)
+
+        const uuid = await uploadVideo({ privacy: VideoPrivacy.PASSWORD_PROTECTED, videoPasswords: [ 'password 1', 'password 2' ] })
+
+        const anonymousFileToken = await server.videoToken.getVideoFileToken({ videoId: uuid, token: null, videoPassword: 'password 1' })
+        const userFileToken = await server.videoToken.getVideoFileToken({ videoId: uuid, token: userToken, videoPassword: 'password 1' })
+
+        for (const videoFileToken of [ anonymousFileToken, userFileToken ]) {
+          await checkWebVideoFile(uuid, videoFileToken, HttpStatusCode.OK_200)
+        }
+
+        await server.videoPasswords.updateAll({ videoId: uuid, passwords: [ 'password 2', 'password 1' ] })
+        await server.videos.update({
+          id: uuid,
+          attributes: { privacy: VideoPrivacy.PASSWORD_PROTECTED, videoPasswords: [ 'password 1', 'password 2' ] }
+        })
+        await server.videoPasswords.addOne({ videoId: uuid, password: 'password 3' })
+
+        for (const videoFileToken of [ anonymousFileToken, userFileToken ]) {
+          await checkHLSFiles(uuid, videoFileToken, HttpStatusCode.OK_200)
+        }
+      })
+
+      it('Should refuse the file tokens of a password protected video after its passwords are replaced', async function () {
+        this.timeout(120000)
+
+        const uuid = await uploadVideo({ privacy: VideoPrivacy.PASSWORD_PROTECTED, videoPasswords: [ 'password 1', 'password 2' ] })
+
+        const anonymousFileToken = await server.videoToken.getVideoFileToken({ videoId: uuid, token: null, videoPassword: 'password 1' })
+        const userFileToken = await server.videoToken.getVideoFileToken({ videoId: uuid, token: userToken, videoPassword: 'password 1' })
+        const ownerFileToken = await server.videoToken.getVideoFileToken({ videoId: uuid })
+
+        for (const videoFileToken of [ anonymousFileToken, userFileToken, ownerFileToken ]) {
+          await checkWebVideoFile(uuid, videoFileToken, HttpStatusCode.OK_200)
+        }
+
+        await server.videoPasswords.updateAll({ videoId: uuid, passwords: [ 'password 2', 'password 3' ] })
+
+        for (const videoFileToken of [ anonymousFileToken, userFileToken, ownerFileToken ]) {
+          await checkHLSFiles(uuid, videoFileToken, HttpStatusCode.FORBIDDEN_403)
+        }
+
+        await server.videoToken.create({
+          videoId: uuid,
+          token: null,
+          videoPassword: 'password 1',
+          expectedStatus: HttpStatusCode.FORBIDDEN_403
+        })
+
+        {
+          const videoFileToken = await server.videoToken.getVideoFileToken({ videoId: uuid, token: null, videoPassword: 'password 2' })
+          await checkHLSFiles(uuid, videoFileToken, HttpStatusCode.OK_200)
+        }
+
+        {
+          const videoFileToken = await server.videoToken.getVideoFileToken({ videoId: uuid })
+          await checkHLSFiles(uuid, videoFileToken, HttpStatusCode.OK_200)
+        }
+      })
+
+      it('Should refuse the file tokens of a password protected video after one of its passwords is deleted', async function () {
+        this.timeout(120000)
+
+        const uuid = await uploadVideo({ privacy: VideoPrivacy.PASSWORD_PROTECTED, videoPasswords: [ 'password 1', 'password 2' ] })
+
+        const anonymousFileToken = await server.videoToken.getVideoFileToken({ videoId: uuid, token: null, videoPassword: 'password 1' })
+        await checkWebVideoFile(uuid, anonymousFileToken, HttpStatusCode.OK_200)
+
+        const { data } = await server.videoPasswords.list({ videoId: uuid })
+        const password = data.find(p => p.password === 'password 1')
+        await server.videoPasswords.remove({ videoId: uuid, id: password.id })
+
+        await checkHLSFiles(uuid, anonymousFileToken, HttpStatusCode.FORBIDDEN_403)
+
+        const videoFileToken = await server.videoToken.getVideoFileToken({ videoId: uuid, token: null, videoPassword: 'password 2' })
+        await checkHLSFiles(uuid, videoFileToken, HttpStatusCode.OK_200)
+      })
+
+      it('Should refuse the file tokens of a password protected video after its passwords are updated with the video', async function () {
+        this.timeout(120000)
+
+        const uuid = await uploadVideo({ privacy: VideoPrivacy.PASSWORD_PROTECTED, videoPasswords: [ 'password 1' ] })
+
+        const anonymousFileToken = await server.videoToken.getVideoFileToken({ videoId: uuid, token: null, videoPassword: 'password 1' })
+        await checkWebVideoFile(uuid, anonymousFileToken, HttpStatusCode.OK_200)
+
+        await server.videos.update({ id: uuid, attributes: { privacy: VideoPrivacy.PASSWORD_PROTECTED, videoPasswords: [ 'password 2' ] } })
+
+        await checkHLSFiles(uuid, anonymousFileToken, HttpStatusCode.FORBIDDEN_403)
+      })
+
+      it('Should refuse the file tokens generated before a video becomes password protected', async function () {
+        this.timeout(120000)
+
+        // Any logged in user can see an internal video and get a file token
+        const uuid = await uploadVideo({ privacy: VideoPrivacy.INTERNAL })
+
+        const userFileToken = await server.videoToken.getVideoFileToken({ videoId: uuid, token: userToken })
+        await checkWebVideoFile(uuid, userFileToken, HttpStatusCode.OK_200)
+
+        await server.videos.update({ id: uuid, attributes: { privacy: VideoPrivacy.PASSWORD_PROTECTED, videoPasswords: [ 'password 1' ] } })
+
+        await checkHLSFiles(uuid, userFileToken, HttpStatusCode.FORBIDDEN_403)
+
+        const videoFileToken = await server.videoToken.getVideoFileToken({ videoId: uuid, token: userToken, videoPassword: 'password 1' })
+        await checkHLSFiles(uuid, videoFileToken, HttpStatusCode.OK_200)
       })
     })
   })

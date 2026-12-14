@@ -1073,6 +1073,48 @@ describe('Object storage for images and torrents', function () {
     })
   })
 
+  describe('CSP', function () {
+    function getDirective (csp: string, name: string) {
+      return csp.split(';')
+        .map(d => d.trim().split(' '))
+        .find(d => d[0] === name)
+        .slice(1)
+    }
+
+    it('Should allow object storage origins in the CSP', async function () {
+      this.timeout(60000)
+
+      const config = objectStorage.getDefaultMockConfig()
+
+      await server.kill()
+      await server.run({
+        ...config,
+
+        object_storage: {
+          ...config.object_storage,
+
+          thumbnails: { ...config.object_storage.thumbnails, base_url: 'https://thumbnails.example.com/prefix' }
+        },
+
+        csp: { enabled: true, report_only: false }
+      })
+
+      const res = await makeRawRequest({ url: server.url + '/api/v1/config', expectedStatus: HttpStatusCode.OK_200 })
+      const csp = res.headers['content-security-policy']
+
+      const imgSrc = getDirective(csp, 'img-src')
+      expect(imgSrc).to.include('\'self\'')
+      expect(imgSrc).to.include('https://thumbnails.example.com')
+      expect(imgSrc).to.include(new URL(objectStorage.getMockActorImagesBaseUrl()).origin)
+      expect(imgSrc).to.include(new URL(objectStorage.getMockStoryboardsBaseUrl()).origin)
+      expect(imgSrc).to.not.include(new URL(objectStorage.getMockTorrentsBaseUrl()).origin)
+
+      const mediaSrc = getDirective(csp, 'media-src')
+      expect(mediaSrc).to.include(new URL(objectStorage.getMockWebVideosBaseUrl()).origin)
+      expect(mediaSrc).to.include(new URL(objectStorage.getMockPlaylistBaseUrl()).origin)
+    })
+  })
+
   after(async function () {
     await objectStorage.cleanupMock()
 

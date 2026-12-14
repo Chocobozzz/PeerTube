@@ -254,6 +254,38 @@ describe('Image helpers', function () {
     }
   })
 
+  it('Should refuse an image over the pixel limit', async function () {
+    this.timeout(60000)
+
+    await ensureDir(imageDestDir)
+
+    const input = join(imageDestDir, 'too-many-pixels.png')
+    await sharp({ create: { width: 10000, height: 10000, channels: 3, background: 'red' } }).png().toFile(input)
+
+    try {
+      await processImage({ path: input, destination: imageDestJPG, newSize: thumbnailSize, keepOriginal: true })
+      expect.fail('Should not process an image over the pixel limit')
+    } catch (err) {
+      expect(err.message).to.contain('pixel limit')
+      expect(err.status).to.equal(HttpStatusCode.BAD_REQUEST_400)
+    } finally {
+      await remove(input)
+    }
+  })
+
+  it('Should refuse a destination without an image extension', async function () {
+    const input = buildAbsoluteFixturePath('avatar.png')
+
+    for (const ext of [ '.html', '.svg', '' ]) {
+      try {
+        await processImage({ path: input, destination: join(imageDestDir, 'avatar' + ext), newSize: { width: 48, height: 48 }, keepOriginal: true })
+        expect.fail('Should not process an image to a ' + ext + ' file')
+      } catch (err) {
+        expect(err.message).to.not.contain('Should not process')
+      }
+    }
+  })
+
   it('Should be able to decode all accepted image extensions', async function () {
     const extensions = [
       ...Object.values(MIMETYPES.IMAGE.MIMETYPE_EXT),

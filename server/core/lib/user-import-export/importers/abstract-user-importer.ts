@@ -1,9 +1,9 @@
 import { VideoPrivacy, VideoPrivacyType } from '@peertube/peertube-models'
-import { getFileSize } from '@peertube/peertube-node-utils'
+import { getFileSize, getLowercaseExtension } from '@peertube/peertube-node-utils'
 import { Awaitable } from '@peertube/peertube-typescript-utils'
 import { createLogger } from '@server/helpers/logger.js'
 import { CONFIG } from '@server/initializers/config.js'
-import { USER_EXPORT_MAX_ITEMS, USER_IMPORT } from '@server/initializers/constants.js'
+import { CONSTRAINTS_FIELDS, USER_EXPORT_MAX_ITEMS, USER_IMPORT } from '@server/initializers/constants.js'
 import { getOrCreateAPVideo } from '@server/lib/activitypub/videos/get.js'
 import { VideoModel } from '@server/models/video/video.js'
 import { MVideoImmutable } from '@server/types/models/index.js'
@@ -84,6 +84,17 @@ export abstract class AbstractUserImporter<
     }
 
     return true
+  }
+
+  protected async isActorImageFileValidOrLog (filePath: string) {
+    const extension = getLowercaseExtension(filePath)
+
+    if (!CONSTRAINTS_FIELDS.ACTORS.IMAGE.EXTNAME.includes(extension)) {
+      logger.warn(`Do not import actor image ${filePath} that has an unsupported extension`)
+      return false
+    }
+
+    return this.isFileValidOrLog(filePath, CONSTRAINTS_FIELDS.ACTORS.IMAGE.FILE_SIZE.max)
   }
 
   // Load a video referenced by the archive (rates, playlists, history...)

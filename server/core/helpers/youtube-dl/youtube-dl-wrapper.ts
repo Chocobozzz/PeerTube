@@ -2,7 +2,6 @@ import { VideoResolutionType } from '@peertube/peertube-models'
 import { buildUUID } from '@peertube/peertube-node-utils'
 import { CONFIG } from '@server/initializers/config.js'
 import { REQUEST_TIMEOUTS } from '@server/initializers/constants.js'
-import { ExecaError } from 'execa'
 import { ensureDir, move, pathExists, remove } from 'fs-extra/esm'
 import { extname, join } from 'path'
 import { inspect } from 'util'
@@ -10,7 +9,7 @@ import { isVideoFileExtnameValid } from '../custom-validators/videos.js'
 import { isResolvingToUnicastOnly } from '../dns.js'
 import { t } from '../i18n.js'
 import { createLogger } from '../logger.js'
-import { YoutubeDLCLI } from './youtube-dl-cli.js'
+import { YoutubeDLCLI, YoutubeDLCLIError } from './youtube-dl-cli.js'
 import { YoutubeDLInfo, YoutubeDLInfoBuilder } from './youtube-dl-info-builder.js'
 
 const logger = createLogger('youtube-dl')
@@ -50,7 +49,7 @@ export class YoutubeDlImportError extends Error {
   isUnavailableVideoError () {
     const stderr = this.getStderr()
 
-    return stderr.includes('Video unavailable') || stderr.includes(' 429 ')
+    return stderr.includes('Video unavailable')
   }
 
   isAgeLimitError () {
@@ -68,11 +67,12 @@ export class YoutubeDlImportError extends Error {
   isRateLimitError () {
     const stderr = this.getStderr()
 
-    return stderr.includes('Sign in to confirm you’re not a bot')
+    // yt-dlp reports "HTTP Error 429: Too Many Requests (caused by <HTTPError 429: Too Many Requests>)"
+    return stderr.includes('Sign in to confirm you’re not a bot') || /HTTP ?Error 429\b/.test(stderr) || stderr.includes(' 429 ')
   }
 
   private getStderr () {
-    const stderr = (this.cause as ExecaError)?.stderr
+    const stderr = (this.cause as YoutubeDLCLIError)?.stderr
 
     if (typeof stderr === 'string') return stderr
 
@@ -136,11 +136,9 @@ export class YoutubeDLWrapper {
 
       return infoBuilder.getInfo()
     } catch (err) {
-      throw YoutubeDlImportError.fromError({
-        err,
-        message: t(`Cannot get info from {targetUrl}`, userLanguage, { targetUrl: this.url }),
-        code: YoutubeDlImportErrorCode.FETCH_ERROR
-      })
+      if (err instanceof YoutubeDlImportError) throw err
+
+      throw this.buildFetchError({ err, userLanguage, message: t(`Cannot get info from {targetUrl}`, userLanguage, { targetUrl: this.url }) })
     }
   }
 
@@ -154,11 +152,17 @@ export class YoutubeDLWrapper {
 
     const youtubeDL = await YoutubeDLCLI.safeGet({ cookiesPath: this.cookiesPath })
 
-    const list = await youtubeDL.getListInfo({
-      url: this.url,
-      latestVideosCount: options.latestVideosCount,
-      processOptions
-    })
+    let list: Awaited<ReturnType<YoutubeDLCLI['getListInfo']>>
+
+    try {
+      list = await youtubeDL.getListInfo({
+        url: this.url,
+        latestVideosCount: options.latestVideosCount,
+        processOptions
+      })
+    } catch (err) {
+      throw this.buildFetchError({ err, userLanguage, message: t(`Cannot get list info from {targetUrl}`, userLanguage, { targetUrl: this.url }) })
+    }
 
     if (!Array.isArray(list)) {
       logger.debug(`List info from youtube-dl is not an array for ${this.url}.`, { info: inspect(list) })
@@ -266,6 +270,29 @@ export class YoutubeDLWrapper {
       await remove(directory)
         .catch(err => logger.error('Cannot remove youtube-dl directory %s.', directory, { err }))
     }
+  }
+
+  // Users only see this message: add the reason given by youtube-dl
+  private buildFetchError (options: {
+    err: Error
+    userLanguage: string
+    message: string
+  }) {
+    const { err, userLanguage, message } = options
+
+    const importError = YoutubeDlImportError.fromError({ err, message, code: YoutubeDlImportErrorCode.FETCH_ERROR })
+
+    if (importError.isRateLimitError()) {
+      importError.message = t(
+        `{targetUrl} refuses requests from this PeerTube instance for now (rate limited). Please try again later.`,
+        userLanguage,
+        { targetUrl: this.url }
+      )
+    } else if (err instanceof YoutubeDLCLIError) {
+      importError.message += ` (${err.message})`
+    }
+
+    return importError
   }
 
   private async guessVideoPathWithExtension (tmpPath: string, sourceExt: string) {

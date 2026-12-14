@@ -27,7 +27,14 @@ export async function processAfterVideoChannelImport (job: Job) {
     else if (value.resultType === 'error') errors++
   }
 
-  if (errors > 0) {
+  // Imports that failed because of the rate limit are retried by the next synchronization, like the remaining videos
+  if (payload.rateLimited) {
+    sync.state = StreamSyncState.RATE_LIMITED
+    logger.warn(
+      `Stopped synchronizing "${sync.VideoChannel.Actor.preferredUsername}" because of a rate limit, will retry later.`,
+      { errors, successes }
+    )
+  } else if (errors > 0) {
     sync.state = StreamSyncState.FAILED
     logger.error(`Finished synchronizing "${sync.VideoChannel.Actor.preferredUsername}" with failures.`, { errors, successes })
   } else {

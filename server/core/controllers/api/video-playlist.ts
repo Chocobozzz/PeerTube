@@ -22,7 +22,8 @@ import { schedulePlaylistRefreshIfNeeded } from '@server/lib/activitypub/playlis
 import { Hooks } from '@server/lib/plugins/hooks.js'
 import {
   generateThumbnailForPlaylistIfNeeded,
-  regeneratePlaylistThumbnailIfNeeded,
+  getFirstVisiblePlaylistElementId,
+  regeneratePlaylistThumbnailIfFirstVisibleChanged,
   reorderPlaylistOrElementsPosition,
   sendPlaylistPositionUpdateOfChannel
 } from '@server/lib/video-playlist.js'
@@ -547,6 +548,8 @@ async function removeVideoFromPlaylist (req: express.Request, res: express.Respo
   const videoPlaylist = res.locals.videoPlaylistFull
   const positionToDelete = videoPlaylistElement.position
 
+  const firstVisibleElementId = await getFirstVisiblePlaylistElementId(videoPlaylist)
+
   await runTransaction(async t => {
     await videoPlaylistElement.destroy({ transaction: t })
 
@@ -580,10 +583,7 @@ async function removeVideoFromPlaylist (req: express.Request, res: express.Respo
     logger.info('Video playlist element %d of playlist %s deleted.', videoPlaylistElement.position, videoPlaylist.uuid)
   })
 
-  // Do we need to regenerate the default thumbnail?
-  if (positionToDelete === 1) {
-    await regeneratePlaylistThumbnailIfNeeded(videoPlaylist)
-  }
+  await regeneratePlaylistThumbnailIfFirstVisibleChanged(videoPlaylist, firstVisibleElementId)
 
   sendUpdateVideoPlaylist(videoPlaylist, undefined)
     .catch(err => logger.error('Cannot send video playlist update.', { err }))
@@ -602,6 +602,8 @@ async function reorderVideosOfPlaylist (req: express.Request, res: express.Respo
   if (start === insertAfter) {
     return res.status(HttpStatusCode.NO_CONTENT_204).end()
   }
+
+  const firstVisibleElementId = await getFirstVisiblePlaylistElementId(videoPlaylist)
 
   await runTransaction(async t => {
     await reorderPlaylistOrElementsPosition({
@@ -624,10 +626,7 @@ async function reorderVideosOfPlaylist (req: express.Request, res: express.Respo
     )
   })
 
-  // The first element changed
-  if (start === 1 || insertAfter === 0) {
-    await regeneratePlaylistThumbnailIfNeeded(videoPlaylist)
-  }
+  await regeneratePlaylistThumbnailIfFirstVisibleChanged(videoPlaylist, firstVisibleElementId)
 
   await sendUpdateVideoPlaylist(videoPlaylist, undefined)
 

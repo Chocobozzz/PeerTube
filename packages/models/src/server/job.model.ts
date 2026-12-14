@@ -27,6 +27,7 @@ export type JobType =
   | 'move-to-file-system'
   | 'move-to-object-storage'
   | 'notify'
+  | 'regenerate-playlist-thumbnails'
   | 'transcoding-job-builder'
   | 'video-channel-import'
   | 'video-file-import'
@@ -372,6 +373,7 @@ export interface VideoChannelImportPayload {
 export interface AfterVideoChannelImportPayload {
   channelSyncId: number
   buildJobErrors: number
+  rateLimited?: boolean
 }
 
 // ---------------------------------------------------------------------------
@@ -440,6 +442,13 @@ export interface ImportUserArchivePayload {
 
 export interface VideoTranscriptionPayload {
   videoUUID: string
+}
+
+// ---------------------------------------------------------------------------
+
+export interface RegeneratePlaylistThumbnailsPayload {
+  // The video became visible or hidden for anonymous users
+  videoId: number
 }
 
 // ---------------------------------------------------------------------------

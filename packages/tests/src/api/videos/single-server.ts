@@ -185,19 +185,19 @@ describe('Test a single server', function () {
     it('Should have the views updated', async function () {
       this.timeout(20000)
 
-      await server.views.simulateView({ id: videoId })
-      await server.views.simulateView({ id: videoId })
-      await server.views.simulateView({ id: videoId })
+      await server.views.simulateView({ id: videoUUID })
+      await server.views.simulateView({ id: videoUUID })
+      await server.views.simulateView({ id: videoUUID })
 
       await wait(1500)
 
-      await server.views.simulateView({ id: videoId })
-      await server.views.simulateView({ id: videoId })
+      await server.views.simulateView({ id: videoUUID })
+      await server.views.simulateView({ id: videoUUID })
 
       await wait(1500)
 
-      await server.views.simulateView({ id: videoId })
-      await server.views.simulateView({ id: videoId })
+      await server.views.simulateView({ id: videoUUID })
+      await server.views.simulateView({ id: videoUUID })
 
       await server.debug.sendCommand({ body: { command: 'process-video-stats-buffer' } })
 

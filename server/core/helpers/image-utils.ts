@@ -22,6 +22,8 @@ const IMAGE_LOADERS: { [extension: string]: string } = {
   '.jxl': 'VipsForeignLoadJxl'
 }
 
+const MAX_INPUT_PIXELS = 8192 * 8192
+
 sharp.block({ operation: [ 'VipsForeignLoad' ] })
 sharp.unblock({ operation: [ ...new Set(Object.values(IMAGE_LOADERS)) ] })
 
@@ -84,6 +86,10 @@ export async function processImage (options: {
     throw new Error('SVG images must be sanitized using processSVG(), not processImage().')
   }
 
+  if (!isDecodableImageExtension(getLowercaseExtension(destination))) {
+    throw new Error(`Image destination ${destination} must have an image extension.`)
+  }
+
   logger.debug('Processing image %s to %s.', path, destination)
 
   await sharpProcessor({ path, destination, newSize, avoidCrop, inputExt: extension, animated: extension.toLowerCase() === '.gif' })
@@ -93,21 +99,25 @@ export async function processImage (options: {
   logger.debug('Finished processing image %s to %s.', path, destination)
 }
 
+// Process images one after the other: each task decodes the source image, that can use a lot of memory
 export async function processImagesOrCleanup<T> (tasks: { destination: string, process: () => Promise<T> }[]) {
-  const results = await Promise.allSettled(tasks.map(t => t.process()))
+  const results: T[] = []
 
-  const failed = results.find((r): r is PromiseRejectedResult => r.status === 'rejected')
-  if (failed) {
+  try {
+    for (const task of tasks) {
+      results.push(await task.process())
+    }
+  } catch (err) {
     await Promise.all(tasks.map(t => remove(t.destination)))
 
-    throw failed.reason as Error
+    throw err
   }
 
-  return results.map(r => (r as PromiseFulfilledResult<T>).value)
+  return results
 }
 
 export async function getImageSize (path: string) {
-  const metadata = await getMetadata(sharp(path))
+  const metadata = await getMetadata(sharp(path, { limitInputPixels: MAX_INPUT_PIXELS }))
 
   return getDisplayedSize({ metadata, animated: false })
 }
@@ -151,7 +161,20 @@ async function sharpProcessor (options: {
     animated
   })
 
-  const metadata = await getMetadata(sharpInstance)
+  let metadata: Metadata
+
+  try {
+    metadata = await getMetadata(sharpInstance)
+  } catch (err) {
+    // With animation, the pixel limit applies to all the frames: retry with the first one only
+    if (animated) {
+      logger.info('Cannot read animated image ' + path + ', skipping animation', { err })
+
+      return sharpProcessor({ ...options, animated: false })
+    }
+
+    throw err
+  }
 
   if (animated && metadata.pages > 200) {
     logger.info('Too much frames in animated image ' + path + ', skipping animation')
@@ -285,7 +308,7 @@ function buildSharp (options: {
 }) {
   const { inputBuffer, animated } = options
 
-  return sharp(inputBuffer, { animated, autoOrient: true })
+  return sharp(inputBuffer, { animated, autoOrient: true, limitInputPixels: MAX_INPUT_PIXELS })
 }
 
 function writeSharp (options: {

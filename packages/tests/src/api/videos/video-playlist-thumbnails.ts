@@ -1,10 +1,11 @@
 /* oxlint-disable @typescript-eslint/no-unused-expressions,@typescript-eslint/require-await */
 
-import { VideoPlaylistPrivacy } from '@peertube/peertube-models'
+import { HttpStatusCode, VideoPlaylistPrivacy, VideoPrivacy, VideoPrivacyType } from '@peertube/peertube-models'
 import {
   cleanupTests,
   createMultipleServers,
   doubleFollow,
+  makeRawRequest,
   PeerTubeServer,
   setAccessTokensToServers,
   setDefaultVideoChannel,
@@ -271,6 +272,173 @@ describe('Playlist thumbnail', function () {
         remotePlaylist: server !== servers[1]
       })
     }
+  })
+
+  describe('Videos that are not visible', function () {
+    let server: PeerTubeServer
+
+    async function createPlaylist (videoIds: number[]) {
+      const { id } = await server.playlists.create({
+        attributes: {
+          displayName: 'playlist of visibility changes',
+          privacy: VideoPlaylistPrivacy.PUBLIC,
+          videoChannelId: server.store.channel.id
+        }
+      })
+
+      const elementIds: number[] = []
+
+      for (const videoId of videoIds) {
+        const element = await server.playlists.addElement({ playlistId: id, attributes: { videoId } })
+        elementIds.push(element.id)
+      }
+
+      return { playlistId: id, elementIds }
+    }
+
+    async function uploadVideo (privacy: VideoPrivacyType) {
+      const { id } = await server.videos.quickUpload({ name: 'video', privacy })
+
+      return id
+    }
+
+    async function getThumbnailUrls (playlistId: number | string, onServer = server) {
+      const playlist = await onServer.playlists.get({ playlistId })
+
+      return playlist.thumbnails.map(t => t.fileUrl)
+    }
+
+    before(function () {
+      server = servers[0]
+    })
+
+    it('Should not generate the thumbnail from a video that is not visible', async function () {
+      this.timeout(120000)
+
+      for (const privacy of [ VideoPrivacy.PRIVATE, VideoPrivacy.INTERNAL ]) {
+        const { playlistId } = await createPlaylist([ await uploadVideo(privacy) ])
+        expect(await getThumbnailUrls(playlistId)).to.have.lengthOf(0)
+
+        await server.playlists.addElement({ playlistId, attributes: { videoId: await uploadVideo(VideoPrivacy.PUBLIC) } })
+        expect(await getThumbnailUrls(playlistId)).to.not.have.lengthOf(0)
+      }
+    })
+
+    it('Should not regenerate the thumbnail from a video that is not visible when the first element is deleted', async function () {
+      this.timeout(120000)
+
+      const videoIds = [ await uploadVideo(VideoPrivacy.PUBLIC), await uploadVideo(VideoPrivacy.PRIVATE) ]
+      const { playlistId, elementIds } = await createPlaylist(videoIds)
+      expect(await getThumbnailUrls(playlistId)).to.not.have.lengthOf(0)
+
+      await server.playlists.removeElement({ playlistId, elementId: elementIds[0] })
+      expect(await getThumbnailUrls(playlistId)).to.have.lengthOf(0)
+    })
+
+    it('Should remove the thumbnail when its video becomes private and restore it when the video is public again', async function () {
+      this.timeout(120000)
+
+      const videoId = await uploadVideo(VideoPrivacy.PUBLIC)
+      const { playlistId } = await createPlaylist([ videoId ])
+      await waitJobs(servers)
+
+      const { uuid } = await server.playlists.get({ playlistId })
+
+      const [ oldUrl ] = await getThumbnailUrls(playlistId)
+      await makeRawRequest({ url: oldUrl, expectedStatus: HttpStatusCode.OK_200 })
+      expect(await getThumbnailUrls(uuid, servers[1])).to.not.have.lengthOf(0)
+
+      await server.videos.update({ id: videoId, attributes: { privacy: VideoPrivacy.PRIVATE } })
+      await waitJobs(servers)
+
+      expect(await getThumbnailUrls(playlistId)).to.have.lengthOf(0)
+      await makeRawRequest({ url: oldUrl, expectedStatus: HttpStatusCode.NOT_FOUND_404 })
+
+      // The remote copy of the playlist does not keep the thumbnail either
+      expect(await getThumbnailUrls(uuid, servers[1])).to.have.lengthOf(0)
+
+      await server.videos.update({ id: videoId, attributes: { privacy: VideoPrivacy.PUBLIC } })
+      await waitJobs(servers)
+
+      expect(await getThumbnailUrls(playlistId)).to.not.have.lengthOf(0)
+      expect(await getThumbnailUrls(uuid, servers[1])).to.not.have.lengthOf(0)
+    })
+
+    it('Should regenerate the thumbnail from the next visible video when the first video becomes password protected', async function () {
+      this.timeout(120000)
+
+      const firstVideoId = await uploadVideo(VideoPrivacy.PUBLIC)
+      const { playlistId } = await createPlaylist([ firstVideoId, await uploadVideo(VideoPrivacy.PUBLIC) ])
+
+      const oldUrls = await getThumbnailUrls(playlistId)
+      expect(oldUrls).to.not.have.lengthOf(0)
+
+      await server.videos.update({
+        id: firstVideoId,
+        attributes: { privacy: VideoPrivacy.PASSWORD_PROTECTED, videoPasswords: [ 'password' ] }
+      })
+
+      await waitJobs(servers)
+
+      const newUrls = await getThumbnailUrls(playlistId)
+      expect(newUrls).to.have.lengthOf(oldUrls.length)
+      expect(newUrls[0]).to.not.equal(oldUrls[0])
+
+      await makeRawRequest({ url: oldUrls[0], expectedStatus: HttpStatusCode.NOT_FOUND_404 })
+    })
+
+    it('Should not regenerate the thumbnail when a video that is not the first visible one changes', async function () {
+      this.timeout(120000)
+
+      const secondVideoId = await uploadVideo(VideoPrivacy.PUBLIC)
+      const { playlistId } = await createPlaylist([ await uploadVideo(VideoPrivacy.PUBLIC), secondVideoId ])
+
+      const oldUrls = await getThumbnailUrls(playlistId)
+
+      await server.videos.update({ id: secondVideoId, attributes: { privacy: VideoPrivacy.PRIVATE } })
+      await server.videos.update({ id: secondVideoId, attributes: { privacy: VideoPrivacy.PUBLIC } })
+      await waitJobs(servers)
+
+      expect(await getThumbnailUrls(playlistId)).to.deep.equal(oldUrls)
+    })
+
+    it('Should keep the thumbnail that the user uploaded when a video becomes private', async function () {
+      this.timeout(120000)
+
+      const videoId = await uploadVideo(VideoPrivacy.PUBLIC)
+      const { id: playlistId } = await server.playlists.create({
+        attributes: {
+          displayName: 'playlist with custom thumbnail',
+          privacy: VideoPlaylistPrivacy.PUBLIC,
+          videoChannelId: server.store.channel.id,
+          thumbnailfile: 'custom-thumbnail-input.jpg'
+        }
+      })
+      await server.playlists.addElement({ playlistId, attributes: { videoId } })
+
+      const oldUrls = await getThumbnailUrls(playlistId)
+
+      await server.videos.update({ id: videoId, attributes: { privacy: VideoPrivacy.PRIVATE } })
+      await waitJobs(servers)
+
+      expect(await getThumbnailUrls(playlistId)).to.deep.equal(oldUrls)
+    })
+
+    it('Should remove the thumbnail when its video is blocked and restore it when the video is unblocked', async function () {
+      this.timeout(120000)
+
+      const videoId = await uploadVideo(VideoPrivacy.PUBLIC)
+      const { playlistId } = await createPlaylist([ videoId ])
+      expect(await getThumbnailUrls(playlistId)).to.not.have.lengthOf(0)
+
+      await server.blacklist.add({ videoId })
+      await waitJobs(servers)
+      expect(await getThumbnailUrls(playlistId)).to.have.lengthOf(0)
+
+      await server.blacklist.remove({ videoId })
+      await waitJobs(servers)
+      expect(await getThumbnailUrls(playlistId)).to.not.have.lengthOf(0)
+    })
   })
 
   after(async function () {

@@ -10,7 +10,7 @@ import { join } from 'path'
 import { Transaction } from 'sequelize'
 import { retryTransactionWrapper, runTransaction } from '../helpers/database-utils.js'
 import { CONFIG } from '../initializers/config.js'
-import { ACTOR_IMAGES_SIZE, WEBSERVER } from '../initializers/constants.js'
+import { ACTOR_IMAGES_SIZE, MIMETYPES, WEBSERVER } from '../initializers/constants.js'
 import { MAccountDefault, MActor, MChannelDefault } from '../types/models/index.js'
 import { deleteActorImages, updateActorImages } from './activitypub/actors/index.js'
 import { sendUpdateActor } from './activitypub/send/index.js'
@@ -114,8 +114,16 @@ export async function loadReservedActorName (baseName: string, transaction?: Tra
 
 type ProcessedActorImage = { imageName: string, imageSize: { width: number, height: number }, storage: FileStorageType }
 
-async function generateActorImageSizes (path: string, type: ActorImageType_Type): Promise<ProcessedActorImage[]> {
+function getActorImageExtension (path: string) {
   const extension = getLowercaseExtension(path)
+
+  if (MIMETYPES.IMAGE.EXT_MIMETYPE[extension]) return extension
+
+  return '.jpg'
+}
+
+async function generateActorImageSizes (path: string, type: ActorImageType_Type): Promise<ProcessedActorImage[]> {
+  const extension = getActorImageExtension(path)
   const onObjectStorage = CONFIG.OBJECT_STORAGE.ENABLED
 
   const generated = await processImagesOrCleanup(ACTOR_IMAGES_SIZE[type].map(imageSize => {

@@ -84,6 +84,13 @@ export async function synchronizeChannel (options: {
           touchedVideoImportIds.push(videoImport.id)
         } catch (err) {
           if (err instanceof YoutubeDlImportError) {
+            // Before the skipped videos: a rate limited video must be retried by the next synchronization
+            if (err.isRateLimitError()) {
+              logger.info(`Stopping synchronization due to rate limit error in channel ${channelUsername}.`, { err })
+              stoppedByRateLimit = true
+              break
+            }
+
             if (
               err.code === YoutubeDlImportErrorCode.SKIP_PUBLICATION_DATE ||
               err.code === YoutubeDlImportErrorCode.IS_LIVE ||
@@ -92,12 +99,6 @@ export async function synchronizeChannel (options: {
               err.isRemovedVideoError()
             ) {
               continue
-            }
-
-            if (err.isRateLimitError()) {
-              logger.info(`Stopping synchronization due to rate limit error in channel ${channelUsername}.`, { err })
-              stoppedByRateLimit = true
-              break
             }
           }
 
@@ -110,7 +111,7 @@ export async function synchronizeChannel (options: {
       if (channelSync) {
         // Remember how far we got so we retry a full sync next time
         if (stoppedByRateLimit) {
-          if (lastAttemptedPublishedAt) channelSync.fullSyncCutoffAt = lastAttemptedPublishedAt
+          channelSync.fullSyncCutoffAt = lastAttemptedPublishedAt ?? buildRateLimitCutoff(skipPublishedBeforeOrEq)
         } else {
           // Not interrupted, reset full sync date
           channelSync.fullSyncCutoffAt = null
@@ -133,7 +134,8 @@ export async function synchronizeChannel (options: {
         type: 'after-video-channel-import',
         payload: {
           channelSyncId: channelSync?.id,
-          buildJobErrors
+          buildJobErrors,
+          rateLimited: stoppedByRateLimit
         }
       }
 
@@ -154,7 +156,13 @@ export async function synchronizeChannel (options: {
       logger.error(`Failed to import ${externalChannelUrl} in channel ${channelUsername}`, { err })
 
       if (channelSync) {
-        channelSync.state = StreamSyncState.FAILED
+        if (err instanceof YoutubeDlImportError && err.isRateLimitError()) {
+          channelSync.state = StreamSyncState.RATE_LIMITED
+          channelSync.fullSyncCutoffAt = buildRateLimitCutoff(skipPublishedBeforeOrEq)
+        } else {
+          channelSync.state = StreamSyncState.FAILED
+        }
+
         await channelSync.save()
       }
     }
@@ -162,6 +170,10 @@ export async function synchronizeChannel (options: {
 }
 
 // ---------------------------------------------------------------------------
+
+function buildRateLimitCutoff (skipPublishedBeforeOrEq: Date | undefined) {
+  return skipPublishedBeforeOrEq ?? new Date(0)
+}
 
 async function skipImport (options: {
   channel: MChannelAccountDefault

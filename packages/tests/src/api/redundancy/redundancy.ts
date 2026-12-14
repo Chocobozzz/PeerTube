@@ -79,7 +79,7 @@ async function createServers (
     const { id } = await servers[1].videos.upload({ attributes: { name: 'video 1 server 2' } })
     video1Server2 = await servers[1].videos.get({ id })
 
-    await servers[1].views.simulateView({ id })
+    await servers[1].views.simulateView({ id: video1Server2.uuid })
   }
 
   await waitJobs(servers)

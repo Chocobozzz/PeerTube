@@ -7,6 +7,7 @@ import { MStreamingPlaylist, MStreamingPlaylistVideo, MVideo } from '@server/typ
 import { pathExists, remove } from 'fs-extra/esm'
 import { readdir, rmdir } from 'fs/promises'
 import { basename, join } from 'path'
+import { acquireDistributedLock } from '../distributed-lock.js'
 import { listHLSFileKeysOf, removeHLSFileObjectStorageByFullKey, removeHLSObjectStorage } from '../object-storage/index.js'
 import { getLiveDirectory, getLiveReplayBaseDirectory } from '../paths.js'
 
@@ -27,6 +28,15 @@ export async function removeLiveDirectoriesOfDeletedVideo (videoUUID: string) {
     logger.info('Removing live directory %s of deleted video %s.', liveDirectory, videoUUID)
 
     await remove(liveDirectory)
+  }
+}
+
+export async function lockLiveFiles (videoUUID: string) {
+  const release = await acquireDistributedLock('live-files-' + videoUUID)
+
+  return () => {
+    release()
+      .catch(err => logger.error('Cannot release the live files lock of %s.', videoUUID, { err }))
   }
 }
 

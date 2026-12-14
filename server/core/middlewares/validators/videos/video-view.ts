@@ -13,7 +13,7 @@ import { LocalVideoViewerModel } from '@server/models/stat/local-video-viewer.js
 import express from 'express'
 import { body, param } from 'express-validator'
 import { isUUIDValid, toIntOrNull } from '../../../helpers/custom-validators/misc.js'
-import { areValidationErrors, doesVideoExist, isValidVideoIdParam } from '../shared/index.js'
+import { areValidationErrors, doesVideoExist, isValidVideoUUIDParam } from '../shared/index.js'
 
 const logger = createLogger()
 
@@ -45,7 +45,9 @@ export const getVideoLocalViewerValidator = [
 ]
 
 export const videoViewValidator = [
-  isValidVideoIdParam('videoId'),
+  // The video is loaded without checking if the user can see it (fast path for view pings)
+  // so require the UUID: the numeric id would allow to enumerate videos and record them in the user history
+  isValidVideoUUIDParam('videoId'),
 
   body('currentTime')
     .customSanitizer(toIntOrNull)

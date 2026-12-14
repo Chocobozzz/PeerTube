@@ -20,6 +20,7 @@ import {
   NotifyPayload,
   ProcessRole,
   RefreshPayload,
+  RegeneratePlaylistThumbnailsPayload,
   TranscodingJobBuilderPayload,
   VideoChannelImportPayload,
   VideoDuplicatePayload,
@@ -73,6 +74,7 @@ import { refreshAPObject } from './handlers/activitypub-refresher.js'
 import { processActorKeys } from './handlers/actor-keys.js'
 import { processAfterVideoChannelImport } from './handlers/after-video-channel-import.js'
 import { processBuildAutomaticTags } from './handlers/build-automatic-tags.js'
+import { processRegeneratePlaylistThumbnails } from './handlers/regenerate-playlist-thumbnails.js'
 import { processBuildObjectAutomaticTags } from './handlers/build-object-automatic-tags.js'
 import { processCreateUserExport } from './handlers/create-user-export.js'
 import { processEmail } from './handlers/email.js'
@@ -125,6 +127,7 @@ export type CreateJobTypeAndPayload =
   | { type: 'video-channel-import', payload: VideoChannelImportPayload }
   | { type: 'after-video-channel-import', payload: AfterVideoChannelImportPayload }
   | { type: 'notify', payload: NotifyPayload }
+  | { type: 'regenerate-playlist-thumbnails', payload: RegeneratePlaylistThumbnailsPayload }
   | { type: 'federate-video', payload: FederateVideoPayload }
   | { type: 'create-user-export', payload: CreateUserExportPayload }
   | { type: 'generate-video-storyboard', payload: GenerateStoryboardPayload }
@@ -162,6 +165,7 @@ const handlers: { [id in JobType]: (job: Job, signal?: AbortSignal) => Promise<a
   'move-to-object-storage': processMoveToObjectStorage,
   'move-to-file-system': processMoveToFileSystem,
   'notify': processNotify,
+  'regenerate-playlist-thumbnails': processRegeneratePlaylistThumbnails,
   'video-channel-import': processVideoChannelImport,
   'video-file-import': processVideoFileImport,
   'video-files-lifecycle': processVideoFilesLifecycle,
@@ -202,6 +206,7 @@ const jobTypes: JobType[] = [
   'move-to-object-storage',
   'move-to-file-system',
   'notify',
+  'regenerate-playlist-thumbnails',
   'transcoding-job-builder',
   'video-channel-import',
   'video-file-import',

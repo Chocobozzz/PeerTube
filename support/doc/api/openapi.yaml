@@ -4197,7 +4197,7 @@ paths:
       tags:
         - Video
       parameters:
-        - $ref: '#/components/parameters/idOrUUID'
+        - $ref: '#/components/parameters/uuidOrShortUUID'
       requestBody:
         content:
           application/json:
@@ -10233,6 +10233,15 @@ components:
           - $ref: '#/components/schemas/id'
           - $ref: '#/components/schemas/UUIDv4'
           - $ref: '#/components/schemas/shortUUID'
+    uuidOrShortUUID:
+      name: id
+      in: path
+      required: true
+      description: The object uuid or short uuid (the numeric id is not accepted)
+      schema:
+        oneOf:
+          - $ref: '#/components/schemas/UUIDv4'
+          - $ref: '#/components/schemas/shortUUID'
     playlistId:
       name: playlistId
       in: path
@@ -13541,6 +13550,7 @@ components:
         - move-to-file-system
         - move-to-object-storage
         - notify
+        - regenerate-playlist-thumbnails
         - transcoding-job-builder
         - video-channel-import
         - video-file-import
@@ -14713,10 +14723,19 @@ components:
           properties:
             id:
               type: integer
+              enum:
+                - 1
+                - 2
+                - 3
+                - 4
+                - 5
+              description: >
+                The synchronization state (Waiting first run = `1`, Processing = `2`, Synchronized = `3`, Failed = `4`,
+                Rate limited by the external platform, continued by the next synchronization = `5`)
               example: 2
             label:
               type: string
-              example: PROCESSING
+              example: Processing
         externalChannelUrl:
           type: string
           example: 'https://youtube.com/c/UC_myfancychannel'
