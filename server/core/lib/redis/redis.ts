@@ -379,6 +379,14 @@ export class Redis {
     return videoTokens.getUserVideoTokensRevocation(userId)
   }
 
+  setVideoTokensRevocation (videoUUID: string, revokedAt: number) {
+    return videoTokens.setVideoTokensRevocation(videoUUID, revokedAt)
+  }
+
+  getVideoTokensRevocation (videoUUID: string) {
+    return videoTokens.getVideoTokensRevocation(videoUUID)
+  }
+
   /* ************ Locks shared by the processes ************ */
 
   tryAcquireLock (lockKey: string, token: string, ttlMs: number) {

@@ -38,7 +38,7 @@ async function checkPlaylistElementType (
 ) {
   for (const server of servers) {
     const body = await server.playlists.listVideos({ token: server.accessToken, playlistId, start: 0, count: 10 })
-    expect(body.total).to.equal(total)
+    expect(body.total).to.equal(total, 'On server ' + server.url)
 
     const videoElement = body.data.find(e => e.position === position)
     expect(videoElement.type).to.equal(type, 'On server ' + server.url)
@@ -49,6 +49,15 @@ async function checkPlaylistElementType (
     } else {
       expect(videoElement.video).to.be.null
     }
+  }
+}
+
+async function checkPlaylistElementAbsent (servers: PeerTubeServer[], playlistId: string, position: number, total: number) {
+  for (const server of servers) {
+    const body = await server.playlists.listVideos({ token: server.accessToken, playlistId, start: 0, count: 10 })
+    expect(body.total).to.equal(total, 'On server ' + server.url)
+
+    expect(body.data.find(e => e.position === position), 'On server ' + server.url).to.not.exist
   }
 }
 
@@ -893,7 +902,8 @@ describe('Test video playlists', function () {
         await checkPlaylistElementType(groupUser1, playlistServer1UUID2, VideoPlaylistElementType.REGULAR, position, name, 3)
         await checkPlaylistElementType(groupWithoutToken1, playlistServer1UUID2, VideoPlaylistElementType.PRIVATE, position, name, 3)
         await checkPlaylistElementType(group1, playlistServer1UUID2, VideoPlaylistElementType.PRIVATE, position, name, 3)
-        await checkPlaylistElementType(group2, playlistServer1UUID2, VideoPlaylistElementType.DELETED, position, name, 3)
+        // The playlist thumbnail was regenerated and federated: remote servers refetched the playlist without this element
+        await checkPlaylistElementAbsent(group2, playlistServer1UUID2, position, 2)
       }
 
       {
@@ -906,7 +916,8 @@ describe('Test video playlists', function () {
         await checkPlaylistElementType(groupUser1, playlistServer1UUID2, VideoPlaylistElementType.REGULAR, position, name, 3)
         await checkPlaylistElementType(groupWithoutToken1, playlistServer1UUID2, VideoPlaylistElementType.PRIVATE, position, name, 3)
         await checkPlaylistElementType(group1, playlistServer1UUID2, VideoPlaylistElementType.PRIVATE, position, name, 3)
-        await checkPlaylistElementType(group2, playlistServer1UUID2, VideoPlaylistElementType.DELETED, position, name, 3)
+        // The playlist thumbnail was regenerated and federated: remote servers refetched the playlist without this element
+        await checkPlaylistElementAbsent(group2, playlistServer1UUID2, position, 2)
       }
 
       {
@@ -916,8 +927,8 @@ describe('Test video playlists', function () {
         await checkPlaylistElementType(groupUser1, playlistServer1UUID2, VideoPlaylistElementType.REGULAR, position, name, 3)
         await checkPlaylistElementType(groupWithoutToken1, playlistServer1UUID2, VideoPlaylistElementType.REGULAR, position, name, 3)
         await checkPlaylistElementType(group1, playlistServer1UUID2, VideoPlaylistElementType.REGULAR, position, name, 3)
-        // We deleted the video, so even if we recreated it, the old entry is still deleted
-        await checkPlaylistElementType(group2, playlistServer1UUID2, VideoPlaylistElementType.DELETED, position, name, 3)
+        // The playlist thumbnail was regenerated and federated again: remote servers get the element back
+        await checkPlaylistElementType(group2, playlistServer1UUID2, VideoPlaylistElementType.REGULAR, position, name, 3)
       }
     })
 
@@ -934,7 +945,7 @@ describe('Test video playlists', function () {
         await checkPlaylistElementType(groupUser1, playlistServer1UUID2, VideoPlaylistElementType.REGULAR, position, name, 3)
         await checkPlaylistElementType(groupWithoutToken1, playlistServer1UUID2, VideoPlaylistElementType.UNAVAILABLE, position, name, 3)
         await checkPlaylistElementType(group1, playlistServer1UUID2, VideoPlaylistElementType.UNAVAILABLE, position, name, 3)
-        await checkPlaylistElementType(group2, playlistServer1UUID2, VideoPlaylistElementType.DELETED, position, name, 3)
+        await checkPlaylistElementAbsent(group2, playlistServer1UUID2, position, 2)
       }
 
       {
@@ -944,8 +955,7 @@ describe('Test video playlists', function () {
         await checkPlaylistElementType(groupUser1, playlistServer1UUID2, VideoPlaylistElementType.REGULAR, position, name, 3)
         await checkPlaylistElementType(groupWithoutToken1, playlistServer1UUID2, VideoPlaylistElementType.REGULAR, position, name, 3)
         await checkPlaylistElementType(group1, playlistServer1UUID2, VideoPlaylistElementType.REGULAR, position, name, 3)
-        // We deleted the video (because unfederated), so even if we recreated it, the old entry is still deleted
-        await checkPlaylistElementType(group2, playlistServer1UUID2, VideoPlaylistElementType.DELETED, position, name, 3)
+        await checkPlaylistElementType(group2, playlistServer1UUID2, VideoPlaylistElementType.REGULAR, position, name, 3)
       }
     })
 

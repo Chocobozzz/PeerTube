@@ -28,7 +28,8 @@ import { createTranscriptionTaskIfNeeded } from '@server/lib/transcription/video
 import { getNewHLSPlaylistStorage } from '@server/lib/video-file.js'
 import { addLocalOrRemoteStoryboardJobIfNeeded } from '@server/lib/video-jobs.js'
 import { VideoPathManager } from '@server/lib/video-path-manager.js'
-import { isVideoInPublicDirectory } from '@server/lib/video-privacy.js'
+import { createRegeneratePlaylistThumbnailsJob } from '@server/lib/video-playlist.js'
+import { isVideoInPublicDirectory, PROTECTED_VIDEO_PRIVACIES } from '@server/lib/video-privacy.js'
 import { moveToNextState } from '@server/lib/video-state.js'
 import { setVideoTags } from '@server/lib/video.js'
 import { PlayerSettingModel } from '@server/models/video/player-setting.js'
@@ -314,12 +315,18 @@ async function replaceLiveByReplay (options: {
 
   await live.destroy()
 
+  const oldPrivacy = videoWithFiles.privacy
+
   videoWithFiles.isLive = false
   videoWithFiles.privacy = replaySettings.privacy
   videoWithFiles.waitTranscoding = true
   videoWithFiles.state = VideoState.TO_TRANSCODE
 
   await videoWithFiles.save()
+
+  if (PROTECTED_VIDEO_PRIVACIES.has(oldPrivacy) !== PROTECTED_VIDEO_PRIVACIES.has(replaySettings.privacy)) {
+    createRegeneratePlaylistThumbnailsJob(videoWithFiles)
+  }
 
   liveSession.replayVideoId = videoWithFiles.id
   await liveSession.save()

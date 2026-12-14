@@ -3,6 +3,7 @@ import { auditLog, buildVideoPasswordAuditEntity, getAuditActorFromRes } from '@
 import { createLogger } from '@server/helpers/logger.js'
 import { runTransaction } from '@server/helpers/database-utils.js'
 import { VideoChannelActivityModel } from '@server/models/video/video-channel-activity.js'
+import { VideoTokensManager } from '@server/lib/video-tokens-manager.js'
 import { VideoPasswordModel } from '@server/models/video/video-password.js'
 import express from 'express'
 import { Transaction } from 'sequelize'
@@ -87,9 +88,8 @@ function updateVideoPasswordList (req: express.Request, res: express.Response) {
       return buildVideoPasswordAuditEntity({ video, passwordId: null, passwordsCount: total })
     })
 
-    await runTransaction(async (t: Transaction) => {
-      await VideoPasswordModel.deleteAllPasswords(videoId, t)
-      await VideoPasswordModel.addPasswords(passwordArray, videoId, t)
+    const passwordsChanged = await runTransaction(async (t: Transaction) => {
+      const changed = await VideoPasswordModel.replacePasswords(passwordArray, videoId, t)
 
       auditLog.update(
         getAuditActorFromRes(res),
@@ -106,7 +106,12 @@ function updateVideoPasswordList (req: express.Request, res: express.Response) {
         video,
         transaction: t
       })
+
+      return changed
     })
+
+    // Video file tokens obtained with a removed password must not give access to the video anymore
+    if (passwordsChanged) await VideoTokensManager.Instance.revokeVideoTokens(video.uuid)
 
     logger.info(`Video passwords for video with name ${video.name} and uuid ${video.uuid} have been updated`)
 
@@ -139,6 +144,9 @@ function removeVideoPassword (req: express.Request, res: express.Response) {
 
   return logger.withContext([ videoInstance.uuid ], async () => {
     await VideoPasswordModel.deletePassword(password.id)
+
+    // Video file tokens obtained with this password must not give access to the video anymore
+    await VideoTokensManager.Instance.revokeVideoTokens(videoInstance.uuid)
 
     auditLog.delete(getAuditActorFromRes(res), () => buildVideoPasswordAuditEntity({ video: videoInstance, passwordId: password.id }))
 

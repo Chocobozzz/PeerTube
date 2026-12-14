@@ -102,6 +102,22 @@ export class VideoPasswordModel extends SequelizeModel<VideoPasswordModel> {
     }, { transaction })
   }
 
+  // Returns true if the passwords of the video changed: a password the video had before may not be valid anymore
+  static async replacePasswords (passwords: string[], videoId: number, transaction?: Transaction): Promise<boolean> {
+    const oldPasswords = await VideoPasswordModel.unscoped().findAll({
+      attributes: [ 'password' ],
+      where: { videoId },
+      transaction
+    })
+
+    await VideoPasswordModel.deleteAllPasswords(videoId, transaction)
+    await VideoPasswordModel.addPasswords(passwords, videoId, transaction)
+
+    const newPasswords = new Set(passwords)
+
+    return oldPasswords.some(p => !newPasswords.has(p.password))
+  }
+
   static async deleteAllPasswords (videoId: number, transaction?: Transaction) {
     await VideoPasswordModel.destroy({
       where: { videoId },

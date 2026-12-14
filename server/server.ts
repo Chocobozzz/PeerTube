@@ -213,6 +213,7 @@ import { ConfigDistribution } from './core/initializers/config/config-distributi
 import { installPrimary, installSecondary } from './core/initializers/installer.js'
 import { listenForMutedByServerInvalidations } from './core/lib/blocklist.js'
 import { TokensCache } from './core/lib/auth/tokens-cache.js'
+import { VideoTokensManager } from './core/lib/video-tokens-manager.js'
 import { initDatabaseReadReplicas } from './core/lib/database-replicas/database-replicas.js'
 import { Emailer } from './core/lib/emailer.js'
 import { resetFilesCacheOfOtherStorage } from './core/lib/files-cache/reset-files-cache.js'
@@ -437,6 +438,7 @@ async function startApplication () {
 
   // Propagating token revocations to evict them from the LRU cache
   await TokensCache.Instance.listenForInvalidations()
+  await VideoTokensManager.Instance.listenForInvalidations()
 
   // Keep model cache in sync with the changes handled by the other ones
   await ModelCache.Instance.listenForInvalidations()

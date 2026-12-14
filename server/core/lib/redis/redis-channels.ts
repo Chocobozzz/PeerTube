@@ -71,6 +71,10 @@ export type TokenInvalidationPayload = {
   tokenException?: string
 }
 
+export type VideoTokensInvalidationPayload = {
+  videoUUID: string
+}
+
 // Servers or accounts muted by the instance changed: the processes clear their in memory list
 export type MutedByServerInvalidationPayload = {
   type: 'servers' | 'accounts'
@@ -97,6 +101,7 @@ export const RedisChannels = {
   pluginPrimaryRequests: new RedisChannel<PluginPrimaryRequestPayload>('plugin-primary-requests'),
   localFilesMoved: new RedisChannel<LocalFilesMove>('local-files-moved'),
   tokenInvalidation: new RedisChannel<TokenInvalidationPayload>('token-invalidation'),
+  videoTokensInvalidation: new RedisChannel<VideoTokensInvalidationPayload>('video-tokens-invalidation'),
   watchedWordsInvalidation: new RedisChannel<WatchedWordsInvalidationPayload>('watched-words-invalidation')
 }
 

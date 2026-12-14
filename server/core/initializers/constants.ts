@@ -287,6 +287,7 @@ export const JOB_ATTEMPTS: { [id in JobType]: number } = {
   'transcoding-job-builder': 1,
   'generate-video-storyboard': 1,
   'notify': 1,
+  'regenerate-playlist-thumbnails': 1,
   'federate-video': 1,
   'create-user-export': 1,
   'import-user-archive': 1,
@@ -321,6 +322,7 @@ export const JOB_CONCURRENCY: { [id in Exclude<JobType, 'video-transcoding' | 'v
   'transcoding-job-builder': 1,
   'generate-video-storyboard': 1,
   'notify': 5,
+  'regenerate-playlist-thumbnails': 1,
   'federate-video': 3,
   'create-user-export': 1,
   'import-user-archive': 1,
@@ -355,6 +357,7 @@ export const JOB_TTL: { [id in JobType]: number } = {
   'after-video-channel-import': 60000 * 5, // 5 minutes
   'transcoding-job-builder': 60000, // 1 minute
   'notify': 60000 * 5, // 5 minutes
+  'regenerate-playlist-thumbnails': 60000 * 30, // 30 minutes: a video may be in many playlists
   'federate-video': 60000 * 5, // 5 minutes,
   'create-user-export': 60000 * 60 * 24, // 24 hours
   'import-user-archive': 60000 * 60 * 24, // 24 hours
@@ -1108,7 +1111,9 @@ export const ACTIVITY_PUB = {
     MAX_AGE: 3600 * 24 * 7 * 1000, // 7 days
     // Max body size (bytes) we accept to canonicalize for a LD signature check
     MAX_BODY_SIZE: 256 * 1024,
-    CANONIZE_TIMEOUT: 1000 * 5 // 5 seconds
+    CANONIZE_TIMEOUT: 1000 * 5, // 5 seconds
+    // The worker thread checking the signature is killed after this delay (queue time included)
+    WORKER_TIMEOUT: 1000 * 10 // 10 seconds
   },
   ACTOR_REFRESH_INTERVAL: 3600 * 24 * 1000 * 2, // 2 days
   ACTOR_KIND_CONFLICT_REFRESH_INTERVAL: 60 * 10 * 1000, // 10 minutes
@@ -1463,6 +1468,13 @@ export const WORKER_THREADS = {
   SIGN_JSON_LD_OBJECT: {
     CONCURRENCY: 1,
     MAX_THREADS: 1 // FIXME: we would want 2 threads but there is an issue with JSONLD in worker thread where CPU jumps and stays at 100%
+  },
+  CHECK_JSON_LD_SIGNATURE: {
+    CONCURRENCY: 1,
+    MAX_THREADS: 1,
+    // Bodies are not trusted: refuse new checks instead of queueing them forever
+    MAX_QUEUE: 100,
+    MAX_OLD_GENERATION_SIZE_MB: 256
   },
   BUILD_DIGEST: {
     CONCURRENCY: 1,

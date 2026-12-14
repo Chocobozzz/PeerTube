@@ -62,6 +62,7 @@ export class JobsComponent {
     'move-to-file-system',
     'move-to-object-storage',
     'notify',
+    'regenerate-playlist-thumbnails',
     'transcoding-job-builder',
     'video-channel-import',
     'video-duplicate',

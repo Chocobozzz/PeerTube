@@ -13473,6 +13473,7 @@ components:
         - move-to-file-system
         - move-to-object-storage
         - notify
+        - regenerate-playlist-thumbnails
         - transcoding-job-builder
         - video-channel-import
         - video-file-import
@@ -14645,10 +14646,19 @@ components:
           properties:
             id:
               type: integer
+              enum:
+                - 1
+                - 2
+                - 3
+                - 4
+                - 5
+              description: >
+                The synchronization state (Waiting first run = `1`, Processing = `2`, Synchronized = `3`, Failed = `4`,
+                Rate limited by the external platform, continued by the next synchronization = `5`)
               example: 2
             label:
               type: string
-              example: PROCESSING
+              example: Processing
         externalChannelUrl:
           type: string
           example: 'https://youtube.com/c/UC_myfancychannel'
