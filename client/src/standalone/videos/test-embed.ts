@@ -35,7 +35,7 @@ window.addEventListener('load', async () => {
   const updatePlaylistPosition = () => {
     player.getCurrentPosition()
       .then(position => {
-        document.getElementById('playlist-position').innerHTML = position + ''
+        document.getElementById('playlist-position').textContent = position + ''
       })
   }
 

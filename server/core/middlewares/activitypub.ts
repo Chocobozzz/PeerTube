@@ -6,6 +6,7 @@ import { getRemoteErrorLogLevel } from '@server/helpers/remote-errors.js'
 import { getAPId } from '@server/lib/activitypub/activity.js'
 import { isActivityTypeAllowedFromMutedServer, isHostMutedByServer } from '@server/lib/blocklist.js'
 import { wrapWithSpanAndContext } from '@server/lib/opentelemetry/tracing.js'
+import { checkJsonLDSignatureFromWorker, isWorkerQueueFullError } from '@server/lib/worker/parent-process.js'
 import { NextFunction, Request, Response } from 'express'
 import { createLogger } from '../helpers/logger.js'
 import { ACCEPT_HEADERS, ACTIVITY_PUB, HTTP_SIGNATURE, WEBSERVER } from '../initializers/constants.js'
@@ -246,7 +247,25 @@ async function checkJsonLDSignature (req: Request, res: Response) {
     if (await ignoreIfMutedServer(req, res, creator)) return false
 
     const actor = await getOrCreateAPActor(creator)
-    const verified = await compactJSONLDAndCheckSignature(actor, req)
+
+    let verified: boolean
+
+    try {
+      verified = await compactJSONLDAndCheckSignature(actor, req, checkJsonLDSignatureFromWorker)
+    } catch (err) {
+      if (isWorkerQueueFullError(err)) {
+        logger.warn('Too many JSON-LD signatures to check, refusing the one of %s.', creator)
+
+        res.fail({
+          status: HttpStatusCode.TOO_MANY_REQUESTS_429,
+          message: 'Too many JSON-LD signatures to check, retry later'
+        })
+        return false
+      }
+
+      logger.warn('Cannot check JSON-LD signature of %s.', creator, { err })
+      verified = false
+    }
 
     if (verified !== true) {
       logger.warn('Signature not verified.', req.body)

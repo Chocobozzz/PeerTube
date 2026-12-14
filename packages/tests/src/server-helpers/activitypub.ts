@@ -4,6 +4,7 @@ import { buildAbsoluteFixturePath } from '@peertube/peertube-node-utils'
 import { isActivityPubContentType, signAndContextify } from '@peertube/peertube-server/core/helpers/activity-pub-utils.js'
 import { isHTTPSignatureVerified, parseHTTPSignature } from '@peertube/peertube-server/core/helpers/peertube-crypto.js'
 import { compactJSONLDAndCheckSignature, signJsonLDObject } from '@peertube/peertube-server/core/helpers/peertube-jsonld.js'
+import { checkJsonLDSignatureFromWorker } from '@peertube/peertube-server/core/lib/worker/parent-process.js'
 import { fakeContextFilter } from '@tests/shared/requests.js'
 import { expect } from 'chai'
 import { readJsonSync } from 'fs-extra/esm'
@@ -100,6 +101,83 @@ describe('Test activity pub helpers', function () {
         })
 
         expect(result).to.be.false
+      })
+    })
+
+    describe('With unsupported JSON-LD input in a valid Mastodon signature', function () {
+      function getMastodonBody () {
+        return readJsonSync(buildAbsoluteFixturePath('./ap-json/mastodon/create.json'))
+      }
+
+      function check (body: any, checker?: Parameters<typeof compactJSONLDAndCheckSignature>[2]) {
+        const publicKey = readJsonSync(buildAbsoluteFixturePath('./ap-json/mastodon/public-key.json')).publicKey
+        const fromActor = { publicKey, url: 'http://localhost:9002/accounts/peertube' }
+
+        return compactJSONLDAndCheckSignature(fromActor as any, fakeExpressReq(body), checker)
+      }
+
+      it('Should not pollute prototypes with a __proto__ key', async function () {
+        const body = JSON.parse(
+          JSON.stringify(getMastodonBody()).replace(/^{/, '{"__proto__":{"propertyIsEnumerable":[1],"constructor":{"getOwnPropertyNames":[1]}},')
+        )
+        expect(Object.hasOwn(body, '__proto__')).to.be.true
+
+        expect(await check(body)).to.be.false
+
+        expect(Object.prototype.propertyIsEnumerable).to.be.a('function')
+        expect(Object.getOwnPropertyNames).to.be.a('function')
+      })
+
+      it('Should not pollute built-ins with a constructor key', async function () {
+        const body = getMastodonBody()
+        body.object.constructor = { getOwnPropertyNames: [ 1 ] }
+
+        expect(await check(body)).to.be.false
+
+        expect(Object.getOwnPropertyNames).to.be.a('function')
+      })
+
+      it('Should fail with a nested @context', async function () {
+        const body = getMastodonBody()
+        body.object['@context'] = { name: 'https://example.com/name' }
+
+        expect(await check(body)).to.be.false
+      })
+
+      it('Should fail with a scoped @context', async function () {
+        const body = getMastodonBody()
+        body['@context'] = [ ...body['@context'], { custom: { '@id': 'https://example.com/custom', '@context': { name: 'https://example.com/name' } } } ]
+
+        expect(await check(body)).to.be.false
+      })
+
+      it('Should fail with an imported @context', async function () {
+        const body = getMastodonBody()
+        body['@context'] = [ ...body['@context'], { '@import': 'https://example.com/context' } ]
+
+        expect(await check(body)).to.be.false
+      })
+
+      it('Should fail with a too deep body', async function () {
+        const body = getMastodonBody()
+
+        let current = body.object
+        for (let i = 0; i < 30; i++) {
+          current.tag = { type: 'Hashtag', name: '#deep' }
+          current = current.tag
+        }
+
+        expect(await check(body)).to.be.false
+      })
+
+      it('Should check the signature in a worker thread', async function () {
+        this.timeout(30000)
+
+        expect(await check(getMastodonBody(), checkJsonLDSignatureFromWorker)).to.be.true
+
+        const body = getMastodonBody()
+        body.object['@context'] = { name: 'https://example.com/name' }
+        expect(await check(body, checkJsonLDSignatureFromWorker)).to.be.false
       })
     })
 

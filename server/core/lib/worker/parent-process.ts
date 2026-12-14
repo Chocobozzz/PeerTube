@@ -1,8 +1,9 @@
 import { createLogger } from '@server/helpers/logger.js'
-import { JOB_CONCURRENCY, WORKER_THREADS } from '@server/initializers/constants.js'
+import { ACTIVITY_PUB, JOB_CONCURRENCY, WORKER_THREADS } from '@server/initializers/constants.js'
 import { join } from 'path'
 import { Piscina } from 'piscina'
 import type buildDigest from './workers/build-digest.js'
+import type checkJsonLDSignature from './workers/check-json-ld-signature.js'
 import type createTorrentPromise from './workers/create-torrent.js'
 import type httpBroadcast from './workers/http-broadcast.js'
 import type httpUnicast from './workers/http-unicast.js'
@@ -101,6 +102,38 @@ export function signJsonLDObjectFromWorker<T> (
 
 // ---------------------------------------------------------------------------
 
+let checkJsonLDSignatureWorker: Piscina
+
+export function checkJsonLDSignatureFromWorker (
+  options: Parameters<typeof checkJsonLDSignature>[0]
+): ReturnType<typeof checkJsonLDSignature> {
+  if (!checkJsonLDSignatureWorker) {
+    checkJsonLDSignatureWorker = new Piscina({
+      filename: new URL(join('workers', 'check-json-ld-signature.js'), import.meta.url).href,
+      concurrentTasksPerWorker: WORKER_THREADS.CHECK_JSON_LD_SIGNATURE.CONCURRENCY,
+      maxThreads: WORKER_THREADS.CHECK_JSON_LD_SIGNATURE.MAX_THREADS,
+      maxQueue: WORKER_THREADS.CHECK_JSON_LD_SIGNATURE.MAX_QUEUE,
+      minThreads: 1,
+      idleTimeout: WORKER_THREADS.IDLE_TIMEOUT,
+      resourceLimits: {
+        maxOldGenerationSizeMb: WORKER_THREADS.CHECK_JSON_LD_SIGNATURE.MAX_OLD_GENERATION_SIZE_MB
+      }
+    })
+
+    checkJsonLDSignatureWorker.on('error', err => logger.error('Error in check JSONLD signature worker', { err }))
+  }
+
+  return checkJsonLDSignatureWorker.run(options, {
+    signal: AbortSignal.timeout(ACTIVITY_PUB.CHECK_JSON_LD_SIGNATURE.WORKER_TIMEOUT)
+  })
+}
+
+export function isWorkerQueueFullError (err: Error) {
+  return err?.message === 'Task queue is at limit'
+}
+
+// ---------------------------------------------------------------------------
+
 let buildDigestWorker: Piscina
 
 export function buildDigestFromWorker (
@@ -165,6 +198,11 @@ export function getWorkersStats () {
       label: 'signJsonLDObjectWorker',
       queueSize: signJsonLDObjectWorker?.queueSize || 0,
       completed: signJsonLDObjectWorker?.completed || 0
+    },
+    {
+      label: 'checkJsonLDSignatureWorker',
+      queueSize: checkJsonLDSignatureWorker?.queueSize || 0,
+      completed: checkJsonLDSignatureWorker?.completed || 0
     },
     {
       label: 'buildDigestWorker',

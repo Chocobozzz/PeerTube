@@ -20,6 +20,11 @@ export function omit<O extends object, K extends keyof O> (object: O, keys: K[])
   for (const [ key, value ] of Object.entries(object)) {
     if (keysSet.has(key)) continue
 
+    if (key === '__proto__') {
+      Object.defineProperty(result, key, { value, enumerable: true, writable: true, configurable: true })
+      continue
+    }
+
     result[key] = value
   }
 
