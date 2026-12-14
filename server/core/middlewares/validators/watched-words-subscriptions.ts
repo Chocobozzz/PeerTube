@@ -7,6 +7,7 @@ import { MAccountId } from '@server/types/models/index.js'
 import express from 'express'
 import { body, param } from 'express-validator'
 import { areValidationErrors } from './shared/utils.js'
+import { checkCanAddWatchedWordsList } from './watched-words.js'
 
 export function addWatchedWordsSubscriptionValidatorFactory (accountGetter: (res: express.Response) => Awaitable<MAccountId>) {
   return [
@@ -28,6 +29,8 @@ export function addWatchedWordsSubscriptionValidatorFactory (accountGetter: (res
           message: req.t('Subscription with URL {url} already exists', { url: req.body.url })
         })
       }
+
+      if (!await checkCanAddWatchedWordsList({ accountId: account.id, req, res })) return
 
       return next()
     }

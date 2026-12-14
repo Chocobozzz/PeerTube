@@ -179,6 +179,29 @@ describe('Test watched words API validators', function () {
           await command.updateList({ ...baseParam, expectedStatus: HttpStatusCode.BAD_REQUEST_400 })
         }
       })
+
+      it('Should fail to add more lists or subscriptions than the limit', async function () {
+        this.timeout(60000)
+
+        for (let i = 0; i < 20; i++) {
+          await command.createList({ token: userToken2, accountName: 'user2', listName: 'list ' + i, words: [ 'word' + i ] })
+        }
+
+        await command.createList({
+          token: userToken2,
+          accountName: 'user2',
+          listName: 'list 20',
+          words: [ 'word' ],
+          expectedStatus: HttpStatusCode.BAD_REQUEST_400
+        })
+
+        await command.createSubscription({
+          token: userToken2,
+          accountName: 'user2',
+          subscriptionUrl: 'http://127.0.0.1:1/list.json',
+          expectedStatus: HttpStatusCode.BAD_REQUEST_400
+        })
+      })
     })
 
     describe('When deleting watched words', function () {

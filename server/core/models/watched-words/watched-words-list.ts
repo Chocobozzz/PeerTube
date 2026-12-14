@@ -140,6 +140,15 @@ export class WatchedWordsListModel extends SequelizeModel<WatchedWordsListModel>
     })
   }
 
+  static async countListsAndSubscriptionsOf (accountId: number, transaction?: Transaction) {
+    const [ lists, subscriptions ] = await Promise.all([
+      WatchedWordsListModel.count({ where: { accountId, watchedWordsSubscriptionId: null }, transaction }),
+      WatchedWordsSubscriptionModel.count({ where: { accountId }, transaction })
+    ])
+
+    return lists + subscriptions
+  }
+
   // ---------------------------------------------------------------------------
 
   static listNamesOf (account: MAccountId) {
@@ -215,7 +224,10 @@ export class WatchedWordsListModel extends SequelizeModel<WatchedWordsListModel>
       where: { accountId }
     })
 
-    const result = models.map(m => ({ listName: m.listName, regex: wordsToRegExp(m.words) }))
+    // An empty list cannot match anything, and must not prevent the other lists from being tested
+    const result = models
+      .filter(m => m.words?.length > 0)
+      .map(m => ({ listName: m.listName, regex: wordsToRegExp(m.words) }))
 
     if (invalidationsBefore === WatchedWordsListModel.regexCacheInvalidations) {
       WatchedWordsListModel.regexCache.set(accountId, result)

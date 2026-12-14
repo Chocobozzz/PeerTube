@@ -67,7 +67,8 @@ export class WatchedWordsSubscriptionsScheduler extends AbstractScheduler {
 
     const state = await this.handleActions({ actions, subscription, listName: body.name })
 
-    const lastActionCreatedAt = actions.length !== 0
+    // Actions of a failed synchronization were not applied: fetch them again next time
+    const lastActionCreatedAt = actions.length !== 0 && state === StreamSyncState.SYNCED
       ? new Date(actions[actions.length - 1].createdAt)
       : subscription.lastActionCreatedAt
 
@@ -88,14 +89,14 @@ export class WatchedWordsSubscriptionsScheduler extends AbstractScheduler {
 
     let shouldRebuildAutomaticTags = false
 
-    await runTransaction(async transaction => {
+    const state = await runTransaction(async transaction => {
       const existing = await WatchedWordsListModel.loadByListName({
         accountId: subscription.accountId,
         listName,
         transaction
       })
 
-      let list = await WatchedWordsListModel.loadBySubscriptionId({
+      const list = await WatchedWordsListModel.loadBySubscriptionId({
         accountId: subscription.accountId,
         watchedWordsSubscriptionId: subscription.id,
         transaction
@@ -125,27 +126,11 @@ export class WatchedWordsSubscriptionsScheduler extends AbstractScheduler {
         return StreamSyncState.SYNCED
       }
 
-      shouldRebuildAutomaticTags = true
-
-      if (!list) {
-        list = await WatchedWordsListModel.createList({
-          accountId: subscription.accountId,
-          listName,
-          watchedWordsSubscriptionId: subscription.id,
-          words: [],
-          transaction
-        })
-      }
-
-      const wordsSet = new Set(list.words)
+      const wordsSet = new Set(list?.words ?? [])
 
       for (const action of actions) {
         if (action.type === 'add') wordsSet.add(action.word)
         else wordsSet.delete(action.word)
-      }
-
-      if (wordsSet.size === 0) {
-        return list.destroy({ transaction })
       }
 
       if (wordsSet.size > CONSTRAINTS_FIELDS.WATCHED_WORDS.WORDS.max) {
@@ -160,14 +145,37 @@ export class WatchedWordsSubscriptionsScheduler extends AbstractScheduler {
         return StreamSyncState.FAILED
       }
 
-      await list.updateList({ listName, words: Array.from(wordsSet), transaction })
+      if (wordsSet.size === 0) {
+        if (list) {
+          shouldRebuildAutomaticTags = true
+          await list.destroy({ transaction })
+        }
+
+        return StreamSyncState.SYNCED
+      }
+
+      shouldRebuildAutomaticTags = true
+
+      if (list) {
+        await list.updateList({ listName, words: Array.from(wordsSet), transaction })
+      } else {
+        await WatchedWordsListModel.createList({
+          accountId: subscription.accountId,
+          listName,
+          watchedWordsSubscriptionId: subscription.id,
+          words: Array.from(wordsSet),
+          transaction
+        })
+      }
+
+      return StreamSyncState.SYNCED
     })
 
     if (shouldRebuildAutomaticTags) {
       await createRebuildAutomaticTagsJob({ accountId: subscription.accountId })
     }
 
-    return StreamSyncState.SYNCED
+    return state
   }
 
   static get Instance () {

@@ -78,12 +78,18 @@ async function rebuildComments (options: {
         if (!comment) return false
 
         // Only the account this job runs for changed its watched words/policies: leave the tags of the other account alone
-        await buildAndSaveCommentAutomaticTags({
-          comment,
-          trigger: 'rebuild',
-          ofServerAccount: isServerAccount,
-          ofOwnerAccount: !isServerAccount
-        })
+        // Keep the previous tags of a comment we cannot tag, and rebuild the others
+        try {
+          await buildAndSaveCommentAutomaticTags({
+            comment,
+            trigger: 'rebuild',
+            ofServerAccount: isServerAccount,
+            ofOwnerAccount: !isServerAccount
+          })
+        } catch (err) {
+          logger.error('Cannot rebuild automatic tags of comment %d.', id, { err })
+          return false
+        }
 
         return true
       })
@@ -110,7 +116,13 @@ async function rebuildVideos () {
         const video = await VideoModel.load(id)
         if (!video) return false
 
-        await buildAndSaveVideoAutomaticTags({ video, trigger: 'rebuild' })
+        // Keep the previous tags of a video we cannot tag, and rebuild the others
+        try {
+          await buildAndSaveVideoAutomaticTags({ video, trigger: 'rebuild' })
+        } catch (err) {
+          logger.error('Cannot rebuild automatic tags of video %d.', id, { err })
+          return false
+        }
 
         return true
       })

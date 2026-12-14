@@ -96,7 +96,10 @@ describe('Test automatic tags', function () {
       it('Should assign external-link automatic tag', async function () {
         const tests = [
           'example.com',
-          'Hi example.com'
+          'Hi example.com',
+          // Matched by linkify-it but refused by the URL parser
+          'Hi http://999.999.999.999',
+          'Hi http://a^b.com'
         ]
 
         for (const toTest of tests) {

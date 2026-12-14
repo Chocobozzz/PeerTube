@@ -83,7 +83,7 @@ export class AutomaticTagger {
     } catch (err) {
       logger.error('Cannot build comment automatic tags', { text, err })
 
-      return {}
+      throw err
     }
   }
 
@@ -128,7 +128,7 @@ export class AutomaticTagger {
     } catch (err) {
       logger.error('Cannot build video automatic tags', { video, err })
 
-      return {}
+      throw err
     }
   }
 
@@ -204,7 +204,14 @@ export class AutomaticTagger {
 
     logger.debug('Found external links in text', { matches, text })
 
-    return matches.some(({ url }) => new URL(url).host !== WEBSERVER.HOST)
+    return matches.some(({ url }) => {
+      try {
+        return new URL(url).host !== WEBSERVER.HOST
+      } catch {
+        // linkify-it matches links that the URL parser refuses (invalid IP address, forbidden character...)
+        return true
+      }
+    })
   }
 
   // ---------------------------------------------------------------------------

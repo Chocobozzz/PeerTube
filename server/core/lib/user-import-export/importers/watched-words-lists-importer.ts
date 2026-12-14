@@ -1,6 +1,7 @@
 import { pick } from '@peertube/peertube-core-utils'
 import { WatchedWordsListsJSON } from '@peertube/peertube-models'
 import { areWatchedWordsValid, isWatchedWordListNameValid } from '@server/helpers/custom-validators/watched-words.js'
+import { CONSTRAINTS_FIELDS } from '@server/initializers/constants.js'
 import { WatchedWordsListModel } from '@server/models/watched-words/watched-words-list.js'
 import { AbstractUserImporter } from './abstract-user-importer.js'
 
@@ -28,6 +29,12 @@ export class WatchedWordsListsImporter
     if (existing) {
       await existing.updateList({ listName: data.listName, words: data.words })
     } else {
+      const max = CONSTRAINTS_FIELDS.WATCHED_WORDS.LISTS.max
+
+      if (await WatchedWordsListModel.countListsAndSubscriptionsOf(accountId) >= max) {
+        throw new Error(`Cannot import watched words list ${data.listName}: the account already has ${max} lists and subscriptions`)
+      }
+
       await WatchedWordsListModel.createList({ accountId, listName: data.listName, words: data.words })
     }
 
