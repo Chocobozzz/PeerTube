@@ -4182,7 +4182,7 @@ paths:
       tags:
         - Video
       parameters:
-        - $ref: '#/components/parameters/idOrUUID'
+        - $ref: '#/components/parameters/uuidOrShortUUID'
       requestBody:
         content:
           application/json:
@@ -10171,6 +10171,15 @@ components:
       schema:
         oneOf:
           - $ref: '#/components/schemas/id'
+          - $ref: '#/components/schemas/UUIDv4'
+          - $ref: '#/components/schemas/shortUUID'
+    uuidOrShortUUID:
+      name: id
+      in: path
+      required: true
+      description: The object uuid or short uuid (the numeric id is not accepted)
+      schema:
+        oneOf:
           - $ref: '#/components/schemas/UUIDv4'
           - $ref: '#/components/schemas/shortUUID'
     playlistId:

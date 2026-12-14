@@ -62,8 +62,8 @@ describe('Test views retention stats', function () {
 
         const newVideo = await servers[0].videos.quickUpload({ name: 'video 2' })
 
-        await servers[0].views.simulateViewer({ [sessionField]: '127-0-0-2-127-0-0-1', id: newVideo.id, currentTimes: [ 0, 1 ] })
-        await servers[0].views.simulateViewer({ [sessionField]: '127-0-0-3-127-0-0-1', id: newVideo.id, currentTimes: [ 1, 3 ] })
+        await servers[0].views.simulateViewer({ [sessionField]: '127-0-0-2-127-0-0-1', id: newVideo.uuid, currentTimes: [ 0, 1 ] })
+        await servers[0].views.simulateViewer({ [sessionField]: '127-0-0-3-127-0-0-1', id: newVideo.uuid, currentTimes: [ 1, 3 ] })
 
         await wait(2500)
 

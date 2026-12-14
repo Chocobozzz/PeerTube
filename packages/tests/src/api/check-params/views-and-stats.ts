@@ -5,6 +5,7 @@ import {
   cleanupTests,
   createMultipleServers,
   doubleFollow,
+  makePostBodyRequest,
   PeerTubeServer,
   setAccessTokensToServers,
   setDefaultVideoChannel
@@ -14,6 +15,8 @@ describe('Test videos views API validators', function () {
   let servers: PeerTubeServer[]
   let liveVideoId: string
   let videoId: string
+  let videoShortUUID: string
+  let videoNumericId: number
   let remoteVideoId: string
 
   let userAccessToken: string
@@ -27,7 +30,7 @@ describe('Test videos views API validators', function () {
     await setDefaultVideoChannel(servers)
 
     await servers[0].config.enableLive({ allowReplay: false, transcoding: false })
-    ;({ uuid: videoId } = await servers[0].videos.quickUpload({ name: 'video' }))
+    ;({ uuid: videoId, shortUUID: videoShortUUID, id: videoNumericId } = await servers[0].videos.quickUpload({ name: 'video' }))
     ;({ uuid: remoteVideoId } = await servers[1].videos.quickUpload({ name: 'video' }))
     ;({ uuid: liveVideoId } = await servers[0].live.create({
       fields: {
@@ -44,6 +47,26 @@ describe('Test videos views API validators', function () {
   })
 
   describe('When viewing a video', async function () {
+    it('Should fail with a numeric video id', async function () {
+      for (const suffix of [ 'views', 'watching' ]) {
+        await makePostBodyRequest({
+          url: servers[0].url,
+          path: '/api/v1/videos/' + videoNumericId + '/' + suffix,
+          token: userAccessToken,
+          fields: { currentTime: 1 },
+          expectedStatus: HttpStatusCode.BAD_REQUEST_400
+        })
+      }
+    })
+
+    it('Should fail with an unknown video', async function () {
+      await servers[0].views.view({
+        id: '4da6fde3-88f7-4d16-b119-108df5630b06',
+        currentTime: 1,
+        expectedStatus: HttpStatusCode.NOT_FOUND_404
+      })
+    })
+
     it('Should fail without current time', async function () {
       await servers[0].views.view({ id: videoId, currentTime: undefined, expectedStatus: HttpStatusCode.BAD_REQUEST_400 })
     })
@@ -95,6 +118,10 @@ describe('Test videos views API validators', function () {
         operatingSystem: 'linux',
         currentTime: 1
       })
+    })
+
+    it('Should succeed with a short UUID', async function () {
+      await servers[0].views.view({ id: videoShortUUID, currentTime: 1 })
     })
   })
 

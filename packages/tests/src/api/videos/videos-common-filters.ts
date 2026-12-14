@@ -533,7 +533,7 @@ describe('Test videos filter', function () {
     })
 
     it('Should filter already watched videos by the user', async function () {
-      const { id } = await servers[0].videos.upload({ attributes: { name: 'video for history' } })
+      const { id, uuid } = await servers[0].videos.upload({ attributes: { name: 'video for history' } })
       await waitJobs(servers)
 
       for (const path of [ ...paths, userVideosPath ]) {
@@ -542,7 +542,7 @@ describe('Test videos filter', function () {
 
         expect(foundVideo).to.not.be.undefined
       }
-      await servers[0].views.view({ id, currentTime: 1, token: servers[0].accessToken })
+      await servers[0].views.view({ id: uuid, currentTime: 1, token: servers[0].accessToken })
 
       for (const path of [ ...paths, userVideosPath ]) {
         const videos = await listVideos({ server: servers[0], path, excludeAlreadyWatched: true })
