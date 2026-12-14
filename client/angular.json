@@ -184,7 +184,7 @@
             "outputPath": {
               "base": "dist"
             },
-            "index": "src/index.html",
+            "index": { "input": "src/index.html", "preloadInitial": true },
             "tsConfig": "tsconfig.json",
             "polyfills": [
               "src/polyfills.ts",

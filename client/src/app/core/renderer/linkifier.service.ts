@@ -25,19 +25,23 @@ export class LinkifierService {
   }
 
   async linkify (text: string) {
-    if (!this.linkifyModule) {
-      const result = await Promise.all([
-        import('linkifyjs'),
-        import('linkify-html').then(m => (m as any).default)
-      ])
-
-      this.linkifyModule = result[0]
-      this.linkifyHtmlModule = result[1]
-
-      this.buildMentionPlugin()
-    }
+    await this.loadModules()
 
     return this.linkifyHtmlModule(text, this.linkifyOptions)
+  }
+
+  async loadModules () {
+    if (this.linkifyModule) return
+
+    const result = await Promise.all([
+      import('linkifyjs'),
+      import('linkify-html').then(m => (m as any).default)
+    ])
+
+    this.linkifyModule = result[0]
+    this.linkifyHtmlModule = result[1]
+
+    this.buildMentionPlugin()
   }
 
   private buildMentionPlugin () {

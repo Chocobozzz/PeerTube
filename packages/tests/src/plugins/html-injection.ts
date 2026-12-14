@@ -53,6 +53,22 @@ describe('Test plugins HTML injection', function () {
     }
   })
 
+  it('Should preload client scripts of the common scope in HTML', async function () {
+    {
+      const res = await makeHTMLRequest(server.url, '/')
+
+      expect(res.text).to.match(
+        /<link rel="modulepreload" href="\/plugins\/hello-world\/[^/]+\/client-scripts\/client\/common-client-plugin.js" \/>/
+      )
+      expect(res.text).to.not.include('client-scripts/client/video-watch-client-plugin.js')
+    }
+
+    for (const path of [ '/videos/embed/1', '/video-playlists/embed/1' ]) {
+      const res = await makeHTMLRequest(server.url, path)
+      expect(res.text).to.not.include('<link rel="modulepreload" href="/plugins/')
+    }
+  })
+
   it('Should strip sourcemap comments from global css', async function () {
     await command.install({ path: PluginsCommand.getPluginTestPath('-css-sourcemap') })
 
@@ -74,6 +90,7 @@ describe('Test plugins HTML injection', function () {
     for (const path of [ '/', '/videos/embed/1', '/video-playlists/embed/1' ]) {
       const res = await makeHTMLRequest(server.url, path)
       expect(res.text).to.not.include('link rel="stylesheet" href="/plugins/global.css')
+      expect(res.text).to.not.include('<link rel="modulepreload" href="/plugins/')
     }
   })
 

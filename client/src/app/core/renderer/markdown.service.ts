@@ -10,6 +10,7 @@ import {
 } from '@peertube/peertube-core-utils'
 import type { MarkdownIt } from 'markdown-it'
 import { HtmlRendererService } from './html-renderer.service'
+import { LinkifierService } from './linkifier.service'
 
 type MarkdownParsers = {
   textMarkdownIt: MarkdownIt
@@ -37,6 +38,7 @@ type MarkdownParserConfigs = {
 @Injectable()
 export class MarkdownService {
   private htmlRenderer = inject(HtmlRendererService)
+  private linkifier = inject(LinkifierService)
 
   private markdownParsers: MarkdownParsers = {
     textMarkdownIt: null,
@@ -167,15 +169,23 @@ export class MarkdownService {
 
     const config = this.parsersConfig[name]
     if (!this.markdownParsers[name]) {
-      this.markdownParsers[name] = await this.createMarkdownIt(config, { userGeneratedLinks })
+      // Load lazy modules in parallel
+      const [ markdownIt, emojiModule ] = await Promise.all([
+        this.createMarkdownIt(config, { userGeneratedLinks }),
 
-      if (withEmoji) {
-        if (!this.emojiModule) {
-          this.emojiModule = (await import('markdown-it-emoji/lib/light.mjs')).default
-        }
+        withEmoji
+          ? this.loadEmojiModule()
+          : Promise.resolve(undefined),
 
-        this.markdownParsers[name].use(this.emojiModule)
-      }
+        // Used to add links to the escaped HTML
+        config.escape
+          ? this.linkifier.loadModules()
+          : Promise.resolve()
+      ])
+
+      if (emojiModule) markdownIt.use(emojiModule)
+
+      this.markdownParsers[name] = markdownIt
     }
 
     const html = this.markdownParsers[name].render(markdown)
@@ -193,6 +203,14 @@ export class MarkdownService {
     }
 
     return html
+  }
+
+  private async loadEmojiModule () {
+    if (!this.emojiModule) {
+      this.emojiModule = (await import('markdown-it-emoji/lib/light.mjs')).default
+    }
+
+    return this.emojiModule
   }
 
   private async createMarkdownIt (config: MarkdownConfig, options: { userGeneratedLinks: boolean }) {
