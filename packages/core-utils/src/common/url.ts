@@ -37,7 +37,8 @@ function redactUrlCredentials (text: string) {
   if (!text) return text
 
   // Greedy so a password containing an unencoded "@" is entirely hidden: the host cannot contain one
-  return text.replace(/([a-z][a-z0-9+.-]*:\/\/)[^\s/?#'"]+@/gi, '$1REDACTED@')
+  // Quotes are allowed (including shell escaped ones in commands), but not "/", "?", "#" or whitespace
+  return text.replace(/([a-z][a-z0-9+.-]*:\/\/)[^\s/?#]+@/gi, '$1REDACTED@')
 }
 
 function redactUrlSecrets (text: string) {

@@ -48,7 +48,7 @@ export class YoutubeDlImportError extends Error {
   isUnavailableVideoError () {
     const stderr = this.getStderr()
 
-    return stderr.includes('Video unavailable') || stderr.includes(' 429 ')
+    return stderr.includes('Video unavailable')
   }
 
   isAgeLimitError () {
@@ -66,7 +66,8 @@ export class YoutubeDlImportError extends Error {
   isRateLimitError () {
     const stderr = this.getStderr()
 
-    return stderr.includes('Sign in to confirm you’re not a bot')
+    // yt-dlp reports "HTTP Error 429: Too Many Requests (caused by <HTTPError 429: Too Many Requests>)"
+    return stderr.includes('Sign in to confirm you’re not a bot') || /HTTP ?Error 429\b/.test(stderr) || stderr.includes(' 429 ')
   }
 
   private getStderr () {

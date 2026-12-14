@@ -852,7 +852,8 @@ export const STREAM_SYNC_STATE: { [id in StreamSyncStateType]: string } = {
   [StreamSyncState.FAILED]: 'Failed',
   [StreamSyncState.SYNCED]: 'Synchronized',
   [StreamSyncState.PROCESSING]: 'Processing',
-  [StreamSyncState.WAITING_FIRST_RUN]: 'Waiting first run'
+  [StreamSyncState.WAITING_FIRST_RUN]: 'Waiting first run',
+  [StreamSyncState.RATE_LIMITED]: 'Rate limited, will retry'
 }
 
 export const ABUSE_STATES: { [id in AbuseStateType]: string } = {

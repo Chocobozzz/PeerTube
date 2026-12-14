@@ -419,10 +419,15 @@ describe('Redact URL credentials', function () {
 
     // Unencoded "@" in the password
     expect(redactUrlCredentials('http://user:p@ss@proxy.example.com')).to.equal('http://REDACTED@proxy.example.com')
+
+    // Quotes in the password, raw or shell escaped
+    expect(redactUrlCredentials(`--proxy 'http://user:pa"ss@proxy.example.com'`)).to.equal(`--proxy 'http://REDACTED@proxy.example.com'`)
+    expect(redactUrlCredentials(`--proxy 'http://user:pa'\\''ss@proxy.example.com'`)).to.equal(`--proxy 'http://REDACTED@proxy.example.com'`)
   })
 
   it('Should not change a text without URL credentials', function () {
-    const text = 'ERROR: [generic] video: Unable to download https://example.com/a@b and contact admin@example.com'
+    const text = 'ERROR: [generic] video: Unable to download https://example.com/a@b and contact admin@example.com' +
+      ` 'https://www.youtube.com/@channel' https://www.youtube.com?handle=@channel`
 
     expect(redactUrlCredentials(text)).to.equal(text)
     expect(redactUrlCredentials(undefined)).to.be.undefined
