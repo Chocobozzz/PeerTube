@@ -151,6 +151,11 @@ export const videosAddResumableValidator = [
         })
         if (!channelOk) return false
 
+        // The quota was checked when the upload started, but other uploads may have been completed since
+        if (!await checkUserQuota({ channelUser: { id: res.locals.videoChannel.Account.userId }, uploadSize: file.size, req, res })) {
+          return false
+        }
+
         await makeUploadXFileAvailableForHookIfNeeded(file, 'filter:api.video.upload.accept.result')
 
         if (!await addDurationToVideoFileIfNeeded({ uploadFile: file, res, middlewareName: 'videosAddResumableValidator' })) return false

@@ -268,6 +268,51 @@ describe('Test login lockout', function () {
 
       expect(emails).to.have.lengthOf(emailsCountBefore)
     })
+
+    it('Should still limit invalid OTP codes per account', async function () {
+      this.timeout(60000)
+
+      const { userId: otherUserId, token: otherUserToken, password: otherUserPassword } = await server.users.generate('user_otp')
+
+      const { otpRequest } = await server.twoFactor.request({ userId: otherUserId, token: otherUserToken, currentPassword: otherUserPassword })
+      await server.twoFactor.confirmRequest({
+        userId: otherUserId,
+        token: otherUserToken,
+        otpToken: TwoFactorCommand.buildOTP({ secret: otpRequest.secret }).generate(),
+        requestToken: otpRequest.requestToken
+      })
+
+      const login = (otpToken: string, i = 0) => {
+        return server.login.loginAndGetResponse({
+          user: { username: 'user_otp', password: otherUserPassword },
+          otpToken,
+          xForwardedFor: xForwardedForAt(i),
+          expectedStatus: HttpStatusCode.BAD_REQUEST_400
+        }).then(({ body }) => body as unknown as PeerTubeProblemDocument)
+      }
+
+      // Sync with OTP.MAX_ATTEMPTS: parallel requests must not exceed it
+      const bodies = await Promise.all(Array.from({ length: 12 }, (_, i) => login('123456', i)))
+      for (const body of bodies) {
+        expect(body.code).to.equal(ServerErrorCode.INVALID_TWO_FACTOR)
+      }
+      expect(bodies.filter(b => b.detail.includes('Too many'))).to.have.lengthOf(2)
+
+      // Even with the right code
+      {
+        const body = await login(TwoFactorCommand.buildOTP({ secret: otpRequest.secret }).generate())
+        expect(body.detail).to.contain('Too many')
+      }
+
+      // Sync with OTP.ATTEMPTS_WINDOW_MS of a test instance
+      await wait(7000)
+
+      await server.login.loginAndGetResponse({
+        user: { username: 'user_otp', password: otherUserPassword },
+        otpToken: TwoFactorCommand.buildOTP({ secret: otpRequest.secret }).generate(),
+        expectedStatus: HttpStatusCode.OK_200
+      })
+    })
   })
 
   describe('When root auth is disabled', function () {

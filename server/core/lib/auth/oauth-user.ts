@@ -125,7 +125,18 @@ async function checkTwoFactorOrThrow (user: MUserDefault, oauthHeaders: Record<s
     throw new MissingTwoFactorError(req.t('Missing two factor header'))
   }
 
-  if (await isOTPValid({ encryptedSecret: user.otpSecret, token: oauthHeaders[OTP.HEADER_NAME] }) === true) return
+  // Reserve the attempt before checking the code, so parallel requests cannot exceed the limit
+  const attemptsKey = 'otp-attempts-' + user.id
+  const { totalHits } = await Redis.Instance.incrementRateLimit({ key: attemptsKey, hits: 1, windowMs: OTP.ATTEMPTS_WINDOW_MS })
+
+  if (totalHits > OTP.MAX_ATTEMPTS) {
+    throw new InvalidTwoFactorError(req.t('Too many invalid two factor codes, please retry later'))
+  }
+
+  if (await isOTPValid({ encryptedSecret: user.otpSecret, token: oauthHeaders[OTP.HEADER_NAME] }) === true) {
+    await Redis.Instance.resetRateLimit(attemptsKey)
+    return
+  }
 
   if (CONFIG.RATES_LIMIT.LOGIN_LOCKOUT.ENABLED) {
     const failures = await Redis.Instance.addLoginFailure(user.id, req.ip)

@@ -12,6 +12,7 @@ import { UserModel } from '@server/models/user/user.js'
 import { VideoBlacklistModel } from '@server/models/video/video-blacklist.js'
 import { VideoChannelActivityModel } from '@server/models/video/video-channel-activity.js'
 import { VideoChannelCollaboratorModel } from '@server/models/video/video-channel-collaborator.js'
+import { VideoLiveModel } from '@server/models/video/video-live.js'
 import { VideoPlaylistModel } from '@server/models/video/video-playlist.js'
 import express from 'express'
 import { runTransaction } from '../../../helpers/database-utils.js'
@@ -188,6 +189,9 @@ async function acceptOwnershipChange (req: express.Request, res: express.Respons
       transaction: t
     })
     if (collaborator) await collaborator.destroy({ transaction: t })
+
+    // The previous owner must not be able to stream on the lives of the new owner
+    await VideoLiveModel.regenerateStreamKeysOfChannel(channel.id, t)
 
     const channelFull = await VideoChannelModel.loadAndPopulateAccount(channel.id, t)
     await sendUpdateActor(channelFull, t)

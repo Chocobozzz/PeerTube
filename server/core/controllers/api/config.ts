@@ -3,6 +3,7 @@ import { About, ActorImageType, ActorImageType_Type, CustomConfig, HttpStatusCod
 import { createReqFiles } from '@server/helpers/express-utils.js'
 import { guessLanguageFromReq } from '@server/helpers/i18n.js'
 import { ConfigDistribution } from '@server/initializers/config/config-distribution.js'
+import { convertCustomConfigBody, pickCustomConfigKeys } from '@server/initializers/config/custom-config.js'
 import { LANGUAGE_HEADER, MIMETYPES } from '@server/initializers/constants.js'
 import { getInstanceInformation } from '@server/lib/instance-translation.js'
 import { deleteLocalActorImageFile, updateLocalActorImageFiles } from '@server/lib/local-actor.js'
@@ -80,8 +81,8 @@ configRouter.delete(
 configRouter.post(
   '/instance-banner/pick',
   authenticate,
-  createReqFiles([ 'bannerfile' ], MIMETYPES.IMAGE.MIMETYPE_EXT),
   ensureUserHasRight(UserRight.MANAGE_CONFIGURATION),
+  createReqFiles([ 'bannerfile' ], MIMETYPES.IMAGE.MIMETYPE_EXT),
   updateBannerValidator,
   asyncMiddleware(updateInstanceImageFactory(ActorImageType.BANNER))
 )
@@ -98,8 +99,8 @@ configRouter.delete(
 configRouter.post(
   '/instance-avatar/pick',
   authenticate,
-  createReqFiles([ 'avatarfile' ], MIMETYPES.IMAGE.MIMETYPE_EXT),
   ensureUserHasRight(UserRight.MANAGE_CONFIGURATION),
+  createReqFiles([ 'avatarfile' ], MIMETYPES.IMAGE.MIMETYPE_EXT),
   updateAvatarValidator,
   asyncMiddleware(updateInstanceImageFactory(ActorImageType.AVATAR))
 )
@@ -116,8 +117,8 @@ configRouter.delete(
 configRouter.post(
   '/instance-logo/:logoType/pick',
   authenticate,
-  createReqFiles([ 'logofile' ], MIMETYPES.LOGO_IMAGE.MIMETYPE_EXT),
   ensureUserHasRight(UserRight.MANAGE_CONFIGURATION),
+  createReqFiles([ 'logofile' ], MIMETYPES.LOGO_IMAGE.MIMETYPE_EXT),
   updateOrDeleteLogoValidator,
   updateInstanceLogoValidator,
   asyncMiddleware(updateInstanceLogo)
@@ -216,7 +217,8 @@ async function deleteCustomConfig (req: express.Request, res: express.Response) 
 async function updateCustomConfig (req: express.Request, res: express.Response) {
   const oldConfigAuditEntity = auditLog.snapshot(() => buildConfigAuditEntity(customConfig()))
 
-  await writeJSON(CONFIG.CUSTOM_FILE, res.locals.customConfigFile, { spaces: 2 })
+  const customConfigFile = pickCustomConfigKeys(res.locals.customConfigFile, convertCustomConfigBody(customConfig()))
+  await writeJSON(CONFIG.CUSTOM_FILE, customConfigFile, { spaces: 2 })
 
   await reloadConfig()
   ClientHtml.invalidateCache()

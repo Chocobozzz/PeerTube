@@ -14,6 +14,7 @@ import {
   areValidationErrors,
   checkCanAccessVideoSourceFile,
   checkCanManageVideo,
+  checkUserQuota,
   doesVideoExist,
   isValidVideoIdParam
 } from '../shared/index.js'
@@ -55,6 +56,10 @@ export const replaceVideoSourceResumableValidator = [
       buildFile: () => buildVideoUploadXFile(req.body as express.CustomUploadXFile<UploadXMetadata>),
       validate: async file => {
         if (!await checkCanUpdateVideoFile({ req, res })) return false
+
+        // The quota was checked when the upload started, but other uploads may have been completed since
+        const channelUser = { id: res.locals.videoFull.VideoChannel.Account.userId }
+        if (!await checkUserQuota({ channelUser, uploadSize: file.size, req, res })) return false
 
         await makeUploadXFileAvailableForHookIfNeeded(file, 'filter:api.video.update-file.accept.result')
 

@@ -14,6 +14,7 @@ import {
 } from '@peertube/peertube-server-commands'
 import { expect } from 'chai'
 import merge from 'lodash-es/merge.js'
+import { checkTmpIsEmpty } from '@tests/shared/directories.js'
 import { DeepPartial } from '../../../../typescript-utils/src/types.js'
 
 describe('Test config API validators', function () {
@@ -493,6 +494,8 @@ describe('Test config API validators', function () {
           expectedStatus: HttpStatusCode.FORBIDDEN_403
         })
       }
+
+      await checkTmpIsEmpty(server)
     })
 
     it('Should succeed with the correct params', async function () {

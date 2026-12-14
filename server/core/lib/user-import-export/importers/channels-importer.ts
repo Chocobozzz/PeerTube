@@ -13,7 +13,7 @@ import { createLogger } from '@server/helpers/logger.js'
 import { CONFIG } from '@server/initializers/config.js'
 import { CONSTRAINTS_FIELDS } from '@server/initializers/constants.js'
 import { JobQueue } from '@server/lib/job-queue/job-queue.js'
-import { updateLocalActorImageFiles } from '@server/lib/local-actor.js'
+import { loadReservedActorName, updateLocalActorImageFiles } from '@server/lib/local-actor.js'
 import { createLocalVideoChannelWithoutKeys } from '@server/lib/video-channel.js'
 import { PlayerSettingModel } from '@server/models/video/player-setting.js'
 import { VideoChannelModel } from '@server/models/video/video-channel.js'
@@ -56,6 +56,10 @@ export class ChannelsImporter extends AbstractUserImporter<ChannelExportJSON, Ch
     if (existingChannel) {
       logger.info(`Do not import channel ${existingChannel.name} that already exists on this PeerTube instance`)
     } else {
+      if (await loadReservedActorName(channelImportData.name)) {
+        throw new Error(`Cannot import channel ${channelImportData.name}: this name is reserved on this PeerTube instance`)
+      }
+
       const count = await VideoChannelModel.countByAccount(account.id)
       const maxChannels = CONFIG.VIDEO_CHANNELS.MAX_PER_USER
       if (count >= maxChannels) {

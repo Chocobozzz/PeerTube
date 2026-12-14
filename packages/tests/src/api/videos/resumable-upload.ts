@@ -293,6 +293,25 @@ describe('Test resumable upload', function () {
       await checkFileSize(uploadId, 0)
     })
 
+    it('Should check the quota again when completing parallel uploads', async function () {
+      this.timeout(60000)
+
+      const { userId, token, userChannelId: channelId } = await server.users.generate('quota_user')
+
+      const size = await buildSize(defaultFixture)
+      await server.users.update({ userId, videoQuota: Math.floor(size * 1.5) })
+
+      // Each upload fits in the quota when it starts
+      const uploadId1 = await prepareUpload({ token, channelId, originalName: 'quota1.mp4' })
+      const uploadId2 = await prepareUpload({ token, channelId, originalName: 'quota2.mp4' })
+
+      await sendChunks({ token, pathUploadId: uploadId1, expectedStatus: HttpStatusCode.OK_200 })
+      await sendChunks({ token, pathUploadId: uploadId2, expectedStatus: HttpStatusCode.PAYLOAD_TOO_LARGE_413 })
+
+      const { total } = await server.videos.listMyVideos({ token })
+      expect(total).to.equal(1)
+    })
+
     it('Should not have the same upload id with 2 different users', async function () {
       const originalName = 'toto.mp4'
       const lastModified = new Date().getTime()

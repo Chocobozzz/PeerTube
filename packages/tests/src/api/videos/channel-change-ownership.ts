@@ -29,6 +29,7 @@ describe('Test channel change ownership', function () {
   let lastRequestId: number
 
   let videoId: string
+  let liveId: string
   let playlistId: string
   let privatePlaylistId1: string
   let privatePlaylistId2: string
@@ -51,6 +52,16 @@ describe('Test channel change ownership', function () {
     {
       const { uuid } = await servers[0].videos.quickUpload({ name: 'video 1', channelId: id })
       videoId = uuid
+    }
+
+    {
+      await servers[0].config.enableLive({ allowReplay: false })
+
+      const { uuid } = await servers[0].live.create({
+        token: firstUserToken,
+        fields: { name: 'live', channelId: id, privacy: VideoPrivacy.PUBLIC }
+      })
+      liveId = uuid
     }
 
     {
@@ -208,9 +219,16 @@ describe('Test channel change ownership', function () {
   })
 
   it('Should be possible to accept the change of ownership from second user', async function () {
+    const { streamKey: oldStreamKey } = await servers[0].live.get({ token: firstUserToken, videoId: liveId })
+
     await command.acceptChannel({ token: secondUserToken, ownershipId: lastRequestId })
 
     await waitJobs(servers)
+
+    // The previous owner must not be able to stream on the lives of the channel
+    const { streamKey: newStreamKey } = await servers[0].live.get({ token: secondUserToken, videoId: liveId })
+    expect(newStreamKey).to.exist
+    expect(newStreamKey).to.not.equal(oldStreamKey)
   })
 
   it('Should have the owner of the channel updated', async function () {

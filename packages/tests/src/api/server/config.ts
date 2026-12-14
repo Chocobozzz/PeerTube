@@ -684,6 +684,29 @@ describe('Test config', function () {
       expect(data).to.deep.equal(buildNewCustomConfig(server))
     })
 
+    it('Should not persist keys that are not part of the custom configuration', async function () {
+      this.timeout(30000)
+
+      const newCustomConfig = {
+        ...buildNewCustomConfig(server),
+
+        security: {
+          poweredByHeader: { enabled: false }
+        }
+      }
+
+      await server.config.updateCustomConfig({ newCustomConfig })
+
+      await killallServers([ server ])
+      await server.run()
+
+      const res = await makeGetRequest({ url: server.url, path: '/api/v1/config', expectedStatus: HttpStatusCode.OK_200 })
+      expect(res.headers['x-powered-by']).to.equal('PeerTube')
+
+      const data = await server.config.getCustomConfig()
+      expect(data).to.deep.equal(buildNewCustomConfig(server))
+    })
+
     it('Should fetch the about information', async function () {
       const { instance } = await server.config.getAbout()
 

@@ -1,7 +1,9 @@
 import { LiveVideo, VideoState, type LiveVideoLatencyModeType } from '@peertube/peertube-models'
 import { CONFIG } from '@server/initializers/config.js'
 import { WEBSERVER } from '@server/initializers/constants.js'
+import { buildUUID } from '@peertube/peertube-node-utils'
 import {
+  MVideoLive,
   MVideoLiveVideoWithSetting,
   MVideoLiveVideoWithSettingSchedules,
   MVideoLiveWithSettingSchedules
@@ -136,6 +138,25 @@ export class VideoLiveModel extends SequelizeModel<VideoLiveModel> {
     }
 
     return VideoLiveModel.findOne<MVideoLiveWithSettingSchedules>(query)
+  }
+
+  static async regenerateStreamKeysOfChannel (channelId: number, transaction: Transaction) {
+    const lives = await VideoLiveModel.findAll<MVideoLive>({
+      include: [
+        {
+          model: VideoModel.unscoped(),
+          attributes: [],
+          required: true,
+          where: { channelId }
+        }
+      ],
+      transaction
+    })
+
+    for (const live of lives) {
+      live.streamKey = buildUUID()
+      await live.save({ transaction })
+    }
   }
 
   static loadByVideoIdFull (videoId: number) {
