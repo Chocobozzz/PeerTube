@@ -1113,7 +1113,13 @@ export const ACTIVITY_PUB = {
     MAX_BODY_SIZE: 256 * 1024,
     CANONIZE_TIMEOUT: 1000 * 5, // 5 seconds
     // The worker thread checking the signature is killed after this delay (queue time included)
-    WORKER_TIMEOUT: 1000 * 10 // 10 seconds
+    WORKER_TIMEOUT: 1000 * 10, // 10 seconds
+    // Remote contexts are fetched and checked before sending the body to the worker
+    MAX_REMOTE_CONTEXTS: 5,
+    REMOTE_CONTEXT_FETCH_TIMEOUT: 1000 * 5, // 5 seconds
+    REMOTE_CONTEXT_MAX_SIZE_KB: 256,
+    REMOTE_CONTEXT_CACHE_TTL: 1000 * 3600, // 1 hour
+    REMOTE_CONTEXT_FAILURE_CACHE_TTL: 1000 * 60 * 5 // 5 minutes
   },
   ACTOR_REFRESH_INTERVAL: 3600 * 24 * 1000 * 2, // 2 days
   ACTOR_KIND_CONFLICT_REFRESH_INTERVAL: 60 * 10 * 1000, // 10 minutes

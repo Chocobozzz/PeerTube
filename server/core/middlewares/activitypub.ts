@@ -264,7 +264,12 @@ async function checkJsonLDSignature (req: Request, res: Response) {
       }
 
       logger.warn('Cannot check JSON-LD signature of %s.', creator, { err })
-      verified = false
+
+      res.fail({
+        status: HttpStatusCode.SERVICE_UNAVAILABLE_503,
+        message: 'Cannot check JSON-LD signature, retry later'
+      })
+      return false
     }
 
     if (verified !== true) {

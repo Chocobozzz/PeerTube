@@ -62,6 +62,25 @@ const STATIC_CACHE = {
   }
 }
 
+export type JsonLDRemoteContexts = Record<string, any>
+
+export function isPinnedJsonLDContext (url: string) {
+  return Object.hasOwn(STATIC_CACHE, url)
+}
+
+export function buildUntrustedJsonLDDocumentLoader (remoteContexts: JsonLDRemoteContexts = {}) {
+  return (url: string) => {
+    let document: any
+
+    if (Object.hasOwn(STATIC_CACHE, url)) document = STATIC_CACHE[url]
+    else if (Object.hasOwn(remoteContexts, url)) document = remoteContexts[url]
+    else return Promise.reject(new Error(`JSON-LD document ${url} is neither pinned nor prefetched`))
+
+    return Promise.resolve({ contextUrl: null, document, documentUrl: url })
+  }
+}
+
+// Default document loader, only used to process our own objects
 const remoteContextCache = new LRUCache<string, any>({
   max: 100,
   ttl: 3600 * 1000 // 1 hour
