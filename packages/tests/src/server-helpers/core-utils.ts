@@ -8,6 +8,8 @@ import {
   parseChapters,
   redactRTMPStreamKeys,
   redactSignedUrls,
+  redactUrlCredentials,
+  redactUrlSecrets,
   sliceWithoutSplittingSurrogates,
   timeToInt
 } from '@peertube/peertube-core-utils'
@@ -404,6 +406,31 @@ describe('Redact signed URLs', function () {
   it('Should not change a text without signed URLs', function () {
     expect(redactSignedUrls('/var/www/peertube/storage/tmp/video.mp4')).to.equal('/var/www/peertube/storage/tmp/video.mp4')
     expect(redactSignedUrls(undefined)).to.be.undefined
+  })
+})
+
+describe('Redact URL credentials', function () {
+  it('Should redact the credentials of URLs', function () {
+    expect(redactUrlCredentials(`yt-dlp --proxy 'http://user:s3cret@proxy.example.com:8080' -- https://example.com/video`))
+      .to.equal(`yt-dlp --proxy 'http://REDACTED@proxy.example.com:8080' -- https://example.com/video`)
+
+    expect(redactUrlCredentials('socks5://user@127.0.0.1:1080 and https://a:b@example.com/path?c=d@e'))
+      .to.equal('socks5://REDACTED@127.0.0.1:1080 and https://REDACTED@example.com/path?c=d@e')
+
+    // Unencoded "@" in the password
+    expect(redactUrlCredentials('http://user:p@ss@proxy.example.com')).to.equal('http://REDACTED@proxy.example.com')
+  })
+
+  it('Should not change a text without URL credentials', function () {
+    const text = 'ERROR: [generic] video: Unable to download https://example.com/a@b and contact admin@example.com'
+
+    expect(redactUrlCredentials(text)).to.equal(text)
+    expect(redactUrlCredentials(undefined)).to.be.undefined
+  })
+
+  it('Should redact URL credentials with the other URL secrets', function () {
+    expect(redactUrlSecrets('https://user:pass@example.com/a.mp4?X-Amz-Signature=abc'))
+      .to.equal('https://REDACTED@example.com/a.mp4?X-Amz-Signature=REDACTED')
   })
 })
 

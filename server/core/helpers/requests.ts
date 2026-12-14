@@ -1,4 +1,5 @@
 import { signAsDraftToRequest } from '@misskey-dev/node-http-message-signatures'
+import { redactUrlCredentials } from '@peertube/peertube-core-utils'
 import { pipelinePromise } from '@peertube/peertube-node-utils'
 import { CONFIG } from '@server/initializers/config.js'
 import CacheableLookup from 'cacheable-lookup'
@@ -270,7 +271,7 @@ export function getProxyAgent () {
 
   const proxy = getProxy()
 
-  logger.info('Using proxy %s.', proxy)
+  logger.info('Using proxy %s.', redactUrlCredentials(proxy))
 
   const proxyAgentOptions = {
     keepAlive: true,
@@ -308,7 +309,7 @@ export function buildRequestError (error: RequestError) {
   }
 
   if (error.options) {
-    newError.requestHeaders = error.options.headers
+    newError.requestHeaders = redactSensitiveHeaders(error.options.headers)
     newError.requestUrl = error.options.url
     newError.requestMethod = error.options.method
   }
@@ -322,6 +323,22 @@ export function buildRequestError (error: RequestError) {
 
 function getUserAgent () {
   return `PeerTube/${PEERTUBE_VERSION} (+${WEBSERVER.URL})`
+}
+
+const SENSITIVE_REQUEST_HEADERS = new Set([ 'authorization', 'proxy-authorization', 'cookie' ])
+
+function redactSensitiveHeaders (headers: Record<string, unknown>) {
+  if (!headers) return headers
+
+  const result: Record<string, unknown> = {}
+
+  for (const [ key, value ] of Object.entries(headers)) {
+    result[key] = SENSITIVE_REQUEST_HEADERS.has(key.toLowerCase())
+      ? 'REDACTED'
+      : value
+  }
+
+  return result
 }
 
 function buildGotOptions (options: PeerTubeRequestOptions): OptionsOfUnknownResponseBodyWrapped {

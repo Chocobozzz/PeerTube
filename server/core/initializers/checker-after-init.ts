@@ -10,6 +10,7 @@ import { getBrowseVideosDefaultScopeError, getBrowseVideosDefaultSortError } fro
 import { areInstanceTranslationsValid, isInstanceTranslationValid } from '../helpers/custom-validators/config.js'
 import { isArray } from '../helpers/custom-validators/misc.js'
 import { createLogger } from '../helpers/logger.js'
+import { getProxy, isProxyEnabled } from '../helpers/proxy.js'
 import {
   getObjectStorageFileConfig,
   getPrunableObjectStorageLocationConflicts,
@@ -60,6 +61,7 @@ function checkConfig () {
   checkStorageConfig()
   checkTranscodingConfig()
   checkImportConfig()
+  checkProxyConfig()
   checkBroadcastMessageConfig()
   checkSearchConfig()
   checkLiveConfig()
@@ -385,6 +387,34 @@ function checkTranscodingConfig () {
 function checkImportConfig () {
   if (CONFIG.IMPORT.VIDEO_CHANNEL_SYNCHRONIZATION.ENABLED && !CONFIG.IMPORT.VIDEOS.HTTP) {
     throw new Error('You need to enable HTTP import to allow synchronization')
+  }
+
+  const importProxies = CONFIG.IMPORT.VIDEOS.HTTP.PROXIES
+  if (isArray(importProxies)) {
+    for (const proxy of importProxies) {
+      checkProxyCredentials(proxy, 'import.videos.http.proxies')
+    }
+  }
+}
+
+function checkProxyConfig () {
+  if (isProxyEnabled()) checkProxyCredentials(getProxy(), 'HTTP_PROXY/HTTPS_PROXY environment variable')
+}
+
+function checkProxyCredentials (proxy: string, name: string) {
+  if (typeof proxy !== 'string') return
+
+  const schemeIndex = proxy.indexOf('://')
+  const authority = schemeIndex === -1
+    ? proxy
+    : proxy.slice(schemeIndex + 3)
+
+  const atIndex = authority.lastIndexOf('@')
+  if (atIndex === -1) return
+
+  // Cannot be redacted from logs
+  if (/[\s/?#]/.test(authority.slice(0, atIndex))) {
+    throw new Error(`Proxy credentials in ${name} must be percent-encoded (they contain whitespace, "/", "?" or "#")`)
   }
 }
 

@@ -1,6 +1,5 @@
 import { VideoResolutionType } from '@peertube/peertube-models'
 import { CONFIG } from '@server/initializers/config.js'
-import { ExecaError } from 'execa'
 import { move, pathExists, remove } from 'fs-extra/esm'
 import { join } from 'path'
 import { inspect } from 'util'
@@ -9,7 +8,7 @@ import { isResolvingToUnicastOnly } from '../dns.js'
 import { t } from '../i18n.js'
 import { createLogger } from '../logger.js'
 import { generateVideoImportTmpPath } from '../utils.js'
-import { YoutubeDLCLI } from './youtube-dl-cli.js'
+import { YoutubeDLCLI, YoutubeDLCLIError } from './youtube-dl-cli.js'
 import { YoutubeDLInfo, YoutubeDLInfoBuilder } from './youtube-dl-info-builder.js'
 
 const logger = createLogger('youtube-dl')
@@ -71,7 +70,7 @@ export class YoutubeDlImportError extends Error {
   }
 
   private getStderr () {
-    const stderr = (this.cause as ExecaError)?.stderr
+    const stderr = (this.cause as YoutubeDLCLIError)?.stderr
 
     if (typeof stderr === 'string') return stderr
 
@@ -134,11 +133,9 @@ export class YoutubeDLWrapper {
 
       return infoBuilder.getInfo()
     } catch (err) {
-      throw YoutubeDlImportError.fromError({
-        err,
-        message: t(`Cannot get info from {targetUrl}`, userLanguage, { targetUrl: this.url }),
-        code: YoutubeDlImportErrorCode.FETCH_ERROR
-      })
+      if (err instanceof YoutubeDlImportError) throw err
+
+      throw this.buildFetchError({ err, userLanguage, message: t(`Cannot get info from {targetUrl}`, userLanguage, { targetUrl: this.url }) })
     }
   }
 
@@ -152,11 +149,17 @@ export class YoutubeDLWrapper {
 
     const youtubeDL = await YoutubeDLCLI.safeGet({ cookiesPath: this.cookiesPath })
 
-    const list = await youtubeDL.getListInfo({
-      url: this.url,
-      latestVideosCount: options.latestVideosCount,
-      processOptions
-    })
+    let list: Awaited<ReturnType<YoutubeDLCLI['getListInfo']>>
+
+    try {
+      list = await youtubeDL.getListInfo({
+        url: this.url,
+        latestVideosCount: options.latestVideosCount,
+        processOptions
+      })
+    } catch (err) {
+      throw this.buildFetchError({ err, userLanguage, message: t(`Cannot get list info from {targetUrl}`, userLanguage, { targetUrl: this.url }) })
+    }
 
     if (!Array.isArray(list)) {
       logger.debug(`List info from youtube-dl is not an array for ${this.url}.`, { info: inspect(list) })
@@ -257,6 +260,29 @@ export class YoutubeDLWrapper {
 
       throw err
     }
+  }
+
+  // Users only see this message: add the reason given by youtube-dl
+  private buildFetchError (options: {
+    err: Error
+    userLanguage: string
+    message: string
+  }) {
+    const { err, userLanguage, message } = options
+
+    const importError = YoutubeDlImportError.fromError({ err, message, code: YoutubeDlImportErrorCode.FETCH_ERROR })
+
+    if (importError.isRateLimitError()) {
+      importError.message = t(
+        `{targetUrl} refuses requests from this PeerTube instance for now (rate limited). Please try again later.`,
+        userLanguage,
+        { targetUrl: this.url }
+      )
+    } else if (err instanceof YoutubeDLCLIError) {
+      importError.message += ` (${err.message})`
+    }
+
+    return importError
   }
 
   private async guessVideoPathWithExtension (tmpPath: string, sourceExt: string) {
