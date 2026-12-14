@@ -11,6 +11,7 @@ import {
   VideoStudioCommand,
   waitJobs
 } from '@peertube/peertube-server-commands'
+import { checkTmpIsEmpty } from '@tests/shared/directories.js'
 import { SQLCommand } from '@tests/shared/sql-command.js'
 import { expect } from 'chai'
 
@@ -420,6 +421,41 @@ describe('Test video studio API validator', function () {
       it('Should fail with a file that does not contain video stream', async function () {
         await addIntroOutro('add-intro', 'sample.ogg')
         await addIntroOutro('add-outro', 'sample.ogg')
+      })
+
+      it('Should fail with a file that cannot be probed, without keeping it', async function () {
+        await addIntroOutro('add-intro', 'video_short_fake.webm')
+        await addIntroOutro('add-outro', 'video_short_fake.webm')
+
+        await checkTmpIsEmpty(server)
+      })
+
+      it('Should check rights before probing the file', async function () {
+        await command.createEditionTasks({
+          token: userAccessToken,
+          videoId: videoUUID,
+          tasks: [ { name: 'add-intro', options: { file: 'video_short_fake.webm' } } ],
+          expectedStatus: HttpStatusCode.FORBIDDEN_403
+        })
+
+        await checkTmpIsEmpty(server)
+      })
+
+      it('Should refuse several files for the same task, without keeping them', async function () {
+        const fieldname = 'tasks[0][options][file]'
+
+        const req = makeUploadRequest({
+          url: server.url,
+          path: '/api/v1/videos/' + videoUUID + '/studio/edit',
+          token: server.accessToken,
+          fields: { tasks: [ { name: 'add-intro' } ] },
+          attaches: { [fieldname]: 'video_very_short_240p.mp4' },
+          expectedStatus: HttpStatusCode.BAD_REQUEST_400
+        })
+
+        await req.attach(fieldname, buildAbsoluteFixturePath('video_very_short_240p.mp4'))
+
+        await checkTmpIsEmpty(server)
       })
 
       it('Should succeed with the correct params', async function () {

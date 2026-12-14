@@ -113,6 +113,10 @@ export function buildInputHttpOptions (input: unknown): string[] {
   return [ '-short_seek_size', HTTP_SHORT_SEEK_SIZE + '' ]
 }
 
+export function buildImageInputFormatWhitelistOptions (): string[] {
+  return [ '-format_whitelist', IMAGE_INPUT_FORMATS.join(',') ]
+}
+
 function isLocalFileInput (input: string) {
   if (/^file:/i.test(input)) return true
   // Windows drive letter

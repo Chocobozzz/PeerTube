@@ -3,7 +3,7 @@ import { VideoResolution, VideoResolutionType } from '@peertube/peertube-models'
 import { CONFIG } from '@server/initializers/config.js'
 import { execa, Options as ExecaNodeOptions } from 'execa'
 import { ensureDir, pathExists } from 'fs-extra/esm'
-import { chmod, writeFile } from 'fs/promises'
+import { chmod, readdir, stat, writeFile } from 'fs/promises'
 import { dirname, join } from 'path'
 import { REQUEST_TIMEOUTS } from '../../initializers/constants.js'
 import { createLogger } from '../logger.js'
@@ -15,6 +15,8 @@ const logger = createLogger('youtube-dl')
 type ProcessOptions = Pick<ExecaNodeOptions, 'cwd' | 'maxBuffer'>
 
 const youtubeDLBinaryPath = join(CONFIG.STORAGE.BIN_DIR, CONFIG.IMPORT.VIDEOS.HTTP.YOUTUBE_DL_RELEASE.NAME)
+
+const YOUTUBE_DL_SIZE_CHECK_INTERVAL_MS = 2000
 
 export class YoutubeDLCLI {
   static async safeGet (options: { cookiesPath?: string } = {}) {
@@ -125,14 +127,21 @@ export class YoutubeDLCLI {
     let args = options.additionalYoutubeDLArgs || []
     args = args.concat([ '--merge-output-format', 'mp4', '-f', options.format, '-o', options.output ])
 
+    let maxDirectorySize: { directory: string, maxBytes: number }
+
     if (Number.isFinite(options.maxFileSize)) {
       args = args.concat([ '--max-filesize', Math.max(0, Math.floor(options.maxFileSize)) + '' ])
+
+      // youtube-dl only checks the Content-Length header of the response
+      // Video and audio are downloaded separately and then merged: allow twice the size
+      maxDirectorySize = { directory: dirname(options.output), maxBytes: Math.max(0, options.maxFileSize) * 2 }
     }
 
     return this.run({
       url: options.url,
       processOptions: options.processOptions,
       timeout: options.timeout,
+      maxDirectorySize,
       args
     })
   }
@@ -142,12 +151,13 @@ export class YoutubeDLCLI {
     format: string
     processOptions: ProcessOptions
     additionalYoutubeDLArgs?: string[]
+    timeout?: number
   }) {
-    const { url, format, additionalYoutubeDLArgs = [], processOptions } = options
+    const { url, format, additionalYoutubeDLArgs = [], processOptions, timeout } = options
 
     const completeArgs = additionalYoutubeDLArgs.concat([ '--dump-json', '-f', format ])
 
-    const data = await this.run({ url, args: completeArgs, processOptions })
+    const data = await this.run({ url, args: completeArgs, processOptions, timeout })
     if (!data) return undefined
 
     const info = data.map(d => JSON.parse(d))
@@ -190,12 +200,13 @@ export class YoutubeDLCLI {
     url: string
     format: 'vtt'
     processOptions: ProcessOptions
+    timeout?: number
   }) {
-    const { url, format, processOptions } = options
+    const { url, format, processOptions, timeout } = options
 
     const args = [ '--skip-download', '--all-subs', `--sub-format=${format}` ]
 
-    const data = await this.run({ url, args, processOptions })
+    const data = await this.run({ url, args, processOptions, timeout })
     const files: string[] = []
 
     const skipString = '[info] Writing video subtitles to: '
@@ -215,9 +226,11 @@ export class YoutubeDLCLI {
     url: string
     args: string[]
     timeout?: number
+    // Kill youtube-dl if the files of this directory exceed this size
+    maxDirectorySize?: { directory: string, maxBytes: number }
     processOptions: ProcessOptions
   }) {
-    const { url, args, timeout, processOptions } = options
+    const { url, args, timeout, maxDirectorySize, processOptions } = options
 
     let completeArgs = this.wrapWithJSRuntimeOptions(args)
     completeArgs = this.wrapWithProxyOptions(completeArgs)
@@ -231,11 +244,47 @@ export class YoutubeDLCLI {
 
     const subProcess = execa(subProcessBinary, subProcessArgs, processOptions)
 
-    if (timeout) {
-      setTimeout(() => subProcess.kill(), timeout)
-    }
+    const timer = timeout
+      ? setTimeout(() => subProcess.kill(), timeout)
+      : undefined
 
-    const output = await subProcess
+    let sizeExceeded = false
+    let checkingSize = false
+    const sizeInterval = maxDirectorySize
+      ? setInterval(() => {
+        if (checkingSize) return
+        checkingSize = true
+
+        getDirectorySize(maxDirectorySize.directory)
+          .then(size => {
+            if (size <= maxDirectorySize.maxBytes) return
+
+            sizeExceeded = true
+            subProcess.kill()
+          })
+          .catch(err => logger.debug('Cannot get size of youtube-dl directory %s.', maxDirectorySize.directory, { err }))
+          .finally(() => {
+            checkingSize = false
+          })
+      }, YOUTUBE_DL_SIZE_CHECK_INTERVAL_MS)
+      : undefined
+
+    let output: Awaited<typeof subProcess>
+
+    try {
+      output = await subProcess
+    } catch (err) {
+      if (sizeExceeded) {
+        throw new Error(`The user video quota is exceeded: youtube-dl downloaded more than ${maxDirectorySize.maxBytes} bytes`, {
+          cause: err
+        })
+      }
+
+      throw err
+    } finally {
+      if (timer) clearTimeout(timer)
+      if (sizeInterval) clearInterval(sizeInterval)
+    }
 
     logger.debug('Run youtube-dl command.', { command: output.command })
 
@@ -296,4 +345,18 @@ export class YoutubeDLCLI {
 
     return args
   }
+}
+
+// ---------------------------------------------------------------------------
+
+async function getDirectorySize (directory: string) {
+  let size = 0
+
+  for (const file of await readdir(directory, { withFileTypes: true })) {
+    if (!file.isFile()) continue
+
+    size += (await stat(join(directory, file.name))).size
+  }
+
+  return size
 }

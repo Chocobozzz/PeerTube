@@ -1,5 +1,6 @@
 import { Readable, Writable } from 'stream'
 import { FFmpegCommandWrapper, FFmpegCommandWrapperOptions } from './ffmpeg-command-wrapper.js'
+import { buildImageInputFormatWhitelistOptions } from './ffmpeg-utils.js'
 
 export class FFmpegContainer {
   private readonly commandWrapper: FFmpegCommandWrapper
@@ -28,6 +29,8 @@ export class FFmpegContainer {
 
     if (coverPath) {
       command.addInput(coverPath)
+        // The cover may be a remote file
+        .inputOptions(buildImageInputFormatWhitelistOptions())
       command.outputOption('-map ' + inputs.length)
     }
 

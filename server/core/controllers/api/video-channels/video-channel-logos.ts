@@ -18,8 +18,8 @@ const videoChannelLogosRouter = express.Router()
 videoChannelLogosRouter.post(
   '/:handle/avatar/pick',
   authenticate,
-  reqAvatarFile,
   asyncMiddleware(videoChannelsHandleValidatorFactory({ checkIsLocal: true, checkCanManage: true, checkIsOwner: false })),
+  reqAvatarFile,
   updateAvatarValidator,
   asyncMiddleware(updateVideoChannelAvatar)
 )
@@ -27,8 +27,8 @@ videoChannelLogosRouter.post(
 videoChannelLogosRouter.post(
   '/:handle/banner/pick',
   authenticate,
-  reqBannerFile,
   asyncMiddleware(videoChannelsHandleValidatorFactory({ checkIsLocal: true, checkCanManage: true, checkIsOwner: false })),
+  reqBannerFile,
   updateBannerValidator,
   asyncMiddleware(updateVideoChannelBanner)
 )

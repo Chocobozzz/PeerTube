@@ -17,7 +17,7 @@ import { uuidToShort } from '@peertube/peertube-node-utils'
 import { createAnyReqFiles } from '@server/helpers/express-utils.js'
 import { guessLanguageFromReq } from '@server/helpers/i18n.js'
 import { CONFIG } from '@server/initializers/config.js'
-import { MIMETYPES, VIDEO_FILTERS } from '@server/initializers/constants.js'
+import { CONSTRAINTS_FIELDS, MIMETYPES, VIDEO_FILTERS } from '@server/initializers/constants.js'
 import { auditLog, buildVideoStudioEditionAuditEntity, getAuditActorFromRes } from '@server/lib/audit-log/index.js'
 import { createVideoDuplicate } from '@server/lib/video-duplicate/index.js'
 import {
@@ -34,6 +34,8 @@ import express from 'express'
 import { asyncMiddleware, authenticate, videoStudioAddEditionValidator } from '../../../middlewares/index.js'
 
 const studioRouter = express.Router()
+
+const acceptedTaskFiles = new WeakMap<express.Request, Set<string>>()
 
 const tasksFiles = createAnyReqFiles(
   MIMETYPES.VIDEO.MIMETYPE_EXT,
@@ -57,11 +59,21 @@ const tasksFiles = createAnyReqFiles(
       [ 'add-intro', 'add-outro', 'add-watermark' ].includes(task.name) &&
       file.fieldname === buildTaskFileFieldname(indice)
     ) {
+      let accepted = acceptedTaskFiles.get(req)
+      if (!accepted) {
+        accepted = new Set()
+        acceptedTaskFiles.set(req, accepted)
+      }
+
+      if (accepted.has(file.fieldname)) return cb(buildBadRequestError('Duplicate file for ' + file.fieldname))
+
+      accepted.add(file.fieldname)
       return cb(null, true)
     }
 
     return cb(null, false)
-  }
+  },
+  { files: CONSTRAINTS_FIELDS.VIDEO_STUDIO.TASKS.max }
 )
 
 studioRouter.post(

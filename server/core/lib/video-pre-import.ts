@@ -10,6 +10,7 @@ import {
   VideoPrivacy,
   VideoState
 } from '@peertube/peertube-models'
+import { buildUUID } from '@peertube/peertube-node-utils'
 import { isVTTFileValid } from '@server/helpers/custom-validators/video-captions.js'
 import { isVideoFileExtnameValid } from '@server/helpers/custom-validators/videos.js'
 import { isResolvingToUnicastOnly } from '@server/helpers/dns.js'
@@ -41,7 +42,8 @@ import {
   MVideoWithBlacklistLight
 } from '@server/types/models/index.js'
 import express from 'express'
-import { remove } from 'fs-extra/esm'
+import { ensureDir, remove } from 'fs-extra/esm'
+import { join } from 'path'
 import { getLocalVideoActivityPubUrl } from './activitypub/url.js'
 import { createLocalVideoThumbnailsFromImage, createLocalVideoThumbnailsFromUrl } from './thumbnail.js'
 import { createLocalCaption } from './video-captions.js'
@@ -357,8 +359,13 @@ async function processYoutubeSubtitles (options: {
 }) {
   const { youtubeDL, targetUrl, video, userLanguage } = options
 
+  // youtube-dl may write any number of files, and leave partial files when it fails
+  const directory = join(CONFIG.STORAGE.TMP_DIR, 'youtube-dl-subtitles-' + buildUUID())
+
   try {
-    const subtitles = await youtubeDL.getSubtitles({ userLanguage })
+    await ensureDir(directory)
+
+    const subtitles = await youtubeDL.getSubtitles({ userLanguage, directory })
 
     logger.info('Found %s subtitles candidates from youtube-dl import %s.', subtitles.length, targetUrl)
 
@@ -380,6 +387,9 @@ async function processYoutubeSubtitles (options: {
     }
   } catch (err) {
     logger.warn('Cannot get video subtitles.', { err })
+  } finally {
+    await remove(directory)
+      .catch(err => logger.error('Cannot remove youtube-dl subtitles directory %s.', directory, { err }))
   }
 }
 

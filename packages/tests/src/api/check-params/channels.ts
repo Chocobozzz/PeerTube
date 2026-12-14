@@ -15,6 +15,7 @@ import {
   setAccessTokensToServers
 } from '@peertube/peertube-server-commands'
 import { checkBadCountPagination, checkBadSort, checkBadStartPagination } from '@tests/shared/checks.js'
+import { checkTmpIsEmpty } from '@tests/shared/directories.js'
 import { expect } from 'chai'
 
 describe('Test video channels API validator', function () {
@@ -371,6 +372,32 @@ describe('Test video channels API validator', function () {
           expectedStatus: HttpStatusCode.UNAUTHORIZED_401
         })
       }
+    })
+
+    it('Should fail with another user or an unknown channel, without keeping the uploaded file', async function () {
+      for (const type of types) {
+        const attaches = { [type + 'file']: buildAbsoluteFixturePath('avatar.png') }
+
+        await makeUploadRequest({
+          url: server.url,
+          path: `${path}/${type}/pick`,
+          token: userInfo.accessToken,
+          fields: {},
+          attaches,
+          expectedStatus: HttpStatusCode.FORBIDDEN_403
+        })
+
+        await makeUploadRequest({
+          url: server.url,
+          path: `${videoChannelPath}/unknown_channel/${type}/pick`,
+          token: server.accessToken,
+          fields: {},
+          attaches,
+          expectedStatus: HttpStatusCode.NOT_FOUND_404
+        })
+      }
+
+      await checkTmpIsEmpty(server)
     })
 
     it('Should succeed with the correct params', async function () {

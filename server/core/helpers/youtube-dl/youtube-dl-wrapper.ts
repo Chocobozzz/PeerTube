@@ -1,14 +1,15 @@
 import { VideoResolutionType } from '@peertube/peertube-models'
+import { buildUUID } from '@peertube/peertube-node-utils'
 import { CONFIG } from '@server/initializers/config.js'
+import { REQUEST_TIMEOUTS } from '@server/initializers/constants.js'
 import { ExecaError } from 'execa'
-import { move, pathExists, remove } from 'fs-extra/esm'
-import { join } from 'path'
+import { ensureDir, move, pathExists, remove } from 'fs-extra/esm'
+import { extname, join } from 'path'
 import { inspect } from 'util'
 import { isVideoFileExtnameValid } from '../custom-validators/videos.js'
 import { isResolvingToUnicastOnly } from '../dns.js'
 import { t } from '../i18n.js'
 import { createLogger } from '../logger.js'
-import { generateVideoImportTmpPath } from '../utils.js'
 import { YoutubeDLCLI } from './youtube-dl-cli.js'
 import { YoutubeDLInfo, YoutubeDLInfoBuilder } from './youtube-dl-info-builder.js'
 
@@ -113,7 +114,8 @@ export class YoutubeDLWrapper {
         url: this.url,
         format: YoutubeDLCLI.getYoutubeDLVideoFormat(this.enabledResolutions, this.useBestFormat),
         additionalYoutubeDLArgs: youtubeDLArgs,
-        processOptions
+        processOptions,
+        timeout: REQUEST_TIMEOUTS.YOUTUBE_DL_INFO
       })
 
       if (!info) {
@@ -170,16 +172,22 @@ export class YoutubeDLWrapper {
     return list.map(info => info.webpage_url)
   }
 
-  async getSubtitles (options: { userLanguage: string }): Promise<YoutubeDLSubs> {
-    const { userLanguage } = options
+  async getSubtitles (options: {
+    userLanguage: string
+    directory: string
+  }): Promise<YoutubeDLSubs> {
+    const { userLanguage, directory: cwd } = options
 
     await this.checkUnicastOrThrow(userLanguage)
 
-    const cwd = CONFIG.STORAGE.TMP_DIR
-
     const youtubeDL = await YoutubeDLCLI.safeGet({ cookiesPath: this.cookiesPath })
 
-    const files = await youtubeDL.getSubs({ url: this.url, format: 'vtt', processOptions: { cwd } })
+    const files = await youtubeDL.getSubs({
+      url: this.url,
+      format: 'vtt',
+      processOptions: { cwd },
+      timeout: REQUEST_TIMEOUTS.YOUTUBE_DL_SUBTITLES
+    })
     if (!files) return []
 
     logger.debug('Get subtitles from youtube dl.', { url: this.url, files })
@@ -211,14 +219,18 @@ export class YoutubeDLWrapper {
 
     await this.checkUnicastOrThrow(userLanguage)
 
+    const directory = join(CONFIG.STORAGE.TMP_DIR, 'youtube-dl-import-' + buildUUID())
+
     // Leave empty the extension, youtube-dl will add it
-    const pathWithoutExtension = generateVideoImportTmpPath(this.url, '')
+    const pathWithoutExtension = join(directory, 'video')
 
     logger.info('Importing youtubeDL video %s to %s', this.url, pathWithoutExtension)
 
-    const youtubeDL = await YoutubeDLCLI.safeGet({ cookiesPath: this.cookiesPath })
-
     try {
+      await ensureDir(directory)
+
+      const youtubeDL = await YoutubeDLCLI.safeGet({ cookiesPath: this.cookiesPath })
+
       const output = await youtubeDL.download({
         url: this.url,
         format: YoutubeDLCLI.getYoutubeDLVideoFormat(this.enabledResolutions, this.useBestFormat),
@@ -245,17 +257,14 @@ export class YoutubeDLWrapper {
         throw new Error(`Cannot find the file downloaded by youtube-dl for ${this.url}`)
       }
 
-      return path
-    } catch (err) {
-      this.guessVideoPathWithExtension(pathWithoutExtension, fileExt)
-        .then(path => {
-          logger.debug('Error in youtube-dl import, deleting file if exists.', { err, pathToDelete: path })
+      // The caller removes this file
+      const destination = join(CONFIG.STORAGE.TMP_DIR, buildUUID() + '-import' + extname(path))
+      await move(path, destination)
 
-          if (path) return remove(path)
-        })
-        .catch(innerErr => logger.error('Cannot remove file in youtubeDL error.', { innerErr }))
-
-      throw err
+      return destination
+    } finally {
+      await remove(directory)
+        .catch(err => logger.error('Cannot remove youtube-dl directory %s.', directory, { err }))
     }
   }
 
