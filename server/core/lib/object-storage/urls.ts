@@ -1,6 +1,7 @@
 import { CONFIG } from '@server/initializers/config.js'
 import { OBJECT_STORAGE_PROXY_PATHS, WEBSERVER } from '@server/initializers/constants.js'
 import { MVideoUUID } from '@server/types/models/index.js'
+import { getObjectStorageFileConfig, ObjectStorageSection } from './config.js'
 import { BucketInfo, buildKey, getEndpoint, objectStorageLogger as logger } from './shared/index.js'
 
 // ---------------------------------------------------------------------------
@@ -10,6 +11,25 @@ export function buildObjectStoragePublicFileUrl (options: {
   key: string
 }) {
   return buildBaseUrl(options.bucket) + buildKey(options.key, options.bucket)
+}
+
+export function buildObjectStoragePublicOrigins (sections: ObjectStorageSection[]) {
+  if (CONFIG.OBJECT_STORAGE.ENABLED !== true) return []
+
+  const origins = new Set<string>()
+
+  for (const section of sections) {
+    const baseUrl = buildBaseUrl(getObjectStorageFileConfig(section))
+    if (!baseUrl) continue
+
+    try {
+      origins.add(new URL(baseUrl).origin)
+    } catch {
+      logger.warn(`Cannot parse public URL ${baseUrl} of object storage section ${section}`)
+    }
+  }
+
+  return [ ...origins ]
 }
 
 // ---------------------------------------------------------------------------
