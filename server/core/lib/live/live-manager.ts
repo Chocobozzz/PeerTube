@@ -170,7 +170,7 @@ class LiveManager {
 
         session.inputOriginLocalUrl = 'rtmp://127.0.0.1:' + CONFIG.LIVE.RTMP.PORT
         session.inputOriginPublicUrl = WEBSERVER.RTMP_URL
-        session.run()
+        this.runRTMPSession(session)
       })
 
       this.rtmpServer.on('error', err => {
@@ -194,7 +194,7 @@ class LiveManager {
 
         session.inputOriginLocalUrl = 'rtmps://127.0.0.1:' + CONFIG.LIVE.RTMPS.PORT
         session.inputOriginPublicUrl = WEBSERVER.RTMPS_URL
-        session.run()
+        this.runRTMPSession(session)
       })
 
       this.rtmpsServer.on('error', err => {
@@ -203,6 +203,29 @@ class LiveManager {
 
       this.rtmpsServer.listen(CONFIG.LIVE.RTMPS.PORT, CONFIG.LIVE.RTMPS.HOSTNAME)
     }
+  }
+
+  // node-media-server doesn't catch errors thrown when handling packets of an RTMP client
+  private runRTMPSession (session: NodeRtmpSession) {
+    const onSocketData = session.onSocketData
+
+    session.onSocketData = function (this: NodeRtmpSession, data: Buffer) {
+      try {
+        return onSocketData.call(this, data)
+      } catch (err) {
+        logger.warn('Error in RTMP session %s, closing it.', this.id, { err })
+
+        try {
+          this.stop()
+        } catch (stopErr) {
+          logger.error('Cannot stop RTMP session %s.', this.id, { err: stopErr })
+
+          this.socket.destroy()
+        }
+      }
+    }
+
+    session.run()
   }
 
   stop () {
