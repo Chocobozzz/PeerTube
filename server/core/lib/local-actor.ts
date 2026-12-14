@@ -1,7 +1,8 @@
 import { ActivityPubActorType, ActorImageType, ActorImageType_Type, FileStorage, FileStorageType } from '@peertube/peertube-models'
 import { buildUUID, getLowercaseExtension } from '@peertube/peertube-node-utils'
 import { processImage, processImagesOrCleanup } from '@server/helpers/image-utils.js'
-import { storeCommonFile, withLocalCommonFile } from '@server/lib/object-storage/common-files.js'
+import { createLogger } from '@server/helpers/logger.js'
+import { removeCommonFileObjectStorage, storeCommonFile, withLocalCommonFile } from '@server/lib/object-storage/common-files.js'
 import { ActorReservedModel } from '@server/models/actor/actor-reserved.js'
 import { ActorModel } from '@server/models/actor/actor.js'
 import { remove } from 'fs-extra/esm'
@@ -13,6 +14,8 @@ import { ACTOR_IMAGES_SIZE, WEBSERVER } from '../initializers/constants.js'
 import { MAccountDefault, MActor, MChannelDefault } from '../types/models/index.js'
 import { deleteActorImages, updateActorImages } from './activitypub/actors/index.js'
 import { sendUpdateActor } from './activitypub/send/index.js'
+
+const logger = createLogger()
 
 export function buildActorInstance (type: ActivityPubActorType, url: string, preferredUsername: string) {
   return new ActorModel({
@@ -78,9 +81,8 @@ export async function regenerateActorImageFiles (options: {
   if (!image) return
 
   return withLocalCommonFile('avatars', image, async physicalFilePath => {
-    // Keep the original image if generation fails, since it is still used by the actor
+    // Keep the original image: it is still used by the actor until the new images are saved, that remove the old ones
     const processedImages = await generateActorImageSizes(physicalFilePath, type)
-    await remove(physicalFilePath)
 
     return saveLocalActorImages({ accountOrChannel, processedImages, type, sendActorUpdate: true })
   })
@@ -150,7 +152,30 @@ async function generateActorImageSizes (path: string, type: ActorImageType_Type)
   }))
 }
 
-function saveLocalActorImages (options: {
+async function saveLocalActorImages (options: {
+  accountOrChannel: MAccountDefault | MChannelDefault
+  processedImages: ProcessedActorImage[]
+  type: ActorImageType_Type
+  sendActorUpdate: boolean
+}) {
+  const { processedImages } = options
+
+  try {
+    return await saveLocalActorImagesInDB(options)
+  } catch (err) {
+    await Promise.all(processedImages.map(({ imageName, storage }) => {
+      const promise = storage === FileStorage.OBJECT_STORAGE
+        ? removeCommonFileObjectStorage('avatars', imageName)
+        : remove(join(CONFIG.STORAGE.ACTOR_IMAGES_DIR, imageName))
+
+      return promise.catch(removeErr => logger.error('Cannot remove generated actor image %s.', imageName, { err: removeErr }))
+    }))
+
+    throw err
+  }
+}
+
+function saveLocalActorImagesInDB (options: {
   accountOrChannel: MAccountDefault | MChannelDefault
   processedImages: ProcessedActorImage[]
   type: ActorImageType_Type

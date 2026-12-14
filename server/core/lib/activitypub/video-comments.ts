@@ -106,13 +106,23 @@ async function resolveCommentFromDB (params: ResolveThreadParams) {
   const commentFromDatabase = await VideoCommentModel.loadByUrlAndPopulateAccountAndVideoAndReply(url)
   if (!commentFromDatabase) return undefined
 
-  let parentComments = comments.concat([ commentFromDatabase ])
+  const parentComments = comments.concat([ commentFromDatabase ])
 
   // The rest of the thread above this comment is already in DB too: append it instead of re-fetching each ancestor from the remote instance
   if (commentFromDatabase.InReplyToVideoComment) {
-    const data = await VideoCommentModel.listThreadParentComments({ comment: commentFromDatabase, order: 'DESC' })
+    const data = await VideoCommentModel.listThreadParentComments({ comment: commentFromDatabase })
 
-    parentComments = parentComments.concat(data)
+    // Follow the parents instead of sorting by date: a remote server chooses the creation date of its comments
+    const commentsById = new Map(data.map(c => [ c.id, c ]))
+    let parentId = commentFromDatabase.inReplyToCommentId
+
+    while (parentId && commentsById.has(parentId)) {
+      const parent = commentsById.get(parentId)
+      commentsById.delete(parentId)
+
+      parentComments.push(parent)
+      parentId = parent.inReplyToCommentId
+    }
   }
 
   // We know the video already, so skip straight to it instead of walking inReplyTo comment by comment
@@ -150,12 +160,17 @@ async function tryToResolveThreadFromVideo (params: ResolveThreadParams) {
   if (comments.length !== 0) {
     // Process root-first (comments.length - 1 down to 0): each comment needs its parent's real DB id for
     // inReplyToCommentId/originCommentId, which only exists once the parent has been saved
+    // Comments that already exist in database keep their thread: a remote server must not be able to move them
+    // They are still saved to bump their updatedAt, so the comments crawler doesn't consider them as deleted
     const firstReply = comments[comments.length - 1] as MCommentOwnerVideo
-    firstReply.inReplyToCommentId = null
-    firstReply.originCommentId = null
-    firstReply.videoId = video.id
     firstReply.changed('updatedAt', true)
     firstReply.Video = video
+
+    if (!firstReply.id) {
+      firstReply.inReplyToCommentId = null
+      firstReply.originCommentId = null
+      firstReply.videoId = video.id
+    }
 
     if (await isRemoteCommentAccepted(firstReply) !== true) {
       return undefined
@@ -181,11 +196,16 @@ async function tryToResolveThreadFromVideo (params: ResolveThreadParams) {
 
     for (let i = comments.length - 2; i >= 0; i--) {
       const comment = comments[i] as MCommentOwnerVideo
-      comment.originCommentId = firstReply.id
-      comment.inReplyToCommentId = comments[i + 1].id
-      comment.videoId = video.id
       comment.changed('updatedAt', true)
       comment.Video = video
+
+      if (!comment.id) {
+        const parent = comments[i + 1]
+
+        comment.originCommentId = parent.originCommentId ?? parent.id
+        comment.inReplyToCommentId = parent.id
+        comment.videoId = video.id
+      }
 
       if (await isRemoteCommentAccepted(comment) !== true) {
         return undefined
