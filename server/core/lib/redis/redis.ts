@@ -35,6 +35,7 @@ import * as sharedInstanceConfig from './shared-instance-config.js'
 import * as signupClient from './signup-client.js'
 import * as twoFactorRequest from './two-factor-request.js'
 import * as uploadSession from './upload-session.js'
+import * as videoDownload from './video-download.js'
 import * as videoStatCounters from './video-stat-counters.js'
 import * as videoTokens from './video-tokens.js'
 import { VideoTokenPayload } from './video-tokens.js'
@@ -206,6 +207,12 @@ export class Redis {
 
   doesVideoSessionIdViewExist (sessionId: string, videoUUID: string) {
     return videoView.doesVideoSessionIdViewExist(sessionId, videoUUID)
+  }
+
+  /* ************ Downloads per IP ************ */
+
+  markLocalVideoDownloadOfIp (ip: string, videoUUID: string) {
+    return videoDownload.markLocalVideoDownloadOfIp(ip, videoUUID)
   }
 
   /* ************ Video stats ************ */
@@ -506,6 +513,10 @@ export class Redis {
 
   generateSessionIdViewKey (sessionId: string, videoUUID: string) {
     return videoView.generateSessionIdViewKey(sessionId, videoUUID)
+  }
+
+  generateIpDownloadKey (ip: string, videoUUID: string) {
+    return videoDownload.generateIpDownloadKey(ip, videoUUID)
   }
 
   static get Instance () {

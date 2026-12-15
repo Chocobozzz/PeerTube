@@ -112,12 +112,13 @@ export class VideoStatsManager {
 
   async processLocalDownload (options: {
     video: MVideoImmutable
+    ip: string
   }) {
-    const { video } = options
+    const { video, ip } = options
 
     logger.debug('Processing local download for %s.', video.url)
 
-    await this.videoCounters.addLocalDownload({ video })
+    await this.videoCounters.addLocalDownload({ video, ip })
   }
 
   async processRemoteDownload (options: {

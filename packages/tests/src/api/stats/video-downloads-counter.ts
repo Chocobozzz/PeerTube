@@ -77,7 +77,29 @@ describe('Test video downloads stats', function () {
     const video = await servers[0].videos.get({ id: videoId })
     const videoFileIds = [ video.files[0].id ]
 
-    await servers[0].videos.generateDownload({ videoId, videoFileIds })
+    await servers[0].videos.generateDownload({ videoId, videoFileIds, xForwardedFor: '0.0.0.2,127.0.0.1' })
+
+    await processStats()
+
+    for (const server of servers) {
+      const video = await server.videos.get({ id: videoId })
+      expect(video.downloads).to.equal(2)
+    }
+  })
+
+  it('Should count downloads of the same IP only once', async function () {
+    const video = await servers[0].videos.get({ id: videoId })
+    const fileDownloadUrl = video.streamingPlaylists[0].files[0].fileDownloadUrl
+
+    await makeRawRequest({ url: fileDownloadUrl, expectedStatus: HttpStatusCode.OK_200 })
+    await makeRawRequest({ url: fileDownloadUrl, range: 'bytes=0-10', expectedStatus: HttpStatusCode.PARTIAL_CONTENT_206 })
+    await makeRawRequest({
+      url: fileDownloadUrl,
+      headers: { 'X-Forwarded-For': '0.0.0.2,127.0.0.1' },
+      expectedStatus: HttpStatusCode.OK_200
+    })
+
+    await servers[0].videos.generateDownload({ videoId, videoFileIds: [ video.files[0].id ], xForwardedFor: '0.0.0.2,127.0.0.1' })
 
     await processStats()
 

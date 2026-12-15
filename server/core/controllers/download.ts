@@ -183,7 +183,7 @@ function downloadWebVideoFile (req: express.Request, res: express.Response) {
 
     const downloadFilename = buildDownloadFilename({ video, resolution: videoFile.resolution, extname: videoFile.extname })
 
-    VideoStatsManager.Instance.processLocalDownload({ video })
+    VideoStatsManager.Instance.processLocalDownload({ video, ip: req.ip })
       .catch(err => logger.error(`Cannot process local download stats for video ${video.uuid}`, { err }))
 
     if (videoFile.storage === FileStorage.OBJECT_STORAGE) {
@@ -227,7 +227,7 @@ function downloadHLSVideoFile (req: express.Request, res: express.Response) {
 
     if (!checkAllowResult(res, allowParameters, allowedResult)) return
 
-    VideoStatsManager.Instance.processLocalDownload({ video })
+    VideoStatsManager.Instance.processLocalDownload({ video, ip: req.ip })
       .catch(err => logger.error(`Cannot process local download stats for video ${video.uuid}`, { err }))
 
     const downloadFilename = buildDownloadFilename({
@@ -311,7 +311,7 @@ function downloadGeneratedVideoFile (req: express.Request, res: express.Response
 
     res.type(extname)
 
-    VideoStatsManager.Instance.processLocalDownload({ video })
+    VideoStatsManager.Instance.processLocalDownload({ video, ip: req.ip })
       .catch(err => logger.error(`Cannot process local download stats for video ${video.uuid}`, { err }))
 
     try {

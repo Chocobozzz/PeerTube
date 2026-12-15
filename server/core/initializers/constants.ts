@@ -724,6 +724,7 @@ export const VIEW_LIFETIME = {
 export const MAX_REMOTE_VIEWERS_COUNTER = 1_000_000
 
 export const STATS_LIFETIME = {
+  // Downloads of a video by the same IP in this window count once
   DOWNLOADS: 60000 * 60 // 1 hour
 }
 

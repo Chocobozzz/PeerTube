@@ -1,7 +1,7 @@
 import { buildUUID } from '@peertube/peertube-node-utils'
 import { createLogger } from '@server/helpers/logger.js'
 import { CONFIG } from '@server/initializers/config.js'
-import { REMOTE_DOWNLOADS, REMOTE_VIEWS, VIEW_LIFETIME } from '@server/initializers/constants.js'
+import { REMOTE_DOWNLOADS, REMOTE_VIEWS, STATS_LIFETIME, VIEW_LIFETIME } from '@server/initializers/constants.js'
 import { sendDownload } from '@server/lib/activitypub/send/send-download.js'
 import { sendView } from '@server/lib/activitypub/send/send-view.js'
 import { getCachedVideoDuration } from '@server/lib/video.js'
@@ -20,6 +20,11 @@ export class VideoCounters {
   private readonly viewsCache = new LRUCache<string, boolean>({
     max: 10_000,
     ttl: VIEW_LIFETIME.VIEW
+  })
+
+  private readonly localDownloadsCache = new LRUCache<string, boolean>({
+    max: 10_000,
+    ttl: STATS_LIFETIME.DOWNLOADS
   })
 
   // Only contains views and downloads already known by Redis, as the inbox of another process may have received them
@@ -130,10 +135,22 @@ export class VideoCounters {
 
   async addLocalDownload (options: {
     video: MVideoImmutable
+    ip: string
   }) {
-    const { video } = options
+    const { video, ip } = options
 
     logger.debug('Adding local download to video %s.', video.uuid)
+
+    // A single download can be split in many HTTP requests (range requests, podcast apps...)
+    const key = Redis.Instance.generateIpDownloadKey(ip, video.uuid)
+    const isNew = !this.localDownloadsCache.has(key) && await Redis.Instance.markLocalVideoDownloadOfIp(ip, video.uuid)
+    this.localDownloadsCache.set(key, true)
+
+    if (!isNew) {
+      logger.debug('Ignoring already counted download of video %s by this IP.', video.uuid)
+
+      return false
+    }
 
     await this.addDownload(video)
 
@@ -160,16 +177,21 @@ export class VideoCounters {
       return false
     }
 
-    // We can't check a remote instance really downloaded the video, so at least limit how much it can inflate our counter
-    const hostDownloads = await Redis.Instance.incrementRemoteDownloadsOfHost({
-      host: new URL(byActorUrl).host.toLowerCase(),
-      videoId: video.id
-    })
+    // We can't check a remote instance really downloaded our video, so at least limit how much it can inflate our counter
+    if (video.isLocal()) {
+      const hostDownloads = await Redis.Instance.incrementRemoteDownloadsOfHost({
+        host: new URL(byActorUrl).host.toLowerCase(),
+        videoId: video.id
+      })
 
-    if (hostDownloads > REMOTE_DOWNLOADS.MAX_PER_HOST_PER_VIDEO) {
-      logger.warn('Too many remote downloads of video %s sent by %s, ignoring.', video.uuid, byActorUrl)
+      if (hostDownloads > REMOTE_DOWNLOADS.MAX_PER_HOST_PER_VIDEO) {
+        // Warn once per rate limit window
+        if (hostDownloads === REMOTE_DOWNLOADS.MAX_PER_HOST_PER_VIDEO + 1) {
+          logger.warn('Too many remote downloads of video %s sent by %s, ignoring the next ones.', video.uuid, byActorUrl)
+        }
 
-      return false
+        return false
+      }
     }
 
     await this.addDownload(video)
