@@ -150,6 +150,7 @@ Object.values(VIDEO_CATEGORIES)
     'This playlist is empty',
     'This live is not currently streaming.',
     'This live has ended.',
+    'Watching this video may show your IP address to other viewers.',
     'This video is password protected',
     'You need a password to watch this video.',
     'Incorrect password, please enter a correct password',

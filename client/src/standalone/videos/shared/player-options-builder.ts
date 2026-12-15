@@ -345,7 +345,7 @@ export class PlayerOptionsBuilder {
 
       ...this.buildPlaylistOptions(playlist),
 
-      dock: this.buildDockOptions(video),
+      dock: this.buildDockOptions(video, translations),
 
       webVideo: {
         videoFiles: video.files
@@ -470,7 +470,7 @@ export class PlayerOptionsBuilder {
 
   // ---------------------------------------------------------------------------
 
-  private buildDockOptions (videoInfo: VideoDetails) {
+  private buildDockOptions (videoInfo: VideoDetails, translations: Translations) {
     if (!this.hasControls()) return undefined
 
     const title = this.hasTitle()
@@ -478,7 +478,7 @@ export class PlayerOptionsBuilder {
       : undefined
 
     const description = this.hasWarningTitle() && this.hasP2PEnabled()
-      ? peertubeTranslate('Watching this video may show your IP address to other viewers.')
+      ? peertubeTranslate('Watching this video may show your IP address to other viewers.', translations)
       : undefined
 
     if (!title && !description) return
