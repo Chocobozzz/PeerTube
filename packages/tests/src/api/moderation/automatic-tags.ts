@@ -40,7 +40,10 @@ describe('Test automatic tags', function () {
         const tests = [
           'my super comment',
           'toto.azfazfe',
-          'Hello. Hi friends'
+          'Hello. Hi friends',
+          // Mentions of remote HTML notes
+          '<p><span class="h-card"><a href="https://mastodon.example/@bob" class="u-url mention">@<span>bob</span></a></span> hello</p>',
+          '<a href="https://misskey.example/@alice" class="u-url mention">@alice@misskey.example</a> hello'
         ]
 
         for (const toTest of tests) {
@@ -99,7 +102,9 @@ describe('Test automatic tags', function () {
           'Hi example.com',
           // Matched by linkify-it but refused by the URL parser
           'Hi http://999.999.999.999',
-          'Hi http://a^b.com'
+          'Hi http://a^b.com',
+          '<a href="https://mastodon.example/@bob" class="u-url mention">@<span>bob</span></a> see <a href="https://example.com">example</a>',
+          '<a href="https://mastodon.example/@bob">@<span>bob</span></a> see https://example.com'
         ]
 
         for (const toTest of tests) {
