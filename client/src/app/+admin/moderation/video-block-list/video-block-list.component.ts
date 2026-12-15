@@ -3,11 +3,11 @@ import { DomSanitizer, SafeHtml } from '@angular/platform-browser'
 import { AuthService, ConfirmService, MarkdownService, Notifier, ServerService } from '@app/core'
 import { formatICU } from '@app/helpers'
 import { buildDropdownSimpleAndBulkActions } from '@app/shared/shared-main/buttons/action-dropdown-helpers'
-import { buildMuteHostsLabel } from '@app/shared/shared-moderation/mute-labels'
 import { PTDatePipe } from '@app/shared/shared-main/common/date.pipe'
 import { VideoService } from '@app/shared/shared-main/video/video.service'
 import { AccountBlockBadgeInput } from '@app/shared/shared-moderation/account-block-badges.component'
 import { BlocklistService } from '@app/shared/shared-moderation/blocklist.service'
+import { buildMuteHostsLabel } from '@app/shared/shared-moderation/mute-labels'
 import { VideoBlockInternalNoteModalComponent } from '@app/shared/shared-moderation/video-block-internal-note-modal.component'
 import { VideoBlockService } from '@app/shared/shared-moderation/video-block.service'
 import { PrivacyBadgeComponent } from '@app/shared/shared-video/privacy-badge.component'
@@ -445,7 +445,7 @@ export class VideoBlockListComponent implements OnInit {
       .pipe(
         switchMap(async (resultList: ResultList<VideoBlacklist>) => {
           for (const element of resultList.data) {
-            element.reasonHtml = await this.toHtml(element.reason)
+            if (element.reason) element.reasonHtml = await this.toHtml(element.reason)
           }
 
           return resultList

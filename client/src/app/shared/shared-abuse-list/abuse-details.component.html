@@ -69,7 +69,7 @@
       <span class="moderation-expanded-text" [innerHTML]="abuse().reasonHtml"></span>
     </div>
 
-    @if (predefinedReasons) {
+    @if (predefinedReasons?.length) {
       <div class="mt-2 d-flex gap-1">
         @for (reason of predefinedReasons; track reason) {
           <a [routerLink]="[ '.' ]" [queryParams]="{ 'predefinedReason': reason.id  }" class="pt-badge badge-secondary">{{ reason.label }}</a>
