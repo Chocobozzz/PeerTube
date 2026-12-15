@@ -25021,7 +25021,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="2357625293346946918" datatype="html" xml:space="preserve">
         <source><x id="PH" equiv-text="this.numberOfFilters()"/> active filters, open the filters panel</source>
-        <target state="translated"><x id="PH" equiv-text="this.numberOfFilters()"/> filtres actius, obrir el tauler de filtres</target>
+        <target state="translated"><x id="PH" equiv-text="this.numberOfFilters()"/> filtres actius, obre el tauler de filtres</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+search/search.component.ts</context>
           <context context-type="linenumber">278</context>
@@ -25029,7 +25029,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="6183000905044663854" datatype="html" xml:space="preserve">
         <source>Search <x id="PH" equiv-text="this.currentSearch"/></source>
-        <target state="translated">Cercar <x id="PH" equiv-text="this.currentSearch"/></target>
+        <target state="translated">Cerca <x id="PH" equiv-text="this.currentSearch"/></target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+search/search.component.ts</context>
           <context context-type="linenumber">291</context>
@@ -25037,7 +25037,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="3573790660310399182" datatype="html" xml:space="preserve">
         <source>Host filter is invalid</source>
-        <target state="translated">El filtre del host no és vàlid</target>
+        <target state="translated">El filtre de l'amfitrió no és vàlid</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+search/search.component.ts</context>
           <context context-type="linenumber">366</context>
@@ -25045,7 +25045,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="4580988005648117665" datatype="html" xml:space="preserve">
         <source>Search</source>
-        <target state="translated">Cercar</target>
+        <target state="translated">Cerca</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+search/routes.ts</context>
           <context context-type="linenumber">16</context>
@@ -25089,7 +25089,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="5378618511917875694" datatype="html" xml:space="preserve">
         <source>User email has been verified</source>
-        <target state="translated">S'ha verificat l'adreça electrònica del compte</target>
+        <target state="translated">S'ha verificat l'adreça electrònica de l'usuari</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/shared/user-email-info.component.ts</context>
           <context context-type="linenumber">17</context>
@@ -25097,7 +25097,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="2754481302921121772" datatype="html" xml:space="preserve">
         <source>User email hasn't been verified</source>
-        <target state="translated">No s'ha verificat l'adreça electrònica del compte</target>
+        <target state="translated">No s'ha verificat l'adreça electrònica de l'usuari</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/shared/user-email-info.component.ts</context>
           <context context-type="linenumber">20</context>
@@ -25105,7 +25105,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="6180920471345723927" datatype="html" xml:space="preserve">
         <source>The video quota only takes into account the size of <x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/>uploaded<x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/> videos, not transcoded files or user export archives (which may contain video files). </source>
-        <target state="translated">La quota de vídeo només té en compte la mida dels vídeos <x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/>pujats<x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/>, no dels fitxers transcodificats ni arxius d'exportació de compte (que poden contindre fitxers de vídeo). </target>
+        <target state="translated">La quota de vídeo només té en compte la mida dels vídeos <x id="START_TAG_STRONG" ctype="x-strong" equiv-text="&lt;strong&gt;"/>pujats<x id="CLOSE_TAG_STRONG" ctype="x-strong" equiv-text="&lt;/strong&gt;"/>, no dels fitxers transcodificats ni dels arxius d'exportació de l'usuari (que poden contenir fitxers de vídeo). </target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/shared/user-real-quota-info.component.html</context>
           <context context-type="linenumber">4</context>
@@ -25113,7 +25113,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="3803133788917504574" datatype="html" xml:space="preserve">
         <source>Transcoding is enabled so real videos size can be at most ~ <x id="INTERPOLATION" equiv-text="{{ computeQuotaWithTranscoding() | bytes: 0 }}"/>. </source>
-        <target state="translated">La transcodificació està habilitada, de manera que la mida real dels vídeos pot ser com a màxim ~ <x id="INTERPOLATION" equiv-text="{{ computeQuotaWithTranscoding() | bytes: 0 }}"/>. </target>
+        <target state="translated">La transcodificació està habilitada de manera que la mida real dels vídeos pot ser com a màxim ~ <x id="INTERPOLATION" equiv-text="{{ computeQuotaWithTranscoding() | bytes: 0 }}"/>. </target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/shared/user-real-quota-info.component.html</context>
           <context context-type="linenumber">11,12</context>
@@ -25185,9 +25185,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="8256466313580256940">
         <source><x id="PH"/> min ago </source>
-        <target>Fa
-          <x id="PH"/> minuts
-        </target>
+        <target state="translated">fa <x id="PH"/> minuts </target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-main/date/from-now.pipe.ts</context>
           <context context-type="linenumber">84</context>
@@ -25195,7 +25193,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="2644027207588859009" datatype="html" xml:space="preserve">
         <source>in <x id="PH" equiv-text="-interval"/> min</source>
-        <target state="translated">en <x id="PH" equiv-text="-interval"/> mins</target>
+        <target state="translated">en <x id="PH" equiv-text="-interval"/> minuts</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-main/date/from-now.pipe.ts</context>
           <context context-type="linenumber">85</context>
@@ -25211,7 +25209,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="2222108104954671970" datatype="html" xml:space="preserve">
         <source><x id="PH"/> sec </source>
-        <target state="translated"><x id="PH"/> seg </target>
+        <target state="translated"><x id="PH"/> segons </target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-main/date/time-duration-formatter.pipe.ts</context>
           <context context-type="linenumber">30</context>
@@ -25323,7 +25321,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="4930506384627295710" datatype="html" xml:space="preserve">
         <source>Settings</source>
-        <target state="translated">Ajustaments</target>
+        <target state="translated">Configuració</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/admin-settings.component.html</context>
           <context context-type="linenumber">5</context>
@@ -25359,7 +25357,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="9178182467454450952" xml:space="preserve">
         <source>Confirm</source>
-        <target state="translated">Confirmar</target>
+        <target state="translated">Confirma</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+my-account/my-account-settings/my-account-two-factor/my-account-two-factor.component.html</context>
           <context context-type="linenumber">21</context>
@@ -25379,7 +25377,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="3381033584543723394" datatype="html" xml:space="preserve">
         <source>Scan this QR code into a TOTP app on your phone. This app will generate tokens that you will have to enter when logging in.</source>
-        <target state="translated">Escaneja aquest codi QR a una aplicació TOTP del teu telèfon. Aquesta aplicació generarà fitxes que haureu d'introduir en iniciar sessió.</target>
+        <target state="translated">Escaneja aquest codi QR en una aplicació TOTP del telèfon. Aquesta aplicació generarà tokens que haureu d'introduir en iniciar sessió.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+my-account/my-account-settings/my-account-two-factor/my-account-two-factor.component.html</context>
           <context context-type="linenumber">25</context>
