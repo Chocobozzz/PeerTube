@@ -1,5 +1,27 @@
 # Changelog
 
+## v9.0.1
+
+### SECURITY
+
+  * Don't leak proxy credentials in video import log when it fails. Admins must rotate their proxy credentials after the upgrade if instance users are not trusted
+  * Check actor image file extension when importing an account
+  * Only accept UUID for watch video endpoint to prevent video enumeration
+  * Security hardening
+
+### Bug fixes
+
+  * Fix upload speed with HTTP2 in [nginx template](https://github.com/Chocobozzz/PeerTube/commit/3d65169f47f7d59bad4c57cc6c43ef876aa665ba)
+  * Fix broken search index when auto block based on auto tags is enabled
+  * Fix bad channel sync UX when rate limit is reached
+  * Fix player crash after multiple seeks
+  * Fix broken CSP when object storage is enabled
+  * Correctly auto-block a live using automatic tags
+  * Prevent crash on invalid RTMP stream
+  * Fix broken live on fast restream when object storage and runners are enabled
+  * Fix plugin logs not written in log file
+
+
 ## v9.0.0
 
 ### IMPORTANT NOTES
@@ -20,7 +42,13 @@
 
 ### SECURITY
 
- * This release contains security fixes (low to high severity) and hardening measures which will be disclosed on Tuesday, 15 December
+  * **high** Don't allow an instance serve a crafted remote file (caption, torrent or redundancy HLS file) to impersonate actors of this instance and modify its videos federated on other instances [GHSA-jfc8-r6m8-6283](https://github.com/Chocobozzz/PeerTube/security/advisories/GHSA-jfc8-r6m8-6283). Thanks to [Tibic4](https://github.com/Tibic4) for the report
+  * **moderate** Prevent ActivityPub DDOS using the icons of remote videos, playlists or watch sections [GHSA-mxgh-c732-wwcr](https://github.com/Chocobozzz/PeerTube/security/advisories/GHSA-mxgh-c732-wwcr). Thanks to EZO Labs Security for the report
+  * **moderate** Prevent enumeration of the viewer stats (location, watch sections) federated to the origin server of remote videos [GHSA-6xh3-p6f3-pmf3](https://github.com/Chocobozzz/PeerTube/security/advisories/GHSA-6xh3-p6f3-pmf3). Thanks to Wei Wang (王威) from China Academy of Information and Communications Technology (CAICT) for the report
+  * **moderate** Limit the number of remote redundancies accepted per video, so a remote actor can no longer flood a public video with dead redundancy URLs that delay its playback for every viewer [GHSA-jxc3-r396-8h8v](https://github.com/Chocobozzz/PeerTube/security/advisories/GHSA-jxc3-r396-8h8v). Thanks to [Lubin Leclanche (Leclanche Web)](https://leclancheweb.fr/) for reporting it
+  * **moderate** Revoke password reset links on email/password change [GHSA-v25j-2v5j-j8rw](https://github.com/Chocobozzz/PeerTube/security/advisories/GHSA-v25j-2v5j-j8rw). Thanks to EZO Labs Security for the report
+  * **low** Fix ActivityPub response cache replaying a video fetched by its owner to anonymous users, which could leak the UUID of an unlisted video from its numeric ID [GHSA-4r63-7f5h-5ccm](https://github.com/Chocobozzz/PeerTube/security/advisories/GHSA-4r63-7f5h-5ccm). Thanks to Fabian Hardel for reporting it
+  * Security hardening
 
 ### NGINX
 
