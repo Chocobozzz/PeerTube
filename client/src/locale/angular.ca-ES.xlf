@@ -23283,7 +23283,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="5716506319682052502" datatype="html">
         <source>Use this URL in Apple Podcast if you only want to broadcast only the audio from your videos</source>
-        <target state="translated">Utilitzeu aquest URL a Apple Podcast si voleu emetre només l'àudio dels vídeos.</target>
+        <target state="translated">Utilitzeu aquest URL a Apple Podcast si voleu emetre només l'àudio dels vídeos</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+my-library/+my-video-channels/edit/pages/video-channel-edit-podcast.component.html</context>
           <context context-type="linenumber">54</context>
@@ -23291,7 +23291,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="8656603930507061492" datatype="html">
         <source>Apple Podcast feed URL for audio copied to clipboard!</source>
-        <target state="translated">L'URL del canal de continguts d'Apple Podcast per l'àudio s'ha copiat al porta-retalls.</target>
+        <target state="translated">L'URL del canal d'Apple Podcast per l'àudio s'ha copiat al porta-retalls.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+my-library/+my-video-channels/edit/pages/video-channel-edit-podcast.component.html</context>
           <context context-type="linenumber">65,66</context>
@@ -23307,7 +23307,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="3465823082431938170" datatype="html">
         <source>Use this URL in Apple Podcast if you only want to broadcast your videos</source>
-        <target state="translated">Utilitzeu aquest URL a Apple Podcast si només voleu emetre els vídeos.</target>
+        <target state="translated">Utilitzeu aquest URL a Apple Podcast si només voleu emetre els vídeos</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+my-library/+my-video-channels/edit/pages/video-channel-edit-podcast.component.html</context>
           <context context-type="linenumber">74</context>
@@ -23315,7 +23315,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="8037279882124796632" datatype="html">
         <source>Apple Podcast feed URL for videos copied to clipboard!</source>
-        <target state="translated">L'URL del canal de continguts d'Apple Podcast pels vídeos s'ha copiat al porta-retalls.</target>
+        <target state="translated">L'URL del canal d'Apple Podcast pels vídeos s'ha copiat al porta-retalls.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+my-library/+my-video-channels/edit/pages/video-channel-edit-podcast.component.html</context>
           <context context-type="linenumber">85,86</context>
@@ -23339,7 +23339,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="6643639902470840501" datatype="html">
         <source>This email will be publicly exposed in podcast RSS feeds, allowing you to prove ownership of your feed. This is required to submit your podcast to Apple Podcast</source>
-        <target state="new"> This email will be publicly exposed in podcast RSS feeds, allowing you to prove ownership of your feed. This is required to submit your podcast to Apple Podcast </target>
+        <target state="translated">Aquesta adreça electrònica apareixerà públicament en els canals RSS dels pòdcasts, la qual cosa us permetrà demostrar que sou el propietari del canal. L'acció és necessària per enviar el pòdcast a Apple Podcast</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+my-library/+my-video-channels/edit/pages/video-channel-edit-podcast.component.html</context>
           <context context-type="linenumber">102,103</context>
@@ -23347,7 +23347,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="6184963353282561988" datatype="html" xml:space="preserve">
         <source><x id="PH" equiv-text="data.total"/> {value, plural, =1 {view} other {views}} since <x id="PH_1" equiv-text="data.startDate"/></source>
-        <target state="translated"><x id="PH" equiv-text="data.total"/> {value, plural, =1 {visualització} other {visualitzacions}} since <x id="PH_1" equiv-text="data.startDate"/></target>
+        <target state="translated"><x id="PH" equiv-text="data.total"/> {value, plural, =1 {visualització} other {visualitzacions}} des de <x id="PH_1" equiv-text="data.startDate"/></target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+my-library/+my-video-channels/my-video-channels.component.ts</context>
           <context context-type="linenumber">427</context>
@@ -23371,7 +23371,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="2521678336272309407" datatype="html" xml:space="preserve">
         <source>No follower found.</source>
-        <target state="translated">No s'ha trobat cap seguidor/a.</target>
+        <target state="translated">No s'ha trobat cap seguidor.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+my-library/my-follows/my-followers.component.html</context>
           <context context-type="linenumber">14</context>
@@ -23379,7 +23379,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="5294742063044966238" datatype="html" xml:space="preserve">
         <source>Follower page</source>
-        <target state="translated">Pàgina de seguidors/es</target>
+        <target state="translated">Pàgina de seguidors</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+my-library/my-follows/my-followers.component.html</context>
           <context context-type="linenumber">23</context>
@@ -23387,7 +23387,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="797409137967291468" datatype="html" xml:space="preserve">
         <source>Is following all your channels</source>
-        <target state="translated">Està seguint tots els teus canals</target>
+        <target state="translated">Està seguint tots els vostres canals</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+my-library/my-follows/my-followers.component.html</context>
           <context context-type="linenumber">30</context>
@@ -23403,7 +23403,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="782403351079933650" datatype="html" xml:space="preserve">
         <source><x id="PH" equiv-text="this.pagination.totalItems"/> {total, plural, =1 {follower} other {followers}}</source>
-        <target state="translated"><x id="PH" equiv-text="this.pagination.totalItems"/> {total, plural, =1 {seguidor/a} other {seguidors/es}}</target>
+        <target state="translated"><x id="PH" equiv-text="this.pagination.totalItems"/> {total, plural, =1 {seguidor} other {seguidors}}</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+my-library/my-follows/my-followers.component.ts</context>
           <context context-type="linenumber">97</context>
@@ -23435,7 +23435,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="1636934520301910285" datatype="html" xml:space="preserve">
         <source>Reset password</source>
-        <target state="translated">Restablir la contrasenya</target>
+        <target state="translated">Restableix la contrasenya</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+reset-password/routes.ts</context>
           <context context-type="linenumber">10</context>
@@ -23451,7 +23451,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="5032453707232754344" datatype="html" xml:space="preserve">
         <source>Playlist <x id="PH"/> created.</source>
-        <target state="translated">Llista de reproducció <x id="PH"/> creada.</target>
+        <target state="translated">S'ha creat la llista de reproducció <x id="PH"/>.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+my-library/my-video-playlists/my-video-playlist-create.component.ts</context>
           <context context-type="linenumber">114</context>
@@ -23459,7 +23459,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="5674286808255988565" datatype="html" xml:space="preserve">
         <source>Create</source>
-        <target state="translated">Crear</target>
+        <target state="translated">Crea</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+admin/overview/users/user-edit/user-edit.component.html</context>
           <context context-type="linenumber">8</context>
@@ -23495,7 +23495,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="8869957234869568361" datatype="html" xml:space="preserve">
         <source>Update playlist</source>
-        <target state="translated">Actualitzar llista de reproducció</target>
+        <target state="translated">Actualitza la llista de reproducció</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+my-library/my-video-playlists/my-video-playlist-elements.component.ts</context>
           <context context-type="linenumber">65</context>
