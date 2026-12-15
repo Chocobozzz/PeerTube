@@ -23543,7 +23543,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="104404386496394770" datatype="html" xml:space="preserve">
         <source>Delete playlist</source>
-        <target state="translated">Eliminar llista de reproducció</target>
+        <target state="translated">Elimina la llista de reproducció</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+my-library/my-video-playlists/my-video-playlist-elements.component.ts</context>
           <context context-type="linenumber">70</context>
@@ -23551,7 +23551,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="1431617394009162547" datatype="html" xml:space="preserve">
         <source>Playlist <x id="PH"/> updated.</source>
-        <target state="translated">Llista de reproducció <x id="PH"/> actualitzada.</target>
+        <target state="translated">S'ha actualitzat la llista de reproducció <x id="PH"/>.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+my-library/my-video-playlists/my-video-playlist-update.component.ts</context>
           <context context-type="linenumber">136</context>
@@ -23559,7 +23559,7 @@ L'enllaç caducarà al cap d'una hora.</target>
       </trans-unit>
       <trans-unit id="4844578664427956129" datatype="html" xml:space="preserve">
         <source>Change ownership</source>
-        <target state="translated">Canviar la propietat</target>
+        <target state="translated">Canvia la propietat</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-change-ownership/send-change-ownership.component.html</context>
           <context context-type="linenumber">3</context>
