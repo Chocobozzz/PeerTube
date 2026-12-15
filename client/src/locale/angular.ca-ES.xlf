@@ -895,7 +895,7 @@
       </trans-unit>
       <trans-unit id="7156954400387104530" datatype="html">
         <source>Do you still want to run transcoding?</source>
-        <target state="new"> Do you still want to run transcoding?</target>
+        <target state="translated">Encara voleu transcodificar?</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-main/video/video.service.ts</context>
           <context context-type="linenumber">495</context>
