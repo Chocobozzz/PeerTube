@@ -61,6 +61,7 @@ describe('Test video filters validators', function () {
         | 'privacyOneOf'
         | 'autoTagOneOf'
         | 'stateOneOf'
+        | 'isBlocked'
         | 'excludeAlreadyWatched'
         | 'nsfw'
         | 'nsfwFlagsExcluded'
@@ -100,6 +101,7 @@ describe('Test video filters validators', function () {
           'privacyOneOf',
           'autoTagOneOf',
           'stateOneOf',
+          'isBlocked',
           'include',
           'excludeAlreadyWatched',
           'filter',
@@ -202,6 +204,26 @@ describe('Test video filters validators', function () {
         token: moderatorAccessToken,
         expectedStatus: HttpStatusCode.OK_200
       })
+    })
+  })
+
+  describe('Block state', function () {
+    it('Should fail to use isBlocked with an unauthenticated user', async function () {
+      for (const isBlocked of [ true, false ]) {
+        await testEndpoints({ isBlocked, unauthenticatedUser: true, expectedStatus: HttpStatusCode.UNAUTHORIZED_401 })
+      }
+    })
+
+    it('Should fail to use isBlocked with a simple user', async function () {
+      for (const isBlocked of [ true, false ]) {
+        await testEndpoints({ isBlocked, token: userAccessToken, expectedStatus: HttpStatusCode.UNAUTHORIZED_401 })
+      }
+    })
+
+    it('Should succeed to use isBlocked with a moderator', async function () {
+      for (const isBlocked of [ true, false ]) {
+        await testEndpoints({ isBlocked, token: moderatorAccessToken, expectedStatus: HttpStatusCode.OK_200 })
+      }
     })
   })
 

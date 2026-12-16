@@ -190,6 +190,17 @@ export class VideoListComponent implements OnInit {
 
       {
         type: 'options',
+        key: 'isBlocked',
+        title: $localize`Block state`,
+        options: [
+          { value: 'all', label: $localize`All` },
+          { value: true, label: $localize`Blocked videos` },
+          { value: false, label: $localize`Non-blocked videos` }
+        ]
+      },
+
+      {
+        type: 'options',
         key: 'isLive',
         title: $localize`Video type`,
         options: [

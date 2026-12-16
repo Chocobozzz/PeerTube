@@ -47,6 +47,7 @@ export interface VideosCommonQuery {
   autoTagOneOf?: string[]
   privacyOneOf?: VideoPrivacyType[]
   stateOneOf?: VideoStateType[]
+  isBlocked?: boolean
 }
 
 export interface VideosCommonQueryAfterSanitize extends VideosCommonQuery {

@@ -718,6 +718,7 @@ export class VideosCommand extends AbstractCommand {
       'skipCount',
       'autoTagOneOf',
       'stateOneOf',
+      'isBlocked',
       'search',
       'includeScheduledLive'
     ])

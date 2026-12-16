@@ -294,6 +294,56 @@ describe('Test video blacklist', function () {
       expect(videos.length).to.equal(1)
       expect(videos).to.deep.equal(blacklist)
     })
+
+    it('Should filter videos on their block state', async function () {
+      {
+        const { total, data } = await servers[0].videos.listAllForAdmin()
+        expect(total).to.equal(2)
+        expect(data).to.have.lengthOf(2)
+      }
+
+      {
+        const { total, data } = await servers[0].videos.listAllForAdmin({ isBlocked: true })
+        expect(total).to.equal(1)
+        expect(data).to.have.lengthOf(1)
+        expect(data[0].id).to.equal(blacklist[0].video.id)
+        expect(data[0].blacklisted).to.be.true
+      }
+
+      {
+        const { total, data } = await servers[0].videos.listAllForAdmin({ isBlocked: false })
+        expect(total).to.equal(1)
+        expect(data).to.have.lengthOf(1)
+        expect(data[0].id).to.equal(videoToRemove.video.id)
+        expect(data[0].blacklisted).to.be.false
+      }
+    })
+
+    it('Should filter blocked videos even without the blacklisted include', async function () {
+      {
+        const { total, data } = await servers[0].videos.list({ isBlocked: true, token: servers[0].accessToken })
+        expect(total).to.equal(1)
+        expect(data[0].id).to.equal(blacklist[0].video.id)
+      }
+
+      {
+        const body = await servers[0].search.advancedVideoSearch({
+          search: { search: 'video', isBlocked: true },
+          token: servers[0].accessToken
+        })
+        expect(body.total).to.equal(1)
+        expect(body.data[0].id).to.equal(blacklist[0].video.id)
+      }
+
+      {
+        const body = await servers[0].search.advancedVideoSearch({
+          search: { search: 'video', isBlocked: false },
+          token: servers[0].accessToken
+        })
+        expect(body.total).to.equal(1)
+        expect(body.data[0].id).to.equal(videoToRemove.video.id)
+      }
+    })
   })
 
   describe('When blacklisting local videos', function () {
@@ -839,6 +889,72 @@ describe('Test video blacklist', function () {
         const afterCount = (await listAutoBlacklistedVideos()).length
 
         expect(afterCount).to.equal(beforeCount)
+      })
+
+      describe('When a moderator unblocks an auto blocked video', function () {
+        let uuid: string
+
+        async function isAutoBlacklisted () {
+          const data = await listAutoBlacklistedVideos()
+
+          return data.some(b => b.video.uuid === uuid)
+        }
+
+        async function updateDescription (description: string) {
+          await servers[0].videos.update({ token: userToken, id: uuid, attributes: { description } })
+          await waitJobs(servers)
+        }
+
+        async function unblock () {
+          await command.remove({ videoId: uuid })
+          await waitJobs(servers)
+        }
+
+        before(async function () {
+          await servers[0].watchedWordsLists.createList({ listName: 'other forbidden words', words: [ 'nastyword' ] })
+          await servers[0].autoTags.updateServerVideoPolicies({ autoBlock: [ 'forbidden words', 'other forbidden words' ] })
+
+          const video = await servers[0].videos.upload({
+            token: userToken,
+            attributes: { name: 'unblocked by a moderator', description: 'Contains badword' }
+          })
+          uuid = video.uuid
+
+          await waitJobs(servers)
+        })
+
+        it('Should not auto block the video again when its owner updates its metadata', async function () {
+          expect(await isAutoBlacklisted()).to.be.true
+
+          await unblock()
+          await updateDescription('Still contains badword, but reviewed by a moderator')
+
+          expect(await isAutoBlacklisted()).to.be.false
+
+          const video = await servers[1].videos.get({ id: uuid })
+          expect(video.description).to.equal('Still contains badword, but reviewed by a moderator')
+        })
+
+        it('Should auto block the video again if it gets a new blocked automatic tag', async function () {
+          await updateDescription('Contains badword and nastyword')
+
+          expect(await isAutoBlacklisted()).to.be.true
+          await servers[1].videos.get({ id: uuid, expectedStatus: HttpStatusCode.NOT_FOUND_404 })
+        })
+
+        it('Should auto block the video again if a reviewed automatic tag is removed and then added again', async function () {
+          await unblock()
+
+          await updateDescription('Clean description')
+          expect(await isAutoBlacklisted()).to.be.false
+
+          await updateDescription('Contains badword again')
+          expect(await isAutoBlacklisted()).to.be.true
+        })
+
+        after(async function () {
+          await servers[0].autoTags.updateServerVideoPolicies({ autoBlock: [ 'forbidden words' ] })
+        })
       })
     })
 

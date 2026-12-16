@@ -32,7 +32,8 @@ function pickCommonVideoQuery (query: VideosCommonQueryAfterSanitize) {
     'search',
     'excludeAlreadyWatched',
     'autoTagOneOf',
-    'stateOneOf'
+    'stateOneOf',
+    'isBlocked'
   ])
 }
 

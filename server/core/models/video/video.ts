@@ -1217,6 +1217,7 @@ export class VideoModel extends SequelizeModel<VideoModel> {
         | 'host'
         | 'autoTagOneOf'
         | 'stateOneOf'
+        | 'isBlocked'
         | 'tagsOneOf'
         | 'tagsAllOf'
         | 'privacyOneOf'
@@ -1269,6 +1270,7 @@ export class VideoModel extends SequelizeModel<VideoModel> {
         'host',
         'autoTagOneOf',
         'stateOneOf',
+        'isBlocked',
         'tagsOneOf',
         'tagsAllOf',
         'privacyOneOf',
@@ -1326,6 +1328,7 @@ export class VideoModel extends SequelizeModel<VideoModel> {
     tagsAllOf?: string[]
     privacyOneOf?: VideoPrivacyType[]
     stateOneOf?: VideoStateType[]
+    isBlocked?: boolean
     includeScheduledLive?: boolean
 
     followScope: VideosFollowScope | null
@@ -1374,6 +1377,7 @@ export class VideoModel extends SequelizeModel<VideoModel> {
         'tagsOneOf',
         'tagsAllOf',
         'stateOneOf',
+        'isBlocked',
         'privacyOneOf',
         'user',
         'isLocal',
@@ -1979,12 +1983,13 @@ export class VideoModel extends SequelizeModel<VideoModel> {
 
   private static throwIfPrivateIncludeWithoutUser (options: {
     include?: VideoIncludeType
+    isBlocked?: boolean
     user?: MUserAccountId
     accountId?: number
   }) {
-    const { include, user, accountId } = options
+    const { include, isBlocked, user, accountId } = options
 
-    if (!VideoModel.isPrivateInclude(include)) return
+    if (!VideoModel.isPrivateInclude(include) && isBlocked !== true) return
     if (user?.hasRight(UserRight.SEE_ALL_VIDEOS)) return
     if (accountId && user?.Account.id === accountId) return
 

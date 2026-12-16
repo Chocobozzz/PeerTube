@@ -58,8 +58,9 @@
 <ng-template #aContent>
   <img alt="" [attr.src]="src" [srcset]="srcset" [sizes]="sizes()" [ngClass]="{ 'blur-filter': blur() }" (error)="onThumbnailError()" />
 
-  <div class="label-overlay pt-badge badge-warning"><ng-content select="label-warning"></ng-content></div>
-  <div class="label-overlay pt-badge badge-danger"><ng-content select="label-danger"></ng-content></div>
+  <div class="label-overlays">
+    <ng-content select="thumbnail-label"></ng-content>
+  </div>
 
   @if (video().isLive) {
     <div class="live-overlay" [ngClass]="{ 'live-streaming': isLiveStreaming(), 'ended-live': isEndedLive() }">

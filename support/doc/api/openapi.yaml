@@ -1035,6 +1035,7 @@ paths:
         - $ref: '#/components/parameters/host'
         - $ref: '#/components/parameters/autoTagOneOfVideo'
         - $ref: '#/components/parameters/stateOneOfVideo'
+        - $ref: '#/components/parameters/isBlockedVideo'
         - $ref: '#/components/parameters/privacyOneOf'
         - $ref: '#/components/parameters/excludeAlreadyWatched'
         - $ref: '#/components/parameters/search'
@@ -2794,6 +2795,7 @@ paths:
         - $ref: '#/components/parameters/host'
         - $ref: '#/components/parameters/autoTagOneOfVideo'
         - $ref: '#/components/parameters/stateOneOfVideo'
+        - $ref: '#/components/parameters/isBlockedVideo'
         - $ref: '#/components/parameters/privacyOneOf'
         - $ref: '#/components/parameters/excludeAlreadyWatched'
         - $ref: '#/components/parameters/search'
@@ -2907,6 +2909,7 @@ paths:
         - $ref: '#/components/parameters/host'
         - $ref: '#/components/parameters/autoTagOneOfVideo'
         - $ref: '#/components/parameters/stateOneOfVideo'
+        - $ref: '#/components/parameters/isBlockedVideo'
         - $ref: '#/components/parameters/privacyOneOf'
         - $ref: '#/components/parameters/excludeAlreadyWatched'
         - $ref: '#/components/parameters/search'
@@ -3879,6 +3882,7 @@ paths:
         - $ref: '#/components/parameters/host'
         - $ref: '#/components/parameters/autoTagOneOfVideo'
         - $ref: '#/components/parameters/stateOneOfVideo'
+        - $ref: '#/components/parameters/isBlockedVideo'
         - $ref: '#/components/parameters/privacyOneOf'
         - $ref: '#/components/parameters/excludeAlreadyWatched'
         - $ref: '#/components/parameters/search'
@@ -5968,6 +5972,7 @@ paths:
         - $ref: '#/components/parameters/host'
         - $ref: '#/components/parameters/autoTagOneOfVideo'
         - $ref: '#/components/parameters/stateOneOfVideo'
+        - $ref: '#/components/parameters/isBlockedVideo'
         - $ref: '#/components/parameters/privacyOneOf'
         - $ref: '#/components/parameters/excludeAlreadyWatched'
         - $ref: '#/components/parameters/search'
@@ -7273,6 +7278,7 @@ paths:
         - $ref: '#/components/parameters/host'
         - $ref: '#/components/parameters/autoTagOneOfVideo'
         - $ref: '#/components/parameters/stateOneOfVideo'
+        - $ref: '#/components/parameters/isBlockedVideo'
         - $ref: '#/components/parameters/privacyOneOf'
         - $ref: '#/components/parameters/excludeAlreadyWatched'
         - name: startDate
@@ -10477,6 +10483,15 @@ components:
             $ref: '#/components/schemas/VideoStateConstant/properties/id'
       style: form
       explode: true
+    isBlockedVideo:
+      name: isBlocked
+      in: query
+      required: false
+      description: >
+        **PeerTube >= 9.1** **Admins and moderators only** if `true`, only list blocked videos.
+        If `false`, only list videos that are not blocked. Takes precedence over the `include` parameter for blocked videos
+      schema:
+        type: boolean
     channelNameOneOf:
       name: channelNameOneOf
       in: query

@@ -98,6 +98,8 @@ export type BuildVideosListQueryOptions = {
 
   stateOneOf?: VideoStateType[]
 
+  isBlocked?: boolean
+
   uuids?: string[]
   excludeVideoIds?: number[]
 
@@ -266,8 +268,10 @@ export class VideosIdListQueryBuilder extends AbstractRunQuery {
       'INNER JOIN "actor" "accountActor" ON "account"."id" = "accountActor"."accountId"'
     ])
 
-    if (!(options.include & VideoInclude.BLACKLISTED)) {
-      this.whereNotBlacklisted()
+    if (exists(options.isBlocked)) {
+      this.whereBlacklisted(options.isBlocked)
+    } else if (!(options.include & VideoInclude.BLACKLISTED)) {
+      this.whereBlacklisted(false)
     }
 
     if (options.serverAccountIdForBlock && !(options.include & VideoInclude.BLOCKED_OWNER)) {
@@ -1077,8 +1081,10 @@ export class VideosIdListQueryBuilder extends AbstractRunQuery {
     this.attributes.push(`FLOOR(${attribute} * ${SIMILARITY_STEPS}) as similarity`)
   }
 
-  private whereNotBlacklisted () {
-    this.and.push('NOT EXISTS (SELECT 1 FROM "videoBlacklist" WHERE "videoBlacklist"."videoId" = "video"."id")')
+  private whereBlacklisted (blacklisted: boolean) {
+    const prefix = blacklisted ? '' : 'NOT '
+
+    this.and.push(prefix + 'EXISTS (SELECT 1 FROM "videoBlacklist" WHERE "videoBlacklist"."videoId" = "video"."id")')
   }
 
   private whereStartDate (startDate: string) {

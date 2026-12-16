@@ -614,6 +614,10 @@ export const commonVideosFiltersValidatorFactory = (options: {
       .optional()
       .customSanitizer(toArray)
       .custom(isNumberArray).withMessage('Should have a valid stateOneOf array'),
+    query('isBlocked')
+      .optional()
+      .customSanitizer(toBooleanOrNull)
+      .custom(isBooleanValid).withMessage('Should have a valid isBlocked boolean'),
     query('host')
       .optional()
       .custom(isHostValid),
@@ -634,11 +638,15 @@ export const commonVideosFiltersValidatorFactory = (options: {
 
       if ((user?.hasRight(UserRight.SEE_ALL_VIDEOS) !== true)) {
         if (
-          query.include || (options.allowPrivacyFilterForAllUsers !== true && query.privacyOneOf) || query.autoTagOneOf || query.stateOneOf
+          query.include ||
+          (options.allowPrivacyFilterForAllUsers !== true && query.privacyOneOf) ||
+          query.autoTagOneOf ||
+          query.stateOneOf ||
+          exists(query.isBlocked)
         ) {
           return res.fail({
             status: HttpStatusCode.UNAUTHORIZED_401,
-            message: req.t('You are not allowed to see all videos, specify a custom include, auto tags or state filter')
+            message: req.t('You are not allowed to see all videos, specify a custom include, auto tags, state or block filter')
           })
         }
       }
