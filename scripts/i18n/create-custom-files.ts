@@ -40,7 +40,6 @@ const playerKeys = {
   'peer': 'peer',
   'no peers': 'no peers',
   'Settings': 'Settings',
-  'Watching this video may show your IP address to other viewers.': 'Watching this video may show your IP address to other viewers.',
   'Copy the video URL': 'Copy the video URL',
   'Copy the video URL at the current time': 'Copy the video URL at the current time',
   'Copy embed code': 'Copy embed code',
