@@ -26,6 +26,7 @@ import { isAPVideoFileUrlMetadataObject } from '@server/helpers/custom-validator
 import { exists, isArray } from '@server/helpers/custom-validators/misc.js'
 import { isVideoFileInfoHashValid } from '@server/helpers/custom-validators/videos.js'
 import { generateImageFilename } from '@server/helpers/image-utils.js'
+import { createLogger } from '@server/helpers/logger.js'
 import { getExtFromMimetype } from '@server/helpers/video.js'
 import { MIMETYPES, P2P_MEDIA_LOADER_PEER_VERSION } from '@server/initializers/constants.js'
 import { generateTorrentFileName } from '@server/lib/paths.js'
@@ -46,6 +47,8 @@ import {
 import { decode as magnetUriDecode } from 'magnet-uri'
 import { basename } from 'path'
 import { getDurationFromActivityStream } from '../../activity.js'
+
+const logger = createLogger()
 
 export function getTagsFromObject (videoObject: VideoObject) {
   return videoObject.tag
@@ -68,12 +71,26 @@ export function getFileAttributesFromUrl (
 
   const result: { file: FilteredModelAttributes<VideoFileModel>, infoHash: string }[] = []
 
+  // A video or a streaming playlist can only have one file per resolution/fps
+  const resolutionFpsKeys = new Set<string>()
+
   for (const fileUrlObject of fileUrlObjects) {
+    const resolution = Math.min(fileUrlObject.height ?? Infinity, fileUrlObject.width ?? Infinity)
+    const fps = exists(fileUrlObject.fps) && fileUrlObject.fps >= 0
+      ? fileUrlObject.fps
+      : -1
+
+    const resolutionFpsKey = `${resolution}-${fps}`
+    if (resolutionFpsKeys.has(resolutionFpsKey)) {
+      logger.debug(`Skipping remote file ${fileUrlObject.href} with duplicate resolution ${resolution} and fps ${fps}`)
+      continue
+    }
+    resolutionFpsKeys.add(resolutionFpsKey)
+
     // Fetch associated metadata url, if any
     const metadata = findMetadata(metadataIndex, fileUrlObject)
 
     const extname = getExtFromMimetype(MIMETYPES.VIDEO.MIMETYPE_EXT, fileUrlObject.mediaType)
-    const resolution = Math.min(fileUrlObject.height ?? Infinity, fileUrlObject.width ?? Infinity)
 
     const [ videoId, videoStreamingPlaylistId ] = isStreamingPlaylist(videoOrPlaylist)
       ? [ null, videoOrPlaylist.id ]
@@ -88,9 +105,7 @@ export function getFileAttributesFromUrl (
       resolution,
 
       size: fileUrlObject.size,
-      fps: exists(fileUrlObject.fps) && fileUrlObject.fps >= 0
-        ? fileUrlObject.fps
-        : -1,
+      fps,
 
       metadataUrl: metadata?.href,
 
