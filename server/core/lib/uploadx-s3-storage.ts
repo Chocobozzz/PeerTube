@@ -28,6 +28,7 @@ import {
   UploadxError
 } from '@uploadx/core'
 import { S3File, S3MetaStorage, S3Storage, S3StorageOptions } from '@uploadx/s3'
+import { Readable } from 'stream'
 import { acquireDistributedLock } from './distributed-lock.js'
 import { Redis } from './redis/index.js'
 import { UploadSessionStartedFile } from './redis/upload-session.js'
@@ -322,7 +323,20 @@ class PeerTubeS3Storage extends S3Storage {
       }
     }
 
-    const file: S3File & UploadSessionStartedFile = await super.write(part)
+    let file: S3File & UploadSessionStartedFile
+
+    try {
+      file = await super.write(part)
+    } catch (err) {
+      if (isChunk && isClientGoneError(err, part.body)) {
+        logger.debug('Client request of upload %s was aborted while sending the chunk starting at %d', part.id, part.start)
+
+        // The meta is saved after every chunk: it has the offset the client must resume from
+        return this.getMeta(part.id)
+      }
+
+      throw err
+    }
 
     // super.write() deleted the meta: start the session before releasing the lock, so a last chunk sent again gets 503 instead of 404
     if (file.status === 'completed') {
@@ -347,6 +361,11 @@ class PeerTubeS3Storage extends S3Storage {
 
 function isUploadxErrorCode (err: any, code: string) {
   return isUploadxError(err) && err.uploadxErrorCode === code
+}
+
+// Not the part timeout of uploadx, which also aborts the part upload but keeps the client request
+function isClientGoneError (err: any, body: Readable) {
+  return err?.name === 'AbortError' && body.destroyed === true
 }
 
 function failBeingProcessed (): Promise<never> {

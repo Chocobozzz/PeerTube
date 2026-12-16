@@ -1,4 +1,4 @@
-import { install as logtapeInstall } from '@logtape/adaptor-winston'
+import { getWinstonSink } from '@logtape/adaptor-winston'
 import { ServerFilterHookName } from '@peertube/peertube-models'
 import { getLowercaseExtension } from '@peertube/peertube-node-utils'
 import { buildWinstonChildLogger } from '@server/helpers/logger.js'
@@ -27,13 +27,46 @@ import {
   resumableInitValidator,
   resumableUploadDeleteValidator
 } from '@server/middlewares/validators/resumable-upload.js'
-import { DiskStorage, FileQuery, Uploadx, File as UploadxCoreFile, Metadata as UploadXMetadata } from '@uploadx/core'
+import {
+  configureSync as configureUploadxLogger,
+  DiskStorage,
+  FileQuery,
+  Uploadx,
+  File as UploadxCoreFile,
+  Metadata as UploadXMetadata
+} from '@uploadx/core'
 import express, { NextFunction, Request, RequestHandler, Response, ResumableUploadImageFile, VideoUploadMetadata } from 'express'
 import { remove } from 'fs-extra/esm'
 import { basename, extname, join } from 'path'
 
 const logger = buildWinstonChildLogger('uploadx')
-logtapeInstall(logger)
+installUploadxLogger()
+
+// Same as install() of @logtape/adaptor-winston, but skip client aborting requests
+function installUploadxLogger () {
+  const winstonSink = getWinstonSink(logger)
+
+  configureUploadxLogger({
+    sinks: {
+      winston: record =>
+        winstonSink(
+          isClientAbortedRequestRecord(record)
+            ? { ...record, level: 'debug' }
+            : record
+        )
+    },
+    loggers: [
+      { category: [ 'logtape', 'meta' ], sinks: [ 'winston' ], lowestLevel: 'warning' },
+      { category: [], sinks: [ 'winston' ] }
+    ]
+  })
+}
+
+function isClientAbortedRequestRecord (record: Parameters<ReturnType<typeof getWinstonSink>>[0]) {
+  const err = record.properties.err as NodeJS.ErrnoException
+
+  return err?.code === 'ECONNRESET' && err.message === 'aborted'
+}
 
 // Uploadx handler that knows where its uploads are stored (local disk or object storage staging)
 export class PeerTubeUploadx extends Uploadx<UploadxCoreFile> {
