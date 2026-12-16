@@ -2,10 +2,16 @@
 
 import { HttpStatusCode } from '@peertube/peertube-models'
 import { buildAbsoluteFixturePath, execPromise, root } from '@peertube/peertube-node-utils'
-import { isDecodableImageExtension, processImage, processSVG } from '@peertube/peertube-server/core/helpers/image-utils.js'
+import {
+  convertSVGToPNG,
+  InvalidImageError,
+  isDecodableImageExtension,
+  processImage,
+  processSVG
+} from '@peertube/peertube-server/core/helpers/image-utils.js'
 import { CONSTRAINTS_FIELDS, MIMETYPES } from '@peertube/peertube-server/core/initializers/constants.js'
 import { expect } from 'chai'
-import { ensureDir, remove } from 'fs-extra/esm'
+import { ensureDir, pathExists, remove } from 'fs-extra/esm'
 import { readFile, writeFile } from 'fs/promises'
 import { tmpdir } from 'os'
 import { join } from 'path'
@@ -278,7 +284,12 @@ describe('Image helpers', function () {
 
     for (const ext of [ '.html', '.svg', '' ]) {
       try {
-        await processImage({ path: input, destination: join(imageDestDir, 'avatar' + ext), newSize: { width: 48, height: 48 }, keepOriginal: true })
+        await processImage({
+          path: input,
+          destination: join(imageDestDir, 'avatar' + ext),
+          newSize: { width: 48, height: 48 },
+          keepOriginal: true
+        })
         expect.fail('Should not process an image to a ' + ext + ' file')
       } catch (err) {
         expect(err.message).to.not.contain('Should not process')
@@ -396,6 +407,190 @@ describe('SVG sanitization', function () {
     expect(result).to.contain('d="M10 10 H 90 V 90 H 10 Z"')
     expect(result).to.contain('fill="url(#g)"')
     expect(result).to.contain('circle')
+  })
+
+  after(async function () {
+    await remove(svgDir)
+  })
+})
+
+describe('SVG to PNG conversion', function () {
+  const svgDir = join(tmpdir(), 'test-svg-to-png')
+  const svgSrc = join(svgDir, 'input.svg')
+  const pngDest = join(svgDir, 'output.png')
+  const minSize = { width: 1500, height: 1500 }
+
+  async function convert (content: string | Buffer) {
+    await writeFile(svgSrc, content)
+
+    await convertSVGToPNG({ path: svgSrc, destination: pngDest, minSize })
+
+    return sharp(pngDest).metadata()
+  }
+
+  async function expectConversionFailure (content: string | Buffer) {
+    try {
+      await convert(content)
+    } catch (err) {
+      expect(err).to.be.instanceOf(InvalidImageError)
+      expect(err.status).to.equal(HttpStatusCode.BAD_REQUEST_400)
+      // Do not leak the child process command line
+      expect(err.message).to.equal('Cannot convert SVG image')
+      expect(await pathExists(pngDest)).to.be.false
+
+      return
+    }
+
+    expect.fail('Should not convert this file')
+  }
+
+  async function getMaxAlpha () {
+    const { channels } = await sharp(pngDest).ensureAlpha().stats()
+
+    return channels[3].max
+  }
+
+  async function getMaxRed () {
+    const { channels } = await sharp(pngDest).stats()
+
+    return channels[0].max
+  }
+
+  function redRect (attributes = '') {
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100">${attributes}</svg>`
+  }
+
+  before(async function () {
+    await ensureDir(svgDir)
+  })
+
+  it('Should convert an SVG into a PNG covering the requested size', async function () {
+    const metadata = await convert(await readFile(buildAbsoluteFixturePath('peertube.svg')))
+
+    expect(metadata.format).to.equal('png')
+    // 512x682 SVG
+    expect(metadata.width).to.equal(1500)
+    expect(metadata.height).to.be.closeTo(1998, 2)
+  })
+
+  it('Should render a small SVG at the requested size', async function () {
+    const metadata = await convert(
+      '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24"><circle cx="12" cy="12" r="10"/></svg>'
+    )
+
+    expect(metadata.width).to.equal(1500)
+    expect(metadata.height).to.equal(1500)
+  })
+
+  it('Should fail with an extreme aspect ratio', async function () {
+    await expectConversionFailure('<svg xmlns="http://www.w3.org/2000/svg" width="10000" height="1"><rect width="10000" height="1"/></svg>')
+  })
+
+  it('Should fail with a file that is not an SVG', async function () {
+    await expectConversionFailure(await readFile(buildAbsoluteFixturePath('avatar.png')))
+    await expectConversionFailure('not an svg')
+  })
+
+  it('Should not load external files', async function () {
+    const fixture = buildAbsoluteFixturePath('avatar.png')
+
+    for (const href of [ 'file://' + fixture, fixture, 'http://127.0.0.1:9001/avatar.png', '//127.0.0.1:9001/avatar.png' ]) {
+      await convert(
+        `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="100" height="100">` +
+          `<image href="${href}" width="100" height="100"/>` +
+          `<image xlink:href="${href}" width="100" height="100"/>` +
+          `<filter id="f"><feImage href="${href}"/></filter><rect width="100" height="100" filter="url(#f)"/>` +
+          `</svg>`
+      )
+
+      expect(await getMaxAlpha(), href).to.equal(0)
+    }
+  })
+
+  it('Should convert an SVG with an XML declaration and a DOCTYPE', async function () {
+    const metadata = await convert(
+      '<?xml version="1.0" encoding="UTF-8" standalone="no"?>' +
+        '<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">' +
+        '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><rect width="100" height="100"/></svg>'
+    )
+
+    expect(metadata.width).to.equal(1500)
+  })
+
+  it('Should convert an SVG with a large declared size', async function () {
+    const metadata = await convert(
+      '<svg xmlns="http://www.w3.org/2000/svg" width="10000" height="10000" viewBox="0 0 10000 10000">' +
+        '<rect width="10000" height="10000"/>' +
+        '</svg>'
+    )
+
+    expect(metadata.width).to.equal(1500)
+    expect(metadata.height).to.equal(1500)
+  })
+
+  it('Should apply the SVG stylesheet', async function () {
+    const gradient = '<linearGradient id="g"><stop offset="0" stop-color="#f00"/><stop offset="1" stop-color="#f00"/></linearGradient>'
+
+    for (
+      const content of [
+        '<style>.a{fill:#f00}</style><rect class="a" width="100" height="100"/>',
+        '<style type="text/css"><![CDATA[.a > .b{fill:#f00}]]></style><g class="a"><rect class="b" width="100" height="100"/></g>',
+        `${gradient}<style>.a{fill:url(#g)}</style><rect class="a" width="100" height="100"/>`,
+        `${gradient}<style>.a{fill:url( "#g" )}</style><rect class="a" width="100" height="100"/>`,
+        `${gradient}<rect fill="url(#g)" width="100" height="100"/>`,
+        `${gradient}<rect style="fill: url('#g')" width="100" height="100"/>`
+      ]
+    ) {
+      await convert(redRect(content))
+
+      expect(await getMaxRed(), content).to.equal(255)
+    }
+  })
+
+  it('Should not load external resources referenced by CSS', async function () {
+    const png = (await sharp({ create: { width: 10, height: 10, channels: 3, background: '#f00' } }).png().toBuffer()).toString('base64')
+    const pattern = '<pattern id="p" width="100" height="100" patternUnits="userSpaceOnUse">' +
+      `<image href="data:image/png;base64,${png}" width="100" height="100"/>` +
+      '</pattern>'
+    const dataSVG = 'data:image/svg+xml;base64,' +
+      Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg">${pattern}</svg>`).toString('base64')
+    const dataCSS = 'data:text/css,.a{fill:%23f00}'
+
+    for (
+      const content of [
+        `<rect fill="url(${dataSVG}#p)" width="100" height="100"/>`,
+        `<rect style="fill:url('${dataSVG}#p')" width="100" height="100"/>`,
+        `<g fill="url(${dataSVG}#p)"><rect width="100" height="100"/></g>`,
+        `<style>.a{fill:url(${dataSVG}#p)}</style><rect class="a" width="100" height="100"/>`,
+        `<style>.a{fill:URL(/**/"${dataSVG}#p")}</style><rect class="a" width="100" height="100"/>`,
+        `<style>.b{x:"/*"} .a{fill:url(${dataSVG}#p)} .c{x:"*/"}</style><rect class="a" width="100" height="100"/>`,
+        `<style>.a{fill:\\75 rl(${dataSVG}#p)}</style><rect class="a" width="100" height="100"/>`,
+        `<style>.a{fill:&#117;rl(${dataSVG}#p)}</style><rect class="a" width="100" height="100"/>`,
+        `<style>.a{fill:url("\\64 ata${dataSVG.substring(4)}#p")}</style><rect class="a" width="100" height="100"/>`,
+        `<style>@import url("${dataCSS}");</style><rect class="a" width="100" height="100"/>`,
+        `<style>@\\69mport "${dataCSS}";</style><rect class="a" width="100" height="100"/>`
+      ]
+    ) {
+      await convert(redRect(content))
+
+      expect(await getMaxRed(), content).to.equal(0)
+    }
+
+    await convert(
+      `<?xml-stylesheet type="text/css" href="${dataCSS}"?>` +
+        redRect('<rect class="a" width="100" height="100"/>')
+    )
+    expect(await getMaxRed()).to.equal(0)
+  })
+
+  it('Should not expand XML entities', async function () {
+    const entities = Array.from({ length: 10 }, (_, i) => `<!ENTITY a${i + 1} "${`&a${i};`.repeat(10)}">`)
+
+    await expectConversionFailure(
+      '<?xml version="1.0"?>' +
+        `<!DOCTYPE svg [<!ENTITY a0 "lol">${entities.join('')}<!ENTITY xxe SYSTEM "file:///etc/passwd">]>` +
+        '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="100"><text x="0" y="50">&a10;&xxe;</text></svg>'
+    )
   })
 
   after(async function () {

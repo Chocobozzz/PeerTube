@@ -25,12 +25,12 @@ import {
   ensureUserHasRight,
   openapiOperationDoc,
   primaryOnly,
-  updateAvatarValidator,
   updateBannerValidator
 } from '../../middlewares/index.js'
 import {
   customConfigUpdateValidator,
   ensureConfigIsEditable,
+  updateInstanceAvatarValidator,
   updateInstanceLogoValidator,
   updateOrDeleteLogoValidator
 } from '../../middlewares/validators/config.js'
@@ -96,12 +96,13 @@ configRouter.delete(
 
 // ---------------------------------------------------------------------------
 
+// Accept SVG, converted into a PNG
 configRouter.post(
   '/instance-avatar/pick',
   authenticate,
   ensureUserHasRight(UserRight.MANAGE_CONFIGURATION),
-  createReqFiles([ 'avatarfile' ], MIMETYPES.IMAGE.MIMETYPE_EXT),
-  updateAvatarValidator,
+  createReqFiles([ 'avatarfile' ], MIMETYPES.LOGO_IMAGE.MIMETYPE_EXT),
+  updateInstanceAvatarValidator,
   asyncMiddleware(updateInstanceImageFactory(ActorImageType.AVATAR))
 )
 
@@ -249,7 +250,8 @@ function updateInstanceImageFactory (imageType: ActorImageType_Type) {
       accountOrChannel: serverActor.Account,
       imagePhysicalFile,
       type: imageType,
-      sendActorUpdate: false
+      sendActorUpdate: false,
+      allowSVG: imageType === ActorImageType.AVATAR
     })
 
     await updateServerActorImages(imageType)

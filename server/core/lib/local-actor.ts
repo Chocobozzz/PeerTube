@@ -1,6 +1,6 @@
 import { ActivityPubActorType, ActorImageType, ActorImageType_Type, FileStorage, FileStorageType } from '@peertube/peertube-models'
 import { buildUUID, getLowercaseExtension } from '@peertube/peertube-node-utils'
-import { processImage, processImagesOrCleanup } from '@server/helpers/image-utils.js'
+import { convertSVGToPNG, InvalidImageError, processImage, processImagesOrCleanup } from '@server/helpers/image-utils.js'
 import { createLogger } from '@server/helpers/logger.js'
 import { removeCommonFileObjectStorage, storeCommonFile, withLocalCommonFile } from '@server/lib/object-storage/common-files.js'
 import { ActorReservedModel } from '@server/models/actor/actor-reserved.js'
@@ -39,16 +39,32 @@ export async function updateLocalActorImageFiles (options: {
   imagePhysicalFile: { path: string }
   type: ActorImageType_Type
   sendActorUpdate: boolean
+
+  // Convert SVG to PNG, before generating the image sizes
+  allowSVG?: boolean // default false
 }) {
-  const { accountOrChannel, imagePhysicalFile, type, sendActorUpdate } = options
+  const { accountOrChannel, imagePhysicalFile, type, sendActorUpdate, allowSVG = false } = options
 
   let processedImages: ProcessedActorImage[]
+  let pngPath: string
 
   try {
+    let imagePath = imagePhysicalFile.path
+
+    if (getLowercaseExtension(imagePath) === '.svg') {
+      if (allowSVG !== true) throw new InvalidImageError('SVG files are not supported for this actor image')
+
+      pngPath = join(CONFIG.STORAGE.TMP_DIR, buildUUID() + '.png')
+      await convertSVGToPNG({ path: imagePath, destination: pngPath, minSize: getMaxActorImageSize(type) })
+
+      imagePath = pngPath
+    }
+
     // Uploads happen here, before the transaction is opened
-    processedImages = await generateActorImageSizes(imagePhysicalFile.path, type)
+    processedImages = await generateActorImageSizes(imagePath, type)
   } finally {
     await remove(imagePhysicalFile.path)
+    if (pngPath) await remove(pngPath)
   }
 
   return saveLocalActorImages({ accountOrChannel, processedImages, type, sendActorUpdate })
@@ -113,6 +129,13 @@ export async function loadReservedActorName (baseName: string, transaction?: Tra
 // ---------------------------------------------------------------------------
 
 type ProcessedActorImage = { imageName: string, imageSize: { width: number, height: number }, storage: FileStorageType }
+
+function getMaxActorImageSize (type: ActorImageType_Type) {
+  return {
+    width: Math.max(...ACTOR_IMAGES_SIZE[type].map(s => s.width)),
+    height: Math.max(...ACTOR_IMAGES_SIZE[type].map(s => s.height))
+  }
+}
 
 function getActorImageExtension (path: string) {
   const extension = getLowercaseExtension(path)

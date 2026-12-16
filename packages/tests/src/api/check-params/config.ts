@@ -437,7 +437,7 @@ describe('Test config API validators', function () {
   describe('Updating instance image/logo', function () {
     const toTest = [
       { path: '/api/v1/config/instance-banner/pick', attachName: 'bannerfile', supportSVG: false },
-      { path: '/api/v1/config/instance-avatar/pick', attachName: 'avatarfile', supportSVG: false },
+      { path: '/api/v1/config/instance-avatar/pick', attachName: 'avatarfile', supportSVG: true },
       { path: '/api/v1/config/instance-logo/favicon/pick', attachName: 'logofile', supportSVG: true },
       { path: '/api/v1/config/instance-logo/header-square/pick', attachName: 'logofile', supportSVG: true },
       { path: '/api/v1/config/instance-logo/header-wide/pick', attachName: 'logofile', supportSVG: true },

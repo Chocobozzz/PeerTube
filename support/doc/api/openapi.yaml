@@ -1313,7 +1313,7 @@ paths:
                   format: binary
             encoding:
               avatarfile:
-                contentType: image/png, image/jpeg
+                contentType: image/png, image/jpeg, image/gif, image/webp, image/svg+xml
 
   '/api/v1/config/instance-avatar':
     delete:

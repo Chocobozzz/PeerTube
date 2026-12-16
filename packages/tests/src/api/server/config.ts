@@ -954,6 +954,36 @@ describe('Test config', function () {
         }
       })
 
+      it('Should update instance avatar with an SVG converted into PNG', async function () {
+        await server.config.updateInstanceImage({ type: ActorImageType.AVATAR, fixture: 'peertube.svg' })
+
+        const { avatars } = await checkAndGetServerImages()
+        expect(avatars).to.have.lengthOf(4)
+
+        for (const avatar of avatars) {
+          expect(avatar.fileUrl).to.match(/\.png$/)
+
+          await testImage({ url: avatar.fileUrl, name: `avatar-svg-resized-${avatar.width}x${avatar.width}.png` })
+          await testFileExistsOnFSOrNot(server, 'avatars', basename(avatar.fileUrl), true)
+
+          avatarUrls.push(avatar.fileUrl)
+        }
+      })
+
+      it('Should fail to update instance avatar with an invalid SVG', async function () {
+        await server.config.updateInstanceImage({
+          type: ActorImageType.AVATAR,
+          fixture: 'invalid.svg',
+          expectedStatus: HttpStatusCode.BAD_REQUEST_400
+        })
+
+        const { avatars } = await checkAndGetServerImages()
+
+        for (const avatar of avatars) {
+          expect(avatar.fileUrl).to.match(/\.png$/)
+        }
+      })
+
       it('Should have the avatars in the AP representation of the instance', async function () {
         const res = await makeActivityPubGetRequest(server.url, '/accounts/peertube')
         const object = res.body
