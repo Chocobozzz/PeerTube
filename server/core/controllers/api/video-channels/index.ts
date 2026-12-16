@@ -20,6 +20,7 @@ import express from 'express'
 import { resetSequelizeInstance, runTransaction } from '../../../helpers/database-utils.js'
 import { buildAIUsageFilters, buildNSFWFilters, getCountVideos, isUserAbleToSearchRemoteURI } from '../../../helpers/express-utils.js'
 import { createLogger } from '../../../helpers/logger.js'
+import { createPrivateAndPublicKeys } from '../../../helpers/peertube-crypto.js'
 import { getFormattedObjects } from '../../../helpers/utils.js'
 import { sendUpdateActor } from '../../../lib/activitypub/send/index.js'
 import {
@@ -31,7 +32,7 @@ import {
   getAuditActorFromRes
 } from '../../../lib/audit-log/index.js'
 import { JobQueue } from '../../../lib/job-queue/index.js'
-import { createLocalVideoChannelWithoutKeys, federateAllVideosOfChannel } from '../../../lib/video-channel.js'
+import { createLocalVideoChannel, federateAllVideosOfChannel } from '../../../lib/video-channel.js'
 import {
   apiRateLimiter,
   asyncMiddleware,
@@ -213,15 +214,12 @@ async function listVideoChannels (req: express.Request, res: express.Response) {
 async function createVideoChannel (req: express.Request, res: express.Response) {
   const videoChannelInfo: VideoChannelCreate = req.body
 
+  const keys = await createPrivateAndPublicKeys()
+
   const videoChannelCreated = await runTransaction(async t => {
     const account = await AccountModel.load(res.locals.oauth.token.User.Account.id, t)
 
-    return createLocalVideoChannelWithoutKeys(videoChannelInfo, account, t)
-  })
-
-  await JobQueue.Instance.createJob({
-    type: 'actor-keys',
-    payload: { actorId: videoChannelCreated.Actor.id }
+    return createLocalVideoChannel({ body: videoChannelInfo, account, keys, transaction: t })
   })
 
   auditLog.create(getAuditActorFromRes(res), () => buildChannelAuditEntity(videoChannelCreated.toFormattedJSON()))

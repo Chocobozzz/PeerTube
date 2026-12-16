@@ -10,10 +10,10 @@ import {
 } from '@server/helpers/custom-validators/video-channels.js'
 import { runTransaction } from '@server/helpers/database-utils.js'
 import { createLogger } from '@server/helpers/logger.js'
+import { createPrivateAndPublicKeys } from '@server/helpers/peertube-crypto.js'
 import { CONFIG } from '@server/initializers/config.js'
-import { JobQueue } from '@server/lib/job-queue/job-queue.js'
 import { loadReservedActorName, updateLocalActorImageFiles } from '@server/lib/local-actor.js'
-import { createLocalVideoChannelWithoutKeys } from '@server/lib/video-channel.js'
+import { createLocalVideoChannel } from '@server/lib/video-channel.js'
 import { PlayerSettingModel } from '@server/models/video/player-setting.js'
 import { VideoChannelModel } from '@server/models/video/video-channel.js'
 import { MChannelId } from '@server/types/models/index.js'
@@ -65,17 +65,18 @@ export class ChannelsImporter extends AbstractUserImporter<ChannelExportJSON, Ch
         throw new Error(`Cannot import channel ${channelImportData.name}: user cannot have more than ${maxChannels} channels`)
       }
 
+      const keys = await createPrivateAndPublicKeys()
+
       const videoChannelCreated = await runTransaction(async t => {
-        return createLocalVideoChannelWithoutKeys(
-          pick(channelImportData, [ 'displayName', 'name', 'description', 'support', 'publicEmail' ]),
+        return createLocalVideoChannel({
+          body: pick(channelImportData, [ 'displayName', 'name', 'description', 'support', 'publicEmail' ]),
           account,
-          t
-        )
+          keys,
+          transaction: t
+        })
       })
 
       await this.importPlayerSettings(videoChannelCreated, channelImportData)
-
-      await JobQueue.Instance.createJob({ type: 'actor-keys', payload: { actorId: videoChannelCreated.Actor.id } })
 
       for (const type of [ ActorImageType.AVATAR, ActorImageType.BANNER ]) {
         const relativePath = type === ActorImageType.AVATAR

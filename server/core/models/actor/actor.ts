@@ -360,7 +360,6 @@ export class ActorModel extends SequelizeModel<ActorModel> {
     return undefined
   }
 
-  // Keys of a local actor are generated asynchronously
   // Reserved actors need keys to sign the Delete activity sent after the actor deletion
   private static async getOrCreateKeysForReservation (instance: ActorModel, transaction: Transaction) {
     if (instance.publicKey && instance.privateKey) return { publicKey: instance.publicKey, privateKey: instance.privateKey }

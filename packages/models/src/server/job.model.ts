@@ -14,7 +14,6 @@ export type JobType =
   | 'activitypub-http-fetcher'
   | 'activitypub-http-unicast'
   | 'activitypub-refresher'
-  | 'actor-keys'
   | 'after-video-channel-import'
   | 'build-automatic-tags'
   | 'build-object-automatic-tags'
@@ -215,10 +214,6 @@ export interface VideoLiveEndingPayload {
   streamingPlaylistId: number
 
   replayDirectory?: string
-}
-
-export interface ActorKeysPayload {
-  actorId: number
 }
 
 // ---------------------------------------------------------------------------

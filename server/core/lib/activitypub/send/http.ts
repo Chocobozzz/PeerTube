@@ -2,6 +2,7 @@ import { ContextType } from '@peertube/peertube-models'
 import { signAndContextify } from '@server/helpers/activity-pub-utils.js'
 import { createLogger } from '@server/helpers/logger.js'
 import { ACTIVITY_PUB, HTTP_SIGNATURE } from '@server/initializers/constants.js'
+import { ensureLocalActorKeys } from '@server/lib/activitypub/actors/keys.js'
 import { buildDigestFromWorker, signJsonLDObjectFromWorker } from '@server/lib/worker/parent-process.js'
 import { ActorReservedModel } from '@server/models/actor/actor-reserved.js'
 import { ActorModel } from '@server/models/actor/actor.js'
@@ -62,8 +63,11 @@ export async function buildSignedRequestOptions (options: {
 }
 
 async function loadActorForSignature (actorId: number) {
-  const actor = await ActorModel.load(actorId) ?? await ActorReservedModel.loadByActorId(actorId)
-  if (!actor) throw new Error('Unknown signature actor id.')
+  const actor = await ActorModel.load(actorId)
+  if (actor) return ensureLocalActorKeys(actor)
 
-  return actor
+  const reserved = await ActorReservedModel.loadByActorId(actorId)
+  if (!reserved) throw new Error('Unknown signature actor id.')
+
+  return reserved
 }

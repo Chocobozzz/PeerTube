@@ -271,7 +271,6 @@ export const JOB_ATTEMPTS: { [id in JobType]: number } = {
   'video-transcoding': 1,
   'video-import': 1,
   'email': 5,
-  'actor-keys': 3,
   'videos-stats': 1,
   'activitypub-refresher': 1,
   'video-redundancy': 1,
@@ -306,7 +305,6 @@ export const JOB_CONCURRENCY: { [id in Exclude<JobType, 'video-transcoding' | 'v
   'activitypub-follow': 1,
   'video-file-import': 1,
   'email': 5,
-  'actor-keys': 1,
   'videos-stats': 1,
   'activitypub-refresher': 1,
   'video-redundancy': 1,
@@ -344,7 +342,6 @@ export const JOB_TTL: { [id in JobType]: number } = {
   'video-files-lifecycle': 1000 * 3600, // 1 hour
   'video-import': CONFIG.IMPORT.VIDEOS.TIMEOUT,
   'email': 60000 * 10, // 10 minutes
-  'actor-keys': 60000 * 20, // 20 minutes
   'videos-stats': undefined, // Unlimited
   'activitypub-refresher': 60000 * 10, // 10 minutes
   'video-redundancy': CONFIG.REDUNDANCY.VIDEOS.TIMEOUT,

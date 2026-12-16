@@ -116,7 +116,7 @@ export class SQLCommand {
     )
   }
 
-  setActorField (to: string, field: string, value: string) {
+  setActorField (to: string, field: string, value: string | null) {
     return this.updateQuery(`UPDATE actor SET ${this.escapeColumnName(field)} = :value WHERE url = :to`, { value, to })
   }
 

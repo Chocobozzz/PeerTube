@@ -7,7 +7,15 @@ import { getLocalVideoChannelActivityPubUrl } from './activitypub/url.js'
 import { scheduleVideoFederation } from './activitypub/videos/index.js'
 import { buildActorInstance } from './local-actor.js'
 
-export async function createLocalVideoChannelWithoutKeys (body: VideoChannelCreate, account: MAccountId, t: Sequelize.Transaction) {
+export async function createLocalVideoChannel (options: {
+  body: VideoChannelCreate
+  account: MAccountId
+  // Generate them before the transaction
+  keys: { publicKey: string, privateKey: string }
+  transaction: Sequelize.Transaction
+}) {
+  const { body, account, keys, transaction: t } = options
+
   const channel = await VideoChannelModel.create({
     name: body.displayName,
     description: body.description,
@@ -19,6 +27,8 @@ export async function createLocalVideoChannelWithoutKeys (body: VideoChannelCrea
   const url = getLocalVideoChannelActivityPubUrl(body.name)
   const actor = buildActorInstance('Group', url, body.name)
   actor.videoChannelId = channel.id
+  actor.publicKey = keys.publicKey
+  actor.privateKey = keys.privateKey
   await actor.save({ transaction: t })
 
   // No need to send this empty video channel to followers

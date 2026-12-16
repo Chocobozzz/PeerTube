@@ -1,7 +1,7 @@
 /* oxlint-disable @typescript-eslint/no-unused-expressions,@typescript-eslint/require-await */
 
 import { wait } from '@peertube/peertube-core-utils'
-import { ActorImageType, User, VideoChannel } from '@peertube/peertube-models'
+import { ActorImageType, HttpStatusCode, User, VideoChannel } from '@peertube/peertube-models'
 import {
   PeerTubeServer,
   cleanupTests,
@@ -662,22 +662,65 @@ describe('Test video channels', function () {
     expect(videoChannel.name).to.equal('third_user_channel')
   })
 
-  it('Should delete a video channel whose actor keys have not been generated yet', async function () {
-    this.timeout(60000)
+  describe('Channel keys', function () {
+    const channelUrl = (name = 'channel_without_keys') => servers[0].url + '/video-channels/' + name
 
-    await servers[0].jobs.pauseJobQueue()
-
-    try {
-      await servers[0].channels.create({ attributes: { name: 'channel_without_keys' } })
-      await servers[0].channels.delete({ channelName: 'channel_without_keys' })
-    } finally {
-      await servers[0].jobs.resumeJobQueue()
+    async function removeChannelKeys (name?: string) {
+      await sqlCommands[0].setActorField(channelUrl(name), 'publicKey', null)
+      await sqlCommands[0].setActorField(channelUrl(name), 'privateKey', null)
     }
 
-    await waitJobs(servers)
+    async function countFailedBroadcasts () {
+      const body = await servers[0].jobs.list({ state: 'failed', jobType: 'activitypub-http-broadcast' })
 
-    const body = await servers[0].jobs.list({ state: 'failed', jobType: 'actor-keys' })
-    expect(body.total).to.equal(0)
+      return body.total
+    }
+
+    it('Should generate the channel keys on creation', async function () {
+      await servers[0].jobs.pauseJobQueue()
+
+      try {
+        await servers[0].channels.create({ attributes: { name: 'channel_without_keys' } })
+
+        expect(await sqlCommands[0].getActorPrivateKey(channelUrl())).to.exist
+      } finally {
+        await servers[0].jobs.resumeJobQueue()
+      }
+    })
+
+    it('Should generate missing keys of a local channel before signing an activity', async function () {
+      this.timeout(120000)
+
+      await removeChannelKeys()
+
+      const failedBefore = await countFailedBroadcasts()
+
+      const { id: channelId } = await servers[0].channels.get({ channelName: 'channel_without_keys' })
+      const { uuid } = await servers[0].videos.upload({ attributes: { name: 'channel without keys video', channelId } })
+      await waitJobs(servers)
+
+      expect(await sqlCommands[0].getActorPrivateKey(channelUrl())).to.exist
+      expect(await countFailedBroadcasts()).to.equal(failedBefore)
+
+      // The channel announced the video
+      const shareUrls = await sqlCommands[1].listVideoShareUrlsOf(uuid)
+      expect(shareUrls.some(u => u.startsWith(servers[0].url + '/videos/watch/' + uuid + '/announces/'))).to.be.true
+    })
+
+    it('Should delete a video channel without actor keys', async function () {
+      this.timeout(60000)
+
+      await servers[0].channels.create({ attributes: { name: 'channel_without_keys_2' } })
+      await removeChannelKeys('channel_without_keys_2')
+
+      const failedBefore = await countFailedBroadcasts()
+
+      await servers[0].channels.delete({ channelName: 'channel_without_keys_2' })
+      await waitJobs(servers)
+
+      expect(await countFailedBroadcasts()).to.equal(failedBefore)
+      await servers[0].channels.get({ channelName: 'channel_without_keys_2', expectedStatus: HttpStatusCode.NOT_FOUND_404 })
+    })
   })
 
   after(async function () {
