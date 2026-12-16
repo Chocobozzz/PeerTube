@@ -7,7 +7,7 @@ import { VideoModel } from '@server/models/video/video.js'
 import express from 'express'
 import memoizee from 'memoizee'
 import { buildAIUsageFilters, buildNSFWFilters } from '../../helpers/express-utils.js'
-import { MEMOIZE_TTL, OVERVIEWS } from '../../initializers/constants.js'
+import { MEMOIZE_TTL, OVERVIEWS, VIDEO_CATEGORIES } from '../../initializers/constants.js'
 import { apiRateLimiter, asyncMiddleware, optionalAuthenticate, videosOverviewValidator } from '../../middlewares/index.js'
 import { TagModel } from '../../models/video/tag.js'
 
@@ -32,8 +32,18 @@ export { overviewsRouter }
 
 const buildSamples = memoizee(async function () {
   const [ categories, channels, tags ] = await Promise.all([
-    VideoModel.getRandomFieldSamples('category', OVERVIEWS.VIDEOS.SAMPLE_THRESHOLD, OVERVIEWS.VIDEOS.SAMPLES_COUNT),
-    VideoModel.getRandomFieldSamples('channelId', OVERVIEWS.VIDEOS.SAMPLE_THRESHOLD, OVERVIEWS.VIDEOS.SAMPLES_COUNT),
+    VideoModel.getRandomFieldSamples({
+      field: 'category',
+      threshold: OVERVIEWS.VIDEOS.SAMPLE_THRESHOLD,
+      count: OVERVIEWS.VIDEOS.SAMPLES_COUNT,
+      // Remote videos may have categories we don't know
+      categoryOneOf: Object.keys(VIDEO_CATEGORIES).map(c => parseInt(c, 10))
+    }),
+    VideoModel.getRandomFieldSamples({
+      field: 'channelId',
+      threshold: OVERVIEWS.VIDEOS.SAMPLE_THRESHOLD,
+      count: OVERVIEWS.VIDEOS.SAMPLES_COUNT
+    }),
     TagModel.getRandomSamples(OVERVIEWS.VIDEOS.SAMPLE_THRESHOLD, OVERVIEWS.VIDEOS.SAMPLES_COUNT)
   ])
 

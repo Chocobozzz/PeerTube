@@ -1810,10 +1810,17 @@ export class VideoModel extends SequelizeModel<VideoModel> {
   // ---------------------------------------------------------------------------
 
   // threshold corresponds to how many video the field should have to be returned
-  static async getRandomFieldSamples (field: 'category' | 'channelId', threshold: number, count: number) {
+  static async getRandomFieldSamples (options: {
+    field: 'category' | 'channelId'
+    threshold: number
+    count: number
+    categoryOneOf?: number[]
+  }) {
+    const { field, threshold, count, categoryOneOf } = options
     const serverActor = await getServerActor()
 
     const queryOptions: BuildVideosListQueryOptions = {
+      categoryOneOf,
       attributes: [ `"${field}"` ],
       group: `GROUP BY "${field}"`,
       having: `HAVING COUNT("${field}") >= ${threshold}`,
