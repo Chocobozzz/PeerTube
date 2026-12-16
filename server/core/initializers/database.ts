@@ -39,26 +39,26 @@ import { readFileSync } from 'fs'
 import pg from 'pg'
 import { QueryTypes, Transaction } from 'sequelize'
 import { Sequelize as SequelizeTypescript } from 'sequelize-typescript'
-import { trackInstancesSavedInTransactions } from '../helpers/database-transaction.js'
+import { runSequelizeTransaction, trackInstancesSavedInTransactions } from '../helpers/database-transaction.js'
 import { createLogger } from '../helpers/logger.js'
 import { AbuseMessageModel } from '../models/abuse/abuse-message.js'
 import { AbuseModel } from '../models/abuse/abuse.js'
 import { VideoAbuseModel } from '../models/abuse/video-abuse.js'
 import { VideoCommentAbuseModel } from '../models/abuse/video-comment-abuse.js'
-import { AccountBlocklistModel } from '../models/blocklist/account-blocklist.js'
 import { AccountVideoRateModel } from '../models/account/account-video-rate.js'
 import { AccountModel } from '../models/account/account.js'
 import { ActorFollowModel } from '../models/actor/actor-follow.js'
 import { ActorImageModel } from '../models/actor/actor-image.js'
 import { ActorModel } from '../models/actor/actor.js'
 import { ApplicationModel } from '../models/application/application.js'
+import { AccountBlocklistModel } from '../models/blocklist/account-blocklist.js'
+import { BlocklistLogModel } from '../models/blocklist/blocklist-log.js'
+import { BlocklistSubscriptionModel } from '../models/blocklist/blocklist-subscription.js'
+import { ServerBlocklistModel } from '../models/blocklist/server-blocklist.js'
 import { OAuthClientModel } from '../models/oauth/oauth-client.js'
 import { OAuthTokenModel } from '../models/oauth/oauth-token.js'
 import { VideoRedundancyModel } from '../models/redundancy/video-redundancy.js'
 import { PluginModel } from '../models/server/plugin.js'
-import { BlocklistLogModel } from '../models/blocklist/blocklist-log.js'
-import { BlocklistSubscriptionModel } from '../models/blocklist/blocklist-subscription.js'
-import { ServerBlocklistModel } from '../models/blocklist/server-blocklist.js'
 import { ServerModel } from '../models/server/server.js'
 import { VideoStatModel } from '../models/stat/video-stat.js'
 import { UserLoginDeviceModel } from '../models/user/user-login-device.js'
@@ -73,17 +73,18 @@ import { VideoChannelModel } from '../models/video/video-channel.js'
 import { VideoCommentModel } from '../models/video/video-comment.js'
 import { VideoFileModel } from '../models/video/video-file.js'
 import { VideoImportModel } from '../models/video/video-import.js'
+import { VideoInfohashModel } from '../models/video/video-infohash.js'
 import { VideoLiveModel } from '../models/video/video-live.js'
 import { VideoPlaylistElementModel } from '../models/video/video-playlist-element.js'
 import { VideoPlaylistModel } from '../models/video/video-playlist.js'
 import { VideoSearchModel } from '../models/video/video-search.js'
 import { VideoShareModel } from '../models/video/video-share.js'
-import { VideoInfohashModel } from '../models/video/video-infohash.js'
 import { VideoStreamingPlaylistModel } from '../models/video/video-streaming-playlist.js'
 import { VideoTagModel } from '../models/video/video-tag.js'
 import { VideoModel } from '../models/video/video.js'
 import { CONFIG } from './config.js'
 import { VIDEO_SEARCH_INDEXED_DESCRIPTION_LENGTH } from './constants.js'
+import { isSecondaryProcess } from './process-role.js'
 
 const logger = createLogger()
 
@@ -239,7 +240,7 @@ export async function initDatabaseModels (silent: boolean) {
   // Check extensions exist in the database
   await checkPostgresExtensions()
 
-  await createFunctions()
+  if (!isSecondaryProcess()) await createFunctions()
 
   if (!silent) logger.info('Database %s is ready.', dbname)
 }
@@ -279,14 +280,15 @@ async function checkPostgresExtension (extension: 'pg_trgm' | 'unaccent') {
   }
 }
 
+// Arbitrary key, shared by all processes (primary, secondaries, CLI scripts) using this database
+const CREATE_FUNCTIONS_ADVISORY_LOCK_KEY = 4814262342
+
 async function createFunctions () {
   const unaccentQuery = `CREATE OR REPLACE FUNCTION immutable_unaccent(text)
   RETURNS text AS
 $func$
 SELECT public.unaccent('public.unaccent', $1::text)
 $func$  LANGUAGE sql IMMUTABLE;`
-
-  await sequelizeTypescript.query(unaccentQuery, { raw: true })
 
   const searchVectorQuery = `CREATE OR REPLACE FUNCTION video_search_vector(name text, description text)
   RETURNS tsvector AS
@@ -295,5 +297,13 @@ SELECT setweight(to_tsvector('simple', immutable_unaccent(coalesce(name, ''))), 
        setweight(to_tsvector('simple', immutable_unaccent(left(coalesce(description, ''), ${VIDEO_SEARCH_INDEXED_DESCRIPTION_LENGTH}))), 'B')
 $func$  LANGUAGE sql IMMUTABLE;`
 
-  await sequelizeTypescript.query(searchVectorQuery, { raw: true })
+  await runSequelizeTransaction(sequelizeTypescript, {}, async transaction => {
+    await sequelizeTypescript.query(`SELECT pg_advisory_xact_lock(${CREATE_FUNCTIONS_ADVISORY_LOCK_KEY})`, {
+      type: QueryTypes.RAW,
+      transaction
+    })
+
+    await sequelizeTypescript.query(unaccentQuery, { raw: true, transaction })
+    await sequelizeTypescript.query(searchVectorQuery, { raw: true, transaction })
+  })
 }
