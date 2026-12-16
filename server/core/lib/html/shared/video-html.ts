@@ -1,7 +1,7 @@
 import { addQueryParams, escapeHTML } from '@peertube/peertube-core-utils'
 import { HttpStatusCode, VideoPrivacy, VideoResolution } from '@peertube/peertube-models'
 import { Memoize } from '@server/helpers/memoize.js'
-import { getCachedMuteOfServer } from '@server/lib/blocklist.js'
+import { isVideoVisibleToAnonymous } from '@server/lib/anonymous-visibility.js'
 import { getVideoRSSFeeds } from '@server/lib/rss.js'
 import { VideoCaptionModel } from '@server/models/video/video-caption.js'
 import express from 'express'
@@ -10,7 +10,6 @@ import { CONFIG } from '../../../initializers/config.js'
 import { MEMOIZE_LENGTH, MEMOIZE_TTL, WEBSERVER } from '../../../initializers/constants.js'
 import { VideoModel } from '../../../models/video/video.js'
 import { MVideo, MVideoSeo } from '../../../types/models/index.js'
-import { isVideoInPrivateDirectory } from '../../video-privacy.js'
 import { buildEmptyEmbedHTML } from './common.js'
 import { PageHtml } from './page-html.js'
 import { TagsHtml } from './tags-html.js'
@@ -85,14 +84,9 @@ export class VideoHtml {
   // ---------------------------------------------------------------------------
 
   private static async canBuildVideoTags (video: MVideoSeo, videoId: string) {
-    if (!video || isVideoInPrivateDirectory(video.privacy) || video.VideoBlacklist) return false
+    if (!video) return false
 
-    // Unlisted videos can only be fetched using their UUID
-    if (video.privacy === VideoPrivacy.UNLISTED && !validator.default.isUUID(videoId, 4)) return false
-
-    if (await getCachedMuteOfServer(video.VideoChannel.Account)) return false
-
-    return true
+    return isVideoVisibleToAnonymous({ video, urlParamId: videoId })
   }
 
   private static buildPasswordProtectedVideoHTML (html: string, video: MVideoSeo) {

@@ -4176,6 +4176,14 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ServerError'
+        '404':
+          description: |
+            Video not found, or owned by an account or a server muted by the instance.
+            Moderators, administrators and video managers can still get videos of muted owners
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServerError'
     delete:
       summary: Delete a video
       operationId: delVideo
@@ -6494,6 +6502,14 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/VideoPlaylist'
+        '404':
+          description: |
+            Video playlist not found, or owned by an account or a server muted by the instance.
+            Moderators, administrators and playlist managers can still get playlists of muted owners
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServerError'
     put:
       summary: Update a video playlist
       operationId: updateVideoPlaylist

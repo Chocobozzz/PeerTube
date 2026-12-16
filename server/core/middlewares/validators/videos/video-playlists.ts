@@ -9,6 +9,7 @@ import {
   VideoPlaylistUpdate
 } from '@peertube/peertube-models'
 import { isStringArray } from '@server/helpers/custom-validators/search.js'
+import { getCachedMuteOfServer } from '@server/lib/blocklist.js'
 import { VideoChannelModel } from '@server/models/video/video-channel.js'
 import { VideoPlaylistModel } from '@server/models/video/video-playlist.js'
 import { ExpressPromiseHandler } from '@server/types/express-handler.js'
@@ -223,6 +224,28 @@ export async function checkCanSeePlaylist (options: {
     right: UserRight.UPDATE_ANY_VIDEO_PLAYLIST,
     req,
     res
+  })
+}
+
+export async function checkPlaylistOwnerMuteConstraints (req: express.Request, res: express.Response, next: express.NextFunction) {
+  const videoPlaylist = res.locals.videoPlaylistSummary
+
+  const mute = await getCachedMuteOfServer(videoPlaylist.OwnerAccount)
+  if (!mute) return next()
+
+  const user = res.locals.oauth?.token.User
+  if (user) {
+    const right = mute === 'server'
+      ? UserRight.MANAGE_SERVER_SERVERS_BLOCKLIST
+      : UserRight.MANAGE_SERVER_ACCOUNTS_BLOCKLIST
+
+    if (user.hasRight(right)) return next()
+    if (videoPlaylist.isLocal() && await checkCanManagePlaylist({ user, videoPlaylist, right, req, res: null })) return next()
+  }
+
+  return res.fail({
+    status: HttpStatusCode.NOT_FOUND_404,
+    message: req.t('Video playlist not found')
   })
 }
 
@@ -530,12 +553,12 @@ export async function checkCanManagePlaylist (options: {
   videoPlaylist: MVideoPlaylistFullSummary
   right: UserRightType
   req: express.Request
-  res: express.Response
+  res: express.Response | null
 }) {
   const { user, videoPlaylist, right, res, req } = options
 
   if (videoPlaylist.isLocal() === false) {
-    res.fail({
+    res?.fail({
       status: HttpStatusCode.FORBIDDEN_403,
       message: req.t('Cannot manage video playlist of another server.')
     })
@@ -562,7 +585,7 @@ export async function checkCanManagePlaylist (options: {
     }
   }
 
-  res.fail({
+  res?.fail({
     status: HttpStatusCode.FORBIDDEN_403,
     message: req.t('Cannot manage video playlist of another user')
   })

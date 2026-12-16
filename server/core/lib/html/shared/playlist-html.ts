@@ -1,6 +1,7 @@
 import { addQueryParams, escapeHTML } from '@peertube/peertube-core-utils'
 import { HttpStatusCode, VideoPlaylistPrivacy } from '@peertube/peertube-models'
 import { Memoize } from '@server/helpers/memoize.js'
+import { isPlaylistVisibleToAnonymous } from '@server/lib/anonymous-visibility.js'
 import { getPlaylistRSSFeeds } from '@server/lib/rss.js'
 import { VideoPlaylistModel } from '@server/models/video/video-playlist.js'
 import { MVideoPlaylist, MVideoPlaylistFull } from '@server/types/models/index.js'
@@ -26,7 +27,7 @@ export class PlaylistHtml {
     ])
 
     // Let Angular application handle errors
-    if (!this.canBuildPlaylistTags(videoPlaylist, videoPlaylistId)) {
+    if (!await this.canBuildPlaylistTags(videoPlaylist, videoPlaylistId)) {
       res.status(HttpStatusCode.NOT_FOUND_404)
       return html
     }
@@ -58,7 +59,7 @@ export class PlaylistHtml {
       VideoPlaylistModel.loadWithAccountAndChannel(playlistId, null)
     ])
 
-    if (!this.canBuildPlaylistTags(playlist, playlistId)) {
+    if (!await this.canBuildPlaylistTags(playlist, playlistId)) {
       return buildEmptyEmbedHTML({ html, playlist })
     }
 
@@ -80,13 +81,10 @@ export class PlaylistHtml {
   // Private
   // ---------------------------------------------------------------------------
 
-  private static canBuildPlaylistTags (playlist: MVideoPlaylist, playlistId: string) {
-    if (!playlist || playlist.privacy === VideoPlaylistPrivacy.PRIVATE) return false
+  private static async canBuildPlaylistTags (playlist: MVideoPlaylistFull, playlistId: string) {
+    if (!playlist) return false
 
-    // Unlisted playlists can only be fetched using their UUID
-    if (playlist.privacy === VideoPlaylistPrivacy.UNLISTED && !validator.default.isUUID(playlistId, 4)) return false
-
-    return true
+    return isPlaylistVisibleToAnonymous({ playlist, urlParamId: playlistId })
   }
 
   private static buildPlaylistHTML (options: {
