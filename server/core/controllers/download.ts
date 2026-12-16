@@ -447,9 +447,13 @@ async function commonDownloadAllowed (object: {
 
 // ---------------------------------------------------------------------------
 
-function checkAllowResult (res: express.Response, allowParameters: any, result?: AllowedResult) {
+function checkAllowResult (
+  res: express.Response,
+  allowParameters: { req: express.Request, video: { uuid: string } },
+  result?: AllowedResult
+) {
   if (result?.allowed !== true) {
-    logger.info('Download is not allowed.', { result, allowParameters })
+    logger.info('Download is not allowed.', { result, url: allowParameters.req.originalUrl, videoUUID: allowParameters.video.uuid })
 
     res.fail({
       status: HttpStatusCode.FORBIDDEN_403,
