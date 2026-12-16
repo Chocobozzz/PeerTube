@@ -44,6 +44,7 @@ type ColumnName =
   | 'playlists'
   | 'insights'
   | 'published'
+  | 'created'
   | 'category'
   | 'licence'
   | 'state'
@@ -153,6 +154,7 @@ export class MyVideosComponent implements OnInit, OnDestroy {
       { id: 'insights', label: $localize`Insights`, selected: true, sortable: true, sortKey: 'views' },
       { id: 'comments', label: $localize`Comments`, selected: true, sortable: true },
       { id: 'published', label: $localize`Published`, selected: true, sortable: true, sortKey: 'publishedAt' },
+      { id: 'created', label: $localize`Created`, selected: false, sortable: true, sortKey: 'createdAt' },
       { id: 'state', label: $localize`State`, selected: true, sortable: false },
       { id: 'category', label: $localize`Category`, selected: false, sortable: false },
       { id: 'language', label: $localize`Language`, selected: false, sortable: false },
