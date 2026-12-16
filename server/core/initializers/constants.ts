@@ -476,6 +476,8 @@ export const SHUTDOWN_TIMEOUTS = {
   HTTP_CONNECTIONS: 2000, // 2 seconds
   // Time we let the inbox process the activities it already received on server shutdown
   INBOX_DRAIN: 4000, // 4 seconds
+  // Time we let the database queries in progress complete before giving up closing the connections
+  DATABASE: 1000, // 1 second
   // Time we let the whole graceful shutdown complete before exiting anyway
   GLOBAL: 8000 // 8 seconds
 }
