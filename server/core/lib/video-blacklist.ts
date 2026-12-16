@@ -11,6 +11,7 @@ import { afterCommitIfTransaction, runTransaction } from '@server/helpers/databa
 import { englishLanguage, t } from '@server/helpers/i18n.js'
 import { getServerAccount } from '@server/models/application/application.js'
 import { AccountAutomaticTagPolicyModel } from '@server/models/automatic-tag/account-automatic-tag-policy.js'
+import { VideoAutomaticTagModel } from '@server/models/automatic-tag/video-automatic-tag.js'
 import {
   MUser,
   MVideoAccountLight,
@@ -305,10 +306,15 @@ async function _shouldAutoBlacklistByAutoTagPolicy (options: {
   const tags = automaticTagsByAccount?.[accountId]
   if (!tags || tags.length === 0) return false
 
+  // A moderator already unblocked the video with these tags: only a new tag can block it again
+  const reviewedTags = new Set(await VideoAutomaticTagModel.listReviewedTagNames({ videoId: video.id, accountId, transaction }))
+  const notReviewedTags = tags.filter(tag => !reviewedTags.has(tag))
+  if (notReviewedTags.length === 0) return false
+
   return AccountAutomaticTagPolicyModel.hasPolicyOnTags({
     accountId,
     policy: AutomaticTagPolicy.AUTO_BLACKLIST_VIDEO,
-    tags,
+    tags: notReviewedTags,
     transaction
   })
 }
@@ -342,7 +348,16 @@ export async function blacklistVideo (videoInstance: MVideoAccountLight, options
 }
 
 export async function unblacklistVideo (videoBlacklist: MVideoBlacklist, video: MVideoWithRights) {
-  const videoBlacklistType = await _removeBlacklist(videoBlacklist, video)
+  const serverAccount = await getServerAccount()
+
+  const videoBlacklistType = await runTransaction(async t => {
+    const type = await _removeBlacklist(videoBlacklist, video, t)
+
+    // The moderator reviewed the video with its current automatic tags: don't auto block it again because of them
+    await VideoAutomaticTagModel.markReviewed({ videoId: video.id, accountId: serverAccount.id, transaction: t })
+
+    return type
+  })
 
   Notifier.Instance.notifyOnVideoUnblacklist(video)
 

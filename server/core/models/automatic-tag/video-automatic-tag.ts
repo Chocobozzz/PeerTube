@@ -1,6 +1,6 @@
 import { MVideoAutomaticTagWithTag } from '@server/types/models/automatic-tag/index.js'
 import { Op, Transaction } from 'sequelize'
-import { BelongsTo, Column, CreatedAt, ForeignKey, PrimaryKey, Table, UpdatedAt } from 'sequelize-typescript'
+import { AllowNull, BelongsTo, Column, CreatedAt, ForeignKey, PrimaryKey, Table, UpdatedAt } from 'sequelize-typescript'
 import { AccountModel } from '../account/account.js'
 import { SequelizeModel } from '../shared/index.js'
 import { VideoModel } from '../video/video.js'
@@ -41,6 +41,10 @@ export class VideoAutomaticTagModel extends SequelizeModel<VideoAutomaticTagMode
   @PrimaryKey
   @Column
   declare accountId: number
+
+  @AllowNull(true)
+  @Column
+  declare reviewedAt: Date
 
   @BelongsTo(() => AccountModel, {
     foreignKey: {
@@ -88,5 +92,51 @@ export class VideoAutomaticTagModel extends SequelizeModel<VideoAutomaticTagMode
       ],
       transaction
     })
+  }
+
+  static markReviewed (options: {
+    videoId: number
+    accountId: number
+    transaction?: Transaction
+  }) {
+    const { videoId, accountId, transaction } = options
+
+    return this.update({ reviewedAt: new Date() }, {
+      where: {
+        videoId,
+        accountId,
+        reviewedAt: null
+      },
+      transaction
+    })
+  }
+
+  static async listReviewedTagNames (options: {
+    videoId: number
+    accountId: number
+    transaction?: Transaction
+  }) {
+    const { videoId, accountId, transaction } = options
+
+    const rows = await this.findAll<MVideoAutomaticTagWithTag>({
+      attributes: [ 'automaticTagId' ],
+      where: {
+        videoId,
+        accountId,
+        reviewedAt: {
+          [Op.ne]: null
+        }
+      },
+      include: [
+        {
+          model: AutomaticTagModel,
+          attributes: [ 'name' ],
+          required: true
+        }
+      ],
+      transaction
+    })
+
+    return rows.map(r => r.AutomaticTag.name)
   }
 }
