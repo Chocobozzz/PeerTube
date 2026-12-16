@@ -26089,7 +26089,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="7803960725351649605" datatype="html" xml:space="preserve">
         <source>Ban reason must be at least 3 characters long.</source>
-        <target state="translated">El motiu del bandeig ha de tindre almenys 3 caràcters.</target>
+        <target state="translated">El motiu del bandeig ha de tenir almenys 3 caràcters.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/form-validators/user-validators.ts</context>
           <context context-type="linenumber">143</context>
@@ -26097,7 +26097,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="3851609012243698179" datatype="html" xml:space="preserve">
         <source>Ban reason cannot be more than 250 characters long.</source>
-        <target state="translated">El motiu del bandeig no pot tindre més de 250 caràcters.</target>
+        <target state="translated">El motiu del bandeig no pot tenir més de 250 caràcters.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/form-validators/user-validators.ts</context>
           <context context-type="linenumber">144</context>
@@ -26125,7 +26125,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="1303578752658966736" datatype="html" xml:space="preserve">
         <source>Display name must be at least 1 character long.</source>
-        <target state="translated">El nom mostrat ha de tindre almenys 1 caràcter.</target>
+        <target state="translated">El nom mostrat ha de tenir almenys 1 caràcter.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/form-validators/user-validators.ts</context>
           <context context-type="linenumber">156</context>
@@ -26145,7 +26145,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="4613240543124934954" datatype="html" xml:space="preserve">
         <source>Display name cannot be more than 50 characters long.</source>
-        <target state="translated">El nom mostrat no pot tindre més de 50 caràcters.</target>
+        <target state="translated">El nom mostrat no pot tenir més de 50 caràcters.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/form-validators/user-validators.ts</context>
           <context context-type="linenumber">157</context>
@@ -26165,7 +26165,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="1109780973109145433" xml:space="preserve">
         <source>Report reason must be at least 2 characters long.</source>
-        <target state="translated">El motiu de la denúncia ha de tindre almenys 2 caràcters.</target>
+        <target state="translated">El motiu de la denúncia ha de tenir almenys 2 caràcters.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/form-validators/abuse-validators.ts</context>
           <context context-type="linenumber">8</context>
@@ -26173,7 +26173,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="5414573937278525654" datatype="html" xml:space="preserve">
         <source>Report reason cannot be more than 3000 characters long.</source>
-        <target state="translated">El motiu de la denúncia no pot tindre més de 3000 caràcters.</target>
+        <target state="translated">El motiu de la denúncia no pot tenir més de 3.000 caràcters.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/form-validators/abuse-validators.ts</context>
           <context context-type="linenumber">9</context>
@@ -26189,7 +26189,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="8954765410376245909" datatype="html" xml:space="preserve">
         <source>Moderation comment must be at least 2 characters long.</source>
-        <target state="translated">El comentari de moderació ha de tindre almenys 2 caràcters.</target>
+        <target state="translated">El comentari de moderació ha de tenir almenys 2 caràcters.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/form-validators/abuse-validators.ts</context>
           <context context-type="linenumber">17</context>
@@ -26197,7 +26197,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="6316804467108244906" datatype="html" xml:space="preserve">
         <source>Moderation comment cannot be more than 3000 characters long.</source>
-        <target state="translated">El comentari de moderació no pot tindre més de 3000 caràcters.</target>
+        <target state="translated">El comentari de moderació no pot tenir més de 3.000 caràcters.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/form-validators/abuse-validators.ts</context>
           <context context-type="linenumber">18</context>
@@ -26213,7 +26213,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="9034042966936514516" datatype="html" xml:space="preserve">
         <source>Abuse message must be at least 2 characters long.</source>
-        <target state="translated">El missatge d'abús ha de tindre almenys 2 caràcters.</target>
+        <target state="translated">El missatge d'abús ha de tenir almenys 2 caràcters.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/form-validators/abuse-validators.ts</context>
           <context context-type="linenumber">26</context>
@@ -26221,7 +26221,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="7989186574443390119" datatype="html" xml:space="preserve">
         <source>Abuse message cannot be more than 3000 characters long.</source>
-        <target state="translated">El missatge d'abús no pot tindre més de 3000 caràcters.</target>
+        <target state="translated">El missatge d'abús no pot tenir més de 3.000 caràcters.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/form-validators/abuse-validators.ts</context>
           <context context-type="linenumber">27</context>
@@ -26241,7 +26241,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="5590037753298590410" datatype="html" xml:space="preserve">
         <source>This field must be a URL</source>
-        <target state="translated">Aquest camp ha d'ésser un URL</target>
+        <target state="translated">Aquest camp ha de ser un URL</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/form-validators/common-validators.ts</context>
           <context context-type="linenumber">18</context>
@@ -26249,7 +26249,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="3824663103894000237" datatype="html" xml:space="preserve">
         <source>This field must be a valid 6-digit hexadecimal color code.</source>
-        <target state="translated">Aquest camp ha de ser un codi de color hexadecimal de 6 dígits vàlid.</target>
+        <target state="translated">Aquest camp ha de ser un codi de color hexadecimal vàlid de 6 dígits.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/form-validators/common-validators.ts</context>
           <context context-type="linenumber">26</context>
@@ -26273,7 +26273,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="9191505323045740697" datatype="html" xml:space="preserve">
         <source>Block reason must be at least 2 characters long.</source>
-        <target state="translated">El motiu del bloqueig ha de tindre almenys 2 caràcters.</target>
+        <target state="translated">El motiu del bloqueig ha de tenir almenys 2 caràcters.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/form-validators/video-block-validators.ts</context>
           <context context-type="linenumber">7</context>
@@ -26281,7 +26281,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="8581623418602419755" datatype="html" xml:space="preserve">
         <source>Block reason cannot be more than 300 characters long.</source>
-        <target state="translated">El motiu del bloqueig no pot tindre més de 3000 caràcters.</target>
+        <target state="translated">El motiu del bloqueig no pot tenir més de 3.000 caràcters.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/form-validators/video-block-validators.ts</context>
           <context context-type="linenumber">8</context>
@@ -26305,7 +26305,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="1099619384694370156" datatype="html" xml:space="preserve">
         <source>Video caption language is required.</source>
-        <target state="translated">L'idioma de subtítols és obligatori.</target>
+        <target state="translated">L'idioma dels subtítols del vídeo és obligatori.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/form-validators/video-captions-validators.ts</context>
           <context context-type="linenumber">7</context>
@@ -26329,7 +26329,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="7365924714339585574" datatype="html" xml:space="preserve">
         <source>The username is required.</source>
-        <target state="translated">L'identificador és obligatori.</target>
+        <target state="translated">El nom d'usuari és obligatori.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/form-validators/video-ownership-change-validators.ts</context>
           <context context-type="linenumber">14</context>
@@ -26353,7 +26353,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="4006797705713167676" datatype="html" xml:space="preserve">
         <source>Name must be at least 1 character long.</source>
-        <target state="translated">El nom ha de tindre almenys 1 caràcter.</target>
+        <target state="translated">El nom ha de tenir almenys 1 caràcter.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/form-validators/video-channel-validators.ts</context>
           <context context-type="linenumber">11</context>
@@ -26361,7 +26361,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="2233809696503670883" datatype="html" xml:space="preserve">
         <source>Name cannot be more than 50 characters long.</source>
-        <target state="translated">El nom no pot tindre més de 50 caràcters.</target>
+        <target state="translated">El nom no pot tenir més de 50 caràcters.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/form-validators/video-channel-validators.ts</context>
           <context context-type="linenumber">12</context>
@@ -26369,7 +26369,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="7915656854942800659" datatype="html" xml:space="preserve">
         <source>Name should be lowercase alphanumeric; dots and underscores are allowed.</source>
-        <target state="translated">El nom ha de ser alfanumèric en minúscules; es permeten els punts i els guions baixos.</target>
+        <target state="translated">El nom ha de ser alfanumèric i en minúscules; es permeten els punts i els guions baixos.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/form-validators/video-channel-validators.ts</context>
           <context context-type="linenumber">13</context>
@@ -26377,7 +26377,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="6880459830525364741" xml:space="preserve">
         <source>Support text must be at least 3 characters long.</source>
-        <target state="translated">El text de suport ha de tindre un mínim de 3 caràcters.</target>
+        <target state="translated">El text de suport ha de tenir un mínim de 3 caràcters.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/form-validators/video-channel-validators.ts</context>
           <context context-type="linenumber">47</context>
@@ -26393,7 +26393,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="6122525173522570480" datatype="html" xml:space="preserve">
         <source>Support text cannot be more than 1000 characters long.</source>
-        <target state="translated">El text de suport no pot tindre més de 1000 caràcters.</target>
+        <target state="translated">El text de suport no pot tenir més de 1.000 caràcters.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/form-validators/video-channel-validators.ts</context>
           <context context-type="linenumber">48</context>
@@ -26425,7 +26425,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="5090406837784732474" datatype="html" xml:space="preserve">
         <source>External channel URL cannot be more than 1000 characters long</source>
-        <target state="translated">L'URL del canal extern no pot tindre més de 1.000 caràcters</target>
+        <target state="translated">L'URL del canal extern no pot tenir més de 1.000 caràcters</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/form-validators/video-channel-validators.ts</context>
           <context context-type="linenumber">61</context>
@@ -26433,7 +26433,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="1653315912561885898" datatype="html" xml:space="preserve">
         <source>A chapter title is required.</source>
-        <target state="translated">El títol de capítol és obligatori.</target>
+        <target state="translated">El títol del capítol és obligatori.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/form-validators/video-chapter-validators.ts</context>
           <context context-type="linenumber">7</context>
@@ -26441,7 +26441,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="4021088770925947810" datatype="html" xml:space="preserve">
         <source>A chapter title should be more than 2 characters long.</source>
-        <target state="translated">El títol de capítol ha de tindre més de 2 caràcters.</target>
+        <target state="translated">El títol del capítol ha de tenir més de 2 caràcters.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/form-validators/video-chapter-validators.ts</context>
           <context context-type="linenumber">8</context>
@@ -26449,7 +26449,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="5999631145853755676" datatype="html" xml:space="preserve">
         <source>A chapter title should be less than 100 characters long.</source>
-        <target state="translated">El títol de capítol ha de tindre menys de 100 caràcters.</target>
+        <target state="translated">El títol del capítol ha de tenir menys de 100 caràcters.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/form-validators/video-chapter-validators.ts</context>
           <context context-type="linenumber">9</context>
@@ -26481,7 +26481,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="71132671234491945" xml:space="preserve">
         <source>Comment must be at least 2 characters long.</source>
-        <target state="translated">El comentari ha de tindre com a mínim 2 caràcters.</target>
+        <target state="translated">El comentari ha de tenir com a mínim 2 caràcters.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/form-validators/video-comment-validators.ts</context>
           <context context-type="linenumber">8</context>
@@ -26489,7 +26489,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="4148250392704331190" xml:space="preserve">
         <source>Comment cannot be more than 3000 characters long.</source>
-        <target state="translated">El comentari no pot tindre més de 3000 caràcters.</target>
+        <target state="translated">El comentari no pot tenir més de 3.000 caràcters.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/form-validators/video-comment-validators.ts</context>
           <context context-type="linenumber">9</context>
@@ -26497,7 +26497,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="6854100952145697527" xml:space="preserve">
         <source>Display name cannot be more than 120 characters long.</source>
-        <target state="translated">El nom mostrat no pot tindre més de 120 caràcters.</target>
+        <target state="translated">El nom mostrat no pot tenir més de 120 caràcters.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/form-validators/video-playlist-validators.ts</context>
           <context context-type="linenumber">15</context>
@@ -26553,7 +26553,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="1225050607125362052" datatype="html" xml:space="preserve">
         <source>Live stream key</source>
-        <target state="translated">Clau d'emissió del directe</target>
+        <target state="translated">Clau de transmissió en directe</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+videos-publish-manage/shared-manage/live-settings/video-live-settings.component.html</context>
           <context context-type="linenumber">59</context>
@@ -26561,7 +26561,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="5058286083557987083" datatype="html" xml:space="preserve">
         <source>⚠️ Never share your stream key with anyone.</source>
-        <target state="translated">⚠️ No compartiu mai la clau d'emissió amb ningú.</target>
+        <target state="translated">⚠️ No compartiu mai la clau de transmissió amb ningú.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+videos-publish-manage/shared-manage/live-settings/video-live-settings.component.html</context>
           <context context-type="linenumber">62</context>
@@ -26569,7 +26569,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="5941639683192662500" datatype="html" xml:space="preserve">
         <source>This is a normal live</source>
-        <target state="translated">Aquest és un directe normal</target>
+        <target state="translated">És un directe normal</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+videos-publish-manage/shared-manage/live-settings/video-live-settings.component.html</context>
           <context context-type="linenumber">72</context>
@@ -26585,7 +26585,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="2261925229535541622" datatype="html" xml:space="preserve">
         <source>This is a permanent/recurring live</source>
-        <target state="translated">Aquest és un directe permanent/recurrent</target>
+        <target state="translated">És un directe permanent/recurrent</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+videos-publish-manage/shared-manage/live-settings/video-live-settings.component.html</context>
           <context context-type="linenumber">81</context>
@@ -26593,7 +26593,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="8986073791327847979" datatype="html" xml:space="preserve">
         <source>You can stream multiple times in a permanent/recurring live. If you enable replays, they will be saved as separate videos</source>
-        <target state="translated">Podeu reproduir diverses vegades en directe permanent o recurrent. Si activeu les repeticions, es desaran com a vídeos separats</target>
+        <target state="translated">Podeu emetre diverses vegades en un directe permanent o recurrent. Si activeu les repeticions, es desaran com a vídeos separats</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+videos-publish-manage/shared-manage/live-settings/video-live-settings.component.html</context>
           <context context-type="linenumber">84</context>
@@ -26609,7 +26609,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="9111762185226509379" datatype="html">
         <source>Allows viewers to pause, rewind, and jump back to live during the stream</source>
-        <target state="translated">Permet que els espectadors posin en pausa, rebobinin i tornin a la retransmissió en directe durant l'emissió.</target>
+        <target state="translated">Permet que els espectadors el posin en pausa, rebobinin i tornin a la retransmissió en directe durant l'emissió.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+videos-publish-manage/shared-manage/live-settings/video-live-settings.component.html</context>
           <context context-type="linenumber">97,98</context>
@@ -26617,7 +26617,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="5217869465602782408" datatype="html">
         <source>DVR window</source>
-        <target state="translated">finestra DVR</target>
+        <target state="translated">Finestra DVR</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+videos-publish-manage/shared-manage/live-settings/video-live-settings.component.html</context>
           <context context-type="linenumber">104,105</context>
@@ -26641,7 +26641,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="3424935624805832445" datatype="html" xml:space="preserve">
         <source>Go to replay</source>
-        <target state="translated">Anar a la repetició</target>
+        <target state="translated">Ves a la repetició</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+videos-publish-manage/shared-manage/live-settings/live-stream-information.component.html</context>
           <context context-type="linenumber">17</context>
@@ -26665,7 +26665,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="2807676084745266104" xml:space="preserve">
         <source>Video name must be at least 3 characters long.</source>
-        <target state="translated">El nom del vídeo ha de tindre almenys 3 caràcters.</target>
+        <target state="translated">El nom del vídeo ha de tenir almenys 3 caràcters.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/form-validators/video-validators.ts</context>
           <context context-type="linenumber">9</context>
@@ -26673,7 +26673,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="2155414141025589556" xml:space="preserve">
         <source>Video name cannot be more than 120 characters long.</source>
-        <target state="translated">El nom del vídeo no pot tindre més de 120 caràcters.</target>
+        <target state="translated">El nom del vídeo no pot tenir més de 120 caràcters.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/form-validators/video-validators.ts</context>
           <context context-type="linenumber">10</context>
@@ -26697,7 +26697,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="2340164151654372915" datatype="html" xml:space="preserve">
         <source>A password should be at least 2 characters long.</source>
-        <target state="translated">Una contrasenya ha de tindre com a mínim 2 caràcters.</target>
+        <target state="translated">Una contrasenya ha de tenir com a mínim 2 caràcters.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/form-validators/video-validators.ts</context>
           <context context-type="linenumber">25</context>
@@ -26705,7 +26705,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="7699381877503388166" datatype="html" xml:space="preserve">
         <source>A password should be shorter than 100 characters long.</source>
-        <target state="translated">Una contrasenya ha de tindre menys de 100 caràcters.</target>
+        <target state="translated">Una contrasenya ha de tenir menys de 100 caràcters.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/form-validators/video-validators.ts</context>
           <context context-type="linenumber">26</context>
@@ -26729,7 +26729,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="3959376623771116873" xml:space="preserve">
         <source>Video description must be at least 3 characters long.</source>
-        <target state="translated">La descripció del vídeo ha de tindre un mínim de 3 caràcters.</target>
+        <target state="translated">La descripció del vídeo ha de tenir un mínim de 3 caràcters.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/form-validators/video-validators.ts</context>
           <context context-type="linenumber">61</context>
@@ -26737,7 +26737,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="725195891739570830" xml:space="preserve">
         <source>Video description cannot be more than 10000 characters long.</source>
-        <target state="translated">La descripció del vídeo no pot tindre més de 10000 caràcters.</target>
+        <target state="translated">La descripció del vídeo no pot tenir més de 10.000 caràcters.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/form-validators/video-validators.ts</context>
           <context context-type="linenumber">62</context>
@@ -26753,7 +26753,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="2389667090302909529" datatype="html" xml:space="preserve">
         <source>A tag should be more than 1 and less than 30 characters long.</source>
-        <target state="translated">Una etiqueta ha de tindre més d'un i menys de 30 caràcters.</target>
+        <target state="translated">Una etiqueta hauria de tenir més d'un caràcter, però menys de 30.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/form-validators/video-validators.ts</context>
           <context context-type="linenumber">70</context>
@@ -26761,7 +26761,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="6102791949903218394" datatype="html">
         <source>Sensitive content description must be at least 3 characters long.</source>
-        <target state="new">Sensitive content description must be at least 3 characters long.</target>
+        <target state="translated">La descripció del contingut sensible ha de tenir almenys 3 caràcters.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/form-validators/video-validators.ts</context>
           <context context-type="linenumber">90</context>
@@ -26769,7 +26769,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="3605785206467532079" datatype="html">
         <source>Sensitive content description cannot be more than 250 characters long.</source>
-        <target state="new">Sensitive content description cannot be more than 250 characters long.</target>
+        <target state="translated">La descripció del contingut sensible no pot tenir més de 250 caràcters.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/form-validators/video-validators.ts</context>
           <context context-type="linenumber">91</context>
@@ -26777,7 +26777,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="4246579596585402255" xml:space="preserve">
         <source>A date is required to schedule video update.</source>
-        <target state="translated">Cal una data per programar l'actualització de vídeo.</target>
+        <target state="translated">Cal fixar una data per programar l'actualització del vídeo.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/form-validators/video-validators.ts</context>
           <context context-type="linenumber">98</context>
@@ -26785,7 +26785,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="4708973013815646385" datatype="html" xml:space="preserve">
         <source><x id="PH" equiv-text="word"/> is not valid (min 1 character/max 100 characters)</source>
-        <target state="translated"><x id="PH" equiv-text="word"/> no és vàlid (mínim 1 / màxim 100 caràcter/s)</target>
+        <target state="translated"><x id="PH" equiv-text="word"/> no és vàlid (mínim 1 caràcter/màxim 100 caràcters)</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/form-validators/watched-words-list-validators.ts</context>
           <context context-type="linenumber">14</context>
@@ -26793,7 +26793,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="1715587073952235112" datatype="html" xml:space="preserve">
         <source>There are too much words in the list (max 500 words)</source>
-        <target state="translated">Hi ha massa paraules a la llista (màxim 500 mots)</target>
+        <target state="translated">Hi ha massa paraules a la llista (màxim 500 paraules)</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/form-validators/watched-words-list-validators.ts</context>
           <context context-type="linenumber">19</context>
@@ -26809,7 +26809,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="4341509997126306236" datatype="html" xml:space="preserve">
         <source>List name must be at least 1 character long.</source>
-        <target state="translated">El nom de la llista ha de tindre almenys 1 caràcter.</target>
+        <target state="translated">El nom de la llista ha de tenir almenys 1 caràcter.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/form-validators/watched-words-list-validators.ts</context>
           <context context-type="linenumber">39</context>
@@ -26817,7 +26817,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="55815482589008245" datatype="html" xml:space="preserve">
         <source>List name cannot be more than 100 characters long.</source>
-        <target state="translated">El nom de la llista no pot tindre més de 100 caràcters.</target>
+        <target state="translated">El nom de la llista no pot tenir més de 100 caràcters.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/form-validators/watched-words-list-validators.ts</context>
           <context context-type="linenumber">40</context>
@@ -26825,7 +26825,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="1312213389883835455" datatype="html" xml:space="preserve">
         <source>Words are required.</source>
-        <target state="translated">Les paraules són obligatòries.</target>
+        <target state="translated">Cal introduir paraules.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/form-validators/watched-words-list-validators.ts</context>
           <context context-type="linenumber">47</context>
@@ -26833,7 +26833,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="6677020266490766837" datatype="html" xml:space="preserve">
         <source>Words entered contain duplicates.</source>
-        <target state="translated">Els mots introduïts contenen duplicats.</target>
+        <target state="translated">Les paraules introduïdes contenen duplicats.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/form-validators/watched-words-list-validators.ts</context>
           <context context-type="linenumber">48</context>
@@ -26841,7 +26841,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="1048926006551468313" datatype="html" xml:space="preserve">
         <source>A word must be between 1 and 100 characters and the total number of words must not exceed 500 items</source>
-        <target state="translated">Una paraula ha de tindre entre 1 i 100 caràcters i el nombre total de mots no ha de superar els 500 elements</target>
+        <target state="translated">Una paraula ha de tenir entre 1 i 100 caràcters i el nombre total de paraules no ha de superar els 500 elements</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/form-validators/watched-words-list-validators.ts</context>
           <context context-type="linenumber">49</context>
@@ -26873,7 +26873,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="4682186700066917562" datatype="html" xml:space="preserve">
         <source>{1} categories selected</source>
-        <target state="translated">{1} categories triades</target>
+        <target state="translated">{1} categories seleccionades</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-forms/select/select-categories.component.ts</context>
           <context context-type="linenumber">18</context>
@@ -26881,7 +26881,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="8280589137189201687" datatype="html" xml:space="preserve">
         <source>You can't select more than {maxItems, plural, =1 {1 item} other {<x id="maxItems"/> items}}</source>
-        <target state="translated">No podeu triar més {maxItems, plural, =1 {d'un element} other {de <x id="maxItems"/> elements}}</target>
+        <target state="translated">No podeu seleccionar més {maxItems, plural, =1 {d'un element} other {de <x id="maxItems"/> elements}}</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-forms/select/select-checkbox-default-all.component.ts</context>
           <context context-type="linenumber">114</context>
@@ -26897,7 +26897,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="4670312387769733978" xml:space="preserve">
         <source>All unsaved data will be lost, are you sure you want to leave this page?</source>
-        <target state="translated">Es perdran totes les dades no desades, confirmeu que voleu sortir d'aquesta pàgina?</target>
+        <target state="translated">Es perdran totes les dades no desades. Segur que voleu sortir d'aquesta pàgina?</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/core/routing/can-deactivate-guard.service.ts</context>
           <context context-type="linenumber">36</context>
@@ -26961,7 +26961,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="1391351050292665308" datatype="html" xml:space="preserve">
         <source>Sun</source>
-        <target state="translated">Diu</target>
+        <target state="translated">Dg.</target>
         <note priority="1" from="description">Day name short</note>
         <note priority="1" from="meaning">Sunday short name</note>
         <context-group purpose="location">
@@ -26971,7 +26971,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="7037142944838911104" datatype="html" xml:space="preserve">
         <source>Mon</source>
-        <target state="translated">Dil</target>
+        <target state="translated">Dl.</target>
         <note priority="1" from="description">Day name short</note>
         <note priority="1" from="meaning">Monday short name</note>
         <context-group purpose="location">
@@ -26981,7 +26981,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="4051951828654963549" datatype="html" xml:space="preserve">
         <source>Tue</source>
-        <target state="translated">Dim</target>
+        <target state="translated">Dt.</target>
         <note priority="1" from="description">Day name short</note>
         <note priority="1" from="meaning">Tuesday short name</note>
         <context-group purpose="location">
@@ -26991,7 +26991,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="5265738215297391426" datatype="html" xml:space="preserve">
         <source>Wed</source>
-        <target state="translated">Dix</target>
+        <target state="translated">Dc.</target>
         <note priority="1" from="description">Day name short</note>
         <note priority="1" from="meaning">Wednesday short name</note>
         <context-group purpose="location">
@@ -27001,7 +27001,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="1370330981433231150" datatype="html" xml:space="preserve">
         <source>Thu</source>
-        <target state="translated">Dij</target>
+        <target state="translated">Dj.</target>
         <note priority="1" from="description">Day name short</note>
         <note priority="1" from="meaning">Thursday short name</note>
         <context-group purpose="location">
@@ -27011,7 +27011,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="8713535243933137493" datatype="html" xml:space="preserve">
         <source>Fri</source>
-        <target state="translated">Div</target>
+        <target state="translated">Dv.</target>
         <note priority="1" from="description">Day name short</note>
         <note priority="1" from="meaning">Friday short name</note>
         <context-group purpose="location">
@@ -27021,7 +27021,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="3547824477629753314" datatype="html" xml:space="preserve">
         <source>Sat</source>
-        <target state="translated">Dis</target>
+        <target state="translated">Ds.</target>
         <note priority="1" from="description">Day name short</note>
         <note priority="1" from="meaning">Saturday short name</note>
         <context-group purpose="location">
@@ -27031,7 +27031,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="6115403217651453591" datatype="html" xml:space="preserve">
         <source>Su</source>
-        <target state="translated">Du</target>
+        <target state="translated">Dg.</target>
         <note priority="1" from="description">Day name min</note>
         <note priority="1" from="meaning">Sunday min name</note>
         <context-group purpose="location">
@@ -27041,7 +27041,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="3797918310510782582" datatype="html" xml:space="preserve">
         <source>Mo</source>
-        <target state="translated">Dl</target>
+        <target state="translated">Dl.</target>
         <note priority="1" from="description">Day name min</note>
         <note priority="1" from="meaning">Monday min name</note>
         <context-group purpose="location">
@@ -27051,7 +27051,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="8011371911136291436" datatype="html" xml:space="preserve">
         <source>Tu</source>
-        <target state="translated">Dm</target>
+        <target state="translated">Dt.</target>
         <note priority="1" from="description">Day name min</note>
         <note priority="1" from="meaning">Tuesday min name</note>
         <context-group purpose="location">
@@ -27061,7 +27061,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="1673380870543456256" datatype="html" xml:space="preserve">
         <source>We</source>
-        <target state="translated">Dx</target>
+        <target state="translated">Dc.</target>
         <note priority="1" from="description">Day name min</note>
         <note priority="1" from="meaning">Wednesday min name</note>
         <context-group purpose="location">
@@ -27071,7 +27071,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="8502005439670299526" datatype="html" xml:space="preserve">
         <source>Th</source>
-        <target state="translated">Dj</target>
+        <target state="translated">Dj.</target>
         <note priority="1" from="description">Day name min</note>
         <note priority="1" from="meaning">Thursday min name</note>
         <context-group purpose="location">
@@ -27081,7 +27081,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="2800261787799336637" datatype="html" xml:space="preserve">
         <source>Fr</source>
-        <target state="translated">Dv</target>
+        <target state="translated">Dv.</target>
         <note priority="1" from="description">Day name min</note>
         <note priority="1" from="meaning">Friday min name</note>
         <context-group purpose="location">
@@ -27091,7 +27091,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="2045915324506422459" datatype="html" xml:space="preserve">
         <source>Sa</source>
-        <target state="translated">Ds</target>
+        <target state="translated">Ds.</target>
         <note priority="1" from="description">Day name min</note>
         <note priority="1" from="meaning">Saturday min name</note>
         <context-group purpose="location">
@@ -27197,7 +27197,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="1799348348510504995" datatype="html" xml:space="preserve">
         <source>Jan</source>
-        <target state="translated">Gen</target>
+        <target state="translated">Gen.</target>
         <note priority="1" from="description">Month name short</note>
         <note priority="1" from="meaning">January short name</note>
         <context-group purpose="location">
@@ -27207,7 +27207,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="2980544278361296608" datatype="html" xml:space="preserve">
         <source>Feb</source>
-        <target state="translated">Feb</target>
+        <target state="translated">Febr.</target>
         <note priority="1" from="description">Month name short</note>
         <note priority="1" from="meaning">February short name</note>
         <context-group purpose="location">
@@ -27217,7 +27217,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="3124926955462217092" datatype="html" xml:space="preserve">
         <source>Mar</source>
-        <target state="translated">Mar</target>
+        <target state="translated">Març</target>
         <note priority="1" from="description">Month name short</note>
         <note priority="1" from="meaning">March short name</note>
         <context-group purpose="location">
@@ -27227,7 +27227,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="9658641661863772" datatype="html" xml:space="preserve">
         <source>Apr</source>
-        <target state="translated">Abr</target>
+        <target state="translated">Abr.</target>
         <note priority="1" from="description">Month name short</note>
         <note priority="1" from="meaning">April short name</note>
         <context-group purpose="location">
@@ -27237,7 +27237,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="502512326533496869" datatype="html" xml:space="preserve">
         <source>May</source>
-        <target state="translated">Mai</target>
+        <target state="translated">Maig</target>
         <note priority="1" from="description">Month name short</note>
         <note priority="1" from="meaning">May short name</note>
         <context-group purpose="location">
@@ -27247,7 +27247,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="3044090977322782161" datatype="html" xml:space="preserve">
         <source>Jun</source>
-        <target state="translated">Jun</target>
+        <target state="translated">Juny</target>
         <note priority="1" from="description">Month name short</note>
         <note priority="1" from="meaning">June short name</note>
         <context-group purpose="location">
@@ -27257,7 +27257,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="8066434078267346927" datatype="html" xml:space="preserve">
         <source>Jul</source>
-        <target state="translated">Jul</target>
+        <target state="translated">Jul.</target>
         <note priority="1" from="description">Month name short</note>
         <note priority="1" from="meaning">July short name</note>
         <context-group purpose="location">
@@ -27267,7 +27267,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="1796563865253467834" datatype="html" xml:space="preserve">
         <source>Aug</source>
-        <target state="translated">Ago</target>
+        <target state="translated">Ag.</target>
         <note priority="1" from="description">Month name short</note>
         <note priority="1" from="meaning">August short name</note>
         <context-group purpose="location">
@@ -27277,7 +27277,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="5865190625753625986" datatype="html" xml:space="preserve">
         <source>Sep</source>
-        <target state="translated">Set</target>
+        <target state="translated">Set.</target>
         <note priority="1" from="description">Month name short</note>
         <note priority="1" from="meaning">September short name</note>
         <context-group purpose="location">
@@ -27287,7 +27287,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="4011114601374284323" datatype="html" xml:space="preserve">
         <source>Oct</source>
-        <target state="translated">Oct</target>
+        <target state="translated">Oct.</target>
         <note priority="1" from="description">Month name short</note>
         <note priority="1" from="meaning">October short name</note>
         <context-group purpose="location">
@@ -27297,7 +27297,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="5063734982204786445" datatype="html" xml:space="preserve">
         <source>Nov</source>
-        <target state="translated">Nov</target>
+        <target state="translated">Nov.</target>
         <note priority="1" from="description">Month name short</note>
         <note priority="1" from="meaning">November short name</note>
         <context-group purpose="location">
@@ -27307,7 +27307,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="4789897150069082503" datatype="html" xml:space="preserve">
         <source>Dec</source>
-        <target state="translated">Des</target>
+        <target state="translated">Des.</target>
         <note priority="1" from="description">Month name short</note>
         <note priority="1" from="meaning">December short name</note>
         <context-group purpose="location">
@@ -27317,7 +27317,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="8700121026680200191" xml:space="preserve">
         <source>Clear</source>
-        <target state="translated">Esborrar</target>
+        <target state="translated">Esborra</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+videos-publish-manage/shared-manage/common/i18n-primeng-calendar.service.ts</context>
           <context context-type="linenumber">72</context>
@@ -27329,7 +27329,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="5922757127987546008">
         <source>yy-mm-dd</source>
-        <target>aa-mm-dd </target>
+        <target state="translated">dia/mes/any</target>
         <note from="description" priority="1">Date format in this locale.</note>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+videos-publish-manage/shared-manage/common/i18n-primeng-calendar.service.ts</context>
@@ -27338,7 +27338,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="3444025441306717183" datatype="html" xml:space="preserve">
         <source>There are errors in your video settings.</source>
-        <target state="translated">Hi ha errors a la configuració del vostre vídeo.</target>
+        <target state="translated">Hi ha errors en la configuració del vostre vídeo.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+videos-publish-manage/shared-manage/common/manage-errors.component.html</context>
           <context context-type="linenumber">2,4</context>
@@ -27358,7 +27358,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="2689998308942961784" datatype="html" xml:space="preserve">
         <source>Create channel</source>
-        <target state="translated">Crear canal</target>
+        <target state="translated">Crea el canal</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+my-library/+my-video-channels/edit/video-channel-edit.component.ts</context>
           <context context-type="linenumber">58</context>
@@ -27366,7 +27366,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="2046341807280119595" datatype="html" xml:space="preserve">
         <source>Manage my channel</source>
-        <target state="translated">Gestionar el meu canal</target>
+        <target state="translated">Gestiona el meu canal</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+my-library/+my-video-channels/edit/video-channel-edit.component.ts</context>
           <context context-type="linenumber">59</context>
@@ -27390,7 +27390,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="3756117891382518335" datatype="html" xml:space="preserve">
         <source>Channel editors</source>
-        <target state="translated">Editor(e)s del canal</target>
+        <target state="translated">Editors del canal</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+my-library/+my-video-channels/edit/video-channel-edit.routes.ts</context>
           <context context-type="linenumber">36</context>
@@ -27406,7 +27406,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="3242444609132964678" datatype="html" xml:space="preserve">
         <source>Search a channel</source>
-        <target state="translated">Cercar un canal</target>
+        <target state="translated">Cerca un canal</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+my-library/+my-video-channels/my-video-channels.component.html</context>
           <context context-type="linenumber">8</context>
@@ -27422,7 +27422,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="8413618684534157435" datatype="html" xml:space="preserve">
         <source>{1} languages selected</source>
-        <target state="translated">{1} idiomes triats</target>
+        <target state="translated">{1} idiomes seleccionats</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-forms/select/select-languages.component.ts</context>
           <context context-type="linenumber">20</context>
@@ -27430,7 +27430,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="996392855508119363" datatype="html" xml:space="preserve">
         <source>Hidden</source>
-        <target state="translated">Amagat</target>
+        <target state="translated">Ocult</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-instance/instance-features-table.component.ts</context>
           <context context-type="linenumber">68</context>
@@ -27438,7 +27438,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="1652024247924208981" datatype="html" xml:space="preserve">
         <source>Warn users</source>
-        <target state="translated">Advertir els usuaris</target>
+        <target state="translated">Adverteix els usuaris</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-instance/instance-features-table.component.ts</context>
           <context context-type="linenumber">69</context>
@@ -27446,7 +27446,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="3624586880997617732" datatype="html" xml:space="preserve">
         <source>Warn users and blur thumbnail</source>
-        <target state="translated">Advertir els usuaris i difuminar la miniatura</target>
+        <target state="translated">Adverteix els usuaris i difumina la miniatura</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-instance/instance-features-table.component.ts</context>
           <context context-type="linenumber">70</context>
@@ -27566,7 +27566,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="3203530711190558690" datatype="html" xml:space="preserve">
         <source>Use https://sepiasearch.org as default search engine to search for content across all known PeerTube platforms</source>
-        <target state="translated">Fer servir https://sepiasearch.org com a motor de cerca predeterminat per cercar contingut a totes les plataformes PeerTube conegudes</target>
+        <target state="translated">Feu servir https://sepiasearch.org com a motor de cerca predeterminat per cercar contingut en totes les plataformes de PeerTube conegudes</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/modal/admin-config-wizard/steps/usage-type/community-based-config.component.ts</context>
           <context context-type="linenumber">97</context>
@@ -27574,7 +27574,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="3246080307662107611" datatype="html" xml:space="preserve">
         <source>Disable global search</source>
-        <target state="translated">Desactivar la cerca global</target>
+        <target state="translated">Desactiva la cerca global</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/modal/admin-config-wizard/steps/usage-type/community-based-config.component.ts</context>
           <context context-type="linenumber">101</context>
@@ -27582,7 +27582,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="6733232584668337124" datatype="html" xml:space="preserve">
         <source>Use your platform search engine which only displays local content</source>
-        <target state="translated">Utilitzar el motor de cerca de la vostra plataforma que només mostra contingut local</target>
+        <target state="translated">Utilitzeu el motor de cerca de la vostra plataforma que només mostra contingut local</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/modal/admin-config-wizard/steps/usage-type/community-based-config.component.ts</context>
           <context context-type="linenumber">102</context>
@@ -27598,7 +27598,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="6263183216314915807" datatype="html" xml:space="preserve">
         <source>Requires approval by moderators (~ <x id="PH" equiv-text="responseTime"/>)</source>
-        <target state="translated">Requereix aprovació de la moderació (~ <x id="PH" equiv-text="responseTime"/>)</target>
+        <target state="translated">Requereix l'aprovació de la moderació (~ <x id="PH" equiv-text="responseTime"/>)</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-instance/instance-features-table.component.ts</context>
           <context context-type="linenumber">87</context>
@@ -27646,7 +27646,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="6028521920505655348" xml:space="preserve">
         <source><x id="PH"/> of full HD videos </source>
-        <target state="translated"><x id="PH"/> de vídeos full-HD </target>
+        <target state="translated"><x id="PH"/> de vídeos Full HD </target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-instance/instance-features-table.component.ts</context>
           <context context-type="linenumber">128</context>
@@ -27732,7 +27732,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="2516633974298697807" xml:space="preserve">
         <source>Emphasis</source>
-        <target state="translated">Émfasi</target>
+        <target state="translated">Èmfasi</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/+video-watch/shared/comment/video-comment-add.component.html</context>
           <context context-type="linenumber">26</context>
@@ -27792,7 +27792,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="6853170548960328665" datatype="html" xml:space="preserve">
         <source>Close search</source>
-        <target state="translated">Tancar cerca</target>
+        <target state="translated">Tanca la cerca</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-main/search/simple-search-input.component.html</context>
           <context context-type="linenumber">18</context>
@@ -27800,7 +27800,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="3359543209047840437" datatype="html">
         <source>Supported markdown formats:</source>
-        <target state="new">Supported markdown formats:</target>
+        <target state="translated">Formats de Markdown admesos:</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-main/text/markdown-hint.component.html</context>
           <context context-type="linenumber">2</context>
