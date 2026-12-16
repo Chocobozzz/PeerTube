@@ -160,7 +160,8 @@ export class StatsObserversBuilder {
       const stats = await this.getInstanceStats()
 
       for (const r of stats.videosRedundancy) {
-        if (r.totalSize === 0) continue
+        // The manual strategy has no size limit
+        if (!r.totalSize) continue
 
         observableResult.observe(r.totalSize, { strategy: r.strategy })
       }
