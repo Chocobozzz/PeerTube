@@ -9,6 +9,7 @@ import { ConfigManager } from '../shared/index.js'
 import { IPCServer } from '../shared/ipc/index.js'
 import { logger } from '../shared/logger.js'
 import { JobWithToken, processJob } from './process/index.js'
+import { sendJobError } from './process/shared/index.js'
 import { getSupportedJobsList } from './shared/index.js'
 
 type PeerTubeServer = PeerTubeServerCommand & {
@@ -321,7 +322,7 @@ export class RunnerServer {
       .catch(err => {
         logger.error({ err }, 'Cannot process job')
 
-        server.runnerJobs.error({ jobToken: job.jobToken, jobUUID: job.uuid, runnerToken: server.runnerToken, message: err.message })
+        sendJobError({ server, job, runnerToken: server.runnerToken, message: err.message })
           .catch(err2 => logger.error({ err: err2 }, 'Cannot abort job after error'))
       })
       .finally(() => {

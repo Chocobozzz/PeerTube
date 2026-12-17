@@ -32,6 +32,11 @@ type Config = {
     model: WhisperBuiltinModelName
     modelPath: string | null
   }
+
+  // Optional: when unset, the runner uses its built-in default
+  sourceCache?: {
+    maxBytes?: number
+  }
 }
 
 export class ConfigManager {
@@ -121,6 +126,10 @@ export class ConfigManager {
 
   getTranscriptionDirectory () {
     return join(paths.cache, this.id, 'transcription')
+  }
+
+  getSourceCacheDirectory () {
+    return join(paths.cache, this.id, 'source')
   }
 
   getSocketDirectory () {
