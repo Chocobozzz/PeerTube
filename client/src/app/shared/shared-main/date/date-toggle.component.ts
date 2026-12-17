@@ -1,5 +1,5 @@
-import { ChangeDetectionStrategy, Component, LOCALE_ID, OnChanges, inject, input, model } from '@angular/core'
-import { dateTimeToHuman } from '@app/helpers'
+import { ChangeDetectionStrategy, Component, LOCALE_ID, OnChanges, booleanAttribute, inject, input, model } from '@angular/core'
+import { dateTimeToHuman, dayToHuman } from '@app/helpers'
 import { FromNowPipe } from './from-now.pipe'
 
 @Component({
@@ -15,6 +15,12 @@ export class DateToggleComponent implements OnChanges {
 
   readonly date = input<Date>(undefined)
   readonly toggled = model(false)
+
+  // Display the absolute date without the time
+  readonly dateOnly = input(false, { transform: booleanAttribute })
+
+  // Additional information displayed in the title, before the toggle hint
+  readonly tooltip = input<string>(undefined)
 
   dateRelative: string
   dateAbsolute: string
@@ -32,7 +38,11 @@ export class DateToggleComponent implements OnChanges {
       ? this.dateRelative
       : this.dateAbsolute
 
-    return $localize`Toggle this date format to "${target}"`
+    const toggleHint = $localize`Toggle this date format to "${target}"`
+
+    return this.tooltip()
+      ? this.tooltip() + '\n' + toggleHint
+      : toggleHint
   }
 
   getContent () {
@@ -43,6 +53,8 @@ export class DateToggleComponent implements OnChanges {
 
   private updateDates () {
     this.dateRelative = this.fromNowPipe.transform(this.date())
-    this.dateAbsolute = dateTimeToHuman(this.localeId, this.date())
+    this.dateAbsolute = this.dateOnly()
+      ? dayToHuman(this.localeId, this.date())
+      : dateTimeToHuman(this.localeId, this.date())
   }
 }

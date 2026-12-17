@@ -43,7 +43,7 @@
         </div>
 
         <span class="date-and-views">
-          <my-date-toggle [date]="playlistElement().video.publishedAt"></my-date-toggle>
+          <my-video-publication-date [video]="playlistElement().video"></my-video-publication-date>
 
           <span class="views">
             • <my-video-views-counter [isLive]="playlistElement().video.isLive" [viewers]="playlistElement().video.viewers" [views]="playlistElement().video.views"></my-video-views-counter>
