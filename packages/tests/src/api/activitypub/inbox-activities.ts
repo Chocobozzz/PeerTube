@@ -6,6 +6,7 @@ import {
   cleanupTests,
   createMultipleServers,
   makeActivityPubGetRequest,
+  makeHTMLRequest,
   setAccessTokensToServers,
   setDefaultVideoChannel,
   waitJobs
@@ -74,6 +75,16 @@ describe('Test the checks on incoming ActivityPub activities', function () {
         expires: new Date(new Date().getTime() + 3600000).toISOString(),
         url: { type: 'Link', mediaType: 'application/x-mpegURL', href: servers[2].url + '/redundancy/master.m3u8' }
       }
+    }
+  }
+
+  function buildCreate (objectUrl: string, actor: string) {
+    return {
+      type: 'Create',
+      id: actor + '/create/' + encodeURIComponent(objectUrl),
+      actor,
+      to: [ getAPPublicValue() ],
+      object: objectUrl
     }
   }
 
@@ -327,16 +338,6 @@ describe('Test the checks on incoming ActivityPub activities', function () {
     let playlistUUID: string
     let playlistUrl: string
 
-    function buildCreate (objectUrl: string, actor: string) {
-      return {
-        type: 'Create',
-        id: actor + '/create/' + encodeURIComponent(objectUrl),
-        actor,
-        to: [ getAPPublicValue() ],
-        object: objectUrl
-      }
-    }
-
     before(async function () {
       this.timeout(60000)
 
@@ -396,6 +397,69 @@ describe('Test the checks on incoming ActivityPub activities', function () {
 
       const video = await servers[0].videos.getWithToken({ id: uuid })
       expect(video.name).to.equal('video by URL')
+    })
+  })
+
+  describe('Remote objects with a UUID that is not a v4', function () {
+    // Server 1 does not follow server 2: objects of server 2 are created by URL
+    const videoUUIDv7 = '019b2c1e-8f3a-7c4d-9e5f-0a1b2c3d4e5f'
+    const playlistUUIDv7 = '019b2c1e-8f3a-7c4d-9e5f-0a1b2c3d4e60'
+
+    it('Should fetch and create a video with a v7 UUID', async function () {
+      this.timeout(60000)
+
+      const { uuid } = await servers[1].videos.quickUpload({ name: 'video with a v7 UUID' })
+      await waitJobs(servers)
+
+      const videoUrl = servers[1].url + '/videos/watch/' + videoUUIDv7
+      await sqlCommands[1].setVideoField(uuid, 'url', videoUrl)
+      await sqlCommands[1].setVideoField(uuid, 'uuid', videoUUIDv7)
+
+      const actor = servers[1].url + '/accounts/peertube'
+      await sendActivity({ fromServerIndex: 1, actorUrl: actor, contextType: 'Video', activity: buildCreate(videoUrl, actor) })
+
+      const video = await servers[0].videos.getWithToken({ id: videoUUIDv7 })
+      expect(video.uuid).to.equal(videoUUIDv7)
+      expect(video.name).to.equal('video with a v7 UUID')
+      expect(video.isLocal).to.be.false
+
+      expect((await servers[0].videos.getWithToken({ id: video.shortUUID })).uuid).to.equal(videoUUIDv7)
+
+      for (const id of [ videoUUIDv7, video.shortUUID ]) {
+        const { text } = await makeHTMLRequest(servers[0].url, '/w/' + id)
+        expect(text).to.contain(`<meta property="og:title" content="video with a v7 UUID" />`)
+
+        const embed = await makeHTMLRequest(servers[0].url, '/videos/embed/' + id)
+        expect(embed.text).to.contain(`"name":"video with a v7 UUID",`)
+      }
+    })
+
+    it('Should fetch and create a playlist with a v7 UUID', async function () {
+      this.timeout(60000)
+
+      const { uuid } = await servers[1].playlists.create({
+        attributes: {
+          displayName: 'playlist with a v7 UUID',
+          privacy: VideoPlaylistPrivacy.PUBLIC,
+          videoChannelId: servers[1].store.channel.id
+        }
+      })
+      await waitJobs(servers)
+
+      const playlistUrl = servers[1].url + '/video-playlists/' + playlistUUIDv7
+      await sqlCommands[1].setPlaylistField(uuid, 'url', playlistUrl)
+      await sqlCommands[1].setPlaylistField(uuid, 'uuid', playlistUUIDv7)
+
+      const actor = servers[1].url + '/accounts/peertube'
+      await sendActivity({ fromServerIndex: 1, actorUrl: actor, contextType: 'Playlist', activity: buildCreate(playlistUrl, actor) })
+
+      const playlist = await servers[0].playlists.get({ playlistId: playlistUUIDv7 })
+      expect(playlist.uuid).to.equal(playlistUUIDv7)
+      expect(playlist.displayName).to.equal('playlist with a v7 UUID')
+      expect(playlist.isLocal).to.be.false
+
+      const { text } = await makeHTMLRequest(servers[0].url, '/w/p/' + playlistUUIDv7)
+      expect(text).to.contain(`<meta property="og:title" content="playlist with a v7 UUID" />`)
     })
   })
 

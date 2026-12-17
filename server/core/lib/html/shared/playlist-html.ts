@@ -1,5 +1,6 @@
 import { addQueryParams, escapeHTML } from '@peertube/peertube-core-utils'
 import { HttpStatusCode, VideoPlaylistPrivacy } from '@peertube/peertube-models'
+import { isUUIDValid } from '@server/helpers/custom-validators/misc.js'
 import { Memoize } from '@server/helpers/memoize.js'
 import { isPlaylistVisibleToAnonymous } from '@server/lib/anonymous-visibility.js'
 import { getPlaylistRSSFeeds } from '@server/lib/rss.js'
@@ -16,7 +17,7 @@ import { TagsHtml } from './tags-html.js'
 export class PlaylistHtml {
   static async getWatchPlaylistHTML (videoPlaylistId: string, req: express.Request, res: express.Response) {
     // Let Angular application handle errors
-    if (!validator.default.isInt(videoPlaylistId) && !validator.default.isUUID(videoPlaylistId, 4)) {
+    if (!validator.default.isInt(videoPlaylistId) && !isUUIDValid(videoPlaylistId)) {
       res.status(HttpStatusCode.NOT_FOUND_404)
       return PageHtml.getIndexHTML(req, res)
     }
@@ -45,7 +46,7 @@ export class PlaylistHtml {
   }
 
   static async getEmbedPlaylistHTML (playlistId: string) {
-    if (!validator.default.isInt(playlistId) && !validator.default.isUUID(playlistId, 4)) {
+    if (!validator.default.isInt(playlistId) && !isUUIDValid(playlistId)) {
       return buildEmptyEmbedHTML({ html: await PageHtml.getEmbedHTML() })
     }
 

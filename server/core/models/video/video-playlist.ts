@@ -28,12 +28,12 @@ import {
   ForeignKey,
   HasMany,
   Is,
-  IsUUID,
   Scopes,
   Table,
   UpdatedAt
 } from 'sequelize-typescript'
 import { isActivityPubUrlValid } from '../../helpers/custom-validators/activitypub/misc.js'
+import { isUUIDValid } from '../../helpers/custom-validators/misc.js'
 import {
   isVideoPlaylistDescriptionValid,
   isVideoPlaylistNameValid,
@@ -195,7 +195,7 @@ export class VideoPlaylistModel extends SequelizeModel<VideoPlaylistModel> {
 
   @AllowNull(false)
   @Default(DataType.UUIDV4)
-  @IsUUID(4)
+  @Is('VideoPlaylistUUID', value => throwIfNotValid(value, isUUIDValid, 'uuid'))
   @Column(DataType.UUID)
   declare uuid: string
 

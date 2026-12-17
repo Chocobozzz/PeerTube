@@ -6,13 +6,14 @@ import {
   VideoStatsUserAgent,
   WatchActionObject
 } from '@peertube/peertube-models'
+import { isUUIDValid } from '@server/helpers/custom-validators/misc.js'
 import { CONSTRAINTS_FIELDS, MAX_SQL_DELETE_ITEMS } from '@server/initializers/constants.js'
 import { getActivityStreamDuration } from '@server/lib/activitypub/activity.js'
 import { buildGroupByAndBoundaries } from '@server/lib/timeserie.js'
 import { MLocalVideoViewer, MLocalVideoViewerWithWatchSections, MVideo } from '@server/types/models/index.js'
 import { Op, QueryOptionsWithType, QueryTypes } from 'sequelize'
-import { AllowNull, BelongsTo, Column, CreatedAt, DataType, Default, ForeignKey, HasMany, IsUUID, Table } from 'sequelize-typescript'
-import { safeBulkDestroy, SequelizeModel } from '../shared/index.js'
+import { AllowNull, BelongsTo, Column, CreatedAt, DataType, Default, ForeignKey, HasMany, Is, Table } from 'sequelize-typescript'
+import { safeBulkDestroy, SequelizeModel, throwIfNotValid } from '../shared/index.js'
 import { VideoModel } from '../video/video.js'
 import { LocalVideoViewerWatchSectionModel } from './local-video-viewer-watch-section.js'
 
@@ -72,7 +73,7 @@ export class LocalVideoViewerModel extends SequelizeModel<LocalVideoViewerModel>
 
   @AllowNull(false)
   @Default(DataType.UUIDV4)
-  @IsUUID(4)
+  @Is('LocalVideoViewerUUID', value => throwIfNotValid(value, isUUIDValid, 'uuid'))
   @Column(DataType.UUID)
   declare uuid: string
 

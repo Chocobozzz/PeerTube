@@ -70,7 +70,6 @@ import {
   HasOne,
   Is,
   IsInt,
-  IsUUID,
   Min,
   Scopes,
   Table,
@@ -477,7 +476,7 @@ export type ForAPIOptions = {
 export class VideoModel extends SequelizeModel<VideoModel> {
   @AllowNull(false)
   @Default(DataType.UUIDV4)
-  @IsUUID(4)
+  @Is('VideoUUID', value => throwIfNotValid(value, isUUIDValid, 'uuid'))
   @Column(DataType.UUID)
   declare uuid: string
 

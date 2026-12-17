@@ -62,8 +62,11 @@ export function isIdValid (value: string) {
   return exists(value) && validator.default.isInt('' + value)
 }
 
+// PeerTube generates v4 UUIDs, but accept any RFC 9562 version (v1 to v8)
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i
+
 export function isUUIDValid (value: string) {
-  return exists(value) && validator.default.isUUID('' + value, 4)
+  return exists(value) && UUID_REGEX.test('' + value)
 }
 
 export function areUUIDsValid (values: string[]) {

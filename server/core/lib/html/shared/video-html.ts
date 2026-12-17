@@ -1,5 +1,6 @@
 import { addQueryParams, escapeHTML } from '@peertube/peertube-core-utils'
 import { HttpStatusCode, VideoPrivacy, VideoResolution } from '@peertube/peertube-models'
+import { isUUIDValid } from '@server/helpers/custom-validators/misc.js'
 import { Memoize } from '@server/helpers/memoize.js'
 import { isVideoVisibleToAnonymous } from '@server/lib/anonymous-visibility.js'
 import { getVideoRSSFeeds } from '@server/lib/rss.js'
@@ -17,7 +18,7 @@ import { TagsHtml } from './tags-html.js'
 export class VideoHtml {
   static async getWatchVideoHTML (videoId: string, req: express.Request, res: express.Response) {
     // Let Angular application handle errors
-    if (!validator.default.isInt(videoId) && !validator.default.isUUID(videoId, 4)) {
+    if (!validator.default.isInt(videoId) && !isUUIDValid(videoId)) {
       res.status(HttpStatusCode.NOT_FOUND_404)
       return PageHtml.getIndexHTML(req, res)
     }
@@ -50,7 +51,7 @@ export class VideoHtml {
   }
 
   static async getEmbedVideoHTML (videoId: string) {
-    if (!validator.default.isInt(videoId) && !validator.default.isUUID(videoId, 4)) {
+    if (!validator.default.isInt(videoId) && !isUUIDValid(videoId)) {
       return buildEmptyEmbedHTML({ html: await PageHtml.getEmbedHTML() })
     }
 

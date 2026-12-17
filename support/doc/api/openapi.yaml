@@ -10941,7 +10941,7 @@ components:
       maxLength: 36
     shortUUID:
       type: string
-      description: translation of a uuid v4 with a bigger alphabet to have a shorter uuid
+      description: translation of a uuid with a bigger alphabet to have a shorter uuid
       example: 2y84q2MQUMWPbiEcxNXMgC
     username:
       type: string

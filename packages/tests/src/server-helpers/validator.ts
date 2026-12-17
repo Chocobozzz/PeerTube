@@ -1,6 +1,11 @@
 /* oxlint-disable @typescript-eslint/no-unused-expressions,@typescript-eslint/require-await */
 
-import { isStableOrUnstableVersionValid, isStableVersionValid } from '@peertube/peertube-server/core/helpers/custom-validators/misc.js'
+import {
+  isIdOrUUIDValid,
+  isStableOrUnstableVersionValid,
+  isStableVersionValid,
+  isUUIDValid
+} from '@peertube/peertube-server/core/helpers/custom-validators/misc.js'
 import {} from '@peertube/peertube-server/core/helpers/custom-validators/plugins.js'
 import {
   isActorPublicKeyObjectValid,
@@ -225,6 +230,50 @@ describe('Validators', function () {
         expect(actor[field]).to.have.lengthOf(1)
       })
     }
+  })
+
+  describe('UUID validators', function () {
+    it('Should accept UUIDs of any RFC 9562 version', async function () {
+      // v4
+      expect(isUUIDValid('9c9de5e8-0a1e-484a-b099-e80766180a6d')).to.be.true
+      expect(isUUIDValid('9C9DE5E8-0A1E-484A-B099-E80766180A6D')).to.be.true
+      // v7
+      expect(isUUIDValid('019b2c1e-8f3a-7c4d-9e5f-0a1b2c3d4e5f')).to.be.true
+      // v1, v5, v8
+      expect(isUUIDValid('c232ab00-9414-11ec-b3c8-9f6bdeced846')).to.be.true
+      expect(isUUIDValid('886313e1-3b8a-5372-9b90-0c9aee199e5d')).to.be.true
+      expect(isUUIDValid('2489e9ad-2ee2-8e00-8ec9-32d5f69181c0')).to.be.true
+
+      expect(isIdOrUUIDValid('019b2c1e-8f3a-7c4d-9e5f-0a1b2c3d4e5f')).to.be.true
+    })
+
+    it('Should refuse invalid UUIDs', async function () {
+      for (
+        const value of [
+          undefined,
+          null,
+          '',
+          'toto',
+          42,
+          // Nil and max UUIDs
+          '00000000-0000-0000-0000-000000000000',
+          'ffffffff-ffff-ffff-ffff-ffffffffffff',
+          // Unknown version
+          '019b2c1e-8f3a-0c4d-9e5f-0a1b2c3d4e5f',
+          '019b2c1e-8f3a-9c4d-9e5f-0a1b2c3d4e5f',
+          // Not the RFC 9562 variant
+          '019b2c1e-8f3a-7c4d-1e5f-0a1b2c3d4e5f',
+          '019b2c1e-8f3a-7c4d-ce5f-0a1b2c3d4e5f',
+          // Bad format
+          '019b2c1e8f3a7c4d9e5f0a1b2c3d4e5f',
+          '019b2c1e-8f3a-7c4d-9e5f-0a1b2c3d4e5f0',
+          ' 019b2c1e-8f3a-7c4d-9e5f-0a1b2c3d4e5f',
+          '019b2c1e-8f3a-7c4d-9e5f-0a1b2c3d4e5g'
+        ]
+      ) {
+        expect(isUUIDValid(value as any), `${value}`).to.be.false
+      }
+    })
   })
 
   describe('URL validators', function () {
