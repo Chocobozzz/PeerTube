@@ -38,7 +38,7 @@ export class JiwerClI {
   }
 
   async wer (global = true) {
-    return await JiwerClI.wer(this.hypothesisFilePath, this.referenceFilePath, global)
+    return await JiwerClI.wer(this.referenceFilePath, this.hypothesisFilePath, global)
   }
 
   /**
@@ -51,7 +51,7 @@ export class JiwerClI {
   }
 
   async cer (global = true) {
-    return await JiwerClI.cer(this.hypothesisFilePath, this.referenceFilePath, global)
+    return await JiwerClI.cer(this.referenceFilePath, this.hypothesisFilePath, global)
   }
 
   /**
@@ -64,6 +64,6 @@ export class JiwerClI {
   }
 
   async alignment (global = true) {
-    return await JiwerClI.alignment(this.hypothesisFilePath, this.referenceFilePath, global)
+    return await JiwerClI.alignment(this.referenceFilePath, this.hypothesisFilePath, global)
   }
 }

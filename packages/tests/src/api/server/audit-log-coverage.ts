@@ -1,6 +1,15 @@
 /* oxlint-disable @typescript-eslint/no-unused-expressions */
 
-import { AuditLogActionType, AuditLogEntityTypeType, VideoCommentPolicy, VideoPrivacy } from '@peertube/peertube-models'
+import { wait } from '@peertube/peertube-core-utils'
+import {
+  AuditLogActionType,
+  AuditLogEntityTypeType,
+  Job,
+  VideoCommentPolicy,
+  VideoImportState,
+  VideoPlaylistPrivacy,
+  VideoPrivacy
+} from '@peertube/peertube-models'
 import {
   cleanupTests,
   CLICommand,
@@ -13,6 +22,10 @@ import {
   setDefaultVideoChannel,
   waitJobs
 } from '@peertube/peertube-server-commands'
+import { FIXTURE_URLS } from '@tests/shared/fixture-urls.js'
+import { generateHighBitrateVideo } from '@tests/shared/generate.js'
+import { MockCoreBlocklist } from '@tests/shared/mock-servers/mock-core-blocklist.js'
+import { MockWatchedWords } from '@tests/shared/mock-servers/mock-watched-words.js'
 import { expect } from 'chai'
 import { writeFile } from 'fs/promises'
 
@@ -589,6 +602,247 @@ describe('Test audit log coverage', function () {
       expect(log.entity.uuid).to.equal(uuid)
       expect(log.changes['privacy.id']).to.deep.equal({ old: VideoPrivacy.PRIVATE, new: VideoPrivacy.PUBLIC })
       expect(log.user.id).to.be.null
+    })
+  })
+
+  // Requests creating jobs, that must not download or process anything
+  describe('Content processing requests', function () {
+    before(async function () {
+      await server.config.save()
+    })
+
+    it('Should record video import creation, cancellation and deletion', async function () {
+      this.timeout(60000)
+
+      const startDate = new Date()
+
+      // Cancelled and deleted before the import job can download the torrent
+      await server.jobs.pauseJobQueue()
+
+      try {
+        const { id: importId } = await server.videoImports.importVideo({
+          attributes: { name: 'audit import', magnetUri: FIXTURE_URLS.magnet, privacy: VideoPrivacy.PUBLIC }
+        })
+
+        await server.videoImports.cancel({ importId })
+        await server.videoImports.delete({ importId })
+      } finally {
+        await server.jobs.resumeJobQueue()
+      }
+
+      const create = await expectAuditLog({ entityType: 'video-import', action: 'create', startDate, username: 'root' })
+      expect(create.entity.magnetUri).to.equal(FIXTURE_URLS.magnet)
+
+      const cancel = await expectAuditLog({ entityType: 'video-import', action: 'update', startDate })
+      expect(cancel.changes['state.id']).to.deep.equal({ old: VideoImportState.PENDING, new: VideoImportState.CANCELLED })
+
+      await expectAuditLog({ entityType: 'video-import', action: 'delete', startDate })
+    })
+
+    it('Should record video source replacements and deletions', async function () {
+      this.timeout(120000)
+
+      await server.config.keepSourceFile()
+      await server.config.enableFileUpdate()
+
+      const { uuid } = await server.videos.quickUpload({ name: 'audit source video' })
+      await waitJobs(servers)
+
+      const startDate = new Date()
+
+      await server.videos.replaceSourceFile({ videoId: uuid, fixture: 'video_short_360p.mp4' })
+      await waitJobs(servers)
+
+      await server.videos.deleteSource({ id: uuid })
+
+      const create = await expectAuditLog({ entityType: 'video-source', action: 'create', startDate, username: 'root' })
+      expect(create.entity.video.uuid).to.equal(uuid)
+      expect(create.entity.inputFilename).to.equal('video_short_360p.mp4')
+
+      await expectAuditLog({ entityType: 'video-source', action: 'delete', startDate })
+    })
+
+    it('Should record transcription and studio edition requests', async function () {
+      this.timeout(60000)
+
+      // Before enabling transcription, that would transcribe the uploaded videos
+      const { uuid } = await server.videos.quickUpload({ name: 'audit transcribed video' })
+      const { uuid: editedUUID } = await server.videos.quickUpload({ name: 'audit edited video' })
+      await waitJobs(servers)
+
+      // Remote runners: the server only creates runner jobs, that are cancelled below
+      await server.config.enableTranscription({ remote: true })
+      await server.config.enableStudio()
+      await server.config.enableRemoteStudio()
+
+      const startDate = new Date()
+
+      try {
+        await server.captions.runGenerate({ videoId: uuid })
+        await server.videoStudio.createEditionTasks({ videoId: editedUUID, tasks: [ { name: 'cut', options: { start: 1 } } ] })
+
+        const transcription = await expectAuditLog({ entityType: 'video-transcription', action: 'create', startDate, username: 'root' })
+        expect(transcription.entity.video.uuid).to.equal(uuid)
+        expect(transcription.entity.forceTranscription).to.be.false
+
+        const studio = await expectAuditLog({ entityType: 'video-studio-edition', action: 'create', startDate, username: 'root' })
+        expect(studio.entity.video.uuid).to.equal(editedUUID)
+        // Tasks are sent in a multipart form, so the options are recorded as strings
+        expect(studio.entity.tasks).to.deep.equal([ { name: 'cut', options: { start: '1' } } ])
+      } finally {
+        await server.runnerJobs.cancelAllJobs()
+      }
+    })
+
+    it('Should record channel synchronizations and channel video imports', async function () {
+      this.timeout(60000)
+
+      await server.config.enableChannelSync()
+
+      // Unreachable: the import job fails without downloading anything
+      const externalChannelUrl = 'http://127.0.0.1:1/audit-channel'
+
+      const startDate = new Date()
+
+      const { videoChannelSync } = await server.channelSyncs.create({
+        attributes: { externalChannelUrl, videoChannelId: server.store.channel.id }
+      })
+
+      await server.channels.importVideos({
+        channelName: server.store.channel.name,
+        externalChannelUrl,
+        videoChannelSyncId: videoChannelSync.id
+      })
+
+      await server.channelSyncs.delete({ channelSyncId: videoChannelSync.id })
+
+      const create = await expectAuditLog({ entityType: 'channel-sync', action: 'create', startDate, username: 'root' })
+      expect(create.entity.externalChannelUrl).to.equal(externalChannelUrl)
+
+      const channelImport = await expectAuditLog({ entityType: 'channel-videos-import', action: 'create', startDate, username: 'root' })
+      expect(channelImport.entity.videoChannelSyncId).to.equal(videoChannelSync.id)
+
+      await expectAuditLog({ entityType: 'channel-sync', action: 'delete', startDate })
+    })
+
+    it('Should record video redundancy requests', async function () {
+      this.timeout(120000)
+
+      await doubleFollow(servers[0], servers[1])
+
+      const { uuid } = await servers[1].videos.quickUpload({ name: 'audit remote video' })
+      await waitJobs(servers)
+
+      const { id: videoId } = await server.videos.get({ id: uuid })
+
+      const startDate = new Date()
+
+      await server.redundancy.addVideo({ videoId })
+      await waitJobs(servers)
+
+      const redundancy = await expectAuditLog({ entityType: 'video-redundancy', action: 'create', startDate, username: 'root' })
+      expect(redundancy.entity.video.uuid).to.equal(uuid)
+    })
+
+    it('Should record job cancellations', async function () {
+      this.timeout(120000)
+
+      await server.config.enableTranscoding({ resolutions: 'max', hls: true, webVideo: true })
+
+      const { uuid } = await server.videos.upload({
+        attributes: { name: 'audit cancelled transcoding', fixture: await generateHighBitrateVideo() },
+        waitTorrentGeneration: false
+      })
+
+      // Only active jobs can be cancelled
+      const findActiveJob = async () => {
+        const { data } = await server.jobs.list({ state: 'active', jobType: 'video-transcoding' })
+
+        return data.find(j => j.data?.videoUUID === uuid)
+      }
+
+      let job: Job
+      while (!(job = await findActiveJob())) {
+        await wait(300)
+      }
+
+      const startDate = new Date()
+
+      await server.jobs.cancel({ jobType: 'video-transcoding', jobId: job.id })
+
+      const log = await expectAuditLog({ entityType: 'job', action: 'delete', startDate, username: 'root' })
+      expect(log.entity).to.deep.equal({ id: job.id, type: 'video-transcoding' })
+
+      while (await findActiveJob()) {
+        await wait(300)
+      }
+    })
+
+    after(async function () {
+      await server.config.rollback()
+    })
+  })
+
+  describe('Channel playlists and subscriptions', function () {
+    let blocklistMock: MockCoreBlocklist
+    let watchedWordsMock: MockWatchedWords
+    let blocklistPort: number
+    let watchedWordsPort: number
+
+    before(async function () {
+      blocklistMock = new MockCoreBlocklist()
+      blocklistPort = await blocklistMock.initialize()
+
+      watchedWordsMock = new MockWatchedWords()
+      watchedWordsPort = await watchedWordsMock.initialize()
+    })
+
+    it('Should record channel playlists reordering', async function () {
+      for (const displayName of [ 'audit ordered playlist 1', 'audit ordered playlist 2' ]) {
+        await server.playlists.create({
+          attributes: { displayName, privacy: VideoPlaylistPrivacy.PUBLIC, videoChannelId: server.store.channel.id }
+        })
+      }
+
+      const startDate = new Date()
+
+      await server.playlists.reorderPlaylistsOfChannel({
+        channelName: server.store.channel.name,
+        attributes: { startPosition: 1, insertAfterPosition: 2 }
+      })
+
+      const log = await expectAuditLog({ entityType: 'channel-playlists-order', action: 'update', startDate, username: 'root' })
+      expect(log.entityId).to.equal(server.store.channel.id)
+      expect(log.changes).to.deep.equal({ position: { old: 1, new: 2 } })
+    })
+
+    it('Should record blocklist and watched words subscriptions', async function () {
+      const startDate = new Date()
+
+      const blocklistUrl = `http://127.0.0.1:${blocklistPort}/list.json`
+      const blocklistSubscription = await server.blocklist.addServerBlocklistSubscription({ subscriptionUrl: blocklistUrl })
+      await server.blocklist.removeServerBlocklistSubscription({ id: blocklistSubscription.id })
+
+      const watchedWordsUrl = `http://127.0.0.1:${watchedWordsPort}/list.json`
+      const watchedWordsSubscription = await server.watchedWordsLists.createSubscription({ subscriptionUrl: watchedWordsUrl })
+      await server.watchedWordsLists.deleteSubscription({ id: watchedWordsSubscription.id })
+
+      const blocklist = await expectAuditLog({ entityType: 'blocklist-subscription', action: 'create', startDate, username: 'root' })
+      expect(blocklist.entity.url).to.equal(blocklistUrl)
+      expect(blocklist.entity.name).to.equal('Test subscription')
+
+      await expectAuditLog({ entityType: 'blocklist-subscription', action: 'delete', startDate })
+
+      const watchedWords = await expectAuditLog({ entityType: 'watched-words-subscription', action: 'create', startDate, username: 'root' })
+      expect(watchedWords.entity.url).to.equal(watchedWordsUrl)
+      expect(watchedWords.entity.name).to.equal('Remote watched words')
+
+      await expectAuditLog({ entityType: 'watched-words-subscription', action: 'delete', startDate })
+    })
+
+    after(async function () {
+      await blocklistMock?.terminate()
+      await watchedWordsMock?.terminate()
     })
   })
 

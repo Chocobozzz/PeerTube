@@ -423,7 +423,20 @@ describe('Test plugin filter hooks', function () {
       expect(total).to.equal(2)
     })
 
-    it('Should run filter:api.video-thread-comments.list.params')
+    it('Should run filter:api.video-thread-comments.list.params', async function () {
+      await servers[0].comments.addReply({ videoId: videoUUID, toCommentId: threadId, text: 'another good reply' })
+
+      {
+        const tree = await servers[0].comments.getThread({ videoId: videoUUID, threadId, maxDepth: 2, repliesPerLevel: 28 })
+        expect(tree.children).to.have.lengthOf(2)
+      }
+
+      {
+        // The plugin only keeps one reply per level
+        const tree = await servers[0].comments.getThread({ videoId: videoUUID, threadId, maxDepth: 2, repliesPerLevel: 29 })
+        expect(tree.children).to.have.lengthOf(1)
+      }
+    })
 
     it('Should run filter:api.video-thread-comments.list.result', async function () {
       const thread = await servers[0].comments.getThread({ videoId: videoUUID, threadId })

@@ -1342,9 +1342,6 @@ describe('YAML config', function () {
     await server.users.create({ username: 'user10', password: 's'.repeat(10) })
   })
 
-  it('Should still be able to login with an old password', async function () {
-  })
-
   it('Should update the minimum length of a password but still allow to login', async function () {
     await server.kill()
 

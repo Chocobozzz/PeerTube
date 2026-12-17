@@ -390,6 +390,16 @@ async function register ({ registerHook, registerSetting, settingsManager, stora
   })
 
   registerHook({
+    target: 'filter:api.video-thread-comments.list.params',
+    handler: obj => {
+      // Do not change the replies of other tests
+      if (obj.repliesPerLevel === 29) return { ...obj, repliesPerLevel: 1 }
+
+      return obj
+    }
+  })
+
+  registerHook({
     target: 'filter:api.video-thread-comments.list.result',
     handler: obj => {
       obj.data.forEach(c => c.text += ' <3')

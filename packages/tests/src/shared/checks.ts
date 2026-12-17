@@ -157,8 +157,16 @@ export async function downloadFile (url: string) {
   return Buffer.from(body)
 }
 
+// Files are removed after the response is sent (model AfterDestroy hooks don't block the caller)
 export async function expectNotFound (urls: string[]) {
   for (const url of urls) {
+    for (let i = 0; i < 40; i++) {
+      const { status } = await makeRawRequest({ url, expectedStatus: null })
+      if (status === HttpStatusCode.NOT_FOUND_404) break
+
+      await wait(250)
+    }
+
     await makeRawRequest({ url, expectedStatus: HttpStatusCode.NOT_FOUND_404 })
   }
 }

@@ -274,7 +274,7 @@ describe('Test create move file storage job CLI', function () {
         await waitJobs(servers)
       })
 
-      it('Should not have files on disk anymore', async function () {
+      it('Should not serve the files from object storage anymore', async function () {
         for (const fileUrl of oldFileUrls) {
           await makeRawRequest({ url: fileUrl, expectedStatus: HttpStatusCode.NOT_FOUND_404 })
         }

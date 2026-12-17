@@ -695,24 +695,27 @@ describe('Test prune storage CLI', function () {
     })
   })
 
-  describe('On object storage with staging', function () {
+  // The pruner doesn't list a staging bucket of its own: only a bucket shared with a section can expose staging objects to it
+  describe('On object storage with staging in a bucket shared with a section', function () {
     if (areMockObjectStorageTestsDisabled()) return
 
     const stagingPrefix = 'staging/'
     const uploadsPrefix = stagingPrefix + 'resumable-uploads/'
 
-    async function runScenario (options: {
-      objectStorage: ObjectStorageCommand
-      sqlCommand: SQLCommand
-      // Same bucket as the web videos section, which has no prefix: it also lists the staging objects
-      stagingInWebVideosBucket: boolean
-    }) {
-      const { objectStorage, sqlCommand, stagingInWebVideosBucket } = options
+    const objectStorage = new ObjectStorageCommand()
+    let sqlCommand: SQLCommand
+
+    before(function () {
+      sqlCommand = new SQLCommand(servers[0])
+    })
+
+    it('Should prune unknown files without deleting staging files', async function () {
+      this.timeout(180000)
+
       const server = servers[0]
 
-      const stagingBucket = stagingInWebVideosBucket
-        ? objectStorage.getMockWebVideosBucketName()
-        : objectStorage.getMockStagingBucketName()
+      // Same bucket as the web videos section, which has no prefix: it also lists the staging objects
+      const stagingBucket = objectStorage.getMockWebVideosBucketName()
 
       const config = objectStorage.getDefaultMockConfig({ proxifyPrivateFiles: false, privateACL: 'public-read' })
       config.object_storage.staging.bucket_name = stagingBucket
@@ -783,46 +786,11 @@ describe('Test prune storage CLI', function () {
 
       await waitJobs([ server ])
       await server.videos.get({ id: result.body.video.uuid })
-    }
-
-    describe('With staging in its own bucket', function () {
-      const objectStorage = new ObjectStorageCommand()
-      let sqlCommand: SQLCommand
-
-      before(function () {
-        sqlCommand = new SQLCommand(servers[0])
-      })
-
-      it('Should prune unknown files without deleting staging files', async function () {
-        this.timeout(180000)
-
-        await runScenario({ objectStorage, sqlCommand, stagingInWebVideosBucket: false })
-      })
-
-      after(async function () {
-        await objectStorage.cleanupMock()
-        await sqlCommand.cleanup()
-      })
     })
 
-    describe('With staging in a bucket shared with a section', function () {
-      const objectStorage = new ObjectStorageCommand()
-      let sqlCommand: SQLCommand
-
-      before(function () {
-        sqlCommand = new SQLCommand(servers[0])
-      })
-
-      it('Should prune unknown files without deleting staging files', async function () {
-        this.timeout(180000)
-
-        await runScenario({ objectStorage, sqlCommand, stagingInWebVideosBucket: true })
-      })
-
-      after(async function () {
-        await objectStorage.cleanupMock()
-        await sqlCommand.cleanup()
-      })
+    after(async function () {
+      await objectStorage.cleanupMock()
+      await sqlCommand.cleanup()
     })
   })
 

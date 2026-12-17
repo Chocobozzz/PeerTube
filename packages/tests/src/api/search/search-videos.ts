@@ -16,6 +16,7 @@ import {
   VideoEdit,
   waitJobs
 } from '@peertube/peertube-server-commands'
+import { SQLCommand } from '@tests/shared/sql-command.js'
 import { expect } from 'chai'
 
 describe('Test videos search', function () {
@@ -384,7 +385,7 @@ describe('Test videos search', function () {
     expect(videos[3].name).to.equal('1111 2222 3333')
   })
 
-  it('Should make an advanced search and sort results', async function () {
+  it('Should make an advanced search and sort results by hotness', async function () {
     const query = {
       search: '1111 2222 3333',
       languageOneOf: [ 'pl', 'fr' ],
@@ -394,14 +395,27 @@ describe('Test videos search', function () {
       sort: '-hot'
     }
 
-    const body = await command.advancedVideoSearch({ search: query })
-    expect(body.total).to.equal(4)
+    // Without interactions, the hot sort is the publication date sort: give views to the oldest video
+    const { data } = await command.advancedVideoSearch({ search: query })
+    const oldest = data.find(v => v.name === '1111 2222 3333')
 
-    const videos = body.data
-    expect(videos[0].name).to.equal('1111 2222 3333 - 8')
-    expect(videos[1].name).to.equal('1111 2222 3333 - 7')
-    expect(videos[2].name).to.equal('1111 2222 3333 - 6')
-    expect(videos[3].name).to.equal('1111 2222 3333')
+    const sqlCommand = new SQLCommand(server)
+
+    try {
+      await sqlCommand.setVideoField(oldest.uuid, 'views', '1000')
+
+      const body = await command.advancedVideoSearch({ search: query })
+      expect(body.total).to.equal(4)
+
+      const videos = body.data
+      expect(videos[0].name).to.equal('1111 2222 3333')
+      expect(videos[1].name).to.equal('1111 2222 3333 - 8')
+      expect(videos[2].name).to.equal('1111 2222 3333 - 7')
+      expect(videos[3].name).to.equal('1111 2222 3333 - 6')
+    } finally {
+      await sqlCommand.setVideoField(oldest.uuid, 'views', '0')
+      await sqlCommand.cleanup()
+    }
   })
 
   it('Should make an advanced search and only show the first result', async function () {

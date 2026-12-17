@@ -276,7 +276,7 @@ describe('Test video NSFW policy', function () {
         const videos = body.data
         expect(videos).to.have.lengthOf(3)
 
-        expect(videos.map(v => v.name)).to.not.have.members([ 'live violent', 'import violent' ])
+        expect(videos.map(v => v.name).filter(name => [ 'live violent', 'import violent' ].includes(name))).to.deep.equal([])
       }
 
       for (
@@ -287,7 +287,7 @@ describe('Test video NSFW policy', function () {
         const videos = body.data
         expect(videos).to.have.lengthOf(2)
 
-        expect(videos.map(v => v.name)).to.not.have.members([ 'live violent', 'import violent', 'nsfw sex' ])
+        expect(videos.map(v => v.name).filter(name => [ 'live violent', 'import violent', 'nsfw sex' ].includes(name))).to.deep.equal([])
       }
     })
 
@@ -348,7 +348,7 @@ describe('Test video NSFW policy', function () {
         const videos = body.data
         expect(videos).to.have.lengthOf(3)
 
-        expect(videos.map(v => v.name)).to.not.have.members([ 'live violent', 'import violent' ])
+        expect(videos.map(v => v.name).filter(name => [ 'live violent', 'import violent' ].includes(name))).to.deep.equal([])
       }
     })
   })
@@ -419,7 +419,7 @@ describe('Test video NSFW policy', function () {
           const videos = body.data
           expect(videos).to.have.lengthOf(3)
 
-          expect(videos.map(v => v.name)).to.not.have.members([ 'live violent', 'import violent' ])
+          expect(videos.map(v => v.name).filter(name => [ 'live violent', 'import violent' ].includes(name))).to.deep.equal([])
         }
       }
 
@@ -444,7 +444,7 @@ describe('Test video NSFW policy', function () {
           const videos = body.data
           expect(videos).to.have.lengthOf(2)
 
-          expect(videos.map(v => v.name)).to.not.have.members([ 'live violent', 'import violent', 'nsfw sex' ])
+          expect(videos.map(v => v.name).filter(name => [ 'live violent', 'import violent', 'nsfw sex' ].includes(name))).to.deep.equal([])
         }
       }
 

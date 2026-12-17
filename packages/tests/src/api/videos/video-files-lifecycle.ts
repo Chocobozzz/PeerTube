@@ -1,10 +1,11 @@
 /* oxlint-disable @typescript-eslint/no-unused-expressions,@typescript-eslint/require-await */
 
-import { VideoFile } from '@peertube/peertube-models'
+import { HttpStatusCode, VideoFile } from '@peertube/peertube-models'
 import {
   cleanupTests,
   createSingleServer,
   killallServers,
+  makeRawRequest,
   PeerTubeServer,
   setAccessTokensToServers,
   setDefaultVideoChannel,
@@ -68,6 +69,12 @@ describe('Test video files lifecycle', function () {
       webVideo: list(video.files),
       hls: list(video.streamingPlaylists[0]?.files || [])
     }
+  }
+
+  async function listLifecycleJobsOf (uuid: string) {
+    const { data } = await server.jobs.list({ jobType: 'video-files-lifecycle', count: 100 })
+
+    return data.filter(j => j.data.videoUUID === uuid)
   }
 
   function buildOldDate () {
@@ -137,8 +144,7 @@ describe('Test video files lifecycle', function () {
       await runLifecycle()
 
       // The policy matched the video and its job ran: only the deletion itself was skipped
-      const { data } = await server.jobs.list({ jobType: 'video-files-lifecycle', count: 100 })
-      const jobs = data.filter(j => j.data.videoUUID === coldVideoUUID)
+      const jobs = await listLifecycleJobsOf(coldVideoUUID)
 
       expect(jobs).to.have.lengthOf(1)
       expect(jobs[0].state).to.equal('completed')
@@ -167,13 +173,25 @@ describe('Test video files lifecycle', function () {
       expect(video.streamingPlaylists).to.have.lengthOf(1)
 
       await server.videos.getFileMetadata({ url: videoFiles[0].metadataUrl })
+      await makeRawRequest({ url: videoFiles[0].fileUrl, token: server.accessToken, expectedStatus: HttpStatusCode.OK_200 })
+
+      const hls = video.streamingPlaylists[0]
+      await makeRawRequest({ url: hls.playlistUrl, token: server.accessToken, expectedStatus: HttpStatusCode.OK_200 })
+
+      for (const file of hls.files) {
+        await makeRawRequest({ url: file.fileUrl, token: server.accessToken, expectedStatus: HttpStatusCode.OK_200 })
+      }
     })
 
     it('Should not process a video that has already been pruned', async function () {
       this.timeout(60_000)
 
       // The policy has nothing left to delete on this video, so the scheduler must not select it anymore
+      const jobsBefore = await listLifecycleJobsOf(coldVideoUUID)
+
       await runLifecycle()
+
+      expect(await listLifecycleJobsOf(coldVideoUUID)).to.have.lengthOf(jobsBefore.length)
 
       const { webVideo, hls } = await listResolutions(coldVideoUUID)
       expect(webVideo).to.deep.equal([ maxResolution ])

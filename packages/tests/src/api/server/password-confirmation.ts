@@ -10,7 +10,10 @@ import {
   setAccessTokensToServers
 } from '@peertube/peertube-server-commands'
 import { loginExternal } from '@tests/shared/plugins.js'
+import { root } from '@peertube/peertube-node-utils'
 import { expect } from 'chai'
+import { readJSON } from 'fs-extra/esm'
+import { join } from 'path'
 
 describe('Test password confirmation of sensitive actions', function () {
   let server: PeerTubeServer
@@ -88,7 +91,15 @@ describe('Test password confirmation of sensitive actions', function () {
 
       expect(config.instance.customizations.javascript).to.equal('alert("coucou")')
       expect(config.instance.customizations.css).to.equal('body { color: red; }')
-      expect((config as any).currentPassword).to.not.exist
+
+      // The API only returns known configuration keys: check the file written by the server
+      const customConfigFile = await readJSON(join(root(), 'config', `local-test-${server.nodeAppInstance}.json`))
+      expect(customConfigFile.instance.customizations.javascript).to.equal('alert("coucou")')
+
+      const content = JSON.stringify(customConfigFile)
+      expect(content).to.not.contain('current_password')
+      expect(content).to.not.contain('currentPassword')
+      expect(content).to.not.contain(server.store.user.password)
     })
 
     it('Should require the password to create an administrator', async function () {

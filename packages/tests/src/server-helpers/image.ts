@@ -307,8 +307,30 @@ describe('Image helpers', function () {
       ...CONSTRAINTS_FIELDS.LOGO.IMAGE.EXTNAME
     ].filter(ext => ext !== '.svg') // SVG files are sanitized, not decoded
 
-    for (const ext of extensions) {
+    await ensureDir(imageDestDir)
+
+    const formats: { [ext: string]: 'jpeg' | 'png' | 'gif' | 'webp' } = {
+      '.jpg': 'jpeg',
+      '.jpeg': 'jpeg',
+      '.png': 'png',
+      '.gif': 'gif',
+      '.webp': 'webp'
+    }
+
+    for (const ext of new Set(extensions)) {
       expect(isDecodableImageExtension(ext), ext).to.be.true
+
+      expect(formats[ext], `no test format for ${ext}`).to.exist
+
+      const input = join(imageDestDir, 'accepted' + ext)
+      await sharp(buildAbsoluteFixturePath('custom-thumbnail-big.jpg')).toFormat(formats[ext]).toFile(input)
+
+      const dest = join(imageDestDir, 'accepted-' + ext.slice(1) + '-processed.jpg')
+      await processImage({ path: input, destination: dest, newSize: thumbnailSize, keepOriginal: true })
+
+      const metadata = await sharp(await readFile(dest)).metadata()
+      expect(metadata.format, ext).to.equal('jpeg')
+      expect(metadata.width, ext).to.equal(thumbnailSize.width)
     }
   })
 

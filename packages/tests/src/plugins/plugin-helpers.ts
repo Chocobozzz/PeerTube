@@ -202,7 +202,7 @@ describe('Test plugin helpers', function () {
       expect(res.body.staticRoute).to.equal('/plugins/test-four/0.0.1/static/')
     })
 
-    it('Should get the base static route', async function () {
+    it('Should get the base router route', async function () {
       const baseRouter = '/plugins/test-four/0.0.1/router/'
 
       const res = await makeGetRequest({

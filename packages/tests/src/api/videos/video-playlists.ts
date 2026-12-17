@@ -525,7 +525,7 @@ describe('Test video playlists', function () {
       })
 
       editorTokenServer2 = await servers[1].channelCollaborators.createEditor('editor', 'root_channel')
-      editorServer2AccountId = (await servers[1].users.getMyInfo({ token: editorTokenServer2 })).id
+      editorServer2AccountId = (await servers[1].users.getMyInfo({ token: editorTokenServer2 })).account.id
 
       await waitJobs(servers)
       await wait(3000)
@@ -629,7 +629,7 @@ describe('Test video playlists', function () {
           'Watch later'
         ])
 
-        expect(result.data.find(p => p.type.id === VideoPlaylistType.WATCH_LATER).ownerAccount.id === editorServer2AccountId)
+        expect(result.data.find(p => p.type.id === VideoPlaylistType.WATCH_LATER).ownerAccount.id).to.equal(editorServer2AccountId)
       }
 
       {

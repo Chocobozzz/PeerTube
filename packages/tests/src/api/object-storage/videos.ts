@@ -101,7 +101,9 @@ async function checkFiles (options: {
     await makeRawRequest({ url: hls.playlistUrl, expectedStatus: HttpStatusCode.OK_200 })
 
     const resSha = await makeRawRequest({ url: hls.segmentsSha256Url, expectedStatus: HttpStatusCode.OK_200 })
-    expect(JSON.stringify(resSha.body)).to.not.throw
+    // Maps each segment filename to its SHA256
+    expect(resSha.body).to.be.an('object')
+    expect(Object.keys(resSha.body)).to.have.length.above(0)
 
     for (const file of hls.files) {
       expectStartWith(file.fileUrl, start)

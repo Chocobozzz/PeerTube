@@ -186,7 +186,7 @@ describe('Test runner VOD transcoding', function () {
       const { job } = await servers[0].runnerJobs.accept<RunnerJobVODWebVideoTranscodingPayload>({ runnerToken, jobUUID })
       jobToken = job.jobToken
 
-      expect(job.type === 'vod-web-video-transcoding')
+      expect(job.type).to.equal('vod-web-video-transcoding')
       expect(job.payload.input.videoFileUrl).to.exist
       expect(job.payload.output.resolution).to.equal(720)
       expect(job.payload.output.fps).to.equal(25)
@@ -489,7 +489,7 @@ describe('Test runner VOD transcoding', function () {
       const { job } = await servers[0].runnerJobs.accept<RunnerJobVODAudioMergeTranscodingPayload>({ runnerToken, jobUUID })
       jobToken = job.jobToken
 
-      expect(job.type === 'vod-audio-merge-transcoding')
+      expect(job.type).to.equal('vod-audio-merge-transcoding')
       expect(job.payload.input.audioFileUrl).to.exist
       expect(job.payload.input.previewFileUrl).to.exist
       expect(job.payload.output.resolution).to.equal(480)

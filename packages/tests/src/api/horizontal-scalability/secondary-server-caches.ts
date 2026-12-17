@@ -76,10 +76,16 @@ describe('Test the caches shared by the processes of a platform', function () {
 
       await primary.config.updateInstanceImage({ fixture: 'avatar.png', type: ActorImageType.AVATAR })
 
-      {
-        const config = await secondary.config.getConfig()
-        expect(config.instance.avatars).to.not.have.lengthOf(0)
+      // The invalidation reaches the secondary asynchronously
+      let avatars: unknown[] = []
+
+      for (let i = 0; i < 20 && avatars.length === 0; i++) {
+        if (i !== 0) await wait(250)
+
+        avatars = (await secondary.config.getConfig()).instance.avatars
       }
+
+      expect(avatars).to.not.have.lengthOf(0)
     })
   })
 

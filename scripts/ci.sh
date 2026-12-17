@@ -274,7 +274,7 @@ elif [ "$1" = "transcription" ]; then
     npm run build:tests
 
     transcriptionFiles=$(findTestFiles ./packages/tests/dist/transcription)
-    transcriptionDevToolsFiles=$(findTestFiles ./packages/tests/dist/transcription-devtools)
+    transcriptionDevToolsFiles=$(findTestFiles ./packages/tests/dist/jiwer)
 
     MOCHA_PARALLEL=true runJSTest "$1" $((3*$speedFactor)) $transcriptionFiles $transcriptionDevToolsFiles
 else

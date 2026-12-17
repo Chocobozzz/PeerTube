@@ -60,7 +60,7 @@ describe('Test runner generate storyboard', function () {
 
     const { uuid, job } = await upload()
 
-    expect(job.type === 'generate-video-storyboard')
+    expect(job.type).to.equal('generate-video-storyboard')
     expect(job.payload.input.videoFileUrl).to.exist
 
     // Check video input file

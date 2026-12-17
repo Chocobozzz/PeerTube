@@ -183,8 +183,10 @@ describe('Test video redundancy in object storage', function () {
       await waitJobs([ server1, server2 ])
     })
 
-    it('Should remove the redundancies in object storage when object storage is disabled', async function () {
+    it('Should drop and unfederate the redundancies in object storage when object storage is disabled', async function () {
       this.timeout(120000)
+
+      // Without object storage configuration, the instance cannot delete the objects themselves
 
       await server1.kill()
       await server1.run(redundancyConfig)

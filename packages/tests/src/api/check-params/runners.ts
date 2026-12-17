@@ -242,10 +242,6 @@ describe('Test managing runners', function () {
         await checkBadSort(server.url, path, server.accessToken)
       })
 
-      it('Should fail with an invalid state', async function () {
-        await server.runners.list({ start: 0, count: 5, sort: '-createdAt' })
-      })
-
       it('Should succeed to list with the correct params', async function () {
         await server.runners.list({ start: 0, count: 5, sort: '-createdAt' })
       })
@@ -765,9 +761,9 @@ describe('Test managing runners', function () {
         })
 
         it('Should fail with an invalid videoChunkFilename', async function () {
-          await testUpdate({ ...base, resolutionPlaylistFilename: undefined })
-          await testUpdate({ ...base, resolutionPlaylistFilename: 'coucou/hello' })
-          await testUpdate({ ...base, resolutionPlaylistFilename: 'hello' })
+          await testUpdate({ ...base, videoChunkFilename: undefined })
+          await testUpdate({ ...base, videoChunkFilename: 'coucou/hello.ts' })
+          await testUpdate({ ...base, videoChunkFilename: 'hello' })
         })
 
         it('Should fail with an invalid type', async function () {

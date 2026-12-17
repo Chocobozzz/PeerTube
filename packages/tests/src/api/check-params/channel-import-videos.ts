@@ -189,7 +189,7 @@ describe('Test videos import in a channel API validator', function () {
   })
 
   it('Should succeed when sync is run by its owner', async function () {
-    if (!areHttpImportTestsDisabled()) return
+    if (areHttpImportTestsDisabled()) return
 
     await command.importVideos({
       channelName: 'fake_channel',
@@ -199,7 +199,7 @@ describe('Test videos import in a channel API validator', function () {
   })
 
   it('Should succeed when sync is run with root or an editor', async function () {
-    if (!areHttpImportTestsDisabled()) return
+    if (areHttpImportTestsDisabled()) return
 
     for (const token of [ server.accessToken, editorToken ]) {
       await command.importVideos({

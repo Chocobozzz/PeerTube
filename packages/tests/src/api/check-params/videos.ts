@@ -1120,7 +1120,9 @@ describe('Test videos API validator', function () {
       await server.videos.remove({ token: userAccessToken, id: video.uuid, expectedStatus: HttpStatusCode.FORBIDDEN_403 })
     })
 
-    it('Should fail with a video of another server')
+    it('Should fail with a video of another server', async function () {
+      await server.videos.remove({ id: remoteVideo.uuid, expectedStatus: HttpStatusCode.FORBIDDEN_403 })
+    })
 
     it('Should report the appropriate error', async function () {
       const body = await server.videos.remove({ id: 'hello', expectedStatus: HttpStatusCode.BAD_REQUEST_400 })

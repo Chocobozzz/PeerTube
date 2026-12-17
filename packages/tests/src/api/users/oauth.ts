@@ -53,12 +53,6 @@ describe('Test oauth', function () {
       expect(body.type).to.contain('#' + OAuth2ErrorCode.INVALID_CLIENT.replace(/_/g, '-'))
     }
 
-    it('Should create a new client')
-
-    it('Should return the first client')
-
-    it('Should remove the last client')
-
     it('Should not login with an invalid client id', async function () {
       const client = { id: 'client', secret: server.store.client.secret }
       const body = await server.login.login({ client, expectedStatus: HttpStatusCode.BAD_REQUEST_400 })

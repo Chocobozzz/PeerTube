@@ -4,10 +4,12 @@ import {
   PeerTubeServer,
   cleanupTests,
   createSingleServer,
+  makeGetRequest,
   setAccessTokensToServers,
   setDefaultVideoChannel,
   waitJobs
 } from '@peertube/peertube-server-commands'
+import { expect } from 'chai'
 
 describe('Test generate download API validator', function () {
   let server: PeerTubeServer
@@ -15,7 +17,7 @@ describe('Test generate download API validator', function () {
   before(async function () {
     this.timeout(120000)
 
-    server = await createSingleServer(1)
+    server = await createSingleServer(1, { download_generate_video: { max_parallel_downloads: 2 } })
     await setAccessTokensToServers([ server ])
     await setDefaultVideoChannel([ server ])
   })
@@ -172,20 +174,23 @@ describe('Test generate download API validator', function () {
     it('Should fail with too many parallel downloads', async function () {
       const videoFileIds = [ fileId ]
 
-      const promises: Promise<any>[] = []
+      const results = await Promise.all(
+        Array.from({ length: 10 }, () => {
+          return makeGetRequest({
+            url: server.url,
+            path: '/download/videos/generate/' + videoId,
+            query: { videoFileIds },
+            token: server.accessToken,
+            expectedStatus: null
+          })
+        })
+      )
 
-      for (let i = 0; i < 10; i++) {
-        promises.push(
-          server.videos.generateDownload({ videoId, videoFileIds })
-            .catch(err => {
-              if (err.message.includes('429')) return
+      const statuses = results.map(r => r.status)
+      expect(statuses.filter(s => s !== HttpStatusCode.OK_200 && s !== HttpStatusCode.TOO_MANY_REQUESTS_429)).to.have.lengthOf(0)
 
-              throw err
-            })
-        )
-      }
-
-      await Promise.all(promises)
+      expect(statuses).to.include(HttpStatusCode.OK_200)
+      expect(statuses).to.include(HttpStatusCode.TOO_MANY_REQUESTS_429)
     })
   })
 

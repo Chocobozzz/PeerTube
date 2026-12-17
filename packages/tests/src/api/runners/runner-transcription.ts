@@ -49,7 +49,7 @@ describe('Test runner transcription', function () {
 
     const { uuid, job } = await upload()
 
-    expect(job.type === 'video-transcription')
+    expect(job.type).to.equal('video-transcription')
     expect(job.payload.input.videoFileUrl).to.exist
 
     // Check video input file
@@ -70,8 +70,10 @@ describe('Test runner transcription', function () {
       const video = await server.videos.get({ id: uuid })
       expect(video.language.id).to.equal('ar')
 
-      const captions = await server.captions.list({ videoId: uuid })
-      expect(captions)
+      const { data: captions } = await server.captions.list({ videoId: uuid })
+      expect(captions).to.have.lengthOf(1)
+      expect(captions[0].language.id).to.equal('ar')
+      expect(captions[0].automaticallyGenerated).to.be.true
     }
 
     await checkPersistentTmpIsEmpty(servers[0])

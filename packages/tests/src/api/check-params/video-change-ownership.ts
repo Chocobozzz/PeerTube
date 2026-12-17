@@ -322,11 +322,20 @@ describe('Test video change ownership API validator', function () {
       }
     })
 
-    it('Should fail with a non existing target', async function () {
+    it('Should fail with an invalid target channel', async function () {
       await server.changeOwnership.acceptVideo({
-        ownershipId: 42,
+        ownershipId: ownershipChangeId,
         token: userToken,
-        channelId: targetChannelId,
+        channelId: 'toto' as any,
+        expectedStatus: HttpStatusCode.BAD_REQUEST_400
+      })
+    })
+
+    it('Should fail with a non existing target channel', async function () {
+      await server.changeOwnership.acceptVideo({
+        ownershipId: ownershipChangeId,
+        token: userToken,
+        channelId: 42424,
         expectedStatus: HttpStatusCode.NOT_FOUND_404
       })
     })

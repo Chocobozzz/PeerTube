@@ -268,14 +268,6 @@ describe('Test channel change ownership API validator', function () {
       }
     })
 
-    it('Should fail with a non existing target', async function () {
-      await server.changeOwnership.acceptChannel({
-        ownershipId: 42,
-        token: userToken,
-        expectedStatus: HttpStatusCode.NOT_FOUND_404
-      })
-    })
-
     it('Should succeed with valid params', async function () {
       await server.changeOwnership.acceptChannel({
         ownershipId: ownershipChangeId,

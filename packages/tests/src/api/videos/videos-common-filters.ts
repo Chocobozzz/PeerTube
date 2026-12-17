@@ -569,6 +569,8 @@ describe('Test videos filter', function () {
 
   describe('Check sorts', function () {
     it('Should correctly sort with a search', async function () {
+      let expected: string[]
+
       for (
         const sort of [
           '-match',
@@ -578,7 +580,18 @@ describe('Test videos filter', function () {
           'localVideoFilesSize'
         ]
       ) {
-        await servers[0].videos.listAllForAdmin({ sort, search: 'toto' })
+        const { data, total } = await servers[0].videos.listAllForAdmin({ sort, search: 'filter' })
+        expect(data).to.have.lengthOf(total)
+
+        // The sort must not change the videos matching the search
+        const names = data.map(v => v.name).sort()
+
+        if (!expected) {
+          expect(names, sort).to.include.members([ 'tag filter', 'tag filter with category' ])
+          expected = names
+        } else {
+          expect(names, sort).to.deep.equal(expected)
+        }
       }
     })
   })

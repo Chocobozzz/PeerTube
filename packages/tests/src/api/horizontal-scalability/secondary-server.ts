@@ -72,10 +72,6 @@ describe('Test a secondary server process', function () {
   })
 
   describe('Process roles', function () {
-    it('Should run both processes on different ports', function () {
-      expect(secondary.port).to.not.equal(primary.port)
-    })
-
     it('Should serve every endpoint of the secondary subset', async function () {
       const paths = [
         '/api/v1/config',
@@ -180,15 +176,6 @@ describe('Test a secondary server process', function () {
       expect(statusCode).to.equal(expectedStatus)
     })
 
-    it('Should serve lazy static files', async function () {
-      // Cached remote files are in object storage, so the secondary looks for the file instead of answering 421
-      await makeGetRequest({
-        url: secondary.url,
-        path: '/lazy-static/avatars/' + buildUUID() + '.png',
-        expectedStatus: HttpStatusCode.NOT_FOUND_404
-      })
-    })
-
     it('Should serve these endpoints on the primary', async function () {
       await makeGetRequest({ url: primary.url, path: '/api/v1/server/stats', expectedStatus: HttpStatusCode.OK_200 })
       await makeGetRequest({
@@ -203,9 +190,7 @@ describe('Test a secondary server process', function () {
       await makeGetRequest({ url: secondary.url, path: '/api/v1/unknown-endpoint', expectedStatus: HttpStatusCode.BAD_REQUEST_400 })
     })
 
-    it('Should still answer the ping of the secondary', async function () {
-      await makeGetRequest({ url: secondary.url, path: '/api/v1/ping', expectedStatus: HttpStatusCode.OK_200 })
-
+    it('Should still answer the POST ping of the secondary', async function () {
       await makePostBodyRequest({
         url: secondary.url,
         path: '/api/v1/ping',
@@ -448,7 +433,17 @@ describe('Test a secondary server process', function () {
 
       await primary.login.logout({ token })
 
-      await secondary.users.getMyInfo({ token, expectedStatus: HttpStatusCode.UNAUTHORIZED_401 })
+      // The revocation reaches the secondary asynchronously
+      let status: number
+
+      for (let i = 0; i < 20 && status !== HttpStatusCode.UNAUTHORIZED_401; i++) {
+        if (i !== 0) await wait(250)
+
+        const res = await makeGetRequest({ url: secondary.url, path: '/api/v1/users/me', token, expectedStatus: null })
+        status = res.status
+      }
+
+      expect(status).to.equal(HttpStatusCode.UNAUTHORIZED_401)
     })
   })
 

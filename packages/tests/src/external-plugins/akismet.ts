@@ -129,7 +129,7 @@ describe('Official plugin Akismet', function () {
       expect(data).to.have.lengthOf(1)
     })
 
-    it('Should detect a thread as spam', async function () {
+    it('Should detect a reply as spam', async function () {
       this.timeout(30000)
 
       await servers[1].comments.addReplyToLastThread({ text: 'akismet-guaranteed-spam' })

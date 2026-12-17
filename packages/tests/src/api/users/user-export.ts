@@ -206,7 +206,7 @@ function runTest (withObjectStorage: boolean) {
       const string = await zip.file(file).async('string')
       expect(string).to.have.length.greaterThan(0)
 
-      expect(JSON.parse(string)).to.not.throw
+      expect(() => JSON.parse(string), file).to.not.throw()
     }
 
     const filepaths = Object.keys(zip.files)

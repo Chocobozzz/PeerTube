@@ -1,6 +1,6 @@
 /* oxlint-disable @typescript-eslint/no-unused-expressions */
 
-import { ServersCommand } from '@peertube/peertube-server-commands'
+import { PeerTubeServer, ServersCommand } from '@peertube/peertube-server-commands'
 import {
   addAfterCommitCallback,
   runSequelizeTransaction,
@@ -20,10 +20,12 @@ describe('Database transaction helpers', function () {
   before(async function () {
     this.timeout(30000)
 
-    await ServersCommand.flushTests(1)
+    // Not started: only allocates the database of a test server, a random one in parallel mode
+    const { internalServerNumber } = new PeerTubeServer({ serverNumber: 1 })
+    await ServersCommand.flushTests(internalServerNumber)
 
     sequelize = new Sequelize({
-      database: 'peertube_test1',
+      database: 'peertube_test' + internalServerNumber,
       dialect: 'postgres',
       host: CONFIG.DATABASE.HOSTNAME,
       port: CONFIG.DATABASE.PORT,

@@ -91,6 +91,9 @@ export type MutedByServerInvalidationPayload = {
 
 export type WatchedWordsInvalidationPayload = {
   accountId: number
+
+  // The sender already cleared its cache
+  senderId: string
 }
 
 export const RedisChannels = {

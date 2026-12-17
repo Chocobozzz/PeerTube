@@ -70,6 +70,13 @@ describe('Test update host CLI', function () {
     await server.cli.execWithEnv(`npm run update-host`)
   })
 
+  it('Should have recorded the host change in the audit log', async function () {
+    const [ log ] = await server.logs.waitAuditLogs({ entityType: 'instance-host', action: 'update', total: 1 })
+
+    expect(log.user.username).to.equal('cli')
+    expect(log.changes).to.deep.equal({ host: { old: '127.0.0.1:9256', new: server.host } })
+  })
+
   it('Should have updated videos url', async function () {
     const { total, data } = await server.videos.list()
     expect(total).to.equal(2)

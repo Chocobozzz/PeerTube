@@ -1086,6 +1086,28 @@ describe('Test resumable upload', function () {
 
         const config = await server.config.getConfig()
         expect(config.client.videos.resumableUpload.minChunkSize).to.equal(90 * 1024 * 1024)
+
+        // A non final chunk above the default min chunk size, but below the configured one
+        const MiB = 1024 * 1024
+        const size = 200 * MiB
+        const chunkLength = 20 * MiB
+
+        const uploadId = await prepareUpload({ size })
+
+        const res = await fetch(server.url + path + '?' + uploadId, {
+          method: 'PUT',
+          headers: {
+            'Authorization': 'Bearer ' + server.accessToken,
+            'Content-Type': 'application/octet-stream',
+            'Content-Range': `bytes 0-${chunkLength - 1}/${size}`,
+            'Content-Length': chunkLength + ''
+          },
+          body: Buffer.alloc(chunkLength)
+        })
+
+        expect(res.status).to.equal(HttpStatusCode.BAD_REQUEST_400)
+
+        await server.videos.endVideoResumableUpload({ path, pathUploadId: uploadId })
       })
     })
 

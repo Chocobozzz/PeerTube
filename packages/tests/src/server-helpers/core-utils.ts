@@ -249,12 +249,13 @@ describe('Truncate', function () {
   })
 
   it('Should not move the lastIndex of the separator given by the caller', function () {
+    // A regexp that ran to the end of the string resets lastIndex to 0: start from another value
     const separator = /,? +/g
-    separator.lastIndex = 0
+    separator.lastIndex = 5
 
     peertubeTruncate('hi-diddly-ho there, neighborino', { length: 24, separator })
 
-    expect(separator.lastIndex).to.equal(0)
+    expect(separator.lastIndex).to.equal(5)
   })
 })
 
