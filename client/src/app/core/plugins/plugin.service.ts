@@ -1,4 +1,4 @@
-import { HttpClient } from '@angular/common/http'
+import { HttpClient, HttpParams } from '@angular/common/http'
 import { inject, Injectable, LOCALE_ID, NgZone } from '@angular/core'
 import { VideoManageType } from '@app/+videos-publish-manage/shared-manage/common/video-manage.type'
 import { AuthService } from '@app/core/auth'
@@ -23,7 +23,9 @@ import {
   RegisterClientRouteOptions,
   RegisterClientSettingsScriptOptions,
   RegisterClientVideoFieldOptions,
-  ServerConfigPlugin
+  ResultList,
+  ServerConfigPlugin,
+  VideoPlaylist
 } from '@peertube/peertube-models'
 import { logger } from '@root-helpers/logger'
 import { PluginInfo, PluginsManager } from '@root-helpers/plugins-manager'
@@ -296,6 +298,10 @@ export class PluginService implements ClientHook {
         return firstValueFrom(obs)
       },
 
+      getChannelPlaylists: ({ channelHandle, sort = 'videoChannelPosition' }) => {
+        return this.listAllChannelPlaylists(channelHandle, sort)
+      },
+
       isLoggedIn: () => {
         return this.authService.isLoggedIn()
       },
@@ -337,6 +343,34 @@ export class PluginService implements ClientHook {
         return this.translateBy(npmName, value)
       }
     }
+  }
+
+  private async listAllChannelPlaylists (channelHandle: string, sort: string) {
+    const url = environment.apiUrl + '/api/v1/video-channels/' + encodeURIComponent(channelHandle) + '/video-playlists'
+    const count = 100
+
+    const playlists: VideoPlaylist[] = []
+    let total = 0
+
+    do {
+      const params = new HttpParams()
+        .set('start', playlists.length)
+        .set('count', count)
+        .set('sort', sort)
+
+      const obs = this.authHttp.get<ResultList<VideoPlaylist>>(url, { params })
+        .pipe(catchError(res => this.restExtractor.handleError(res)))
+
+      const result = await firstValueFrom(obs)
+
+      total = result.total
+      playlists.push(...result.data)
+
+      // Safety net to never loop forever if the server returns an empty page
+      if (result.data.length === 0) break
+    } while (playlists.length < total)
+
+    return playlists
   }
 
   private loadTranslations () {
