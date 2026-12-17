@@ -11038,6 +11038,7 @@ components:
         - 3
         - 4
         - 5
+        - 6
       description: privacy id of the video (see [/videos/privacies](https://docs.joinpeertube.org/api-rest-reference/api/operations/getvideoprivacypolicies.html))
     VideoPrivacyConstant:
       properties:

@@ -604,6 +604,7 @@ export class VideoService {
       [VideoPrivacy.UNLISTED]: $localize`Only shareable via a private link`,
       [VideoPrivacy.PUBLIC]: $localize`Anyone can see this video`,
       [VideoPrivacy.INTERNAL]: $localize`Only users of this platform can see this video`,
+      [VideoPrivacy.INTERNAL_UNLISTED]: $localize`Users of this platform can see this video, and it is shareable via a private link`,
       [VideoPrivacy.PASSWORD_PROTECTED]: $localize`Only users with the appropriate password can see this video`
     }
 

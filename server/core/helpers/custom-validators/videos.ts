@@ -140,7 +140,8 @@ export function isVideoReplayPrivacyValid (value: number) {
 }
 
 export function isScheduleVideoUpdatePrivacyValid (value: number) {
-  return value === VideoPrivacy.UNLISTED || value === VideoPrivacy.PUBLIC || value === VideoPrivacy.INTERNAL
+  return value === VideoPrivacy.UNLISTED || value === VideoPrivacy.PUBLIC || value === VideoPrivacy.INTERNAL ||
+    value === VideoPrivacy.INTERNAL_UNLISTED
 }
 
 export function isVideoPublicationDateValid (value: string | null) {

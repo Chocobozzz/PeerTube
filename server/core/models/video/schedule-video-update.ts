@@ -1,6 +1,6 @@
 import { Op, Transaction } from 'sequelize'
 import { AllowNull, BelongsTo, Column, CreatedAt, DataType, Default, ForeignKey, Table, UpdatedAt } from 'sequelize-typescript'
-import { VideoPrivacy } from '@peertube/peertube-models'
+import { VideoScheduleUpdate } from '@peertube/peertube-models'
 import { MScheduleVideoUpdate, MScheduleVideoUpdateFormattable } from '@server/types/models/index.js'
 import { VideoModel } from './video.js'
 import { SequelizeModel } from '../shared/index.js'
@@ -26,7 +26,7 @@ export class ScheduleVideoUpdateModel extends SequelizeModel<ScheduleVideoUpdate
   @AllowNull(true)
   @Default(null)
   @Column(DataType.INTEGER)
-  declare privacy: typeof VideoPrivacy.PUBLIC | typeof VideoPrivacy.UNLISTED | typeof VideoPrivacy.INTERNAL
+  declare privacy: VideoScheduleUpdate['privacy']
 
   @CreatedAt
   declare createdAt: Date

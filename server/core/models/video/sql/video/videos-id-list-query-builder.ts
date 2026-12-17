@@ -615,7 +615,7 @@ export class VideosIdListQueryBuilder extends AbstractRunQuery {
   private wherePrivacyAvailable (user?: MUserAccountId) {
     if (user) {
       this.and.push(
-        `("video"."privacy" = ${VideoPrivacy.PUBLIC} OR "video"."privacy" = ${VideoPrivacy.INTERNAL})`
+        `"video"."privacy" IN (${VideoPrivacy.PUBLIC}, ${VideoPrivacy.INTERNAL}, ${VideoPrivacy.INTERNAL_UNLISTED})`
       )
     } else { // Or only public videos
       this.and.push(
