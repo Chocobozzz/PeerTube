@@ -2491,7 +2491,7 @@ export class VideoModel extends SequelizeModel<VideoModel> {
       return true
     }
 
-    if (this.privacy === VideoPrivacy.UNLISTED) {
+    if (this.privacy === VideoPrivacy.UNLISTED || this.privacy === VideoPrivacy.INTERNAL_UNLISTED) {
       if (urlParamId && !isUUIDValid(urlParamId)) return true
 
       return false

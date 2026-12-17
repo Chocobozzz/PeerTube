@@ -817,7 +817,8 @@ export const VIDEO_PRIVACIES: { [id in VideoPrivacyType]: string } = {
   [VideoPrivacy.UNLISTED]: 'Unlisted',
   [VideoPrivacy.PRIVATE]: 'Private',
   [VideoPrivacy.INTERNAL]: 'Internal',
-  [VideoPrivacy.PASSWORD_PROTECTED]: 'Password protected'
+  [VideoPrivacy.PASSWORD_PROTECTED]: 'Password protected',
+  [VideoPrivacy.INTERNAL_UNLISTED]: 'Internal and unlisted'
 }
 
 export const VIDEO_RECOMMENDATION_SCOPES: { [id in VideoRecommendationScopeType]: string } = {

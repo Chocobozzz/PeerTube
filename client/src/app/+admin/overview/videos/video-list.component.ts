@@ -174,6 +174,7 @@ export class VideoListComponent implements OnInit {
           { value: VideoPrivacy.PUBLIC, label: $localize`Public videos` },
           { value: VideoPrivacy.INTERNAL, label: $localize`Internal videos` },
           { value: VideoPrivacy.UNLISTED, label: $localize`Unlisted videos` },
+          { value: VideoPrivacy.INTERNAL_UNLISTED, label: $localize`Internal and unlisted videos` },
           { value: VideoPrivacy.PASSWORD_PROTECTED, label: $localize`Password protected videos` },
           { value: VideoPrivacy.PRIVATE, label: $localize`Private videos` }
         ]

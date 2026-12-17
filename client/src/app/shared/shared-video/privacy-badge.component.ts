@@ -21,6 +21,7 @@ export class PrivacyBadgeComponent implements OnChanges {
   private videoBadges: { [id in VideoPrivacyType]: string } = {
     [VideoPrivacy.PUBLIC]: 'badge-green',
     [VideoPrivacy.INTERNAL]: 'badge-yellow',
+    [VideoPrivacy.INTERNAL_UNLISTED]: 'badge-yellow',
     [VideoPrivacy.PRIVATE]: 'badge-grey',
     [VideoPrivacy.PASSWORD_PROTECTED]: 'badge-purple',
     [VideoPrivacy.UNLISTED]: 'badge-blue'

@@ -22,7 +22,11 @@ export class NewVideoOrLiveForSubscribers extends AbstractNotification<MVideoAcc
   }
 
   isDisabled () {
-    if (this.payload.privacy !== VideoPrivacy.PUBLIC && this.payload.privacy !== VideoPrivacy.INTERNAL) return true
+    if (
+      this.payload.privacy !== VideoPrivacy.PUBLIC &&
+      this.payload.privacy !== VideoPrivacy.INTERNAL &&
+      this.payload.privacy !== VideoPrivacy.INTERNAL_UNLISTED
+    ) return true
     if (this.payload.state !== VideoState.PUBLISHED) return true
     if (this.payload.isBlacklisted()) return true
 
