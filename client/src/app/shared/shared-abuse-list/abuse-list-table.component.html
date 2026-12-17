@@ -35,66 +35,91 @@
       </td>
     }
 
-    @if (abuse.video) {
-      @if (abuse.video.deleted) {
-        <td>
-          <div class="table-video" i18n-title title="Video was deleted">
-            <div class="table-video-text">
-              <div>
-                {{ abuse.video.name }}
+    <td class="abuse-type-cell">
+      <span class="abuse-type" [ngClass]="'abuse-type-' + abuse.type" [title]="getAbuseTypeLabel(abuse)">
+        <my-global-icon [iconName]="getAbuseTypeIcon(abuse)" aria-hidden="true"></my-global-icon>
+        <span class="abuse-type-label">{{ getAbuseTypeLabel(abuse) }}</span>
+      </span>
+    </td>
 
-                <span i18n class="pt-badge badge-secondary ms-1">Deleted video</span>
+    <td>
+      @if (abuse.type === 'video') {
+        @if (abuse.video.deleted) {
+          <div class="abuse-target" i18n-title title="Video was deleted">
+            <div class="abuse-target-placeholder abuse-target-placeholder-video">
+              <my-global-icon iconName="film" aria-hidden="true"></my-global-icon>
+            </div>
+
+            <div class="min-width-0">
+              <div class="d-flex flex-wrap gap-2 align-items-center">
+                <span class="abuse-target-title ellipsis">{{ abuse.video.name }}</span>
+                <span i18n class="pt-badge badge-secondary">Deleted video</span>
               </div>
 
-              <div class="video-owner" i18n>by {{ abuse.video.channel?.displayName }} on {{ abuse.video.channel?.host | displayHost }} </div>
+              <div class="abuse-target-subtitle ellipsis" i18n>
+                by {{ abuse.video.channel?.displayName }} on {{ abuse.video.channel?.host | displayHost }}
+              </div>
             </div>
           </div>
-        </td>
-      } @else {
-        <td>
+        } @else {
           <my-video-cell [video]="abuse.video" [accountBlockBadges]="abuse.flaggedAccount" size="small" accountBlockBadgesPlatformOnly="true">
-            <div>
-              @if (abuse.count > 1) {
-                <span class="pt-badge badge-secondary me-1" i18n-title title="This video has been reported multiple times" i18n>
-                {abuse.count, plural, =1 {1 abuse} other {{{ abuse.count }} abuses}}
+            @if (abuse.video.countReports > 1) {
+              <span class="pt-badge badge-secondary" i18n-title title="This video has been reported multiple times" i18n>
+                {abuse.video.countReports, plural, =1 {1 abuse} other {{{ abuse.video.countReports }} abuses}}
               </span>
-              }
+            }
 
-              @if (abuse.video.blacklisted) {
-                <span class="pt-badge badge-red" i18n-title title="The video is blocked" i18n>Blocked</span>
-              }
-            </div>
+            @if (abuse.video.blacklisted) {
+              <span class="pt-badge badge-red" i18n-title title="The video is blocked" i18n>Blocked</span>
+            }
           </my-video-cell>
-        </td>
-      }
-    } @else if (abuse.comment) {
-      <td>
-        <a
-          [href]="getCommentUrl(abuse)" [innerHTML]="abuse.commentHTML" class="table-comment-link ellipsis-multiline-1"
-          [title]="abuse.comment.video.name" target="_blank" rel="noopener noreferrer"
-        ></a>
-
-        @if (abuse.flaggedAccount) {
-          <span class="comment-flagged-account">by {{ abuse.flaggedAccount.displayName }}</span>
-
-          <my-account-block-badges class="ms-3 align-top" [account]="abuse.flaggedAccount" platformOnly="true"></my-account-block-badges>
         }
-      </td>
-    } @else if(abuse.flaggedAccount) {
-      <td>
-        <div>
-        <a [href]="getAccountUrl(abuse)" class="table-account-link d-inline-block" target="_blank" rel="noopener noreferrer">
-          <div>{{ abuse.flaggedAccount.displayName }}</div>
+      } @else if (abuse.type === 'comment') {
+        <div class="abuse-comment">
+          <a
+            [href]="getCommentUrl(abuse)" [innerHTML]="abuse.commentHTML" class="table-comment-link abuse-comment-text ellipsis-multiline-2"
+            [ngClass]="{ 'abuse-comment-deleted': abuse.comment.deleted }" target="_blank" rel="noopener noreferrer"
+          ></a>
 
-          <div class="account-flagged-handle">{{ abuse.flaggedAccount.nameWithHostForced | displayHandle }}</div>
-        </a>
+          <div class="abuse-target-subtitle">
+            <span class="ellipsis" i18n>on <a [href]="getCommentVideoUrl(abuse)" target="_blank" rel="noopener noreferrer">{{ abuse.comment.video.name }}</a></span>
 
-        <my-account-block-badges class="ms-3 align-top" [account]="abuse.flaggedAccount" platformOnly="true"></my-account-block-badges>
+            @if (abuse.flaggedAccount) {
+              <span class="abuse-target-subtitle-separator" aria-hidden="true">·</span>
+              <span class="ellipsis" i18n>by {{ abuse.flaggedAccount.displayName }}</span>
+
+              <my-account-block-badges class="ms-2" [account]="abuse.flaggedAccount" platformOnly="true" small="true"></my-account-block-badges>
+            }
+          </div>
         </div>
-      </td>
-    } @else {
-      <td i18n>Account deleted</td>
-    }
+      } @else if (abuse.flaggedAccount) {
+        <div class="abuse-target">
+          <a [href]="getAccountUrl(abuse)" target="_blank" rel="noopener noreferrer" tabindex="-1" aria-hidden="true">
+            <my-actor-avatar [actor]="abuse.flaggedAccount" actorType="account" size="40"></my-actor-avatar>
+          </a>
+
+          <div class="min-width-0">
+            <div class="d-flex flex-wrap gap-2 align-items-center">
+              <a [href]="getAccountUrl(abuse)" class="abuse-target-title ellipsis" target="_blank" rel="noopener noreferrer">
+                {{ abuse.flaggedAccount.displayName }}
+              </a>
+
+              <my-account-block-badges [account]="abuse.flaggedAccount" platformOnly="true" small="true"></my-account-block-badges>
+            </div>
+
+            <div class="abuse-target-subtitle ellipsis">{{ abuse.flaggedAccount.nameWithHostForced | displayHandle }}</div>
+          </div>
+        </div>
+      } @else {
+        <div class="abuse-target">
+          <div class="abuse-target-placeholder abuse-target-placeholder-account">
+            <my-global-icon iconName="user" aria-hidden="true"></my-global-icon>
+          </div>
+
+          <span class="abuse-target-subtitle" i18n>Deleted account</span>
+        </div>
+      }
+    </td>
 
     <td>{{ abuse.createdAt | ptDate: 'short'  }}</td>
 

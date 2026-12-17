@@ -1,10 +1,12 @@
 import { SafeHtml } from '@angular/platform-browser'
-import { AdminAbuse } from '@peertube/peertube-models'
+import { AbuseFilter, AdminAbuse } from '@peertube/peertube-models'
 import { Account } from '../shared-main/account/account.model'
 
 // Don't use an abuse model because we need external services to compute some properties
 // And this model is only used in this component
 export type ProcessedAbuse = Omit<AdminAbuse, 'reporterAccount' | 'flaggedAccount'> & {
+  type: AbuseFilter
+
   moderationCommentHtml?: SafeHtml
   reasonHtml?: SafeHtml
   updatedAt?: Date

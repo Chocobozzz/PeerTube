@@ -2,15 +2,16 @@ import { ChangeDetectionStrategy, Component, inject, input, OnDestroy, OnInit, v
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser'
 import { ConfirmService, HooksService, MarkdownService, Notifier, PluginService } from '@app/core'
 import { formatICU } from '@app/helpers'
+import { NgClass } from '@angular/common'
 import { NgbTooltip } from '@ng-bootstrap/ng-bootstrap'
 import { uniqify, uniqifyBy } from '@peertube/peertube-core-utils'
-import { AbuseState, AbuseStateType, AdminAbuse, ResultList, UserAbuse } from '@peertube/peertube-models'
+import { AbuseFilter, AbuseState, AbuseStateType, AdminAbuse, ResultList, UserAbuse } from '@peertube/peertube-models'
 import { logger } from '@root-helpers/logger'
 import debug from 'debug'
 import { map, switchMap } from 'rxjs'
 import { ActorAvatarComponent } from '../shared-actor-image/actor-avatar.component'
 import { AdvancedFilterDef } from '../shared-forms/advanced-input-filter.component'
-import { GlobalIconComponent } from '../shared-icons/global-icon.component'
+import { GlobalIconComponent, GlobalIconName } from '../shared-icons/global-icon.component'
 import { Account } from '../shared-main/account/account.model'
 import { Actor } from '../shared-main/account/actor.model'
 import { buildDropdownSimpleAndBulkActions, DropdownActionForBuilder } from '../shared-main/buttons/action-dropdown-helpers'
@@ -44,6 +45,7 @@ type DataLoaderParameter = Parameters<AbuseListTableComponent['_dataLoader']>[0]
   styleUrls: [ '../shared-moderation/moderation.scss', './abuse-list-table.component.scss' ],
   changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
+    NgClass,
     NgbTooltip,
     ActionDropdownComponent,
     ActorAvatarComponent,
@@ -133,7 +135,8 @@ export class AbuseListTableComponent implements OnInit, OnDestroy {
   ]
 
   columns: TableColumnInfo<string>[] = [
-    { id: 'target', label: $localize`Video/Comment/Account`, sortable: false },
+    { id: 'type', label: $localize`Type`, sortable: false },
+    { id: 'target', label: $localize`Reported content`, sortable: false },
     { id: 'createdAt', label: $localize`Created`, sortable: true },
     { id: 'state', label: $localize`State`, sortable: true },
     { id: 'comment', label: $localize`Messages`, sortable: false }
@@ -213,6 +216,10 @@ export class AbuseListTableComponent implements OnInit, OnDestroy {
     return Video.buildWatchUrl(abuse.comment.video) + ';threadId=' + abuse.comment.threadId
   }
 
+  getCommentVideoUrl (abuse: AdminAbuse) {
+    return Video.buildWatchUrl(abuse.comment.video)
+  }
+
   getAccountUrl (abuse: ProcessedAbuse) {
     return '/a/' + abuse.flaggedAccount.nameWithHost
   }
@@ -246,6 +253,20 @@ export class AbuseListTableComponent implements OnInit, OnDestroy {
     if (!abuse.reporterAccount) return false
 
     return Actor.IS_LOCAL(abuse.reporterAccount.host)
+  }
+
+  getAbuseTypeLabel (abuse: ProcessedAbuse) {
+    if (abuse.type === 'video') return $localize`Video`
+    if (abuse.type === 'comment') return $localize`Comment`
+
+    return $localize`Account`
+  }
+
+  getAbuseTypeIcon (abuse: ProcessedAbuse): GlobalIconName {
+    if (abuse.type === 'video') return 'film'
+    if (abuse.type === 'comment') return 'message-circle'
+
+    return 'user'
   }
 
   getSendMessageButtonLabel (abuse: AdminAbuse) {
@@ -300,6 +321,8 @@ export class AbuseListTableComponent implements OnInit, OnDestroy {
 
           abuses.push({
             ...abuse,
+
+            type: this.getAbuseType(abuse),
 
             video,
 
@@ -745,6 +768,13 @@ export class AbuseListTableComponent implements OnInit, OnDestroy {
 
         error: err => this.notifier.handleError(err)
       })
+  }
+
+  private getAbuseType (abuse: UserAbuse | AdminAbuse): AbuseFilter {
+    if (abuse.video) return 'video'
+    if (abuse.comment) return 'comment'
+
+    return 'account'
   }
 
   private async toHtml (text: string) {
