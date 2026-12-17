@@ -84,6 +84,8 @@ export class AbuseListTableComponent implements OnInit, OnDestroy {
   abuseActions: DropdownAction<ProcessedAbuse>[][] = []
   bulkActions: DropdownAction<ProcessedAbuse[]>[][] = []
 
+  defaultInputFilterValues: Partial<DataLoaderParameter> = {}
+
   inputFilters: AdvancedFilterDef<DataLoaderParameter>[] = [
     {
       type: 'options',
@@ -152,6 +154,8 @@ export class AbuseListTableComponent implements OnInit, OnDestroy {
     const viewType = this.viewType()
 
     if (viewType === 'admin') {
+      this.defaultInputFilterValues = { state: AbuseState.PENDING }
+
       this.pluginService.addAction('admin-abuse-list:load-data', () => this.table().loadData())
 
       this.columns = [

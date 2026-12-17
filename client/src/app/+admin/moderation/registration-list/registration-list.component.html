@@ -9,6 +9,7 @@
   [bulkActions]="bulkActions"
   searchInput="true"
   [inputFilters]="inputFilters"
+  [defaultInputFilterValues]="defaultInputFilterValues"
   >
   <ng-template #totalTitle let-totalRecords>
     <ng-container i18n>{ totalRecords, plural, =0 {No registration} =1 {1 registration} other {{{ totalRecords | myNumberFormatter }} registrations}}</ng-container>

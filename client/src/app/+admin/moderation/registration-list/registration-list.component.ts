@@ -71,6 +71,8 @@ export class RegistrationListComponent implements OnInit {
 
   dataLoader: typeof this._dataLoader
 
+  defaultInputFilterValues: Partial<DataLoaderParameter> = { state: UserRegistrationState.PENDING }
+
   inputFilters: AdvancedFilterDef<DataLoaderParameter>[] = [
     {
       type: 'options',
