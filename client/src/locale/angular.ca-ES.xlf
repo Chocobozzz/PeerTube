@@ -27848,7 +27848,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="2762554571133839421" datatype="html" xml:space="preserve">
         <source>Go to the login page</source>
-        <target state="translated">Anar a la pàgina d'inici de sessió</target>
+        <target state="translated">Ves a la pàgina d'inici de sessió</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/app.component.ts</context>
           <context context-type="linenumber">400</context>
@@ -27860,7 +27860,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="7941320871431436228" datatype="html" xml:space="preserve">
         <source>Request an account on <x id="INTERPOLATION" equiv-text="{{ instanceName }}"/></source>
-        <target state="translated">Sol·licitar un compte a <x id="INTERPOLATION" equiv-text="{{ instanceName }}"/></target>
+        <target state="translated">Sol·liciteu un compte a <x id="INTERPOLATION" equiv-text="{{ instanceName }}"/></target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-main/users/signup-label.component.html</context>
           <context context-type="linenumber">3,4</context>
@@ -27868,7 +27868,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="8545791785518058029" datatype="html" xml:space="preserve">
         <source>Create an account on <x id="INTERPOLATION" equiv-text="{{ instanceName }}"/></source>
-        <target state="translated">Crear un compte a <x id="INTERPOLATION" equiv-text="{{ instanceName }}"/></target>
+        <target state="translated">Creeu un compte a <x id="INTERPOLATION" equiv-text="{{ instanceName }}"/></target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-main/users/signup-label.component.html</context>
           <context context-type="linenumber">5,6</context>
@@ -27876,7 +27876,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="1574297288544496710" datatype="html" xml:space="preserve">
         <source>If you think PeerTube is wrong (video in broken state after a crash etc.), you can force transcription on this video.</source>
-        <target state="translated">Si creieu que PeerTube està equivocat (vídeo trencat després d'un error, etc), podeu forçar la transcripció d'aquest vídeo.</target>
+        <target state="translated">Si creieu que PeerTube no funciona correctament (vídeo defectuós després d'una fallada, etc.), podeu forçar la transcripció d'aquest vídeo.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-main/video-caption/video-caption.service.ts</context>
           <context context-type="linenumber">133</context>
@@ -27884,7 +27884,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="8379380784906714196" datatype="html">
         <source>Do you still want to run transcription?</source>
-        <target state="new"> Do you still want to run transcription?</target>
+        <target state="translated">Voleu que la transcripció es segueixi executant?</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-main/video-caption/video-caption.service.ts</context>
           <context context-type="linenumber">134</context>
@@ -27892,7 +27892,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="5712473970701095814" datatype="html">
         <source>PeerTube considers {count, plural, =1 {1 video is} other {<x id="count"/> videos are}} already being transcribed.</source>
-        <target state="new">PeerTube considers {count, plural, =1 {1 video is} other {<x id="count"/> videos are}} already being transcribed.</target>
+        <target state="translated">PeerTube considera que {count, plural, =1 {un vídeo ja s'està} other {<x id="count"/> vídeos ja s'estan}} transcrivint.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-main/video-caption/video-caption.service.ts</context>
           <context context-type="linenumber">138</context>
@@ -27900,7 +27900,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="2831315428666739691" datatype="html">
         <source>If you think PeerTube is wrong (videos in broken state after a crash etc.), you can force transcription on these videos.</source>
-        <target state="new"> If you think PeerTube is wrong (videos in broken state after a crash etc.), you can force transcription on these videos.</target>
+        <target state="translated">Si creieu que PeerTube no funciona correctament (vídeos defectuosos després d'una fallada, etc.), podeu forçar la transcripció d'aquests vídeos.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-main/video-caption/video-caption.service.ts</context>
           <context context-type="linenumber">142</context>
@@ -27908,7 +27908,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="2147574738360566548" datatype="html">
         <source>Otherwise they will be skipped. Do you want to force transcription?</source>
-        <target state="new"> Otherwise they will be skipped. Do you want to force transcription?</target>
+        <target state="translated">En cas contrari, s'ometran. Voleu forçar la transcripció?</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-main/video-caption/video-caption.service.ts</context>
           <context context-type="linenumber">143</context>
@@ -27916,7 +27916,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="3484984238852181071" datatype="html">
         <source>AI</source>
-        <target state="new">AI</target>
+        <target state="translated">IA</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-main/video/video-ai-usage-badge.component.ts</context>
           <context context-type="linenumber">36</context>
@@ -27924,7 +27924,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="5875015671164268956" datatype="html">
         <source>The creator declared that the whole video, or most of it, has been generated by AI</source>
-        <target state="new">The creator declared that the whole video, or most of it, has been generated by AI</target>
+        <target state="translated">El creador ha declarat que tot el vídeo, o la majoria, s'ha generat amb IA</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-main/video/video-ai-usage-badge.component.ts</context>
           <context context-type="linenumber">37</context>
@@ -27932,7 +27932,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="8740508814489544146" datatype="html">
         <source>Partly AI</source>
-        <target state="new">Partly AI</target>
+        <target state="translated">Generat parcialment amb IA</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-main/video/video-ai-usage-badge.component.ts</context>
           <context context-type="linenumber">43</context>
@@ -27940,7 +27940,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="4065023204929746800" datatype="html">
         <source>The creator declared that some parts of the video have been generated by AI</source>
-        <target state="new">The creator declared that some parts of the video have been generated by AI</target>
+        <target state="translated">El creador ha declarat que algunes parts del vídeo s'han generat amb IA</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-main/video/video-ai-usage-badge.component.ts</context>
           <context context-type="linenumber">44</context>
@@ -27948,7 +27948,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="4705964363362167238" datatype="html">
         <source>The creator declared that nothing seen or heard in the video has been generated by AI</source>
-        <target state="new">The creator declared that nothing seen or heard in the video has been generated by AI</target>
+        <target state="translated">El creador ha declarat que res del que es veu o se sent en el vídeo s'ha generat amb IA</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-main/video/video-ai-usage-badge.component.ts</context>
           <context context-type="linenumber">53</context>
@@ -27956,7 +27956,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="2587240527868724590" datatype="html">
         <source>CC</source>
-        <target state="new">CC</target>
+        <target state="translated">CC</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-main/video/video-captions-badge.component.ts</context>
           <context context-type="linenumber">17,18</context>
@@ -27964,7 +27964,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="6392911899705433609" datatype="html">
         <source>Captions available in <x id="languages" equiv-text="languages"/></source>
-        <target state="new">Captions available in <x id="languages" equiv-text="languages"/></target>
+        <target state="translated">Subtítols disponibles a <x id="languages" equiv-text="languages"/></target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-main/video/video-captions-badge.component.ts</context>
           <context context-type="linenumber">40</context>
@@ -27972,7 +27972,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="4563965495368336177" datatype="html">
         <source>Skip</source>
-        <target state="new">Skip</target>
+        <target state="translated">Omet</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-main/video/video-force-run.ts</context>
           <context context-type="linenumber">98</context>
@@ -27980,7 +27980,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="1333875259678532637" datatype="html" xml:space="preserve">
         <source>Force transcription</source>
-        <target state="translated">Forçar transcripció</target>
+        <target state="translated">Força la transcripció</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-main/video-caption/video-caption.service.ts</context>
           <context context-type="linenumber">129</context>
@@ -27988,7 +27988,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="5946627470714514885" datatype="html">
         <source>PeerTube considers video "<x id="PH" equiv-text="name"/>" is already being transcribed.</source>
-        <target state="new">PeerTube considers video "<x id="PH" equiv-text="name"/>" is already being transcribed.</target>
+        <target state="translated">PeerTube considera que el vídeo "<x id="PH" equiv-text="name"/>" ja s'està transcrivint.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-main/video-caption/video-caption.service.ts</context>
           <context context-type="linenumber">132</context>
@@ -27996,7 +27996,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="2448281151916042849" datatype="html" xml:space="preserve">
         <source>User <x id="PH"/> banned.</source>
-        <target state="translated">Compte <x id="PH"/> bandejat.</target>
+        <target state="translated">Usuari <x id="PH"/> bandejat.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-moderation/user-ban-modal.component.ts</context>
           <context context-type="linenumber">77</context>
@@ -28004,7 +28004,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="2836537219160375057" datatype="html" xml:space="preserve">
         <source>Ban {count, plural, =1 {1 user} other {<x id="count"/> users}}</source>
-        <target state="translated">Bandejar {count, plural, =1 {1 compte} other {<x id="count"/> comptes}}</target>
+        <target state="translated">Bandeja {count, plural, =1 {un usuari} other {<x id="count"/> usuaris}}</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-moderation/user-ban-modal.component.ts</context>
           <context context-type="linenumber">94</context>
@@ -28012,7 +28012,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="8088707210191809175" datatype="html" xml:space="preserve">
         <source>Ban "<x id="PH" equiv-text="this.usersToBan.username"/>"</source>
-        <target state="translated">Bandejar «<x id="PH" equiv-text="this.usersToBan.username"/>»</target>
+        <target state="translated">Bandeja «<x id="PH" equiv-text="this.usersToBan.username"/>»</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-moderation/user-ban-modal.component.ts</context>
           <context context-type="linenumber">99</context>
@@ -28020,7 +28020,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="8269144351796756896" datatype="html" xml:space="preserve">
         <source>Do you really want to unban <x id="PH"/>?</source>
-        <target state="translated">Confirmeu que voleu desbandejar <x id="PH"/>?</target>
+        <target state="translated">Segur que voleu deixar de bandejar <x id="PH"/>?</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-moderation/user-moderation-dropdown.component.ts</context>
           <context context-type="linenumber">86</context>
@@ -28028,7 +28028,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="1794219875546376069" datatype="html" xml:space="preserve">
         <source>User <x id="PH"/> unbanned.</source>
-        <target state="translated">Compte <x id="PH"/> desbandejat.</target>
+        <target state="translated">L'usuari <x id="PH"/> s'ha deixat de bandejar.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-moderation/user-moderation-dropdown.component.ts</context>
           <context context-type="linenumber">92</context>
@@ -28036,7 +28036,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="4350392487994839749" datatype="html" xml:space="preserve">
         <source>If you remove this user, you won't be able to create another user or channel with &lt;strong&gt;<x id="PH" equiv-text="user.username"/>&lt;/strong&gt; username!</source>
-        <target state="translated">Si elimineu aquest compte no en podreu crear cap altre amb l'identificador &lt;strong&gt;<x id="PH" equiv-text="user.username"/>&lt;/strong&gt;, ni fer-lo servir per a un canal!</target>
+        <target state="translated">Si elimineu aquest usuari, no podreu crear cap altre usuari ni canal amb el nom &lt;strong&gt;<x id="PH" equiv-text="user.username"/>&lt;/strong&gt;.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-moderation/user-moderation-dropdown.component.ts</context>
           <context context-type="linenumber">108</context>
@@ -28044,7 +28044,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="6307826440781941134" datatype="html" xml:space="preserve">
         <source>Delete <x id="PH" equiv-text="user.username"/></source>
-        <target state="translated">Suprimir <x id="PH" equiv-text="user.username"/></target>
+        <target state="translated">Suprimeix <x id="PH" equiv-text="user.username"/></target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-moderation/user-moderation-dropdown.component.ts</context>
           <context context-type="linenumber">109</context>
@@ -28056,7 +28056,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="6301381219225831298" xml:space="preserve">
         <source>User <x id="PH"/> deleted.</source>
-        <target state="translated">Compte <x id="PH"/> eliminat.</target>
+        <target state="translated">Usuari <x id="PH"/> suprimit.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-moderation/user-moderation-dropdown.component.ts</context>
           <context context-type="linenumber">115</context>
@@ -28064,7 +28064,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="3896582359861826661" datatype="html" xml:space="preserve">
         <source>User <x id="PH"/> email set as verified</source>
-        <target state="translated">L'adreça electrònica del compte <x id="PH"/> s'ha marcat com verificada</target>
+        <target state="translated">L'adreça electrònica de l'usuari <x id="PH"/> s'ha marcat com verificada</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-moderation/user-moderation-dropdown.component.ts</context>
           <context context-type="linenumber">127</context>
@@ -28072,7 +28072,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="282878954322054660" datatype="html" xml:space="preserve">
         <source>Verification email sent to <x id="PH" equiv-text="user.email"/></source>
-        <target state="translated">Missatge de verificació enviat a <x id="PH" equiv-text="user.email"/></target>
+        <target state="translated">S'ha enviat el correu electrònic de verificació a <x id="PH" equiv-text="user.email"/></target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-moderation/user-moderation-dropdown.component.ts</context>
           <context context-type="linenumber">139</context>
@@ -28100,7 +28100,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="2044813052587776285" datatype="html" xml:space="preserve">
         <source>Add a message to communicate with the reporter</source>
-        <target state="translated">Afegir un missatge per comunicar-vos amb el denunciant</target>
+        <target state="translated">Afegiu un missatge per comunicar-vos amb el denunciant</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-abuse-list/abuse-message-modal.component.ts</context>
           <context context-type="linenumber">106</context>
@@ -28108,7 +28108,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="4117663541503607703" datatype="html" xml:space="preserve">
         <source>Add a message to communicate with the moderation team</source>
-        <target state="translated">Afegir un missatge per comunicar-vos amb l'equip de moderació</target>
+        <target state="translated">Afegiu un missatge per comunicar-vos amb l'equip de moderació</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-abuse-list/abuse-message-modal.component.ts</context>
           <context context-type="linenumber">109</context>
@@ -28116,7 +28116,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="5769690799583650146" datatype="html">
         <source>Comment this report…</source>
-        <target state="new">Comment this report…</target>
+        <target state="translated">Comenteu la denúncia…</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-abuse-list/moderation-comment-modal.component.html</context>
           <context context-type="linenumber">14,15</context>
@@ -28124,7 +28124,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="2115560910818570035" datatype="html">
         <source>This comment will be set on all selected reports and can only be seen by moderators.</source>
-        <target state="new">This comment will be set on all selected reports and can only be seen by moderators.</target>
+        <target state="translated">El comentari s'aplicarà a totes les denúncies seleccionades i només la moderació el podrà veure.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-abuse-list/moderation-comment-modal.component.html</context>
           <context context-type="linenumber">27</context>
@@ -28148,7 +28148,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="9070007576991603356" datatype="html">
         <source>{count, plural, =1 {Moderation comment} other {Moderation comments}}</source>
-        <target state="new">{count, plural, =1 {Moderation comment} other {Moderation comments}}</target>
+        <target state="translated">{count, plural, =1 {Comentari de la moderació} other {Comentaris de la moderació}}</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-abuse-list/moderation-comment-modal.component.ts</context>
           <context context-type="linenumber">70</context>
@@ -28164,7 +28164,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="3321250177023376249" datatype="html">
         <source>Change your avatar</source>
-        <target state="new">Change your avatar</target>
+        <target state="translated">Canvieu l'avatar</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-actor-image-edit/actor-avatar-edit.component.html</context>
           <context context-type="linenumber">8</context>
@@ -28172,7 +28172,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="4991892477258601737" datatype="html" xml:space="preserve">
         <source>Instance <x id="PH"/> muted by the instance.</source>
-        <target state="translated">Instància <x id="PH"/> silenciada per la instància.</target>
+        <target state="translated">Aquesta instància ha silenciat la instància <x id="PH"/>.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-moderation/user-moderation-dropdown.component.ts</context>
           <context context-type="linenumber">234</context>
@@ -28180,7 +28180,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="4379430340167561220" datatype="html" xml:space="preserve">
         <source>Instance <x id="PH"/> unmuted by the instance.</source>
-        <target state="translated">Instància <x id="PH"/> deixada de silenciar per la instància.</target>
+        <target state="translated">Aquesta instància ha deixat de silenciar la instància <x id="PH"/>.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-moderation/user-moderation-dropdown.component.ts</context>
           <context context-type="linenumber">248</context>
@@ -28188,7 +28188,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="8173437618471379044" datatype="html" xml:space="preserve">
         <source>Are you sure you want to remove all the comments of this account?</source>
-        <target state="translated">Confirmeu la supressió de tots els comentaris d'aquest compte?</target>
+        <target state="translated">Segur que voleu suprimir tots els comentaris d'aquest compte?</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-moderation/user-moderation-dropdown.component.ts</context>
           <context context-type="linenumber">259</context>
@@ -28196,7 +28196,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="6315346579373254461" datatype="html" xml:space="preserve">
         <source>Delete account comments</source>
-        <target state="translated">Suprimir els comentaris del compte</target>
+        <target state="translated">Suprimeix els comentaris del compte</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-moderation/user-moderation-dropdown.component.ts</context>
           <context context-type="linenumber">260</context>
@@ -28204,7 +28204,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="8559170154828316298" datatype="html" xml:space="preserve">
         <source>Will remove comments of this account (may take several minutes).</source>
-        <target state="translated">Eliminarà els comentaris d'aquest compte (pot trigar uns quants minuts).</target>
+        <target state="translated">S'eliminaran els comentaris d'aquest compte (pot trigar uns quants minuts).</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-moderation/user-moderation-dropdown.component.ts</context>
           <context context-type="linenumber">266</context>
@@ -28220,7 +28220,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="7187838764371214919" datatype="html" xml:space="preserve">
         <source>Edit user</source>
-        <target state="translated">Editar compte</target>
+        <target state="translated">Edita l'usuari</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-moderation/user-moderation-dropdown.component.ts</context>
           <context context-type="linenumber">382</context>
@@ -28228,7 +28228,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="4728427543536046034" datatype="html" xml:space="preserve">
         <source>Change quota, role, and more.</source>
-        <target state="translated">Canviar la quota, el rol i més.</target>
+        <target state="translated">Canvia la quota, el rol i més.</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-moderation/user-moderation-dropdown.component.ts</context>
           <context context-type="linenumber">383</context>
@@ -28236,7 +28236,7 @@ Assegureu-vos que heu configurat correctament PeerTube (directori config/), en p
       </trans-unit>
       <trans-unit id="7913022656086109932" datatype="html" xml:space="preserve">
         <source>Delete user</source>
-        <target state="translated">Eliminar compte</target>
+        <target state="translated">Elimina l'usuari</target>
         <context-group purpose="location">
           <context context-type="sourcefile">src/app/shared/shared-moderation/user-moderation-dropdown.component.ts</context>
           <context context-type="linenumber">482</context>
