@@ -25,7 +25,7 @@ You can get a chance to see translations before the official release by going to
 There are 4 files:
  * **angular**: contains client strings
  * **player**: contains player strings.
- Most of the strings come from VideoJS, so you can help yourself by using [video.js JSON files](https://github.com/videojs/video.js/tree/master/lang)
+ Most of the strings come from VideoJS, so you can help yourself by using [video.js JSON files](https://github.com/videojs/video.js/tree/8.x/lang)
  * **server**: contains server strings clients can fetch in JSON format so they don't have to translate common PeerTube strings themselves (iso639 languages, privacies, licences...)
  * **server-internal**: contains internal server strings used in the REST API responses or emails
 
