@@ -5,6 +5,7 @@ import {
   isMoveUploadImagePayload,
   isMoveVideoPlaylistPayload,
   isMoveVideoStoragePayload,
+  isMoveVideoThumbnailsPayload,
   MoveStoragePayload
 } from '@peertube/peertube-models'
 import { createLogger } from '@server/helpers/logger.js'
@@ -17,6 +18,7 @@ import {
 import { moveActorImagesToStorage } from '@server/lib/move-storage/shared/move-actor-image.js'
 import { moveUploadImageToStorage } from '@server/lib/move-storage/shared/move-upload-image.js'
 import { moveVideoPlaylistToStorage } from '@server/lib/move-storage/shared/move-video-playlist.js'
+import { moveVideoThumbnailsToStorage } from '@server/lib/move-storage/shared/move-video-thumbnails.js'
 import { Job } from 'bullmq'
 
 const logger = createLogger('object-storage', 'move-object-storage')
@@ -55,6 +57,10 @@ async function moveToObjectStorage (job: Job) {
     logger.info(`Moving video playlist ${payload.videoPlaylistId} thumbnails to object storage in job ${job.id}.`)
 
     return moveVideoPlaylistToStorage({ videoPlaylistId: payload.videoPlaylistId, targetStorage: FileStorage.OBJECT_STORAGE })
+  } else if (isMoveVideoThumbnailsPayload(payload)) { // Only the thumbnails of a video
+    logger.info(`Moving thumbnails of video ${payload.videoId} to object storage in job ${job.id}.`)
+
+    return moveVideoThumbnailsToStorage({ videoId: payload.videoId, targetStorage: FileStorage.OBJECT_STORAGE })
   } else {
     throw new Error('Unknown payload type')
   }
