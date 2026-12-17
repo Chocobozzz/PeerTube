@@ -236,7 +236,7 @@ sudo systemctl enable --now postgresql
     ```
 
 1. (Optional) Install certbot (choose instructions for your distribution):
-[https://certbot.eff.org/all-instructions](https://certbot.eff.org/all-instructions)
+[https://certbot.eff.org/instructions](https://certbot.eff.org/instructions)
 
 1. Install NodeJS 22.x: https://nodesource.com/products/distributions
 
