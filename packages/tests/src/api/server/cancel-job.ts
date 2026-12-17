@@ -11,7 +11,7 @@ async function waitForActiveJob (server: PeerTubeServer, uuid: string, jobType: 
 
   while (!activeJob) {
     activeJob = await findActiveJobByUUID(server, uuid, jobType)
-    if (!activeJob) await wait(300)
+    if (!activeJob) await wait(100)
   }
 
   return activeJob
@@ -108,12 +108,13 @@ describe('Test cancelling running jobs', function () {
   // --------------------------------------------------------------------------
 
   it('Should cancel a running storyboard generation job and abort its ffmpeg process', async function () {
-    // Upload a long video so storyboard generation takes enough time
+    // Upload a high resolution video so storyboard generation takes enough time
+    // (decoding the 10p long fixture only takes ~150ms on CI)
     const { uuid } = await server.videos.upload({
       attributes: {
         name: 'to cancel storyboard',
         privacy: VideoPrivacy.PUBLIC,
-        fixture: 'video_very_long_10p.mp4'
+        fixture: highBitrateFixture
       },
       waitTorrentGeneration: false
     })
