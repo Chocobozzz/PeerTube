@@ -148,8 +148,9 @@ elif [ "$1" = "client" ]; then
     # Not in their own task, they need an index.html
     pluginFiles="./packages/tests/dist/plugins/html-injection.js ./packages/tests/dist/api/server/plugins.js"
     moderationFiles="./packages/tests/dist/api/moderation/blocklist-video-access.js"
+    activitypubFiles="./packages/tests/dist/api/activitypub/inbox-activities.js"
 
-    MOCHA_PARALLEL=true runJSTest "$1" $((2*$speedFactor)) $feedsFiles $miscFiles $pluginFiles $moderationFiles $clientFiles
+    MOCHA_PARALLEL=true runJSTest "$1" $((2*$speedFactor)) $feedsFiles $miscFiles $pluginFiles $moderationFiles $activitypubFiles $clientFiles
 
     # Use TS tests directly because we import server files
     helperFiles=$(findTestFiles ./packages/tests/src/server-helpers)
@@ -224,7 +225,8 @@ elif [ "$1" = "api-federation" ]; then
     npm run build:server
     npm run build:tests
 
-    activitypubFiles=$(findTestFiles ./packages/tests/dist/api/activitypub)
+    # inbox-activities test needs an HTML file
+    activitypubFiles=$(findTestFiles ./packages/tests/dist/api/activitypub inbox-activities.js)
     redundancyFiles=$(findTestFiles ./packages/tests/dist/api/redundancy)
 
     MOCHA_PARALLEL=true runJSTest "$1" $((3*$speedFactor)) $activitypubFiles $redundancyFiles
