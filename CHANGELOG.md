@@ -47,8 +47,12 @@
   * **moderate** Prevent enumeration of the viewer stats (location, watch sections) federated to the origin server of remote videos [GHSA-6xh3-p6f3-pmf3](https://github.com/Chocobozzz/PeerTube/security/advisories/GHSA-6xh3-p6f3-pmf3). Thanks to Wei Wang (王威) from China Academy of Information and Communications Technology (CAICT) for the report
   * **moderate** Limit the number of remote redundancies accepted per video, so a remote actor can no longer flood a public video with dead redundancy URLs that delay its playback for every viewer [GHSA-jxc3-r396-8h8v](https://github.com/Chocobozzz/PeerTube/security/advisories/GHSA-jxc3-r396-8h8v). Thanks to [Lubin Leclanche (Leclanche Web)](https://leclancheweb.fr/) for reporting it
   * **moderate** Revoke password reset links on email/password change [GHSA-v25j-2v5j-j8rw](https://github.com/Chocobozzz/PeerTube/security/advisories/GHSA-v25j-2v5j-j8rw). Thanks to EZO Labs Security for the report
+  * **moderate** Prevent moderators from transferring the videos of administrators or other moderators to themselves [GHSA-6gxv-q652-9pj9](https://github.com/Chocobozzz/PeerTube/security/advisories/GHSA-6gxv-q652-9pj9). Thanks to P Kruthi Kiran for the report
+  * **moderate** Don't let moderators bypass SSRF protection using blocklist subscriptions [GHSA-mp8r-5r54-353f](https://github.com/Chocobozzz/PeerTube/security/advisories/GHSA-mp8r-5r54-353f). Thanks to P Kruthi Kiran for the report
   * **low** Fix ActivityPub response cache replaying a video fetched by its owner to anonymous users, which could leak the UUID of an unlisted video from its numeric ID [GHSA-4r63-7f5h-5ccm](https://github.com/Chocobozzz/PeerTube/security/advisories/GHSA-4r63-7f5h-5ccm). Thanks to Fabian Hardel for reporting it
   * Security hardening
+
+
 
 ### NGINX
 
