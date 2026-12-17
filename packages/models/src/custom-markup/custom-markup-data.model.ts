@@ -1,5 +1,12 @@
 type StringBoolean = 'true' | 'false'
 
+export type CustomMarkupVisibility = 'logged-in' | 'logged-out'
+
+// Can be set on any element of the custom markup
+export type VisibilityMarkupData = {
+  visibility?: CustomMarkupVisibility
+}
+
 export type EmbedMarkupData = {
   // Video or playlist uuid
   uuid: string

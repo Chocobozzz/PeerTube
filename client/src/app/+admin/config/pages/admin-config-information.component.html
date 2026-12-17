@@ -79,7 +79,11 @@
             inputId="instanceDescription" formControlName="description"
             [customMarkdownRenderer]="getCustomMarkdownRenderer()" [debounceTime]="500"
             [formError]="formErrors.instance.description"
-          ></my-markdown-textarea>
+          >
+            <my-custom-markup-preview-visibility
+              previewOptions inputId="instanceDescriptionPreviewVisibility" [(visibility)]="descriptionPreviewVisibility"
+            />
+          </my-markdown-textarea>
         </div>
 
         <div class="form-group">
@@ -407,7 +411,11 @@
                   <my-markdown-textarea
                     inputId="instanceTranslationDescription" formControlName="description"
                     [customMarkdownRenderer]="getCustomMarkdownRenderer()" [debounceTime]="500"
-                  ></my-markdown-textarea>
+                  >
+                    <my-custom-markup-preview-visibility
+                      previewOptions inputId="instanceTranslationDescriptionPreviewVisibility" [(visibility)]="descriptionPreviewVisibility"
+                    />
+                  </my-markdown-textarea>
                 </div>
 
                 @for (field of translationMarkdownFields; track field.id) {

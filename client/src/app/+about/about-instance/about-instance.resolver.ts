@@ -1,6 +1,6 @@
 import { inject, Injectable } from '@angular/core'
 import { ServerService } from '@app/core'
-import { CustomMarkupService } from '@app/shared/shared-custom-markup/custom-markup.service'
+import { CustomMarkupPrebuilt, CustomMarkupService } from '@app/shared/shared-custom-markup/custom-markup.service'
 import { AboutHTML, InstanceService } from '@app/shared/shared-main/instance/instance.service'
 import { About, ServerConfig } from '@peertube/peertube-models'
 import { forkJoin, Observable } from 'rxjs'
@@ -12,7 +12,7 @@ export type ResolverData = {
   languages: string[]
   categories: string[]
   aboutHTML: AboutHTML
-  descriptionElement: HTMLDivElement
+  description: CustomMarkupPrebuilt
 }
 
 @Injectable()
@@ -27,7 +27,7 @@ export class AboutInstanceResolver {
       this.serverService.getConfig()
     ]).pipe(
       map(([
-        [ about, languages, categories, aboutHTML, { rootElement } ],
+        [ about, languages, categories, aboutHTML, descriptionBuildResult ],
         serverConfig
       ]) => {
         return {
@@ -36,7 +36,9 @@ export class AboutInstanceResolver {
           languages,
           categories,
           aboutHTML,
-          descriptionElement: rootElement
+          description: descriptionBuildResult
+            ? { markup: about.instance.description, buildResult: descriptionBuildResult }
+            : undefined
         }
       })
     )
@@ -54,7 +56,7 @@ export class AboutInstanceResolver {
 
             about.instance.description
               ? this.customMarkupService.buildElement(about.instance.description)
-              : Promise.resolve({ rootElement: undefined })
+              : Promise.resolve(undefined)
           ])
         })
       )

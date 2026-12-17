@@ -1,17 +1,19 @@
 import { ComponentRef, Injectable, inject } from '@angular/core'
-import { MarkdownService } from '@app/core'
+import { AuthService, MarkdownService } from '@app/core'
 import { GlobalIconName } from '@app/shared/shared-icons/global-icon.component'
 import {
   ButtonMarkupData,
   CardMarkupData,
   ChannelMiniatureMarkupData,
   ContainerMarkupData,
+  CustomMarkupVisibility,
   EmbedMarkupData,
   HeroMarkupData,
   InstanceAvatarMarkupData,
   PlaylistMiniatureMarkupData,
   VideoMiniatureMarkupData,
-  VideosListMarkupData
+  VideosListMarkupData,
+  VisibilityMarkupData
 } from '@peertube/peertube-models'
 import { logger } from '@root-helpers/logger'
 import { DynamicElementService } from './dynamic-element.service'
@@ -30,10 +32,25 @@ import { CustomMarkupComponent } from './peertube-custom-tags/shared'
 type AngularBuilderFunction = (el: HTMLElement) => { component: ComponentRef<CustomMarkupComponent>, loadedPromise: Promise<boolean> }
 type HTMLBuilderFunction = (el: HTMLElement) => HTMLElement
 
+export type CustomMarkupBuildResult = {
+  rootElement: HTMLDivElement
+  componentsLoaded: Promise<boolean[]>
+  componentRefs: ComponentRef<CustomMarkupComponent>[]
+
+  // Visibility used to filter the blocks
+  visibility: CustomMarkupVisibility
+}
+
+export type CustomMarkupPrebuilt = {
+  markup: string
+  buildResult: CustomMarkupBuildResult
+}
+
 @Injectable()
 export class CustomMarkupService {
   private dynamicElementService = inject(DynamicElementService)
   private markdown = inject(MarkdownService)
+  private auth = inject(AuthService)
 
   private angularBuilders: { [selector: string]: AngularBuilderFunction } = {
     'peertube-instance-banner': el => this.instanceBannerBuilder(el),
@@ -53,24 +70,37 @@ export class CustomMarkupService {
     'peertube-card': el => this.cardBuilder(el)
   }
 
-  private customMarkdownRenderer: (text: string) => Promise<HTMLElement>
+  private customMarkdownRenderers = new Map<CustomMarkupVisibility, (text: string) => Promise<HTMLElement>>()
 
-  constructor () {
-    this.customMarkdownRenderer = (text: string) => {
-      return this.buildElement(text)
-        .then(({ rootElement }) => rootElement)
+  getCustomMarkdownRenderer (visibility: CustomMarkupVisibility) {
+    if (!this.customMarkdownRenderers.has(visibility)) {
+      this.customMarkdownRenderers.set(visibility, (text: string) => {
+        return this.buildElement(text, { visibility })
+          .then(({ rootElement }) => rootElement)
+      })
     }
+
+    return this.customMarkdownRenderers.get(visibility)
   }
 
-  getCustomMarkdownRenderer () {
-    return this.customMarkdownRenderer
+  getCurrentVisibility (): CustomMarkupVisibility {
+    return this.auth.isLoggedIn()
+      ? 'logged-in'
+      : 'logged-out'
   }
 
-  async buildElement (text: string) {
+  async buildElement (text: string, options: {
+    visibility?: CustomMarkupVisibility // default to the current user visibility
+  } = {}): Promise<CustomMarkupBuildResult> {
+    const { visibility = this.getCurrentVisibility() } = options
+
     const html = await this.markdown.customPageMarkdownToHTML({ markdown: text, additionalAllowedTags: this.getSupportedTags() })
 
     const rootElement = document.createElement('div')
     rootElement.innerHTML = html
+
+    // Before building components, so hidden ones don't fetch data
+    this.removeHiddenElements(rootElement, visibility)
 
     for (const selector of Object.keys(this.htmlBuilders)) {
       rootElement.querySelectorAll<HTMLElement>(selector)
@@ -104,7 +134,21 @@ export class CustomMarkupService {
         })
     }
 
-    return { rootElement, componentsLoaded: Promise.all(loadedPromises), componentRefs }
+    return { rootElement, componentsLoaded: Promise.all(loadedPromises), componentRefs, visibility }
+  }
+
+  private removeHiddenElements (rootElement: HTMLElement, currentVisibility: CustomMarkupVisibility) {
+    rootElement.querySelectorAll<HTMLElement>('[data-visibility]')
+      .forEach(e => {
+        const { visibility } = e.dataset as VisibilityMarkupData
+
+        if (visibility !== 'logged-in' && visibility !== 'logged-out') {
+          logger.warn(`Unknown custom markup visibility "${visibility}", element is displayed`)
+          return
+        }
+
+        if (visibility !== currentVisibility) e.remove()
+      })
   }
 
   private getSupportedTags () {

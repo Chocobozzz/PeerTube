@@ -1,6 +1,7 @@
 import { Component, DestroyRef, OnInit, inject, viewChild, ChangeDetectionStrategy } from '@angular/core'
 import { ActivatedRoute, Router } from '@angular/router'
 import { ServerService } from '@app/core'
+import { CustomMarkupPrebuilt } from '@app/shared/shared-custom-markup/custom-markup.service'
 import { AboutHTML } from '@app/shared/shared-main/instance/instance.service'
 import { SupportModalComponent } from '@app/shared/shared-support-modal/support-modal.component'
 import { HTMLServerConfig } from '@peertube/peertube-models'
@@ -26,7 +27,7 @@ export class AboutInstanceHomeComponent implements OnInit {
   readonly supportModal = viewChild<SupportModalComponent>('supportModal')
 
   aboutHTML: AboutHTML
-  descriptionElement: HTMLDivElement
+  description: CustomMarkupPrebuilt
 
   languages: string[] = []
   categories: string[] = []
@@ -42,12 +43,12 @@ export class AboutInstanceHomeComponent implements OnInit {
       languages,
       categories,
       aboutHTML,
-      descriptionElement
+      description
     }: ResolverData = this.route.parent.snapshot.data.instanceData
 
     this.supportText = about.instance.support.text
     this.aboutHTML = aboutHTML
-    this.descriptionElement = descriptionElement
+    this.description = description
 
     this.languages = languages
     this.categories = categories

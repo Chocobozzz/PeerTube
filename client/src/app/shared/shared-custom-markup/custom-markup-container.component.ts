@@ -2,15 +2,19 @@ import {
   ChangeDetectionStrategy,
   Component,
   ComponentRef,
+  DestroyRef,
   ElementRef,
   OnChanges,
   OnDestroy,
+  OnInit,
   booleanAttribute,
   inject,
   input,
   viewChild
 } from '@angular/core'
-import { CustomMarkupService } from './custom-markup.service'
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop'
+import { AuthService } from '@app/core'
+import { CustomMarkupPrebuilt, CustomMarkupService } from './custom-markup.service'
 import { CustomMarkupComponent } from './peertube-custom-tags/shared'
 
 @Component({
@@ -22,42 +26,71 @@ import { CustomMarkupComponent } from './peertube-custom-tags/shared'
     '[class.full-width-on-mobile]': 'fullWidthOnMobile()'
   }
 })
-export class CustomMarkupContainerComponent implements OnChanges, OnDestroy {
+export class CustomMarkupContainerComponent implements OnInit, OnChanges, OnDestroy {
   private customMarkupService = inject(CustomMarkupService)
+  private auth = inject(AuthService)
+  private destroyRef = inject(DestroyRef)
 
   readonly contentWrapper = viewChild<ElementRef<HTMLInputElement>>('contentWrapper')
 
-  readonly content = input<string | HTMLDivElement>(undefined)
+  readonly content = input<string | CustomMarkupPrebuilt>(undefined)
 
   readonly fullWidthOnMobile = input(false, { transform: booleanAttribute })
 
   displayed = false
 
   private dynamicComponentRefs: ComponentRef<CustomMarkupComponent>[] = []
+  private buildId = 0
+
+  ngOnInit () {
+    this.auth.loginChangedSource
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(() => this.rebuild())
+  }
 
   async ngOnChanges () {
     await this.rebuild()
   }
 
   ngOnDestroy () {
+    // Invalidate a build in progress
+    this.buildId++
+
     this.destroyDynamicComponents()
   }
 
   private async rebuild () {
-    this.destroyDynamicComponents()
-    const wrapper = this.contentWrapper()
-    if (wrapper) wrapper.nativeElement.innerHTML = ''
-
+    const buildId = ++this.buildId
     const content = this.content()
-    if (content instanceof HTMLDivElement) {
-      return this.loadElement(content)
+
+    if (typeof content === 'string' || !content) {
+      return this.buildAndLoad(content as string, buildId)
     }
 
-    const { rootElement, componentsLoaded, componentRefs } = await this.customMarkupService.buildElement(content)
-    this.dynamicComponentRefs = componentRefs
+    if (content.buildResult.visibility !== this.customMarkupService.getCurrentVisibility()) {
+      return this.buildAndLoad(content.markup, buildId)
+    }
+
+    // Synchronously, to avoid a layout shift
+    // Prebuilt components are owned by their builder
+    this.destroyDynamicComponents()
+    this.replaceContent(content.buildResult.rootElement)
+  }
+
+  private async buildAndLoad (markup: string, buildId: number) {
+    const { rootElement, componentsLoaded, componentRefs } = await this.customMarkupService.buildElement(markup)
     await componentsLoaded
 
-    return this.loadElement(rootElement)
+    if (buildId !== this.buildId) {
+      for (const ref of componentRefs) ref.destroy()
+      return
+    }
+
+    // Replace previous content only now, to avoid a blank flash during the rebuild
+    this.destroyDynamicComponents()
+    this.dynamicComponentRefs = componentRefs
+
+    this.replaceContent(rootElement)
   }
 
   private destroyDynamicComponents () {
@@ -68,8 +101,11 @@ export class CustomMarkupContainerComponent implements OnChanges, OnDestroy {
     this.dynamicComponentRefs = []
   }
 
-  private loadElement (el: HTMLDivElement) {
-    this.contentWrapper().nativeElement.appendChild(el)
+  private replaceContent (el: HTMLDivElement) {
+    const wrapper = this.contentWrapper().nativeElement
+
+    wrapper.innerHTML = ''
+    wrapper.appendChild(el)
 
     this.displayed = true
   }

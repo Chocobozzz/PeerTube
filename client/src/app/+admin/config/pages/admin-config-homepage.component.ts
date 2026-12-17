@@ -3,10 +3,12 @@ import { FormControl, FormGroup, FormsModule, ReactiveFormsModule } from '@angul
 import { ActivatedRoute } from '@angular/router'
 import { CanComponentDeactivate, Notifier } from '@app/core'
 import { BuildFormArgument } from '@app/shared/form-validators/form-validator.model'
+import { CustomMarkupPreviewVisibilityComponent } from '@app/shared/shared-custom-markup/custom-markup-preview-visibility.component'
 import { CustomMarkupService } from '@app/shared/shared-custom-markup/custom-markup.service'
 import { DynamicElementService } from '@app/shared/shared-custom-markup/dynamic-element.service'
 import { FormReactiveErrors, FormReactiveMessages, FormReactiveService } from '@app/shared/shared-forms/form-reactive.service'
 import { CustomPageService } from '@app/shared/shared-main/custom-page/custom-page.service'
+import { CustomMarkupVisibility } from '@peertube/peertube-models'
 import { CustomMarkupHelpComponent } from '../../../shared/shared-custom-markup/custom-markup-help.component'
 import { MarkdownTextareaComponent } from '../../../shared/shared-forms/markdown-textarea.component'
 import { AdminSaveBarComponent } from '../shared/admin-save-bar.component'
@@ -24,6 +26,7 @@ type Form = {
     FormsModule,
     ReactiveFormsModule,
     CustomMarkupHelpComponent,
+    CustomMarkupPreviewVisibilityComponent,
     MarkdownTextareaComponent,
     AdminSaveBarComponent
   ],
@@ -42,6 +45,8 @@ export class AdminConfigHomepageComponent implements OnInit, CanComponentDeactiv
   formErrors: FormReactiveErrors = {}
   validationMessages: FormReactiveMessages = {}
 
+  previewVisibility: CustomMarkupVisibility = 'logged-out'
+
   ngOnInit () {
     this.buildForm()
   }
@@ -51,7 +56,7 @@ export class AdminConfigHomepageComponent implements OnInit, CanComponentDeactiv
   }
 
   getCustomMarkdownRenderer () {
-    return this.customMarkup.getCustomMarkdownRenderer()
+    return this.customMarkup.getCustomMarkdownRenderer(this.previewVisibility)
   }
 
   save () {

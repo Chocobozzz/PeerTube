@@ -21,6 +21,15 @@
     display: flex;
     flex-wrap: wrap;
     justify-content: flex-end;
+    align-items: center;
+  }
+
+  .preview-options {
+    margin-inline-end: auto;
+
+    &:empty {
+      display: none;
+    }
   }
 
   &.maximized {

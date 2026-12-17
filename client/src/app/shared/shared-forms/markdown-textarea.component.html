@@ -20,6 +20,10 @@
 
   @if (withPreview()) {
     <div class="buttons mt-3">
+      <div class="preview-options">
+        <ng-content select="[previewOptions]"></ng-content>
+      </div>
+
       @if (!maximized) {
         <button
           type="button" class="peertube-button secondary-button" (click)="previewCollapsed = !previewCollapsed"

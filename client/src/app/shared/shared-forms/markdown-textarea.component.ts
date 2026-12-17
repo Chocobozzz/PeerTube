@@ -8,8 +8,10 @@ import {
   inject,
   input,
   model,
+  OnChanges,
   OnDestroy,
   OnInit,
+  SimpleChanges,
   viewChild
 } from '@angular/core'
 import { ControlValueAccessor, FormsModule, NG_VALUE_ACCESSOR } from '@angular/forms'
@@ -42,7 +44,7 @@ import { FormReactiveErrors } from './form-reactive.service'
     GlobalIconComponent
   ]
 })
-export class MarkdownTextareaComponent implements ControlValueAccessor, OnInit, OnDestroy {
+export class MarkdownTextareaComponent implements ControlValueAccessor, OnInit, OnChanges, OnDestroy {
   private viewportScroller = inject(ViewportScroller)
   private screenService = inject(ScreenService)
   private markdownService = inject(MarkdownService)
@@ -95,6 +97,12 @@ export class MarkdownTextareaComponent implements ControlValueAccessor, OnInit, 
     this.contentChanged.next(this.content())
 
     this.truncated = this.withShowMoreButton()
+  }
+
+  ngOnChanges (changes: SimpleChanges) {
+    if (changes.customMarkdownRenderer && !changes.customMarkdownRenderer.firstChange) {
+      this.updatePreviews()
+    }
   }
 
   ngOnDestroy () {

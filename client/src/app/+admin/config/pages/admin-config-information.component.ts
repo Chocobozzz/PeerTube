@@ -17,6 +17,7 @@ import {
   FormReactiveErrorsTyped,
   FormReactiveMessagesTyped
 } from '@app/shared/form-validators/form-validator.model'
+import { CustomMarkupPreviewVisibilityComponent } from '@app/shared/shared-custom-markup/custom-markup-preview-visibility.component'
 import { CustomMarkupService } from '@app/shared/shared-custom-markup/custom-markup.service'
 import { DynamicElementService } from '@app/shared/shared-custom-markup/dynamic-element.service'
 import { FormReactiveErrors, FormReactiveMessages, FormReactiveService } from '@app/shared/shared-forms/form-reactive.service'
@@ -28,6 +29,7 @@ import {
   ActorImage,
   ConstantLabel,
   CustomConfig,
+  CustomMarkupVisibility,
   INSTANCE_TRANSLATABLE_FIELDS,
   InstanceTranslatableField,
   InstanceTranslation,
@@ -101,6 +103,7 @@ type Form = {
     SelectRadioComponent,
     CommonModule,
     CustomMarkupHelpComponent,
+    CustomMarkupPreviewVisibilityComponent,
     MarkdownTextareaComponent,
     SelectCheckboxComponent,
     RouterLink,
@@ -158,6 +161,8 @@ export class AdminConfigInformationComponent implements OnInit, OnDestroy, CanCo
   newTranslationItems: SelectOptionsItem[] = []
   editedTranslationLanguage: string
   newTranslationLanguage: string
+
+  descriptionPreviewVisibility: CustomMarkupVisibility = 'logged-out'
 
   // Short description and description have a specific UI
   translationMarkdownFields: { id: InstanceTranslatableField, label: string }[] = [
@@ -291,7 +296,7 @@ export class AdminConfigInformationComponent implements OnInit, OnDestroy, CanCo
   }
 
   getCustomMarkdownRenderer () {
-    return this.customMarkup.getCustomMarkdownRenderer()
+    return this.customMarkup.getCustomMarkdownRenderer(this.descriptionPreviewVisibility)
   }
 
   // ---------------------------------------------------------------------------
