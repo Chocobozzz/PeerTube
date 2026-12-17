@@ -7,7 +7,7 @@ import { buildCommonFileObjectStorageUrl, removeCommonFileObjectStorage } from '
 import { MThumbnail } from '@server/types/models/index.js'
 import { remove } from 'fs-extra/esm'
 import { extname, join } from 'path'
-import { Op, Transaction } from 'sequelize'
+import { Op, QueryTypes, Transaction } from 'sequelize'
 import {
   AfterDestroy,
   AllowNull,
@@ -216,6 +216,20 @@ export class ThumbnailModel extends SequelizeModel<ThumbnailModel> {
       where: pickOwner(options),
       transaction: options.transaction
     })
+  }
+
+  // Local videos with at least one local thumbnail not in the target storage
+  static async listLocalVideoIdsWithThumbnailsToMove (targetStorage: FileStorageType) {
+    const query = 'SELECT DISTINCT "video"."id" FROM "video" ' +
+      'INNER JOIN "thumbnail" ON "thumbnail"."videoId" = "video"."id" ' +
+      'WHERE "video"."remote" IS FALSE AND "thumbnail"."fileUrl" IS NULL AND "thumbnail"."storage" != $targetStorage'
+
+    const rows = await this.sequelize.query<{ id: number }>(query, {
+      type: QueryTypes.SELECT,
+      bind: { targetStorage }
+    })
+
+    return rows.map(r => r.id)
   }
 
   // Always fetch the thumbnails from the database to prevent concurrency issues
