@@ -29,7 +29,7 @@
     </div>
 
     @if (displayDescription()) {
-      <div class="description-html ellipsis-multiline-3" [innerHTML]="descriptionHTML"></div>
+      <div class="description-html ellipsis-multiline-3" data-nosnippet [innerHTML]="descriptionHTML"></div>
     }
 
     @if (video && displayLatestVideo()) {
