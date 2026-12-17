@@ -177,6 +177,10 @@ export const clientActionHookObject = {
   // Fired when the registration page is being initialized
   'action:signup.register.init': true,
 
+  // PeerTube >= 9.1
+  // Fired when the server accepted the registration (account created, or registration request created if `requiresApproval` is true)
+  'action:signup.register.done': true,
+
   // PeerTube >= 3.2
   // Fired when the admin plugin settings page is being initialized
   'action:admin-plugin-settings.init': true,
@@ -215,5 +219,5 @@ export const clientHookObject = Object.assign({}, clientFilterHookObject, client
 export type ClientHookName = keyof typeof clientHookObject
 
 export interface ClientHook {
-  runHook <T> (hookName: ClientHookName, result?: T, params?: any): Promise<T>
+  runHook<T>(hookName: ClientHookName, result?: T, params?: any): Promise<T>
 }
