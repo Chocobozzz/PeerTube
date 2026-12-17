@@ -411,7 +411,9 @@ export class VideosListComponent implements OnInit {
             this.calcLivesPerRow()
           }
 
-          this.videos = this.videos.concat(videos)
+          // Videos can move between pages (offset pagination) if a video is published in the meantime
+          const existingIds = new Set(this.videos.map(v => v.id))
+          this.videos = this.videos.concat(videos.filter(v => !existingIds.has(v.id)))
 
           this.onVideosDataSubject.next(videos)
           this.videosLoaded.emit(this.videos)
