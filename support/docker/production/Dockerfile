@@ -11,7 +11,8 @@ RUN npm install -g pnpm
 WORKDIR /app
 COPY . /app
 
-# Install manually client dependencies to apply our network timeout option
+# Build the application (unless already built), then keep only production dependencies
+# Client sources are not needed at runtime, only client/dist is served
 RUN if [ "${ALREADY_BUILT}" = 0 ]; then \
     npm run install-node-dependencies \
     && npm run build; \
@@ -20,17 +21,16 @@ RUN if [ "${ALREADY_BUILT}" = 0 ]; then \
   fi; \
   rm -rf ./node_modules ./client/node_modules ./client/.angular \
   && npm run install-node-dependencies -- --production \
-  && pnpm store prune \
-  # Client sources are not needed at runtime, only client/dist is served
-  && rm -rf ./client/src ./client/e2e ./client/.angular
+  && rm -rf ./client/src ./client/e2e
 
 FROM node:22-trixie-slim
 
 # Install dependencies
 # pnpm, build-essential and git are kept at runtime: PeerTube installs plugins
 # with pnpm, and some plugins need to compile native modules or fetch git dependencies
+# python3-pip is used to install the local transcription engine
 RUN apt update \
- && apt install -y --no-install-recommends openssl ffmpeg python3 ca-certificates gnupg gosu build-essential curl git va-driver-all \
+ && apt install -y --no-install-recommends openssl ffmpeg python3 python3-pip ca-certificates gnupg gosu build-essential curl git va-driver-all \
  && gosu nobody true \
  && rm /var/lib/apt/lists/* -fR
 
