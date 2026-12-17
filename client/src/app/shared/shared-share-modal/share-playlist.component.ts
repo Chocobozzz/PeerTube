@@ -10,6 +10,7 @@ import { buildVideoOrPlaylistEmbed } from '@root-helpers/video'
 import { QRCodeComponent } from 'angularx-qrcode'
 import { InputTextComponent } from '../shared-forms/input-text.component'
 import { PeertubeCheckboxComponent } from '../shared-forms/peertube-checkbox.component'
+import { WebShareButtonComponent } from '../shared-main/buttons/web-share-button.component'
 import { AlertComponent } from '../shared-main/common/alert.component'
 import { PluginPlaceholderComponent } from '../shared-main/plugins/plugin-placeholder.component'
 import { VideoDetails } from '../shared-main/video/video-details.model'
@@ -34,7 +35,8 @@ import { Customizations, TabId } from './video-share.model'
     PeertubeCheckboxComponent,
     FormsModule,
     PluginPlaceholderComponent,
-    AlertComponent
+    AlertComponent,
+    WebShareButtonComponent
   ]
 })
 export class SharePlaylistComponent implements OnInit {

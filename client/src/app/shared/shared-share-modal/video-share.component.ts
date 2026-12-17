@@ -3,6 +3,7 @@ import { HooksService, ServerService } from '@app/core'
 import { VideoDetails } from '@app/shared/shared-main/video/video-details.model'
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap'
 import { VideoCaption } from '@peertube/peertube-models'
+import { isMobile, isWebShareSupported, webShare } from '@root-helpers/web-browser'
 import { GlobalIconComponent } from '../shared-icons/global-icon.component'
 import { VideoPlaylist } from '../shared-video-playlist/video-playlist.model'
 import { SharePlaylistComponent } from './share-playlist.component'
@@ -94,6 +95,8 @@ export class VideoShareComponent {
 
     activeModal.shown.subscribe(() => {
       this.hooks.runAction('action:modal.share.shown', 'video-watch', { video: this.video(), playlist: this.playlist() })
+
+      if (isMobile() && isWebShareSupported()) this.openShareSheet()
     })
 
     activeModal.hidden.subscribe(() => this.modalClosed.emit())
@@ -102,5 +105,22 @@ export class VideoShareComponent {
   onUpdate () {
     this.playlistShare()?.onUpdate()
     this.videoShare()?.onUpdate()
+  }
+
+  // On mobile, directly open the system share sheet: the modal stays behind it
+  private async openShareSheet () {
+    const videoShare = this.videoShare()
+    if (videoShare) {
+      await videoShare.onUpdate()
+
+      return webShare({ title: this.video().name, url: videoShare.videoUrl })
+    }
+
+    const playlistShare = this.playlistShare()
+    if (playlistShare) {
+      await playlistShare.onUpdate()
+
+      return webShare({ title: this.playlist().displayName, url: playlistShare.playlistUrl })
+    }
   }
 }
