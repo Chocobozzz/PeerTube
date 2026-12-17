@@ -11,8 +11,10 @@ import {
   copyObject,
   createObjectReadStream,
   isNotImplementedError,
+  isObjectNotFoundError,
   objectStorageLogger as logger,
   makeAvailable,
+  objectExists,
   removeObject,
   storeObject,
   updateObjectACL
@@ -74,6 +76,9 @@ export async function copyObjectToCommonFile (options: {
   })
 }
 
+// Source -> destination buckets that don't support server side copy between them
+const unsupportedCopyBuckets = new Set<string>()
+
 // Copy object directly in object storage, and fallbacks to download -> reupload if not supported
 export async function copyObjectOrFallback (options: {
   sourceKey: string
@@ -88,32 +93,64 @@ export async function copyObjectOrFallback (options: {
 
   const filename = basename(destinationKey)
   const contentType = getObjectStorageContentType(filename)
+  const bucketsKey = buildCopyBucketsKey(sourceBucketInfo, destinationBucketInfo)
 
-  try {
-    await copyObject({
-      sourceKey,
-      sourceBucketInfo,
-      sourceSize,
-      destinationKey,
-      destinationBucketInfo,
-      isPrivate,
-      contentType
-    })
-  } catch (err) {
-    if (!isNotImplementedError(err)) throw err
+  if (!unsupportedCopyBuckets.has(bucketsKey)) {
+    try {
+      await copyObject({
+        sourceKey,
+        sourceBucketInfo,
+        sourceSize,
+        destinationKey,
+        destinationBucketInfo,
+        isPrivate,
+        contentType
+      })
 
-    logger.warn('Server side copy of object %s to %s is not supported, fallback to a download and an upload', sourceKey, destinationKey, {
-      err
-    })
+      return
+    } catch (err) {
+      if (!await isServerSideCopyUnsupportedError({ err, sourceKey, sourceBucketInfo, destinationBucketInfo })) throw err
 
-    await makeAvailableInTmp({
-      key: sourceKey,
-      bucketInfo: sourceBucketInfo,
-      filename,
-      cb: inputPath =>
-        storeObject({ inputPath, objectStorageKey: destinationKey, bucketInfo: destinationBucketInfo, isPrivate, contentType })
-    })
+      unsupportedCopyBuckets.add(bucketsKey)
+
+      logger.warn(
+        'Server side copy of object %s from bucket %s to bucket %s is not supported, fallback to a download and an upload',
+        sourceKey,
+        sourceBucketInfo.BUCKET_NAME,
+        destinationBucketInfo.BUCKET_NAME,
+        { err }
+      )
+    }
   }
+
+  await makeAvailableInTmp({
+    key: sourceKey,
+    bucketInfo: sourceBucketInfo,
+    filename,
+    cb: inputPath => storeObject({ inputPath, objectStorageKey: destinationKey, bucketInfo: destinationBucketInfo, isPrivate, contentType })
+  })
+}
+
+// Some providers don't implement server side copy (501 Not Implemented)
+// Others only support it within the same bucket, and answer 404 NoSuchKey for a copy between buckets (Hetzner)
+async function isServerSideCopyUnsupportedError (options: {
+  err: any
+  sourceKey: string
+  sourceBucketInfo: BucketInfo
+  destinationBucketInfo: BucketInfo
+}) {
+  const { err, sourceKey, sourceBucketInfo, destinationBucketInfo } = options
+
+  if (isNotImplementedError(err)) return true
+  if (sourceBucketInfo.BUCKET_NAME === destinationBucketInfo.BUCKET_NAME) return false
+  if (!isObjectNotFoundError(err)) return false
+
+  // Unless the source object really is missing
+  return objectExists({ key: sourceKey, bucketInfo: sourceBucketInfo })
+}
+
+function buildCopyBucketsKey (sourceBucketInfo: BucketInfo, destinationBucketInfo: BucketInfo) {
+  return sourceBucketInfo.BUCKET_NAME + '/' + destinationBucketInfo.BUCKET_NAME
 }
 
 export function removeCommonFileObjectStorage (type: CommonObjectStorageType, filename: string) {
