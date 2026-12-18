@@ -67,8 +67,16 @@ describe('Test runner audio extraction', function () {
     // Cached audio is removed with the video
     await server.videos.remove({ id: uuid })
 
-    const afterDelete = await listAudioCache()
-    expect(afterDelete.filter(f => f.startsWith(`${uuid}-`))).to.have.lengthOf(0)
+    // Files of a deleted video are removed in background, after the API call returned
+    let remaining: string[] = []
+    for (let i = 0; i < 30; i++) {
+      remaining = (await listAudioCache()).filter(f => f.startsWith(`${uuid}-`))
+      if (remaining.length === 0) break
+
+      await new Promise(res => setTimeout(res, 500))
+    }
+
+    expect(remaining).to.have.lengthOf(0)
   })
 
   after(async function () {
