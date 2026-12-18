@@ -630,6 +630,12 @@ remote_runners:
     vod: '2 minutes'
     studio: '2 minutes'
     transcription: '2 minutes'
+  # Runners transcribing a video only need its audio. Serve an audio-only file extracted from the video instead of the full video
+  # The extraction runs in background and is cached: the next runner request gets the audio file
+  # If the extraction is not ready after the wait period (or ffmpeg is unavailable or fails), the full video is served
+  audio_extraction:
+    enabled: true
+    wait_before_fallback: '30 seconds'
 
 thumbnails:
   # When automatically generating a thumbnail from the video

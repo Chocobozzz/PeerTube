@@ -40,14 +40,23 @@ export class RunnerJobWatchDogScheduler extends AbstractScheduler {
 
     for (const stalled of [ ...vodStalledJobs, ...liveStalledJobs, ...transcriptionStalledJobs, ...studioStalledJobs ]) {
       await logger.withContext([ stalled.uuid, stalled.type ], async () => {
-        logger.info('Abort stalled runner job %s (%s)', stalled.uuid, stalled.type)
-
         const Handler = getRunnerJobHandlerClass(stalled)
 
-        await new Handler().abort({
-          runnerJob: stalled,
-          abortNotSupportedErrorMessage: 'Stalled runner job'
-        })
+        // A stall counts as a failure: resetting without counting lets a job that always stalls be requeued forever
+        stalled.failures += 1
+
+        if (stalled.failures >= RUNNER_JOBS.MAX_FAILURES) {
+          logger.warn('Error stalled runner job %s (%s) after %d failures', stalled.uuid, stalled.type, stalled.failures)
+
+          await new Handler().error({ runnerJob: stalled, message: 'Stalled runner job' })
+        } else {
+          logger.info('Abort stalled runner job %s (%s)', stalled.uuid, stalled.type)
+
+          await new Handler().abort({
+            runnerJob: stalled,
+            abortNotSupportedErrorMessage: 'Stalled runner job'
+          })
+        }
       })
     }
 

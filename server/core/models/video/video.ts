@@ -46,6 +46,7 @@ import { tracer } from '@server/lib/opentelemetry/tracing.js'
 import { getHLSDirectory, getHLSResolutionPlaylistFilename } from '@server/lib/paths.js'
 import { Hooks } from '@server/lib/plugins/hooks.js'
 import { buildLocalTrackerUrls } from '@server/lib/tracker-urls.js'
+import { removeRunnerAudioFile, removeRunnerAudioFiles } from '@server/lib/runners/runner-audio-cache.js'
 import { VideoPathManager } from '@server/lib/video-path-manager.js'
 import { isVideoInPrivateDirectory } from '@server/lib/video-privacy.js'
 import { getServerActor } from '@server/models/application/application.js'
@@ -972,6 +973,9 @@ export class VideoModel extends SequelizeModel<VideoModel> {
       await Promise.all([
         // Remove physical files and torrents
         ...instance.VideoFiles.map(file => instance.removeWebVideoFile(file)),
+
+        // Remove runner audio-only copies
+        removeRunnerAudioFiles(instance.uuid),
 
         // Remove playlists file (captions will be automatically deleted)
         // The whole HLS directory is removed, including files added by a job while we were waiting for the lock
@@ -2341,7 +2345,8 @@ export class VideoModel extends SequelizeModel<VideoModel> {
 
     const promises: Promise<any>[] = [
       remove(filePath),
-      videoFile.removeTorrent()
+      videoFile.removeTorrent(),
+      removeRunnerAudioFile(this.uuid, videoFile.filename)
     ]
 
     if (videoFile.storage === FileStorage.OBJECT_STORAGE) {

@@ -587,6 +587,10 @@ export const CONFIG = buildConfig({
       VOD: staticKey('remote_runners.stalled_jobs.vod', { transform: parseDurationToMs }),
       STUDIO: staticKey('remote_runners.stalled_jobs.studio', { transform: parseDurationToMs }),
       TRANSCRIPTION: staticKey('remote_runners.stalled_jobs.transcription', { transform: parseDurationToMs })
+    },
+    AUDIO_EXTRACTION: {
+      ENABLED: staticKey<boolean>('remote_runners.audio_extraction.enabled'),
+      WAIT_BEFORE_FALLBACK_MS: staticKey<number>('remote_runners.audio_extraction.wait_before_fallback', { transform: parseDurationToMs })
     }
   },
   THUMBNAILS: {
