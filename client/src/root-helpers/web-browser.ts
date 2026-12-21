@@ -1,5 +1,3 @@
-import { logger } from './logger'
-
 export function isIOS () {
   if (/iPad|iPhone|iPod/.test(navigator.platform)) {
     return true
@@ -33,13 +31,4 @@ export function hasUserActivation () {
 
 export function isWebShareSupported () {
   return typeof navigator.share === 'function'
-}
-
-export function webShare (data: { title: string, url: string }) {
-  return navigator.share(data)
-    .catch(err => {
-      // AbortError: the user closed the share sheet
-      // NotAllowedError: the browser requires a click
-      if (err.name !== 'AbortError' && err.name !== 'NotAllowedError') logger.error('Cannot share', err)
-    })
 }

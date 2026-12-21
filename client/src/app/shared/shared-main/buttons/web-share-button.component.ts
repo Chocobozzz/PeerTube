@@ -1,5 +1,6 @@
 import { ChangeDetectionStrategy, Component, input } from '@angular/core'
-import { isWebShareSupported, webShare } from '@root-helpers/web-browser'
+import { logger } from '@root-helpers/logger'
+import { isWebShareSupported } from '@root-helpers/web-browser'
 import { GlobalIconComponent } from '../../shared-icons/global-icon.component'
 
 @Component({
@@ -16,6 +17,10 @@ export class WebShareButtonComponent {
   readonly isSupported = isWebShareSupported()
 
   share () {
-    webShare({ title: this.title(), url: this.url() })
+    navigator.share({ title: this.title(), url: this.url() })
+      .catch(err => {
+        // AbortError: the user closed the share sheet
+        if (err.name !== 'AbortError') logger.error('Cannot share', err)
+      })
   }
 }
