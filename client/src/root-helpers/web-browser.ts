@@ -28,3 +28,7 @@ export function isAndroid () {
 export function hasUserActivation () {
   return navigator.userActivation?.hasBeenActive === true
 }
+
+export function isWebShareSupported () {
+  return typeof navigator.share === 'function'
+}
