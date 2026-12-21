@@ -22,6 +22,7 @@ import { NumberFormatterPipe } from '../shared-main/common/number-formatter.pipe
 import { Video } from '../shared-main/video/video.model'
 import { VideoService } from '../shared-main/video/video.service'
 import { AbuseService } from '../shared-moderation/abuse.service'
+import { ModerationCommentModalComponent } from '../shared-moderation/moderation-comment-modal.component'
 import { AccountBlockBadgesComponent } from '../shared-moderation/account-block-badges.component'
 import { BlocklistService } from '../shared-moderation/blocklist.service'
 import { VideoBlockService } from '../shared-moderation/video-block.service'
@@ -30,7 +31,6 @@ import { VideoCellComponent } from '../shared-tables/video-cell.component'
 import { VideoCommentService } from '../shared-video-comment/video-comment.service'
 import { AbuseDetailsComponent } from './abuse-details.component'
 import { AbuseMessageModalComponent } from './abuse-message-modal.component'
-import { ModerationCommentModalComponent } from './moderation-comment-modal.component'
 import { ProcessedAbuse } from './processed-abuse.model'
 import { DisplayHandlePipe } from '@app/shared/shared-main/common/display-handle.pipe'
 import { DisplayHostPipe } from '@app/shared/shared-main/common/display-host.pipe'
@@ -197,7 +197,10 @@ export class AbuseListTableComponent implements OnInit, OnDestroy {
   }
 
   openModerationCommentModal (abuses: AdminAbuse[]) {
-    this.moderationCommentModal().openModal(abuses)
+    this.moderationCommentModal().openModal({
+      currentComments: abuses.map(a => a.moderationComment),
+      save: moderationComment => this.abuseService.updateAbuse(abuses, { moderationComment })
+    })
   }
 
   onModerationCommentUpdated () {

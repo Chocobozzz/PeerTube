@@ -365,8 +365,8 @@ describe('Test registrations API validators', function () {
       }
     })
 
-    it('Should fail to accept/reject registration with a bad moderation resposne', async function () {
-      for (const moderationResponse of [ '', 't', 't'.repeat(5000) ]) {
+    it('Should fail to accept/reject registration with a bad moderation response', async function () {
+      for (const moderationResponse of [ 't', 't'.repeat(5000) ]) {
         const options = { id: id1, moderationResponse, token: moderatorToken, expectedStatus: HttpStatusCode.BAD_REQUEST_400 }
         await server.registrations.accept(options)
         await server.registrations.reject(options)
@@ -381,12 +381,127 @@ describe('Test registrations API validators', function () {
       await server.registrations.reject({ id: id2, moderationResponse: 'tt', token: moderatorToken })
     })
 
-    it('Should fail to accept/reject a registration that was already accepted/rejected', async function () {
-      for (const id of [ id1, id2 ]) {
-        const options = { id, moderationResponse: 'tt', token: moderatorToken, expectedStatus: HttpStatusCode.CONFLICT_409 }
+    it('Should fail to accept/reject an accepted registration', async function () {
+      const options = { id: id1, moderationResponse: 'tt', token: moderatorToken, expectedStatus: HttpStatusCode.CONFLICT_409 }
+      await server.registrations.accept(options)
+      await server.registrations.reject(options)
+    })
+
+    it('Should fail to reject a rejected registration', async function () {
+      await server.registrations.reject({
+        id: id2,
+        moderationResponse: 'tt',
+        token: moderatorToken,
+        expectedStatus: HttpStatusCode.CONFLICT_409
+      })
+    })
+
+    it('Should fail to accept a registration if a user with the same username or email has been created since', async function () {
+      await server.registrations.requestRegistration({ username: 'accept_conflict_1', registrationReason: 'toto' })
+      await server.registrations.requestRegistration({ username: 'accept_conflict_2', registrationReason: 'toto' })
+
+      const { data } = await server.registrations.list({ search: 'accept_conflict_' })
+      const idUsername = data.find(r => r.username === 'accept_conflict_1').id
+      const idEmail = data.find(r => r.username === 'accept_conflict_2').id
+
+      await server.registrations.reject({ id: idEmail, token: moderatorToken })
+
+      await server.users.create({ username: 'accept_conflict_1' })
+      await server.users.create({ username: 'other_accept_conflict_2', email: 'accept_conflict_2@example.com' })
+
+      for (const id of [ idUsername, idEmail ]) {
+        await server.registrations.accept({ id, token: moderatorToken, expectedStatus: HttpStatusCode.CONFLICT_409 })
+      }
+    })
+
+    it('Should fail to accept a registration if a channel with the same name has been created since', async function () {
+      await server.registrations.requestRegistration({
+        username: 'accept_conflict_3',
+        registrationReason: 'toto',
+        channel: { name: 'accept_conflict_3_channel', displayName: 'channel' }
+      })
+
+      const { data } = await server.registrations.list({ search: 'accept_conflict_3' })
+
+      await server.channels.create({ attributes: { name: 'accept_conflict_3_channel' } })
+
+      await server.registrations.accept({ id: data[0].id, token: moderatorToken, expectedStatus: HttpStatusCode.CONFLICT_409 })
+    })
+
+    it('Should succeed to accept/reject without a moderation response', async function () {
+      await server.registrations.requestRegistration({ username: 'no_response_1', registrationReason: 'toto' })
+      await server.registrations.requestRegistration({ username: 'no_response_2', registrationReason: 'toto' })
+
+      const { data } = await server.registrations.list({ search: 'no_response_' })
+
+      await server.registrations.accept({ id: data.find(r => r.username === 'no_response_1').id, token: moderatorToken })
+      await server.registrations.reject({
+        id: data.find(r => r.username === 'no_response_2').id,
+        moderationResponse: '',
+        token: moderatorToken
+      })
+    })
+
+    it('Should succeed to accept a rejected registration', async function () {
+      await server.registrations.accept({ id: id2, moderationResponse: 'tt', token: moderatorToken })
+
+      await server.registrations.accept({
+        id: id2,
+        moderationResponse: 'tt',
+        token: moderatorToken,
+        expectedStatus: HttpStatusCode.CONFLICT_409
+      })
+      await server.registrations.reject({
+        id: id2,
+        moderationResponse: 'tt',
+        token: moderatorToken,
+        expectedStatus: HttpStatusCode.CONFLICT_409
+      })
+    })
+  })
+
+  describe('Registrations update', function () {
+    let id: number
+
+    before(async function () {
+      await server.registrations.requestRegistration({ username: 'update_1', registrationReason: 'toto' })
+
+      const { data } = await server.registrations.list({ search: 'update_1' })
+      id = data[0].id
+    })
+
+    it('Should fail to update a registration without token', async function () {
+      await server.registrations.update({ id, moderationComment: 'tt', token: null, expectedStatus: HttpStatusCode.UNAUTHORIZED_401 })
+    })
+
+    it('Should fail to update a registration with a non moderator user', async function () {
+      await server.registrations.update({ id, moderationComment: 'tt', token: userToken, expectedStatus: HttpStatusCode.FORBIDDEN_403 })
+    })
+
+    it('Should fail to update a registration with a bad registration id', async function () {
+      await server.registrations.update({ id: 't' as any, moderationComment: 'tt', expectedStatus: HttpStatusCode.BAD_REQUEST_400 })
+      await server.registrations.update({ id: 42000, moderationComment: 'tt', expectedStatus: HttpStatusCode.NOT_FOUND_404 })
+    })
+
+    it('Should fail to update a registration with a bad moderation comment', async function () {
+      for (const moderationComment of [ 't', 't'.repeat(5000), 42 as any ]) {
+        await server.registrations.update({ id, moderationComment, token: moderatorToken, expectedStatus: HttpStatusCode.BAD_REQUEST_400 })
+      }
+    })
+
+    it('Should fail to accept/reject a registration with a bad moderation comment', async function () {
+      for (const moderationComment of [ 't', 't'.repeat(5000) ]) {
+        const options = { id, moderationComment, token: moderatorToken, expectedStatus: HttpStatusCode.BAD_REQUEST_400 }
+
         await server.registrations.accept(options)
         await server.registrations.reject(options)
       }
+    })
+
+    it('Should succeed to update a registration', async function () {
+      await server.registrations.update({ id, moderationComment: 'tt', token: moderatorToken })
+      await server.registrations.update({ id, moderationComment: '', token: moderatorToken })
+      await server.registrations.update({ id, moderationComment: null, token: moderatorToken })
     })
   })
 
@@ -396,7 +511,6 @@ describe('Test registrations API validators', function () {
     let id3: number
 
     before(async function () {
-
       {
         await server.registrations.requestRegistration({ username: 'request_4', registrationReason: 'toto' })
         const registrations = await server.registrations.list()

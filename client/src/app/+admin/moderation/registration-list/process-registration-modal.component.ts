@@ -3,12 +3,13 @@ import { ChangeDetectionStrategy, Component, OnInit, inject, output, viewChild }
 import { FormsModule, ReactiveFormsModule } from '@angular/forms'
 import { Notifier, ServerService } from '@app/core'
 import { formatICU } from '@app/helpers'
+import { REGISTRATION_MODERATION_COMMENT_VALIDATOR } from '@app/shared/form-validators/user-validators'
 import { FormReactive } from '@app/shared/shared-forms/form-reactive'
 import { FormReactiveService } from '@app/shared/shared-forms/form-reactive.service'
 import { AlertComponent } from '@app/shared/shared-main/common/alert.component'
 import { NgbModal, NgbModalRef } from '@ng-bootstrap/ng-bootstrap'
 import { arrayify } from '@peertube/peertube-core-utils'
-import { UserRegistration } from '@peertube/peertube-models'
+import { UserRegistration, UserRegistrationState } from '@peertube/peertube-models'
 import { from } from 'rxjs'
 import { concatMap, toArray } from 'rxjs/operators'
 import { PeertubeCheckboxComponent } from '../../../shared/shared-forms/peertube-checkbox.component'
@@ -37,11 +38,13 @@ export class ProcessRegistrationModalComponent extends FormReactive implements O
 
   private openedModal: NgbModalRef
   private processMode: 'accept' | 'reject'
+  private initialModerationComment = ''
 
   ngOnInit () {
     this.buildForm({
       moderationResponse: REGISTRATION_MODERATION_RESPONSE_VALIDATOR,
-      preventEmailDelivery: null
+      preventEmailDelivery: null,
+      moderationComment: REGISTRATION_MODERATION_COMMENT_VALIDATOR
     })
   }
 
@@ -64,6 +67,12 @@ export class ProcessRegistrationModalComponent extends FormReactive implements O
       this.form.get('preventEmailDelivery').enable()
       this.form.patchValue({ preventEmailDelivery: this.hasUnverifiedEmails() })
     }
+
+    this.initialModerationComment = this.hasMultipleRegistrations() || this.isRejectedRegistrationAccept()
+      ? ''
+      : this.registration.moderationComment || ''
+
+    this.form.patchValue({ moderationComment: this.initialModerationComment })
 
     this.openedModal = this.modalService.open(this.modal(), { centered: true })
   }
@@ -120,9 +129,31 @@ export class ProcessRegistrationModalComponent extends FormReactive implements O
     return this.form.get('preventEmailDelivery').value === true
   }
 
+  hasRejectedRegistrations () {
+    return this.registrations.some(registration => registration.state.id === UserRegistrationState.REJECTED)
+  }
+
+  willSendEmail () {
+    return this.isEmailEnabled() && !this.isEmailDeliveryPrevented()
+  }
+
+  isRejectedRegistrationAccept () {
+    return this.isAccept() && !this.hasMultipleRegistrations() && this.registration.state.id === UserRegistrationState.REJECTED
+  }
+
+  private getModerationComment () {
+    const moderationComment: string = this.form.value.moderationComment || ''
+
+    // Keep existing internal notes if the field has not been modified (an empty string removes the note)
+    if (moderationComment === this.initialModerationComment) return undefined
+
+    return moderationComment
+  }
+
   private acceptRegistration () {
     const moderationResponse = this.form.value.moderationResponse
     const preventEmailDelivery = this.form.value.preventEmailDelivery
+    const moderationComment = this.getModerationComment()
 
     from(this.registrations)
       .pipe(
@@ -130,7 +161,8 @@ export class ProcessRegistrationModalComponent extends FormReactive implements O
           this.registrationService.acceptRegistration({
             registration,
             moderationResponse,
-            preventEmailDelivery
+            preventEmailDelivery,
+            moderationComment
           })
         ),
         toArray()
@@ -155,6 +187,7 @@ export class ProcessRegistrationModalComponent extends FormReactive implements O
   private rejectRegistration () {
     const moderationResponse = this.form.value.moderationResponse
     const preventEmailDelivery = this.form.value.preventEmailDelivery
+    const moderationComment = this.getModerationComment()
 
     from(this.registrations)
       .pipe(
@@ -162,7 +195,8 @@ export class ProcessRegistrationModalComponent extends FormReactive implements O
           this.registrationService.rejectRegistration({
             registration,
             moderationResponse,
-            preventEmailDelivery
+            preventEmailDelivery,
+            moderationComment
           })
         ),
         toArray()

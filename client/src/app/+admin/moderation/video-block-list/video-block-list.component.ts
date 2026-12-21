@@ -8,7 +8,7 @@ import { VideoService } from '@app/shared/shared-main/video/video.service'
 import { AccountBlockBadgeInput } from '@app/shared/shared-moderation/account-block-badges.component'
 import { BlocklistService } from '@app/shared/shared-moderation/blocklist.service'
 import { buildMuteHostsLabel } from '@app/shared/shared-moderation/mute-labels'
-import { VideoBlockInternalNoteModalComponent } from '@app/shared/shared-moderation/video-block-internal-note-modal.component'
+import { ModerationCommentModalComponent } from '@app/shared/shared-moderation/moderation-comment-modal.component'
 import { VideoBlockService } from '@app/shared/shared-moderation/video-block.service'
 import { PrivacyBadgeComponent } from '@app/shared/shared-video/privacy-badge.component'
 import { NgbTooltipModule } from '@ng-bootstrap/ng-bootstrap'
@@ -51,7 +51,7 @@ type VideoBlacklist = VideoBlacklistServer & { reasonHtml?: SafeHtml }
     NumberFormatterPipe,
     PrivacyBadgeComponent,
     NgbTooltipModule,
-    VideoBlockInternalNoteModalComponent,
+    ModerationCommentModalComponent,
     Nl2BrPipe
   ]
 })
@@ -67,7 +67,7 @@ export class VideoBlockListComponent implements OnInit {
   private videoService = inject(VideoService)
 
   readonly table = viewChild<TableComponent<VideoBlacklist, DataLoaderParameter>>('table')
-  readonly internalNoteModal = viewChild<VideoBlockInternalNoteModalComponent>('internalNoteModal')
+  readonly internalNoteModal = viewChild<ModerationCommentModalComponent>('internalNoteModal')
 
   blocklistTypeFilter: VideoBlacklistType_Type
 
@@ -120,7 +120,7 @@ export class VideoBlockListComponent implements OnInit {
         },
         {
           label: () => $localize`Set internal note...`,
-          handler: entries => this.internalNoteModal().openModal(entries),
+          handler: entries => this.openInternalNoteModal(entries),
           enableBulk: true
         }
       ],
@@ -316,6 +316,14 @@ export class VideoBlockListComponent implements OnInit {
 
         error: err => this.notifier.handleError(err)
       })
+  }
+
+  openInternalNoteModal (entries: VideoBlacklist[]) {
+    this.internalNoteModal().openModal({
+      currentComments: entries.map(e => e.internalNote),
+      save: internalNote =>
+        this.videoBlocklistService.updateBlocks(entries.map(e => ({ videoId: e.video.id, internalNote: internalNote || null })))
+    })
   }
 
   getVideoEmbed (entry: VideoBlacklist) {

@@ -162,3 +162,11 @@ function buildDisplayNameValidator (required: boolean) {
 
   return control
 }
+
+export const REGISTRATION_MODERATION_COMMENT_VALIDATOR: BuildFormValidator = {
+  VALIDATORS: [ Validators.minLength(2), Validators.maxLength(3000) ],
+  MESSAGES: {
+    minlength: $localize`Internal note must be at least 2 characters long.`,
+    maxlength: $localize`Internal note cannot be more than 3000 characters long.`
+  }
+}

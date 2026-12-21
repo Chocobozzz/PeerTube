@@ -4,6 +4,7 @@ import { RouterLink } from '@angular/router'
 import { ConfirmService, MarkdownService, Notifier, ServerService } from '@app/core'
 import { formatICU } from '@app/helpers'
 import { AdvancedFilterDef } from '@app/shared/shared-forms/advanced-input-filter.component'
+import { ModerationCommentModalComponent } from '@app/shared/shared-moderation/moderation-comment-modal.component'
 import { buildDropdownSimpleAndBulkActions } from '@app/shared/shared-main/buttons/action-dropdown-helpers'
 import { PTDatePipe } from '@app/shared/shared-main/common/date.pipe'
 import { NgbTooltip } from '@ng-bootstrap/ng-bootstrap'
@@ -22,8 +23,22 @@ import { UserEmailInfoComponent } from '../../shared/user-email-info.component'
 import { AdminRegistrationService } from './admin-registration.service'
 import { ProcessRegistrationModalComponent } from './process-registration-modal.component'
 
-type UserRegistration = UserRegistrationServer & { registrationReasonHTML?: SafeHtml, moderationResponseHTML?: SafeHtml }
-type ColumnName = 'account' | 'email' | 'channel' | 'registrationReason' | 'state' | 'moderationResponse' | 'createdAt'
+type UserRegistration = UserRegistrationServer & {
+  registrationReasonHTML?: SafeHtml
+  moderationResponseHTML?: SafeHtml
+  moderationCommentHTML?: SafeHtml
+}
+type ColumnName =
+  | 'account'
+  | 'email'
+  | 'channel'
+  | 'registrationReason'
+  | 'state'
+  | 'moderationResponse'
+  | 'moderationEmailSent'
+  | 'moderationComment'
+  | 'createdAt'
+  | 'processedAt'
 type DataLoaderParameter = Parameters<RegistrationListComponent['_dataLoader']>[0]
 
 @Component({
@@ -38,6 +53,7 @@ type DataLoaderParameter = Parameters<RegistrationListComponent['_dataLoader']>[
     NgbTooltip,
     UserEmailInfoComponent,
     ProcessRegistrationModalComponent,
+    ModerationCommentModalComponent,
     PTDatePipe,
     NumberFormatterPipe,
     TableComponent
@@ -52,6 +68,7 @@ export class RegistrationListComponent implements OnInit {
   private adminRegistrationService = inject(AdminRegistrationService)
 
   readonly processRegistrationModal = viewChild<ProcessRegistrationModalComponent>('processRegistrationModal')
+  readonly moderationCommentModal = viewChild<ModerationCommentModalComponent>('moderationCommentModal')
   readonly table = viewChild<TableComponent<UserRegistration, DataLoaderOptionsBase, ColumnName>>('table')
 
   registrationActions: DropdownAction<UserRegistration>[][] = []
@@ -66,7 +83,10 @@ export class RegistrationListComponent implements OnInit {
     { id: 'registrationReason', label: $localize`Registration reason`, sortable: false },
     { id: 'state', label: $localize`State`, sortable: true },
     { id: 'moderationResponse', label: $localize`Moderation response`, sortable: false },
-    { id: 'createdAt', label: $localize`Requested on`, sortable: true }
+    { id: 'moderationEmailSent', label: $localize`Email sent`, sortable: false },
+    { id: 'moderationComment', label: $localize`Internal note`, sortable: false },
+    { id: 'createdAt', label: $localize`Requested on`, sortable: true },
+    { id: 'processedAt', label: $localize`Processed on`, sortable: true }
   ]
 
   dataLoader: typeof this._dataLoader
@@ -95,13 +115,21 @@ export class RegistrationListComponent implements OnInit {
         {
           label: () => $localize`Accept and create account...`,
           handler: registrations => this.openRegistrationRequestProcessModal(registrations, 'accept'),
-          isDisplayed: registration => registration.state.id === UserRegistrationState.PENDING,
+          isDisplayed: registration =>
+            registration.state.id === UserRegistrationState.PENDING || registration.state.id === UserRegistrationState.REJECTED,
           enableBulk: true
         },
         {
           label: () => $localize`Reject registration...`,
           handler: registrations => this.openRegistrationRequestProcessModal(registrations, 'reject'),
           isDisplayed: registration => registration.state.id === UserRegistrationState.PENDING,
+          enableBulk: true
+        }
+      ],
+      [
+        {
+          label: () => $localize`Set internal note...`,
+          handler: registrations => this.openModerationCommentModal(registrations),
           enableBulk: true
         }
       ],
@@ -133,8 +161,22 @@ export class RegistrationListComponent implements OnInit {
     return registration.state.id === UserRegistrationState.REJECTED
   }
 
+  openModerationCommentModal (registrations: UserRegistration[]) {
+    this.moderationCommentModal().openModal({
+      currentComments: registrations.map(r => r.moderationComment),
+      save: moderationComment => this.adminRegistrationService.updateRegistrations(registrations, { moderationComment })
+    })
+  }
+
   onRegistrationProcessed () {
     this.table().loadData()
+  }
+
+  getPreviousRejectionsLabel (registration: UserRegistration) {
+    return formatICU(
+      $localize`{count, plural, =1 {Previously rejected once} other {Previously rejected {count} times}}`,
+      { count: registration.previousRejections.length }
+    )
   }
 
   getStateFilterTitle (stateLabel: string) {
@@ -154,6 +196,7 @@ export class RegistrationListComponent implements OnInit {
           for (const registration of resultList.data) {
             registration.registrationReasonHTML = await this.toHtml(registration.registrationReason)
             registration.moderationResponseHTML = await this.toHtml(registration.moderationResponse)
+            registration.moderationCommentHTML = await this.toHtml(registration.moderationComment)
           }
 
           return resultList

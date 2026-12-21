@@ -173,5 +173,5 @@
   </ng-template>
 </my-table>
 
-<my-moderation-comment-modal #moderationCommentModal (commentUpdated)="onModerationCommentUpdated()"></my-moderation-comment-modal>
+<my-moderation-comment-modal #moderationCommentModal kind="abuse" (commentUpdated)="onModerationCommentUpdated()"></my-moderation-comment-modal>
 <my-abuse-message-modal #abuseMessagesModal [isAdminView]="isAdminView()" (countMessagesUpdated)="onCountMessagesUpdated($event)"></my-abuse-message-modal>

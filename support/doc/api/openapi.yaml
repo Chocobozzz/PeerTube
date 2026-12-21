@@ -3260,6 +3260,10 @@ paths:
           - admin
           - moderator
       summary: Accept registration
+      description: |
+        Accept a pending registration, or a registration that has previously been rejected.
+        Creates the user, its account and its channel.
+        The moderation response, internal note and email status of a rejected registration are moved to `previousRejections`.
       operationId: acceptRegistration
       tags:
         - Register
@@ -3273,6 +3277,8 @@ paths:
       responses:
         '204':
           description: successful operation
+        '409':
+          description: the registration is already accepted, or a user, account or channel with the same name or email already exists
 
   /api/v1/users/registrations/{registrationId}/reject:
     post:
@@ -3281,6 +3287,7 @@ paths:
           - admin
           - moderator
       summary: Reject registration
+      description: Reject a pending registration
       operationId: rejectRegistration
       tags:
         - Register
@@ -3294,8 +3301,31 @@ paths:
       responses:
         '204':
           description: successful operation
+        '409':
+          description: the registration is already accepted or rejected
 
   /api/v1/users/registrations/{registrationId}:
+    put:
+      security:
+        - OAuth2:
+          - admin
+          - moderator
+      summary: Update registration
+      description: '**PeerTube >= 9.1** Update the internal moderation comment of the registration'
+      operationId: updateRegistration
+      tags:
+        - Register
+      parameters:
+        - $ref: '#/components/parameters/registrationId'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserRegistrationUpdate'
+      responses:
+        '204':
+          description: successful operation
+
     delete:
       security:
         - OAuth2:
@@ -3340,6 +3370,8 @@ paths:
             - createdAt
             - state
             - -state
+            - processedAt
+            - -processedAt
         - name: stateOneOf
           in: query
           required: false
@@ -14362,12 +14394,29 @@ components:
       properties:
         moderationResponse:
           type: string
-          description: Moderation response to send to the user
+          nullable: true
+          minLength: 2
+          maxLength: 3000
+          description: Optional moderation response sent to the user
         preventEmailDelivery:
           type: boolean
           description: Set it to true if you don't want PeerTube to send an email to the user
-      required:
-        - moderationResponse
+        moderationComment:
+          type: string
+          nullable: true
+          minLength: 2
+          maxLength: 3000
+          description: '**PeerTube >= 9.1** Internal note, only visible by moderators. Empty string or `null` to remove it'
+
+    UserRegistrationUpdate:
+      type: object
+      properties:
+        moderationComment:
+          type: string
+          nullable: true
+          minLength: 2
+          maxLength: 3000
+          description: Internal note, only visible by moderators. Empty string or `null` to remove it
 
     AuditLogAction:
       type: string
@@ -14512,6 +14561,35 @@ components:
         - 3
       description: 'The ownership change state (Pending = `1`, Rejected = `2`, Accepted = `3`)'
 
+    UserRegistrationPreviousRejection:
+      properties:
+        username:
+          type: string
+        email:
+          type: string
+          format: email
+        channelHandle:
+          type: string
+          nullable: true
+        registrationReason:
+          type: string
+        moderationResponse:
+          type: string
+          nullable: true
+        moderationComment:
+          type: string
+          nullable: true
+        moderationEmailSent:
+          type: boolean
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        processedAt:
+          type: string
+          format: date-time
+          nullable: true
+
     UserRegistration:
       properties:
         id:
@@ -14528,6 +14606,10 @@ components:
         moderationResponse:
           type: string
           nullable: true
+        moderationComment:
+          type: string
+          nullable: true
+          description: '**PeerTube >= 9.1** Internal note, only visible by moderators'
         username:
           type: string
         email:
@@ -14541,12 +14623,31 @@ components:
           type: string
         channelDisplayName:
           type: string
+        moderationEmailSent:
+          type: boolean
+          nullable: true
+          description: |
+            **PeerTube >= 9.1** Whether an email has been queued to inform the user that the registration has been accepted or rejected.
+            `null` if the registration has not been processed yet, or has been processed before PeerTube 9.1
         createdAt:
           type: string
           format: date-time
         updatedAt:
           type: string
           format: date-time
+        processedAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: |
+            **PeerTube >= 9.1** Date the registration was accepted or rejected
+        previousRejections:
+          type: array
+          description: |
+            **PeerTube >= 9.1** Rejected registrations of the same username or email, deleted when the user requested this registration,
+            and the rejection of this registration if it has been accepted afterwards. Most recent first
+          items:
+            $ref: '#/components/schemas/UserRegistrationPreviousRejection'
         user:
           type: object
           nullable: true

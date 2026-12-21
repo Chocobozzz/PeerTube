@@ -16,6 +16,10 @@ export function isRegistrationModerationResponseValid (value: string) {
   return exists(value) && validator.default.isLength(value, USER_REGISTRATIONS_CONSTRAINTS_FIELDS.MODERATOR_MESSAGE)
 }
 
+export function isRegistrationModerationCommentValid (value: string) {
+  return exists(value) && validator.default.isLength(value, USER_REGISTRATIONS_CONSTRAINTS_FIELDS.MODERATION_COMMENT)
+}
+
 export function isRegistrationReasonValid (value: string) {
   return exists(value) && validator.default.isLength(value, USER_REGISTRATIONS_CONSTRAINTS_FIELDS.REASON_MESSAGE)
 }

@@ -68,7 +68,7 @@ import { buildInstanceHost, buildRemoteHttpScheme, buildRemoteWsScheme } from '.
 
 // ---------------------------------------------------------------------------
 
-export const LAST_MIGRATION_VERSION = 1220
+export const LAST_MIGRATION_VERSION = 1225
 
 // ---------------------------------------------------------------------------
 
@@ -157,7 +157,7 @@ export const SORTABLE_COLUMNS = {
   ACCOUNT_FOLLOWERS: [ 'createdAt' ],
   CHANNEL_FOLLOWERS: [ 'createdAt' ],
 
-  USER_REGISTRATIONS: [ 'createdAt', 'state' ],
+  USER_REGISTRATIONS: [ 'createdAt', 'state', 'processedAt' ],
 
   AUDIT_LOGS: [ 'createdAt' ],
 
@@ -546,7 +546,8 @@ export const CONSTRAINTS_FIELDS = {
   },
   USER_REGISTRATIONS: {
     REASON_MESSAGE: { min: 2, max: 3000 }, // Length
-    MODERATOR_MESSAGE: { min: 2, max: 3000 } // Length
+    MODERATOR_MESSAGE: { min: 2, max: 3000 }, // Length
+    MODERATION_COMMENT: { min: 2, max: 3000 } // Length
   },
   VIDEO_BLACKLIST: {
     REASON: { min: 2, max: 300 }, // Length
@@ -883,6 +884,8 @@ export const ABUSE_STATES: { [id in AbuseStateType]: string } = {
 
 // Reason of a remote abuse without a valid report comment
 export const REMOTE_ABUSE_DEFAULT_REASON = 'No reason provided'
+
+export const USER_REGISTRATION_MAX_PREVIOUS_REJECTIONS = 10
 
 export const USER_REGISTRATION_STATES: { [id in UserRegistrationStateType]: string } = {
   [UserRegistrationState.PENDING]: 'Pending',

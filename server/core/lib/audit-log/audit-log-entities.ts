@@ -423,6 +423,8 @@ export function buildRegistrationAuditEntity (registration: {
   emailVerified: boolean
   registrationReason: string
   moderationResponse: string
+  moderationComment: string
+  moderationEmailSent: boolean
   accountDisplayName: string
   channelHandle: string
   channelDisplayName: string
@@ -436,6 +438,8 @@ export function buildRegistrationAuditEntity (registration: {
     emailVerified: registration.emailVerified,
     registrationReason: registration.registrationReason,
     moderationResponse: registration.moderationResponse,
+    moderationComment: registration.moderationComment,
+    moderationEmailSent: registration.moderationEmailSent,
     accountDisplayName: registration.accountDisplayName,
     channelHandle: registration.channelHandle,
     channelDisplayName: registration.channelDisplayName,

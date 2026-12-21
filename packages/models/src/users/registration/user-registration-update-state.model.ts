@@ -1,4 +1,6 @@
 export interface UserRegistrationUpdateState {
-  moderationResponse: string
+  moderationResponse?: string
   preventEmailDelivery?: boolean
+
+  moderationComment?: string
 }

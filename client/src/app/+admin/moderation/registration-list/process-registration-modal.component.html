@@ -43,6 +43,16 @@
             }
           </p>
 
+          @if (hasRejectedRegistrations()) {
+            <p i18n>
+              @if (hasMultipleRegistrations()) {
+                Some of these registrations have previously been rejected.
+              } @else {
+                This registration has previously been rejected.
+              }
+            </p>
+          }
+
           @if (isEmailEnabled()) {
             @if (hasUnverifiedEmails()) {
               <ng-container *ngTemplateOutlet="unverifiedEmailsMessage"></ng-container>
@@ -53,10 +63,9 @@
             } @else {
               <p i18n>
                 @if (hasMultipleRegistrations()) {
-                  An email will be sent to each user explaining its account has been created with the moderation response you'll write below.
+                  An email will be sent to each user explaining its account has been created, with the message you can write below.
                 } @else {
-                  An email will be sent to <em>{{ registration.email }}</em> explaining its account has been created with the moderation response you'll write
-                  below.
+                  An email will be sent to <em>{{ registration.email }}</em> explaining its account has been created, with the message you can write below.
                 }
               </p>
             }
@@ -76,11 +85,11 @@
             } @else {
               <p i18n>
                 @if (hasMultipleRegistrations()) {
-                  An email will be sent to each user explaining its registration request has been <strong>rejected</strong> with the moderation response you'll
-                  write below.
+                  An email will be sent to each user explaining its registration request has been <strong>rejected</strong>, with the message you can write
+                  below.
                 } @else {
-                  An email will be sent to <em>{{ registration.email }}</em> explaining its registration request has been <strong>rejected</strong> with the
-                  moderation response you'll write below.
+                  An email will be sent to <em>{{ registration.email }}</em> explaining its registration request has been <strong>rejected</strong>, with the
+                  message you can write below.
                 }
               </p>
             }
@@ -93,7 +102,12 @@
       </div>
 
       <div class="form-group">
-        <label for="moderationResponse" i18n>Send a message to the user</label>
+        @if (willSendEmail()) {
+          <label for="moderationResponse" i18n>Message to the user (optional)</label>
+        } @else {
+          <label for="moderationResponse" i18n>Moderation response (optional)</label>
+          <div class="form-group-description" i18n>Not sent to the user, only visible by moderators.</div>
+        }
 
         <textarea
           formControlName="moderationResponse"
@@ -118,6 +132,33 @@
           i18n-labelText
           labelText="Prevent email from being sent to the user"
         ></my-peertube-checkbox>
+      </div>
+
+      <div class="form-group">
+        <label for="moderationComment" i18n>Internal note (optional)</label>
+        <div class="form-group-description">
+          @if (hasMultipleRegistrations()) {
+            <ng-container i18n>Only visible by moderators. Leave empty to keep the existing internal notes.</ng-container>
+          } @else if (isRejectedRegistrationAccept()) {
+            <ng-container i18n>Only visible by moderators. The internal note of the rejection is kept in the registration history.</ng-container>
+          } @else {
+            <ng-container i18n>Only visible by moderators, to keep track of your decision. Clear it to remove the existing internal note.</ng-container>
+          }
+        </div>
+
+        <textarea
+          formControlName="moderationComment"
+          name="moderationComment"
+          id="moderationComment"
+          [ngClass]="{ 'input-error': formErrors['moderationComment'] }"
+          class="form-control"
+        ></textarea>
+
+        @if (formErrors.moderationComment) {
+          <div class="form-error" role="alert">
+            {{ formErrors.moderationComment }}
+          </div>
+        }
       </div>
     </div>
 

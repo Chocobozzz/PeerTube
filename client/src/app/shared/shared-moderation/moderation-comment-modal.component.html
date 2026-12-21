@@ -1,0 +1,42 @@
+<ng-template #modal>
+  <div class="modal-header">
+    <h4 class="modal-title">{{ getWording().title(count) }}</h4>
+
+    <button class="border-0 p-0" title="Close this modal" i18n-title (click)="hide()">
+      <my-global-icon iconName="cross"></my-global-icon>
+    </button>
+  </div>
+
+  <form novalidate [formGroup]="form" (ngSubmit)="updateComment()">
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="visually-hidden" for="moderationComment">{{ getWording().label }}</label>
+        @if (getWording().description; as description) {
+          <div class="form-group-description">{{ description(count) }}</div>
+        }
+
+        <textarea
+          formControlName="moderationComment"
+          ngbAutofocus
+          id="moderationComment"
+          name="moderationComment"
+          [attr.placeholder]="getWording().placeholder"
+          [ngClass]="{ 'input-error': formErrors['moderationComment'] }"
+          class="form-control"
+        ></textarea>
+
+        @if (formErrors.moderationComment) {
+          <div class="form-error" role="alert">
+            {{ formErrors.moderationComment }}
+          </div>
+        }
+      </div>
+    </div>
+
+    <div class="modal-footer inputs">
+      <input type="button" role="button" i18n-value value="Cancel" class="peertube-button secondary-button" (click)="hide()" (key.enter)="hide()">
+
+      <input type="submit" [value]="getWording().submit(count)" class="peertube-button primary-button" [disabled]="!form.valid || saving">
+    </div>
+  </form>
+</ng-template>

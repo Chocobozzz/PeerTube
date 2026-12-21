@@ -1,7 +1,14 @@
 import { pick } from '@peertube/peertube-core-utils'
-import { HttpStatusCode, UserRegister, UserRegistrationRequest, UserRegistrationState } from '@peertube/peertube-models'
+import {
+  HttpStatusCode,
+  UserRegister,
+  UserRegistrationRequest,
+  UserRegistrationState,
+  UserRegistrationStateType
+} from '@peertube/peertube-models'
 import { exists, isBooleanValid, isIdValid, toArray, toBooleanOrNull } from '@server/helpers/custom-validators/misc.js'
 import {
+  isRegistrationModerationCommentValid,
   isRegistrationModerationResponseValid,
   isRegistrationReasonValid,
   isRegistrationStateArrayValid
@@ -130,28 +137,73 @@ const ensureUserRegistrationAllowedForIP = [
 
 // ---------------------------------------------------------------------------
 
-const acceptOrRejectRegistrationValidator = [
+function processRegistrationValidatorFactory (mode: 'accept' | 'reject') {
+  return [
+    param('registrationId')
+      .custom(isIdValid),
+
+    body('moderationResponse')
+      .optional({ values: 'falsy' })
+      .custom(isRegistrationModerationResponseValid),
+
+    body('preventEmailDelivery')
+      .optional()
+      .customSanitizer(toBooleanOrNull)
+      .custom(isBooleanValid).withMessage('Should have preventEmailDelivery boolean'),
+
+    ...buildModerationCommentValidator(),
+
+    async (req: express.Request, res: express.Response, next: express.NextFunction) => {
+      if (areValidationErrors(req, res)) return
+      if (!await checkRegistrationIdExist(req.params.registrationId, res)) return
+
+      const registration = res.locals.userRegistration
+
+      // A rejected registration can still be accepted, if moderators made a mistake
+      const allowedStates: UserRegistrationStateType[] = mode === 'accept'
+        ? [ UserRegistrationState.PENDING, UserRegistrationState.REJECTED ]
+        : [ UserRegistrationState.PENDING ]
+
+      if (!allowedStates.includes(registration.state)) {
+        return res.fail({
+          status: HttpStatusCode.CONFLICT_409,
+          message: mode === 'accept'
+            ? req.t('This registration is already accepted.')
+            : req.t('This registration is already accepted or rejected.')
+        })
+      }
+
+      if (mode === 'accept') {
+        // A user or a channel may have been created with the same name since the registration request
+        if (!await checkUsernameOrEmailDoNotAlreadyExist({ username: registration.username, email: registration.email, req, res })) return
+
+        if (registration.channelHandle && await loadReservedActorName(registration.channelHandle)) {
+          return res.fail({
+            status: HttpStatusCode.CONFLICT_409,
+            message: req.t('Channel with name {name} already exists.', { name: registration.channelHandle })
+          })
+        }
+      }
+
+      return next()
+    }
+  ]
+}
+
+const acceptRegistrationValidator = processRegistrationValidatorFactory('accept')
+const rejectRegistrationValidator = processRegistrationValidatorFactory('reject')
+
+// ---------------------------------------------------------------------------
+
+const updateRegistrationValidator = [
   param('registrationId')
     .custom(isIdValid),
 
-  body('moderationResponse')
-    .custom(isRegistrationModerationResponseValid),
-
-  body('preventEmailDelivery')
-    .optional()
-    .customSanitizer(toBooleanOrNull)
-    .custom(isBooleanValid).withMessage('Should have preventEmailDelivery boolean'),
+  ...buildModerationCommentValidator(),
 
   async (req: express.Request, res: express.Response, next: express.NextFunction) => {
     if (areValidationErrors(req, res)) return
     if (!await checkRegistrationIdExist(req.params.registrationId, res)) return
-
-    if (res.locals.userRegistration.state !== UserRegistrationState.PENDING) {
-      return res.fail({
-        status: HttpStatusCode.CONFLICT_409,
-        message: req.t('This registration is already accepted or rejected.')
-      })
-    }
 
     return next()
   }
@@ -193,17 +245,28 @@ const listRegistrationsValidator = [
 // ---------------------------------------------------------------------------
 
 export {
-  acceptOrRejectRegistrationValidator,
+  acceptRegistrationValidator,
   determineSignupMode,
   ensureUserRegistrationAllowedFactory,
   ensureUserRegistrationAllowedForIP,
   getRegistrationValidator,
   listRegistrationsValidator,
+  rejectRegistrationValidator,
+  updateRegistrationValidator,
   usersRegistrationValidator,
   usersRequestRegistrationValidator
 }
 
 // ---------------------------------------------------------------------------
+
+function buildModerationCommentValidator () {
+  return [
+    body('moderationComment')
+      .optional()
+      .customSanitizer(value => value === '' ? null : value) // Empty string or null removes the comment
+      .custom(value => value === null || isRegistrationModerationCommentValid(value))
+  ]
+}
 
 function usersCommonRegistrationValidatorFactory (additionalValidationChain: ValidationChain[] = []) {
   return [

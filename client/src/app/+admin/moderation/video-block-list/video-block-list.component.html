@@ -106,5 +106,5 @@
   </ng-template>
 </my-table>
 
-<my-video-block-internal-note-modal #internalNoteModal (internalNoteUpdated)="table.loadData()"></my-video-block-internal-note-modal>
+<my-moderation-comment-modal #internalNoteModal kind="video-block" (commentUpdated)="table.loadData()"></my-moderation-comment-modal>
 

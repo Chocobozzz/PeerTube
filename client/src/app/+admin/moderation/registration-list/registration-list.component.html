@@ -61,6 +61,12 @@
             <my-global-icon iconName="cross"></my-global-icon>
           </a>
         }
+
+        @if (registration.previousRejections.length !== 0) {
+          <span class="pt-badge badge-yellow ms-1" [title]="getPreviousRejectionsLabel(registration)">
+            {{ getPreviousRejectionsLabel(registration) }}
+          </span>
+        }
       </td>
     }
 
@@ -70,8 +76,32 @@
       </td>
     }
 
+    @if (table.isColumnDisplayed('moderationEmailSent')) {
+      <td>
+        @if (registration.moderationEmailSent === true) {
+          <span class="pt-badge badge-green" i18n>Yes</span>
+        } @else if (registration.moderationEmailSent === false) {
+          <span class="pt-badge badge-grey" i18n>No</span>
+        }
+      </td>
+    }
+
+    @if (table.isColumnDisplayed('moderationComment')) {
+      <td class="max-width-300px ellipsis" container="body" placement="left auto" [ngbTooltip]="registration.moderationComment">
+        {{ registration.moderationComment }}
+      </td>
+    }
+
     @if (table.isColumnDisplayed('createdAt')) {
       <td>{{ registration.createdAt | ptDate: 'short'  }}</td>
+    }
+
+    @if (table.isColumnDisplayed('processedAt')) {
+      <td>
+        @if (registration.processedAt) {
+          {{ registration.processedAt | ptDate: 'short' }}
+        }
+      </td>
     }
   </ng-template>
 
@@ -96,6 +126,57 @@
             <span class="moderation-expanded-text" [innerHTML]="registration.moderationResponseHTML"></span>
           </div>
         }
+
+        @if (registration.moderationComment) {
+          <div class="d-flex">
+            <span class="moderation-expanded-label" i18n>Internal note:</span>
+            <span class="moderation-expanded-text" [innerHTML]="registration.moderationCommentHTML"></span>
+          </div>
+        }
+
+        @if (registration.moderationEmailSent === true) {
+          <div class="d-flex">
+            <span class="moderation-expanded-label" i18n>Email:</span>
+            <span class="moderation-expanded-text" i18n>An email has been sent to the user</span>
+          </div>
+        } @else if (registration.moderationEmailSent === false) {
+          <div class="d-flex">
+            <span class="moderation-expanded-label" i18n>Email:</span>
+            <span class="moderation-expanded-text" i18n>No email has been sent to the user</span>
+          </div>
+        }
+
+        @for (rejection of registration.previousRejections; track $index) {
+          <div class="previous-rejection">
+            <strong i18n>Previous rejection of {{ rejection.username }} ({{ rejection.email }}), requested on {{ rejection.createdAt | ptDate: 'short' }}</strong>
+
+            <div class="d-flex">
+              <span class="moderation-expanded-label" i18n>Registration reason:</span>
+              <span class="moderation-expanded-text">{{ rejection.registrationReason }}</span>
+            </div>
+
+            @if (rejection.moderationResponse) {
+              <div class="d-flex">
+                <span class="moderation-expanded-label" i18n>Moderation response:</span>
+                <span class="moderation-expanded-text">{{ rejection.moderationResponse }}</span>
+              </div>
+            }
+
+            @if (rejection.moderationComment) {
+              <div class="d-flex">
+                <span class="moderation-expanded-label" i18n>Internal note:</span>
+                <span class="moderation-expanded-text">{{ rejection.moderationComment }}</span>
+              </div>
+            }
+
+            @if (rejection.processedAt) {
+              <div class="d-flex">
+                <span class="moderation-expanded-label" i18n>Rejected on:</span>
+                <span class="moderation-expanded-text">{{ rejection.processedAt | ptDate: 'short' }}</span>
+              </div>
+            }
+          </div>
+        }
       </div>
     </div>
   </ng-template>
@@ -110,3 +191,5 @@
 </my-table>
 
 <my-process-registration-modal #processRegistrationModal (registrationProcessed)="onRegistrationProcessed()"></my-process-registration-modal>
+
+<my-moderation-comment-modal #moderationCommentModal kind="registration" (commentUpdated)="onRegistrationProcessed()"></my-moderation-comment-modal>

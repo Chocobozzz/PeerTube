@@ -257,6 +257,10 @@ describe('Test registrations', function () {
           expect(data[0].emailVerified).to.be.null
 
           expect(data[0].moderationResponse).to.be.null
+          expect(data[0].moderationComment).to.be.null
+          expect(data[0].moderationEmailSent).to.be.null
+          expect(data[0].processedAt).to.be.null
+          expect(data[0].previousRejections).to.deep.equal([])
           expect(data[0].registrationReason).to.equal('registration reason 3')
           expect(data[0].state.id).to.equal(UserRegistrationState.PENDING)
           expect(data[0].state.label).to.equal('Pending')
@@ -392,6 +396,8 @@ describe('Test registrations', function () {
         expect(data[0].state.label).to.equal('Rejected')
 
         expect(data[0].moderationResponse).to.equal('I do not want id 4 on this instance')
+        expect(data[0].moderationEmailSent).to.be.true
+        expect(data[0].processedAt).to.exist
         expect(data[0].user).to.be.null
 
         expect(users.find(u => u.username === 'user4')).to.not.exist
@@ -403,6 +409,8 @@ describe('Test registrations', function () {
         expect(data[1].state.label).to.equal('Accepted')
 
         expect(data[1].moderationResponse).to.equal('Welcome id 2')
+        expect(data[1].moderationEmailSent).to.be.true
+        expect(data[1].processedAt).to.exist
         expect(data[1].user).to.exist
 
         const user2 = users.find(u => u.username === 'user2')
@@ -420,6 +428,23 @@ describe('Test registrations', function () {
         const user3 = users.find(u => u.username === 'user3')
         expect(data[2].user.id).to.equal(user3.id)
       }
+    })
+
+    it('Should sort registration requests by processed date, with pending registrations last', async function () {
+      await server.registrations.requestRegistration({ username: 'user_pending', registrationReason: 'tt' })
+
+      for (const sort of [ 'processedAt', '-processedAt' ]) {
+        const { data } = await server.registrations.list({ sort, count: 100 })
+
+        expect(data.map(r => r.username)).to.have.lengthOf(4)
+        expect(data[data.length - 1].username).to.equal('user_pending')
+
+        const firstUsername = sort === 'processedAt' ? 'user4' : 'user3'
+        expect(data[0].username).to.equal(firstUsername)
+      }
+
+      const { data } = await server.registrations.list({ search: 'user_pending' })
+      await server.registrations.delete({ id: data[0].id })
     })
 
     it('Should filter these registration requests', async function () {
@@ -486,6 +511,122 @@ describe('Test registrations', function () {
       })
 
       expect(filtered).to.have.lengthOf(0)
+
+      for (const id of [ id1, id2 ]) {
+        const { data } = await server.registrations.list({ count: 100 })
+        expect(data.find(r => r.id === id).moderationEmailSent).to.be.false
+      }
+    })
+
+    it('Should accept/reject registrations without a moderation response', async function () {
+      this.timeout(50000)
+
+      for (const username of [ 'user11', 'user12' ]) {
+        await server.registrations.requestRegistration({ username, email: username + '@example.com', registrationReason: 'tt' })
+      }
+
+      const { data } = await server.registrations.list({ search: 'user1', count: 100 })
+
+      await server.registrations.accept({ id: data.find(r => r.username === 'user11').id })
+      await server.registrations.reject({ id: data.find(r => r.username === 'user12').id, moderationResponse: '' })
+
+      await waitJobs([ server ])
+
+      {
+        const { data } = await server.registrations.list({ search: 'user1', count: 100 })
+
+        for (const username of [ 'user11', 'user12' ]) {
+          const registration = data.find(r => r.username === username)
+
+          expect(registration.moderationResponse).to.be.null
+          expect(registration.moderationEmailSent).to.be.true
+        }
+      }
+
+      {
+        const email = emails.find(e => e['to'][0]['address'] === 'user11@example.com')
+        expect(email['text']).to.contain('été acceptée')
+        expect(email['text']).to.not.contain('Les modérateurs vous ont envoyé')
+      }
+
+      {
+        const email = emails.find(e => e['to'][0]['address'] === 'user12@example.com')
+        expect(email['text']).to.contain('été rejetée')
+        expect(email['text']).to.not.contain('Les modérateurs vous ont envoyé')
+      }
+    })
+
+    it('Should accept a previously rejected registration', async function () {
+      this.timeout(50000)
+
+      await server.registrations.requestRegistration({
+        username: 'user13',
+        email: 'user13@example.com',
+        password: 'user13password',
+        registrationReason: 'tt',
+        channel: { name: 'user13_channel', displayName: 'user 13 channel' }
+      })
+
+      const { data } = await server.registrations.list({ search: 'user13' })
+      const id = data[0].id
+
+      await server.registrations.reject({ id, preventEmailDelivery: true, moderationComment: 'Looks like spam' })
+
+      const { data: [ rejected ] } = await server.registrations.list({ search: 'user13' })
+      expect(rejected.state.id).to.equal(UserRegistrationState.REJECTED)
+      expect(rejected.moderationEmailSent).to.be.false
+      expect(rejected.moderationComment).to.equal('Looks like spam')
+
+      await server.registrations.accept({ id, moderationResponse: 'Sorry, our mistake' })
+      await waitJobs([ server ])
+
+      const { data: [ accepted ] } = await server.registrations.list({ search: 'user13' })
+      expect(accepted.id).to.equal(id)
+      expect(accepted.state.id).to.equal(UserRegistrationState.ACCEPTED)
+      expect(accepted.moderationResponse).to.equal('Sorry, our mistake')
+      expect(accepted.moderationEmailSent).to.be.true
+      expect(accepted.moderationComment).to.be.null
+      expect(new Date(accepted.processedAt).getTime()).to.be.above(new Date(rejected.processedAt).getTime())
+      expect(accepted.user).to.exist
+
+      // The rejection is kept in the history
+      expect(accepted.previousRejections).to.have.lengthOf(1)
+
+      const previous = accepted.previousRejections[0]
+      expect(previous.username).to.equal('user13')
+      expect(previous.moderationResponse).to.be.null
+      expect(previous.moderationComment).to.equal('Looks like spam')
+      expect(previous.moderationEmailSent).to.be.false
+      expect(new Date(previous.processedAt).getTime()).to.equal(new Date(rejected.processedAt).getTime())
+
+      const token = await server.login.getAccessToken({ username: 'user13', password: 'user13password' })
+      const me = await server.users.getMyInfo({ token })
+      expect(me.videoChannels[0].name).to.equal('user13_channel')
+
+      const userEmails = emails.filter(e => e['to'][0]['address'] === 'user13@example.com')
+      expect(userEmails).to.have.lengthOf(1)
+      expect(userEmails[0]['text']).to.contain('été acceptée')
+      expect(userEmails[0]['text']).to.contain('Sorry, our mistake')
+      expect(userEmails[0]['text']).to.contain('Les modérateurs vous ont envoyé')
+      expect(userEmails[0]['text']).to.not.contain('Looks like spam')
+    })
+
+    it('Should update the moderation comment of a registration', async function () {
+      const { data: [ { id } ] } = await server.registrations.list({ search: 'user13' })
+
+      await server.registrations.update({ id, moderationComment: 'Not spam, our mistake' })
+
+      {
+        const { data: [ registration ] } = await server.registrations.list({ search: 'user13' })
+        expect(registration.moderationComment).to.equal('Not spam, our mistake')
+      }
+
+      await server.registrations.update({ id, moderationComment: '' })
+
+      {
+        const { data: [ registration ] } = await server.registrations.list({ search: 'user13' })
+        expect(registration.moderationComment).to.be.null
+      }
     })
 
     it('Should request a registration without a channel, that will conflict with an already existing channel', async function () {
@@ -582,14 +723,14 @@ describe('Test registrations', function () {
     })
 
     it('Should not give the state of a rejected registration without its password', async function () {
-      await server.registrations.reject({ id: user9Id, moderationResponse: 'tt' })
+      await server.registrations.reject({ id: user9Id, moderationResponse: 'tt', moderationComment: 'first rejection' })
 
       await expectLoginCode({ username: 'user9', password: 'bad password' }, ServerErrorCode.INVALID_GRANT)
       await expectLoginCode({ username: 'user9', password: user9.password }, ServerErrorCode.ACCOUNT_APPROVAL_REJECTED)
     })
 
     it('Should request a registration that conflicts with a rejected registration, and delete the rejected one', async function () {
-      await server.registrations.requestRegistration({
+      const body = await server.registrations.requestRegistration({
         username: 'user9',
         email: 'USER9@example.com',
         password: 'user9newpassword',
@@ -603,12 +744,29 @@ describe('Test registrations', function () {
       const { data } = await server.registrations.list({ search: 'user9' })
       expect(data).to.have.lengthOf(1)
 
+      expect(data[0].previousRejections).to.have.lengthOf(1)
+
+      const previous = data[0].previousRejections[0]
+      expect(previous.username).to.equal('user9')
+      expect(previous.email).to.equal('user9@example.com')
+      expect(previous.channelHandle).to.equal('user9_channel')
+      expect(previous.registrationReason).to.equal('tt')
+      expect(previous.moderationResponse).to.equal('tt')
+      expect(previous.moderationComment).to.equal('first rejection')
+      expect(previous.moderationEmailSent).to.be.true
+      expect(previous.createdAt).to.exist
+      expect(previous.processedAt).to.exist
+      expect(previous).to.not.have.property('password')
+
       expect(data[0].id).to.not.equal(user9Id)
       expect(data[0].username).to.equal('user9')
       expect(data[0].email).to.equal('USER9@example.com')
       expect(data[0].channelHandle).to.equal('user9_channel')
       expect(data[0].registrationReason).to.equal('my new request')
       expect(data[0].state.id).to.equal(UserRegistrationState.PENDING)
+
+      expect(body).to.not.have.property('previousRejections')
+      expect(body).to.not.have.property('moderationComment')
 
       // Not the password of the deleted registration anymore
       await expectLoginCode({ username: 'user9', password: user9.password }, ServerErrorCode.INVALID_GRANT)
@@ -630,7 +788,38 @@ describe('Test registrations', function () {
 
       const { data } = await server.registrations.list({ count: 100 })
       expect(data.find(r => r.id === before[0].id)).to.not.exist
-      expect(data.find(r => r.username === 'user10').channelHandle).to.equal('user9_channel')
+
+      const user10 = data.find(r => r.username === 'user10')
+      expect(user10.channelHandle).to.equal('user9_channel')
+      // Another user: don't keep the history of user9 rejections
+      expect(user10.previousRejections).to.deep.equal([])
+    })
+
+    it('Should keep the history of multiple rejections of the same user', async function () {
+      async function requestAndReject (options: { username: string, email: string, moderationComment: string }) {
+        await server.registrations.requestRegistration({ ...options, registrationReason: 'tt' })
+
+        const { data } = await server.registrations.list({ search: options.username })
+        await server.registrations.reject({ id: data[0].id, moderationComment: options.moderationComment })
+      }
+
+      await requestAndReject({ username: 'user14', email: 'user14@example.com', moderationComment: 'rejection 1' })
+      // Same username
+      await requestAndReject({ username: 'user14', email: 'user14_other@example.com', moderationComment: 'rejection 2' })
+      // Same email
+      await server.registrations.requestRegistration({
+        username: 'user14_new',
+        email: 'USER14_other@example.com',
+        registrationReason: 'tt'
+      })
+
+      const { data } = await server.registrations.list({ search: 'user14' })
+      expect(data).to.have.lengthOf(1)
+      expect(data[0].username).to.equal('user14_new')
+
+      // Most recent first
+      expect(data[0].previousRejections.map(r => r.moderationComment)).to.deep.equal([ 'rejection 2', 'rejection 1' ])
+      expect(data[0].previousRejections.map(r => r.email)).to.deep.equal([ 'user14_other@example.com', 'user14@example.com' ])
     })
   })
 

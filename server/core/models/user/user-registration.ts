@@ -1,7 +1,12 @@
-import { buildLikeSearch } from '@server/models/shared/query.js'
-import { forceNumber } from '@peertube/peertube-core-utils'
-import { UserRegistration, UserRegistrationState, type UserRegistrationStateType } from '@peertube/peertube-models'
+import { forceNumber, omit } from '@peertube/peertube-core-utils'
 import {
+  UserRegistration,
+  UserRegistrationPreviousRejection,
+  UserRegistrationState,
+  type UserRegistrationStateType
+} from '@peertube/peertube-models'
+import {
+  isRegistrationModerationCommentValid,
   isRegistrationModerationResponseValid,
   isRegistrationReasonValid,
   isRegistrationStateValid
@@ -9,8 +14,9 @@ import {
 import { isVideoChannelDisplayNameValid } from '@server/helpers/custom-validators/video-channels.js'
 import { comparePassword, cryptPassword } from '@server/helpers/peertube-crypto.js'
 import { USER_REGISTRATION_STATES } from '@server/initializers/constants.js'
+import { buildLikeSearch } from '@server/models/shared/query.js'
 import { MRegistration, MRegistrationFormattable } from '@server/types/models/index.js'
-import { col, FindOptions, fn, Op, QueryTypes, Transaction, where, WhereOptions } from 'sequelize'
+import { col, FindOptions, fn, Op, OrderItem, QueryTypes, Transaction, where, WhereOptions } from 'sequelize'
 import {
   AllowNull,
   BeforeCreate,
@@ -25,7 +31,7 @@ import {
   UpdatedAt
 } from 'sequelize-typescript'
 import { isUserDisplayNameValid, isUserEmailVerifiedValid } from '../../helpers/custom-validators/users.js'
-import { getSort, parseAggregateResult, SequelizeModel, throwIfNotValid } from '../shared/index.js'
+import { buildSortDirectionAndField, getSort, parseAggregateResult, SequelizeModel, throwIfNotValid } from '../shared/index.js'
 import { UserModel } from './user.js'
 
 @Table({
@@ -66,6 +72,16 @@ export class UserRegistrationModel extends SequelizeModel<UserRegistrationModel>
   declare moderationResponse: string
 
   @AllowNull(true)
+  @Is('RegistrationModerationComment', value => throwIfNotValid(value, isRegistrationModerationCommentValid, 'moderation comment', true))
+  @Column(DataType.TEXT)
+  declare moderationComment: string
+
+  // Rejected registrations of the same user
+  @AllowNull(true)
+  @Column(DataType.JSONB)
+  declare previousRejections: UserRegistrationPreviousRejection[]
+
+  @AllowNull(true)
   @Column
   declare password: string
 
@@ -101,6 +117,11 @@ export class UserRegistrationModel extends SequelizeModel<UserRegistrationModel>
   @AllowNull(true)
   @Column
   declare processedAt: Date
+
+  // null if the registration has not been processed yet
+  @AllowNull(true)
+  @Column
+  declare moderationEmailSent: boolean
 
   @CreatedAt
   declare createdAt: Date
@@ -235,7 +256,7 @@ export class UserRegistrationModel extends SequelizeModel<UserRegistrationModel>
     const query: FindOptions = {
       offset: start,
       limit: count,
-      order: getSort(sort),
+      order: UserRegistrationModel.getListSort(sort),
       where,
       include: [
         {
@@ -249,6 +270,15 @@ export class UserRegistrationModel extends SequelizeModel<UserRegistrationModel>
       UserRegistrationModel.count(query),
       UserRegistrationModel.findAll<MRegistrationFormattable>(query)
     ]).then(([ total, data ]) => ({ total, data }))
+  }
+
+  private static getListSort (sort: string): OrderItem[] {
+    const { direction, field } = buildSortDirectionAndField(sort)
+
+    // Pending registrations have not been processed: always display them last
+    if (field === 'processedAt') return [ [ field, direction + ' NULLS LAST' ], [ 'id', 'ASC' ] ]
+
+    return getSort(sort)
   }
 
   // ---------------------------------------------------------------------------
@@ -287,6 +317,32 @@ export class UserRegistrationModel extends SequelizeModel<UserRegistrationModel>
     return comparePassword(password, this.password)
   }
 
+  toPreviousRejections (this: MRegistration): UserRegistrationPreviousRejection[] {
+    return [
+      {
+        username: this.username,
+        email: this.email,
+        channelHandle: this.channelHandle,
+
+        registrationReason: this.registrationReason,
+
+        moderationResponse: this.moderationResponse,
+        moderationComment: this.moderationComment,
+        moderationEmailSent: this.moderationEmailSent,
+
+        createdAt: this.createdAt,
+        processedAt: this.processedAt
+      },
+
+      ...(this.previousRejections || [])
+    ]
+  }
+
+  // Don't include moderator data
+  toRequesterFormattedJSON (this: MRegistrationFormattable): Omit<UserRegistration, 'moderationComment' | 'previousRejections'> {
+    return omit(this.toFormattedJSON(), [ 'moderationComment', 'previousRejections' ])
+  }
+
   toFormattedJSON (this: MRegistrationFormattable): UserRegistration {
     return {
       id: this.id,
@@ -298,6 +354,7 @@ export class UserRegistrationModel extends SequelizeModel<UserRegistrationModel>
 
       registrationReason: this.registrationReason,
       moderationResponse: this.moderationResponse,
+      moderationComment: this.moderationComment,
 
       username: this.username,
       email: this.email,
@@ -308,8 +365,13 @@ export class UserRegistrationModel extends SequelizeModel<UserRegistrationModel>
       channelHandle: this.channelHandle,
       channelDisplayName: this.channelDisplayName,
 
+      moderationEmailSent: this.moderationEmailSent,
+
       createdAt: this.createdAt,
       updatedAt: this.updatedAt,
+      processedAt: this.processedAt,
+
+      previousRejections: this.previousRejections || [],
 
       user: this.User
         ? { id: this.User.id }
