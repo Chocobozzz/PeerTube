@@ -1,5 +1,4 @@
 import {
-  ActorImageType,
   VIDEO_CHANNEL_STATS_DAYS_ALL_TIME,
   VIDEO_CHANNEL_STATS_MONTH_GROUP_THRESHOLD_DAYS,
   VIDEO_CHANNEL_STATS_WEEK_GROUP_THRESHOLD_DAYS,
@@ -11,6 +10,7 @@ import { WEBSERVER } from '@server/initializers/constants.js'
 import { AbstractListQuery, AbstractListQueryOptions } from '@server/models/shared/abstract-list-query.js'
 import { buildServerIdsFollowedBy, getChannelSort } from '@server/models/shared/index.js'
 import { buildLikeSearch, canUseLikeSearch, truncateSearch } from '@server/models/shared/query.js'
+import { getAvatarsJSONJoin, getBannersJSONJoin } from '@server/models/shared/sql/actor-helpers.js'
 import { buildBlockedAccountSQL } from '@server/models/shared/sql/common-helpers.js'
 import { Sequelize } from 'sequelize'
 import { VideoChannelTableAttributes } from './video-channel-table-attributes.js'
@@ -254,9 +254,11 @@ export class VideoChannelListQueryBuilder extends AbstractListQuery {
   private buildAccountAvatarsJoin () {
     if (this.builtAccountAvatarJoin) return
 
-    this.join += `LEFT JOIN "actorImage" "Account->Actor->Avatars" ` +
-      `ON "Account->Actor->Avatars"."actorId" = "VideoChannelModel"."Account.Actor.id" ` +
-      `AND "Account->Actor->Avatars"."type" = ${ActorImageType.AVATAR} `
+    this.join += getAvatarsJSONJoin({
+      attributes: this.tableAttributes.getActorImageAttributesJSON(),
+      base: 'Account->Actor->',
+      on: '"VideoChannelModel"."Account.Actor.id"'
+    })
 
     this.builtAccountAvatarJoin = true
   }
@@ -264,9 +266,11 @@ export class VideoChannelListQueryBuilder extends AbstractListQuery {
   private buildChannelAvatarsJoin () {
     if (this.builtChannelAvatarJoin) return
 
-    this.join += `LEFT JOIN "actorImage" "Actor->Avatars" ` +
-      `ON "Actor->Avatars"."actorId" = "VideoChannelModel"."Actor.id" ` +
-      `AND "Actor->Avatars"."type" = ${ActorImageType.AVATAR} `
+    this.join += getAvatarsJSONJoin({
+      attributes: this.tableAttributes.getActorImageAttributesJSON(),
+      base: 'Actor->',
+      on: '"VideoChannelModel"."Actor.id"'
+    })
 
     this.builtChannelAvatarJoin = true
   }
@@ -274,9 +278,11 @@ export class VideoChannelListQueryBuilder extends AbstractListQuery {
   private buildChannelBannersJoin () {
     if (this.builtChannelBannerJoin) return
 
-    this.join += `LEFT JOIN "actorImage" "Actor->Banners" ` +
-      `ON "Actor->Banners"."actorId" = "VideoChannelModel"."Actor.id" ` +
-      `AND "Actor->Banners"."type" = ${ActorImageType.BANNER} `
+    this.join += getBannersJSONJoin({
+      attributes: this.tableAttributes.getActorImageAttributesJSON(),
+      base: 'Actor->',
+      on: '"VideoChannelModel"."Actor.id"'
+    })
 
     this.builtChannelBannerJoin = true
   }
