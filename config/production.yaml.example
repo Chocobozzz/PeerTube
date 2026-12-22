@@ -538,7 +538,7 @@ views:
       max_age: -1
 
     # PeerTube buffers local video views before updating and federating the video
-    local_buffer_update_interval: '30 minutes'
+    local_buffer_update_interval: '2 hours'
 
     # How long does it take to count again a view from the same user
     view_expiration: '1 hour'
