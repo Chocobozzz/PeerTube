@@ -525,7 +525,12 @@ export class Html5Hlsjs {
     this.hls.on(Hlsjs.Events.MANIFEST_PARSED, (event, data) => this._onMetaData(event, data))
     this.hls.on(Hlsjs.Events.LEVEL_LOADED, (_event, data) => {
       // The DVR plugin will auto seek to "live edge" on start up
-      if (this.hlsjsConfig.liveSyncDuration) {
+      // hls.js target latency includes the one set by p2p-media-loader if it places the player in the live window
+      const targetLatency = this.hls.targetLatency
+
+      if (typeof targetLatency === 'number' && isFinite(targetLatency)) {
+        this.edgeMargin = targetLatency
+      } else if (this.hlsjsConfig.liveSyncDuration) {
         this.edgeMargin = this.hlsjsConfig.liveSyncDuration
       } else if (this.hlsjsConfig.liveSyncDurationCount) {
         this.edgeMargin = this.hlsjsConfig.liveSyncDurationCount * data.details.targetduration

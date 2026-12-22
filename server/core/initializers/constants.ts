@@ -1596,7 +1596,8 @@ export const TRACKER_RATE_LIMITS = {
 }
 
 // Bump when the p2p-media-loader peer protocol/infohash derivation changes in an incompatible way
-export const P2P_MEDIA_LOADER_PEER_VERSION = 2
+// Streaming playlists with another version get their infohashes recomputed at startup
+export const P2P_MEDIA_LOADER_PEER_VERSION = 3
 
 // ---------------------------------------------------------------------------
 

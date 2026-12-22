@@ -26,7 +26,13 @@ export function getAliasConfig (root: string) {
 }
 
 export function getResolveConditions () {
-  return [ 'p2pml:core-as-bundle', ...defaultClientConditions ]
+  return [ ...defaultClientConditions ]
+}
+
+export function getDefineConfig () {
+  return {
+    __P2PML_DIAGNOSTICS__: 'false'
+  }
 }
 
 // Inline player SVG icons in the CSS

@@ -6,6 +6,7 @@ import checker from 'vite-plugin-checker'
 import {
   getAliasConfig,
   getCSSConfig,
+  getDefineConfig,
   getNodePolyfillsPlugin,
   getResolveConditions,
   shouldInlineAsset
@@ -65,6 +66,8 @@ export default defineConfig(({ mode }) => {
     },
 
     css: getCSSConfig(root),
+
+    define: getDefineConfig(),
 
     build: {
       outDir: resolve(root, 'dist', 'standalone', 'videos'),

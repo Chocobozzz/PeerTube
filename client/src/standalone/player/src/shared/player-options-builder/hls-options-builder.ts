@@ -1,9 +1,11 @@
 import {
+  buildP2PMediaLoaderStreamId,
+  buildP2PMediaLoaderSwarmId,
   encodeVideoPasswordHeader,
   exists,
-  generateSwarmId,
   getResolutionAndFPSLabel,
   getResolutionLabel,
+  P2P_MEDIA_LOADER_PEER_PROTOCOL_VERSION,
   timeToInt
 } from '@peertube/peertube-core-utils'
 import { LiveVideoLatencyMode } from '@peertube/peertube-models'
@@ -12,8 +14,8 @@ import { peertubeLocalStorage } from '@root-helpers/peertube-web-storage'
 import { isSameOrigin } from '@root-helpers/url'
 import { isMobile } from '@root-helpers/web-browser'
 import debug from 'debug'
-import { Level } from 'hls.js'
-import type { CoreConfig } from 'p2p-media-loader-core'
+import Hlsjs, { type HlsConfig, type Level } from 'hls.js'
+import { type CoreConfig, PEER_PROTOCOL_VERSION } from 'p2p-media-loader-core'
 import { getAverageBandwidthInStore } from '../../peertube-player-local-storage'
 import {
   HLSPluginOptions,
@@ -91,7 +93,7 @@ export class HLSOptionsBuilder {
     }
 
     const hlsjs = {
-      hlsjsConfig: this.getHLSJSOptions(p2pMediaLoaderConfig),
+      hlsjsConfig: this.getHLSJSOptions({ p2pMediaLoaderConfig, redundancyUrlManager }),
 
       levelLabelHandler: (level: Level, player: VideojsPlayer) => {
         const resolution = Math.min(level.height || 0, level.width || 0)
@@ -143,36 +145,43 @@ export class HLSOptionsBuilder {
     const announceTrackers = this.options.hls.trackerAnnounce
       .filter(t => t.startsWith('ws'))
 
-    const specificLiveOrVODOptions = this.options.isLive
+    const specificLiveOptions = this.options.isLive
       ? this.getP2PMediaLoaderLiveOptions()
-      : this.getP2PMediaLoaderVODOptions()
+      : {}
+
+    if (PEER_PROTOCOL_VERSION !== P2P_MEDIA_LOADER_PEER_PROTOCOL_VERSION) {
+      logger.clientError(
+        `p2p-media-loader peer protocol version ${PEER_PROTOCOL_VERSION} differs from ${P2P_MEDIA_LOADER_PEER_PROTOCOL_VERSION}: ` +
+          'the tracker will reject our infohashes'
+      )
+    }
 
     const loaderOptions: Partial<CoreConfig> = {
       announceTrackers,
       rtcConfig: getRtcConfig(this.options.stunServers),
 
-      streamSwarmIdBuilder: context => {
+      swarmId: buildP2PMediaLoaderSwarmId(this.options.videoUUID),
+
+      streamIdBuilder: context => {
         const options = {
-          peerProtocolVersion: context.peerProtocolVersion,
           streamType: context.streamType,
-          videoUUID: this.options.videoUUID,
           resolution: context.properties.height || context.properties.width
             ? Math.min(context.properties.height ?? Infinity, context.properties.width ?? Infinity)
             : 0
         }
 
-        const swarmId = generateSwarmId(options)
+        const streamId = buildP2PMediaLoaderStreamId(options)
 
-        debugLogger('Generated swarmId for segment', { options, swarmId })
+        debugLogger('Generated stream id', { options, streamId })
 
-        return swarmId
+        return streamId
       },
 
       httpRequestSetup: (segmentUrlArg, segmentByteRange, requestAbortSignal, requestByteRange) => {
         const { requiresUserAuth, requiresPassword } = this.options
 
         const segmentUrl = redundancyUrlManager
-          ? redundancyUrlManager.buildUrl(segmentUrlArg)
+          ? redundancyUrlManager.buildUrl({ url: segmentUrlArg, byteRange: segmentByteRange }, requestByteRange)
           : segmentUrlArg
 
         const headers = new Headers()
@@ -201,7 +210,7 @@ export class HLSOptionsBuilder {
         ? segmentValidator.validate.bind(segmentValidator)
         : null,
 
-      validateHTTPSegment: segmentValidator
+      validateHTTPSegment: segmentValidator && this.options.hls.redundancyBaseUrls.length !== 0
         ? segmentValidator.validate.bind(segmentValidator)
         : null,
 
@@ -212,29 +221,39 @@ export class HLSOptionsBuilder {
         ? 128
         : 256,
 
-      swarmId: this.options.hls.playlistUrl,
-
-      ...specificLiveOrVODOptions
+      ...specificLiveOptions
     }
 
     return { loader: loaderOptions }
   }
 
   private getP2PMediaLoaderLiveOptions (): Partial<CoreConfig> {
+    // Let p2p-media-loader handle the urgency threshold for high latency live streams
+    if (this.isPlacedByP2PMediaLoader()) return {}
+
+    // Default latency lives keep their latency (5 segments behind the live edge)
+    // Because p2p-media-loader would derive a threshold of 15 seconds from the live window, leaving almost no time
+    // for peers to share a segment before the player has to fetch it over HTTP
     return {
-      highDemandTimeWindow: 4
+      urgentBufferThreshold: 4
     }
   }
 
-  private getP2PMediaLoaderVODOptions (): Partial<CoreConfig> {
-    return {
-      highDemandTimeWindow: 15
-    }
+  // Only high latency lives with P2P: other lives keep the latency set by liveSyncDurationCount
+  private isPlacedByP2PMediaLoader () {
+    return this.options.isLive &&
+      this.options.liveOptions.latencyMode === LiveVideoLatencyMode.HIGH_LATENCY &&
+      this.isP2PEnabled()
   }
 
   // ---------------------------------------------------------------------------
 
-  private getHLSJSOptions (p2pMediaLoaderConfig: { loader: CoreConfig }): HLSPluginOptions {
+  private getHLSJSOptions (options: {
+    p2pMediaLoaderConfig: { loader: CoreConfig }
+    redundancyUrlManager: RedundancyUrlManager | null
+  }): HLSPluginOptions {
+    const { p2pMediaLoaderConfig, redundancyUrlManager } = options
+
     const specificLiveOrVODOptions = this.options.isLive
       ? this.getHLSLiveOptions()
       : this.getHLSVODOptions()
@@ -268,6 +287,8 @@ export class HLSOptionsBuilder {
         }
       },
 
+      ...this.getHLSRedundancyOptions(redundancyUrlManager),
+
       ...specificLiveOrVODOptions
     }
 
@@ -282,12 +303,51 @@ export class HLSOptionsBuilder {
     }
   }
 
+  // If there are multiple resolutions, hls.js doesn't retry 4xx errors: it changes the resolution, even if the user selected it manually
+  // But if the error comes from a redundancy (that removed the video for example), we can still load the segment from the origin
+  private getHLSRedundancyOptions (redundancyUrlManager: RedundancyUrlManager | null): Pick<HLSPluginOptions, 'fragLoadPolicy'> {
+    if (!redundancyUrlManager || redundancyUrlManager.countBaseUrls() === 0) return {}
+
+    const defaultPolicy = Hlsjs.DefaultConfig.fragLoadPolicy.default
+
+    const shouldRetry: HlsConfig['fragLoadPolicy']['default']['errorRetry']['shouldRetry'] = (
+      retryConfig,
+      retryCount,
+      _isTimeout,
+      response,
+      retry
+    ) => {
+      if (retry) return true
+      if (!response || retryCount >= retryConfig.maxNumRetry) return false
+
+      return redundancyUrlManager.isWaitingOriginRetry(response.url)
+    }
+
+    return {
+      fragLoadPolicy: {
+        default: {
+          ...defaultPolicy,
+
+          errorRetry: { ...defaultPolicy.errorRetry, shouldRetry }
+        }
+      }
+    }
+  }
+
   private getHLSLiveOptions () {
     const latencyMode = this.options.liveOptions.latencyMode
     const liveSyncDurationCountMap = {
       [LiveVideoLatencyMode.SMALL_LATENCY]: 2,
       [LiveVideoLatencyMode.DEFAULT]: 5,
       [LiveVideoLatencyMode.HIGH_LATENCY]: 10
+    }
+
+    // p2p-media-loader places the player deep in the live window (max 1 minute behind the live edge) to maximize P2P
+    // It does it only if we don't set any of the hls.js live sync options
+    if (this.isPlacedByP2PMediaLoader()) {
+      return {
+        liveDvrEnabled: this.options.liveOptions.dvrEnabled
+      }
     }
 
     return {

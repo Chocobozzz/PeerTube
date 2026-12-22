@@ -330,6 +330,7 @@ server {
   # Do not include `application/json` to prevent BREACH (CVE-2013-3587)
   # text/html is always compressed by HttpGzipModule
   gzip_types        text/css
+                    text/javascript
                     application/javascript
                     font/truetype
                     font/opentype

@@ -3,7 +3,7 @@ import { fileURLToPath } from 'url'
 import { defineConfig } from 'vite'
 import checker from 'vite-plugin-checker'
 
-import { getAliasConfig, getCSSConfig, getNodePolyfillsPlugin, getResolveConditions } from '../build-tools/vite-utils.js'
+import { getAliasConfig, getCSSConfig, getDefineConfig, getNodePolyfillsPlugin, getResolveConditions } from '../build-tools/vite-utils.js'
 
 const __dirname = dirname(fileURLToPath(import.meta.url))
 const root = resolve(__dirname, '../../../')
@@ -34,6 +34,8 @@ export default defineConfig(({ mode }) => {
     },
 
     css: getCSSConfig(root),
+
+    define: getDefineConfig(),
 
     resolve: {
       alias: getAliasConfig(root),

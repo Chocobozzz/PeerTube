@@ -165,21 +165,13 @@ class P2pMediaLoaderPlugin extends Plugin {
       logger.clientError(`Segment ${segment.runtimeId} error.`, details)
 
       if (this.options.redundancyUrlManager) {
-        this.options.redundancyUrlManager.onSegmentError(segment.url)
+        this.options.redundancyUrlManager.onSegmentError(segment)
       }
     })
 
     this.hlsjs.p2pEngine.addEventListener('onSegmentLoaded', (details: SegmentLoadDetails) => {
-      if (details.downloadSource !== 'http') return
-
       if (this.options.redundancyUrlManager) {
-        this.options.redundancyUrlManager.onSegmentSuccess(details.segment.url)
-      }
-    })
-
-    this.hlsjs.p2pEngine.addEventListener('onSegmentAbort', details => {
-      if (this.options.redundancyUrlManager) {
-        this.options.redundancyUrlManager.onSegmentAbort(details.segment.url)
+        this.options.redundancyUrlManager.onSegmentSuccess(details.segment, details.downloadSource)
       }
     })
 

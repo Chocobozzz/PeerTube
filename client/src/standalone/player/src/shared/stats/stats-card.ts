@@ -406,7 +406,7 @@ class StatsCard extends Component {
 
     const p2pEnabled = this.p2pEnabled && this.mode === 'p2p-media-loader'
 
-    this.setInfoValue(this.playerMode, this.mode === 'p2p-media-loader' ? 'P2P Media Loader (v2)' : 'Web Video')
+    this.setInfoValue(this.playerMode, this.mode === 'p2p-media-loader' ? 'P2P Media Loader (v5)' : 'Web Video')
     this.setInfoValue(this.uuid, this.options_.videoUUID)
 
     this.setInfoValue(this.viewport, frames)

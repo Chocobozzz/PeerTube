@@ -100,6 +100,31 @@ function buildConfig (suiteFile: string = undefined) {
     }
   }
 
+  if (filename === 'segment-validation.e2e-spec.ts') {
+    return {
+      transcoding: {
+        enabled: true,
+        resolutions: {
+          '0p': false,
+          '144p': true,
+          '240p': true,
+          '360p': false,
+          '480p': false,
+          '720p': false,
+          '1080p': false,
+          '1440p': false,
+          '2160p': false
+        },
+        web_videos: {
+          enabled: false
+        },
+        hls: {
+          enabled: true
+        }
+      }
+    }
+  }
+
   if (filename === 'video-password.e2e-spec.ts') {
     return {
       signup: {

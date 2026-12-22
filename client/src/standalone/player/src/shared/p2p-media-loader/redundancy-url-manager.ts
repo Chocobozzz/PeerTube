@@ -1,69 +1,82 @@
 import { logger } from '@root-helpers/logger'
+import type { ByteRange, DownloadSource } from 'p2p-media-loader-core'
 
 // Load the first segments from the origin, so a broken redundancy cannot delay the playback start
 const ORIGIN_ONLY_SEGMENTS = 3
 
+type SegmentId = { url: string, byteRange?: ByteRange }
+
 class RedundancyUrlManager {
-  private map = new Map<string, string>()
+  // Redundancy URL used by the last request of a segment
+  private redundancyUrls = new Map<string, string>()
+
+  // Segments that failed on a redundancy: their next request must use the origin, instead of another (possibly broken) redundancy
+  private originRetries = new Map<string, SegmentId>()
 
   private loadedSegments = 0
-
-  // Retry from the origin a segment that failed on a redundancy, instead of trying another (possibly broken) redundancy
-  private originRetries = 0
 
   constructor (private baseUrls: string[] = []) {
     // empty
   }
 
-  onSegmentError (segmentUrl: string) {
-    if (!this.map.has(segmentUrl)) return
+  onSegmentError (segment: SegmentId) {
+    const key = getSegmentKey(segment)
 
-    const customSegmentUrl = this.map.get(segmentUrl)
-    this.map.delete(segmentUrl)
+    const redundancyUrl = this.redundancyUrls.get(key)
+    if (!redundancyUrl) return
 
-    this.originRetries++
+    this.redundancyUrls.delete(key)
+    this.originRetries.set(key, segment)
 
-    const baseUrl = getBaseUrl(customSegmentUrl)
     const oldLength = this.baseUrls.length
-
-    this.baseUrls = this.baseUrls.filter(u => u !== baseUrl && u !== baseUrl + '/')
+    this.baseUrls = this.baseUrls.filter(u => !isServedBy(redundancyUrl, u))
 
     if (oldLength !== this.baseUrls.length) {
-      logger.info(`Removed redundancy of segment URL ${customSegmentUrl}.`)
+      logger.info(`Removed redundancy of segment URL ${redundancyUrl}.`)
     }
   }
 
-  onSegmentSuccess (segmentUrl: string) {
-    this.map.delete(segmentUrl)
+  onSegmentSuccess (segment: SegmentId, downloadSource: DownloadSource) {
+    const key = getSegmentKey(segment)
 
-    this.loadedSegments++
+    this.redundancyUrls.delete(key)
+    this.originRetries.delete(key)
+
+    if (downloadSource === 'http') this.loadedSegments++
   }
 
-  // The segment may be requested again with another base URL, so forget the one we assigned to it
-  onSegmentAbort (segmentUrl: string) {
-    this.map.delete(segmentUrl)
+  // hls.js doesn't give us the byte range of the segment that failed, so check all the segments of the file
+  isWaitingOriginRetry (url: string) {
+    return Array.from(this.originRetries.values()).some(s => s.url === url)
   }
 
-  buildUrl (url: string) {
-    if (this.baseUrls.length === 0) return url
-    if (this.loadedSegments < ORIGIN_ONLY_SEGMENTS) return url
+  buildUrl (segment: SegmentId, requestByteRange?: { start: number }) {
+    const key = getSegmentKey(segment)
 
-    if (this.originRetries > 0) {
-      this.originRetries--
-      return url
+    const previousRedundancyUrl = this.redundancyUrls.get(key)
+    this.redundancyUrls.delete(key)
+
+    if (this.originRetries.delete(key)) return segment.url
+
+    // p2p-media-loader kept the first bytes of an aborted request: get the next ones from the same server
+    // To be sure which server sent invalid bytes if the segment validation fails
+    if (requestByteRange && requestByteRange.start > (segment.byteRange?.start ?? 0)) {
+      if (!previousRedundancyUrl || !this.baseUrls.some(u => isServedBy(previousRedundancyUrl, u))) return segment.url
+
+      this.redundancyUrls.set(key, previousRedundancyUrl)
+      return previousRedundancyUrl
     }
+
+    if (this.baseUrls.length === 0) return segment.url
+    if (this.loadedSegments < ORIGIN_ONLY_SEGMENTS) return segment.url
 
     const max = this.baseUrls.length + 1
     const i = this.getRandomInt(max)
 
-    if (i === max - 1) return url
+    if (i === max - 1) return segment.url
 
-    const newBaseUrl = this.baseUrls[i]
-    const slashPart = newBaseUrl.endsWith('/') ? '' : '/'
-
-    const newUrl = newBaseUrl + slashPart + getFilename(url)
-
-    this.map.set(url, newUrl)
+    const newUrl = removeTrailingSlash(this.baseUrls[i]) + '/' + getFilename(segment.url)
+    this.redundancyUrls.set(key, newUrl)
 
     return newUrl
   }
@@ -85,13 +98,20 @@ export {
 
 // ---------------------------------------------------------------------------
 
+function getSegmentKey ({ url, byteRange }: SegmentId) {
+  if (!byteRange) return url
+
+  return `${url}|${byteRange.start}-${byteRange.end}`
+}
+
 function getFilename (url: string) {
   return url.split('/').pop()
 }
 
-function getBaseUrl (url: string) {
-  const baseUrl = url.split('/')
-  baseUrl.pop()
+function isServedBy (redundancyUrl: string, baseUrl: string) {
+  return redundancyUrl === removeTrailingSlash(baseUrl) + '/' + getFilename(redundancyUrl)
+}
 
-  return baseUrl.join('/')
+function removeTrailingSlash (url: string) {
+  return url.endsWith('/') ? url.slice(0, -1) : url
 }

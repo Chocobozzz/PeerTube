@@ -900,8 +900,8 @@ importers:
         specifier: ^6.1.0
         version: 6.1.0(@wdio/globals@9.31.3)(@wdio/logger@9.29.1)(webdriverio@9.32.0(bufferutil@4.1.0)(supports-color@8.1.1)(utf-8-validate@6.0.6))
       hls.js:
-        specifier: ~1.7.4
-        version: 1.7.4
+        specifier: ~1.7.5
+        version: 1.7.5
       intl-messageformat:
         specifier: ^12.1.4
         version: 12.1.4
@@ -924,11 +924,11 @@ importers:
         specifier: ^7.1.0
         version: 7.1.0(@angular/core@22.2.4(@angular/compiler@22.2.4)(rxjs@7.8.2)(zone.js@0.16.3))(rxjs@7.8.2)
       p2p-media-loader-core:
-        specifier: ^4.0.0
-        version: 4.0.0(supports-color@8.1.1)
+        specifier: ^5.1.0
+        version: 5.1.0(supports-color@8.1.1)
       p2p-media-loader-hlsjs:
-        specifier: ^4.0.0
-        version: 4.0.0(supports-color@8.1.1)
+        specifier: ^5.1.0
+        version: 5.1.0(supports-color@8.1.1)
       primeng:
         specifier: ^21.1.9
         version: 21.1.10(11fec990cd8a382bc2f38806f7113536)
@@ -7552,8 +7552,8 @@ packages:
   help-me@5.0.0:
     resolution: {integrity: sha512-7xgomUX6ADmcYzFik0HzAxh/73YlKR9bmFzf51CZwR+b6YtzU2m0u49hQCqV6SvlqIqsaxovfwdvbnsw3b/zpg==}
 
-  hls.js@1.7.4:
-    resolution: {integrity: sha512-3GlxGdPvT2YHvQYOt+yOzT/DEior/qJVNIylHA77kgeoBTdQQqi70GwefNEUmHQeNGyjC8U62+bruqW/Tpm+tg==}
+  hls.js@1.7.5:
+    resolution: {integrity: sha512-QeE7+eC4fQ5LoeUbfg86tf6M5Nr9LMPMtRCRN42SsKM7AAKGjNULFFlWfKlNZDtBbFBmwQ8VM/pKIcx7TvNE5g==}
 
   hmac-drbg@1.0.1:
     resolution: {integrity: sha512-Tti3gMqLdZfhOQY1Mzf/AanLiqh1WTiJgEj26ZuYQ9fbkLomzGchCws4FyrSd4VkpBfiNhaE1On+lOz894jvXg==}
@@ -8504,6 +8504,10 @@ packages:
   m3u8-parser@7.2.0:
     resolution: {integrity: sha512-CRatFqpjVtMiMaKXxNvuI3I++vUumIXVVT/JpCpdU/FynV/ceVw1qpPyyBNindL+JlPMSesx+WX1QJaZEJSaMQ==}
 
+  m3u8-parser@7.2.1:
+    resolution: {integrity: sha512-doiyBRizXYFn7g9Ss4ZWAq1rF1KGpko6dRUemBakphiLJnmG61XifhQpyfYzgKkJpCE/F40APpEIDaM7PBjA3Q==}
+    engines: {node: ^22.13.0 || >=24}
+
   magic-string@0.30.21:
     resolution: {integrity: sha512-vd2F4YUyEXKGcLHoq+TEyCjxueSeHnFxyyjNp80yg0XV4vUhnDer/lvvlqM/arB5bXQN5K2/3oinyCRyx8T2CQ==}
 
@@ -8779,6 +8783,11 @@ packages:
 
   mpd-parser@1.4.0:
     resolution: {integrity: sha512-blbA7XpAaOdC/PR0Tu8GiUxlx6CpBuRowQPYV7lhi9Yr9G9+dkPXIUjqjzc/NCn/uZZPopluaJlIYntIEI/VLw==}
+    hasBin: true
+
+  mpd-parser@1.4.1:
+    resolution: {integrity: sha512-TGvl1TYJ0A9wvVVguTPYik+bVqiYDr7Lie0xsoFMgcWeZ5Xu8ZgTSNB2QsEZkNJT5aypiTmni2o5gBTq/zBCjA==}
+    engines: {node: ^22.13.0 || >=24}
     hasBin: true
 
   mri@1.1.4:
@@ -9185,11 +9194,11 @@ packages:
     resolution: {integrity: sha512-lwx6u1CotQYPVju77R+D0vFomni/AqRfqLmqQ8hekklqZ6gAY9rONh7lBQ0uxWMkC2AuX9b2DVAl8To0NyP1JA==}
     engines: {node: '>=12'}
 
-  p2p-media-loader-core@4.0.0:
-    resolution: {integrity: sha512-aG+FcS3INFrqA/R2r+9mk1jdr1WOydstY1YYITirrsZbiLOA2AOrhjtI+kBB+nQufKY7SFOWraWTGJiKT9/9zQ==}
+  p2p-media-loader-core@5.1.0:
+    resolution: {integrity: sha512-68bqOKN6xuNvPx47HocoqIa7Fx5rQyI7boevfpEwhIFrcel1YNIF/kkNidUyknQXXA9yZc558lKLXc4O7smb5w==}
 
-  p2p-media-loader-hlsjs@4.0.0:
-    resolution: {integrity: sha512-MpHwxMyZm2ZzGH4tUt4cUDb2Kt8oOrAgqEBTHP4vYNnRAwyR/x07ijkCeyRqs3e0RpNKrEVBJdYpNoDRFZu76g==}
+  p2p-media-loader-hlsjs@5.1.0:
+    resolution: {integrity: sha512-iBpA0+VJsH5RFWPlhdQdJkq8x3vuelxBmcQU4vd5p2U71qtcNT6h3JcshkgWXEzTHuIYBHWPkqhQ/ZMKI868qA==}
 
   pac-proxy-agent@7.2.0:
     resolution: {integrity: sha512-TEB8ESquiLMc0lV8vcd5Ql/JAKAoyzHFXaStwjkzpOpC5Yv+pIzLfHvjTSdf3vpa2bMiUQrg9i6276yn8666aA==}
@@ -18885,7 +18894,7 @@ snapshots:
 
   help-me@5.0.0: {}
 
-  hls.js@1.7.4: {}
+  hls.js@1.7.5: {}
 
   hmac-drbg@1.0.1:
     dependencies:
@@ -19884,6 +19893,12 @@ snapshots:
       '@videojs/vhs-utils': 4.1.2
       global: 4.4.0
 
+  m3u8-parser@7.2.1:
+    dependencies:
+      '@babel/runtime': 7.29.7
+      '@videojs/vhs-utils': 4.1.2
+      global: 4.4.0
+
   magic-string@0.30.21:
     dependencies:
       '@jridgewell/sourcemap-codec': 1.6.0
@@ -20200,6 +20215,13 @@ snapshots:
       - supports-color
 
   mpd-parser@1.4.0:
+    dependencies:
+      '@babel/runtime': 7.29.7
+      '@videojs/vhs-utils': 4.1.2
+      '@xmldom/xmldom': 0.8.15
+      global: 4.4.0
+
+  mpd-parser@1.4.1:
     dependencies:
       '@babel/runtime': 7.29.7
       '@videojs/vhs-utils': 4.1.2
@@ -20682,16 +20704,18 @@ snapshots:
       p-timeout: 6.1.4
     optional: true
 
-  p2p-media-loader-core@4.0.0(supports-color@8.1.1):
+  p2p-media-loader-core@5.1.0(supports-color@8.1.1):
     dependencies:
       '@types/debug': 4.1.13
       debug: 4.4.3(supports-color@8.1.1)
+      m3u8-parser: 7.2.1
+      mpd-parser: 1.4.1
     transitivePeerDependencies:
       - supports-color
 
-  p2p-media-loader-hlsjs@4.0.0(supports-color@8.1.1):
+  p2p-media-loader-hlsjs@5.1.0(supports-color@8.1.1):
     dependencies:
-      p2p-media-loader-core: 4.0.0(supports-color@8.1.1)
+      p2p-media-loader-core: 5.1.0(supports-color@8.1.1)
     transitivePeerDependencies:
       - supports-color
 

@@ -1,4 +1,4 @@
-import { generateSwarmId } from '@peertube/peertube-core-utils'
+import { buildP2PMediaLoaderStreamSwarmId } from '@peertube/peertube-core-utils'
 import {
   FileStorage,
   VideoResolution,
@@ -124,11 +124,8 @@ export class VideoStreamingPlaylistModel extends SequelizeModel<VideoStreamingPl
   static buildP2PMediaLoaderInfoHashes (videoUUID: string, files: { resolution: number }[]) {
     const hashes: string[] = []
 
-    const version = P2P_MEDIA_LOADER_PEER_VERSION
-
     for (const file of files) {
-      hashes.push(generateP2PMediaLoaderHash(generateSwarmId({
-        peerProtocolVersion: `v${version}`,
+      hashes.push(generateP2PMediaLoaderHash(buildP2PMediaLoaderStreamSwarmId({
         streamType: 'main',
         videoUUID,
         resolution: file.resolution
@@ -137,8 +134,7 @@ export class VideoStreamingPlaylistModel extends SequelizeModel<VideoStreamingPl
 
     // Audio only stream
     if (files.some(f => f.resolution === 0)) {
-      hashes.push(generateP2PMediaLoaderHash(generateSwarmId({
-        peerProtocolVersion: `v${version}`,
+      hashes.push(generateP2PMediaLoaderHash(buildP2PMediaLoaderStreamSwarmId({
         streamType: 'secondary',
         videoUUID,
         resolution: 0
