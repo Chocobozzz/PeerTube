@@ -194,6 +194,76 @@ describe('Test generate download API validator', function () {
     })
   })
 
+  describe('Crawlers', function () {
+    const crawlerUserAgents = [
+      'meta-webindexer/1.1 (+https://developers.facebook.com/docs/sharing/webmasters/crawler)',
+      'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)',
+      'Mozilla/5.0 AppleWebKit/537.36 (KHTML, like Gecko; compatible; ClaudeBot/1.0; +claudebot@anthropic.com)'
+    ]
+
+    const otherUserAgents = [
+      'Mozilla/5.0 (X11; Linux x86_64; rv:146.0) Gecko/20100101 Firefox/146.0',
+      'curl/8.17.0',
+
+      // Podcast apps and directories
+      'AntennaPod/3.10.0',
+      'iTMS',
+      'Podcasts/1555.2.1 CFNetwork/1335.0.3 Darwin/21.6.0',
+      'AppleCoreMedia/1.0.0.21E236 (iPhone; U; CPU OS 17_4 like Mac OS X; fr_fr)',
+      'Spotify/1.0',
+      'PocketCasts/1.0 (Pocket Casts Feed Parser; +http://pocketcasts.com/)',
+      'Overcast/1.0 Podcast Sync (+http://overcast.fm/)',
+      'Podcastindex.org/1.0',
+
+      // Feed readers
+      'Feedly/1.0 (+http://www.feedly.com/fetcher.html; 1 subscribers)',
+      'FeedFetcher-Google; (+http://www.google.com/feedfetcher.html)'
+    ]
+
+    let videoId: string
+    let videoFileIds: number[]
+
+    before(async function () {
+      this.timeout(60000)
+
+      const { uuid } = await server.videos.quickUpload({ name: 'crawlers' })
+      videoId = uuid
+
+      await waitJobs([ server ])
+
+      const video = await server.videos.get({ id: uuid })
+      videoFileIds = [ video.files[0].id ]
+    })
+
+    it('Should refuse crawlers by default', async function () {
+      for (const userAgent of crawlerUserAgents) {
+        await server.videos.generateDownload({
+          videoId,
+          videoFileIds,
+          headers: { 'User-Agent': userAgent },
+          expectedStatus: HttpStatusCode.FORBIDDEN_403
+        })
+      }
+    })
+
+    it('Should not refuse browsers, podcast apps and feed readers', async function () {
+      for (const userAgent of otherUserAgents) {
+        await server.videos.generateDownload({ videoId, videoFileIds, headers: { 'User-Agent': userAgent } })
+      }
+    })
+
+    it('Should not refuse crawlers if disabled by the admin', async function () {
+      this.timeout(60000)
+
+      await server.kill()
+      await server.run({ download_generate_video: { max_parallel_downloads: 2, block_crawlers: false } })
+
+      for (const userAgent of crawlerUserAgents) {
+        await server.videos.generateDownload({ videoId, videoFileIds, headers: { 'User-Agent': userAgent } })
+      }
+    })
+  })
+
   after(async function () {
     await cleanupTests([ server ])
   })

@@ -78,6 +78,7 @@ const downloadGenerateRateLimiter = buildRateLimiter({
 
 downloadRouter.use(
   [ DOWNLOAD_PATHS.GENERATE_VIDEO + ':id.m4a', DOWNLOAD_PATHS.GENERATE_VIDEO + ':id.mp4', DOWNLOAD_PATHS.GENERATE_VIDEO + ':id' ],
+  asyncMiddleware(blockCrawlers),
   downloadGenerateRateLimiter,
   optionalAuthenticate,
   asyncMiddleware(videosDownloadValidator),
@@ -248,6 +249,28 @@ function downloadHLSVideoFile (req: express.Request, res: express.Response) {
 }
 
 // ---------------------------------------------------------------------------
+
+async function blockCrawlers (req: express.Request, res: express.Response, next: express.NextFunction) {
+  if (CONFIG.DOWNLOAD_GENERATE_VIDEO.BLOCK_CRAWLERS !== true) return next()
+
+  const userAgent = req.get('user-agent')
+  if (!userAgent) return next()
+
+  const [ { UAParser }, { BrowserType }, { Crawlers } ] = await Promise.all([
+    import('ua-parser-js'),
+    import('ua-parser-js/enums'),
+    import('ua-parser-js/extensions')
+  ])
+
+  if (new UAParser(userAgent, Crawlers).getBrowser().type !== BrowserType.CRAWLER) return next()
+
+  logger.debug(`Refuse generated video download of crawler ${userAgent}`, { url: req.originalUrl })
+
+  return res.fail({
+    status: HttpStatusCode.FORBIDDEN_403,
+    message: 'Crawlers are not allowed to download generated video files'
+  })
+}
 
 function downloadGeneratedVideoFile (req: express.Request, res: express.Response) {
   const video = res.locals.videoFull

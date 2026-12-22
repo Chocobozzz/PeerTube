@@ -767,6 +767,7 @@ export class VideosCommand extends AbstractCommand {
       videoFileIds: number[]
       query?: Record<string, string>
       xForwardedFor?: string
+      headers?: { [name: string]: string }
     }
   ) {
     const { videoFileIds, videoId, query = {} } = options

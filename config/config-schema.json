@@ -1552,7 +1552,7 @@
             "local_buffer_update_interval": {
               "description": "PeerTube buffers local video views before updating and federating the video",
               "type": "string",
-              "default": "30 minutes"
+              "default": "2 hours"
             },
             "view_expiration": {
               "description": "How long does it take to count again a view from the same user",
@@ -1955,6 +1955,11 @@
           "description": "Max parallel downloads on your instance Each download spawns an ffmpeg process The ffmpeg process ends when users have downloaded the entire file or cancelled the download",
           "type": "integer",
           "default": 100
+        },
+        "block_crawlers": {
+          "description": "Refuse requests from crawlers (search engines, AI crawlers...), detected by their user agent Podcast apps, podcast directories and feed readers are not considered as crawlers",
+          "type": "boolean",
+          "default": true
         }
       },
       "additionalProperties": false

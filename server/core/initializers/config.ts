@@ -195,7 +195,8 @@ export const CONFIG = buildConfig({
   },
 
   DOWNLOAD_GENERATE_VIDEO: {
-    MAX_PARALLEL_DOWNLOADS: staticKey<number>('download_generate_video.max_parallel_downloads')
+    MAX_PARALLEL_DOWNLOADS: staticKey<number>('download_generate_video.max_parallel_downloads'),
+    BLOCK_CRAWLERS: staticKey<boolean>('download_generate_video.block_crawlers')
   },
 
   CLIENT: {

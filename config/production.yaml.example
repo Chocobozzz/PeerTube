@@ -707,6 +707,10 @@ download_generate_video:
   # The ffmpeg process ends when users have downloaded the entire file or cancelled the download
   max_parallel_downloads: 100
 
+  # Refuse requests from crawlers (search engines, AI crawlers...), detected by their user agent
+  # Podcast apps, podcast directories and feed readers are not considered as crawlers
+  block_crawlers: true
+
 ###############################################################################
 #
 # From this point, almost all following keys can be overridden by the web interface
