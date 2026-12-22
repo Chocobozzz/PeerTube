@@ -1,7 +1,6 @@
 import { AccountVideoRate, type VideoRateType } from '@peertube/peertube-models'
 import {
   MAccountVideoRate,
-  MAccountVideoRateAccountUrl,
   MAccountVideoRateAccountVideo,
   MAccountVideoRateFormattable,
   MAccountVideoRateVideoUrl
@@ -28,13 +27,11 @@ import { AccountModel } from './account.js'
       unique: true
     },
     {
-      fields: [ 'videoId' ]
-    },
-    {
       fields: [ 'accountId' ]
     },
     {
-      fields: [ 'videoId', 'type' ]
+      // Paginated AP likes/dislikes collections
+      fields: [ 'videoId', 'type', 'id' ]
     },
     {
       fields: [ 'url' ],
@@ -227,35 +224,20 @@ export class AccountVideoRateModel extends SequelizeModel<AccountVideoRateModel>
     }).then(rows => rows.map(r => r.url))
   }
 
-  static listAndCountAccountUrlsByVideoId (rateType: VideoRateType, videoId: number, start: number, count: number, t?: Transaction) {
-    const query = {
+  // The total comes from the video likes/dislikes counters
+  static async listUrlsByVideoId (rateType: VideoRateType, videoId: number, start: number, count: number) {
+    const rows = await AccountVideoRateModel.findAll<MAccountVideoRate>({
+      attributes: [ 'url' ],
       offset: start,
       limit: count,
+      order: [ [ 'id', 'ASC' ] ],
       where: {
         videoId,
         type: rateType
-      },
-      transaction: t,
-      include: [
-        {
-          attributes: [ 'id' ],
-          model: AccountModel.unscoped(),
-          required: true,
-          include: [
-            {
-              attributes: [ 'url', 'accountId' ],
-              model: ActorModel.unscoped(),
-              required: true
-            }
-          ]
-        }
-      ]
-    }
+      }
+    })
 
-    return Promise.all([
-      AccountVideoRateModel.count(query),
-      AccountVideoRateModel.findAll<MAccountVideoRateAccountUrl>(query)
-    ]).then(([ total, data ]) => ({ total, data }))
+    return rows.map(r => r.url)
   }
 
   static listRatesOfAccountIdForExport (accountId: number, rateType: VideoRateType): Promise<MAccountVideoRateVideoUrl[]> {

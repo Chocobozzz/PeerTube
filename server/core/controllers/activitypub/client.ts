@@ -7,7 +7,7 @@ import { getServerActor } from '@server/models/application/application.js'
 import { PlayerSettingModel } from '@server/models/video/player-setting.js'
 import { VideoChapterModel } from '@server/models/video/video-chapter.js'
 import { VideoModel } from '@server/models/video/video.js'
-import { MAccountId, MActorId, MChannelId, MVideoId } from '@server/types/models/index.js'
+import { MAccountId, MActorId, MChannelId, MVideo } from '@server/types/models/index.js'
 import cors from 'cors'
 import express from 'express'
 import { activityPubContextify } from '../../helpers/activity-pub-utils.js'
@@ -582,13 +582,17 @@ function actorPlaylists (req: express.Request, options: { account: MAccountId } 
   return activityPubCollectionPagination(WEBSERVER.URL + req.path, handler, req.query.page)
 }
 
-function videoRates (req: express.Request, rateType: VideoRateType, video: MVideoId, url: string) {
+function videoRates (req: express.Request, rateType: VideoRateType, video: MVideo, url: string) {
+  const total = rateType === 'like'
+    ? video.likes
+    : video.dislikes
+
   const handler = async (start: number, count: number) => {
-    const result = await AccountVideoRateModel.listAndCountAccountUrlsByVideoId(rateType, video.id, start, count)
-    return {
-      total: result.total,
-      data: result.data.map(r => r.url)
-    }
+    const data = count === 0
+      ? []
+      : await AccountVideoRateModel.listUrlsByVideoId(rateType, video.id, start, count)
+
+    return { total, data }
   }
   return activityPubCollectionPagination(url, handler, req.query.page)
 }

@@ -1,4 +1,5 @@
 import { ActivityPubActor, ActivityPubActorType, HttpStatusCode } from '@peertube/peertube-models'
+import { runTransaction } from '@server/helpers/database-utils.js'
 import { createLogger } from '@server/helpers/logger.js'
 import { CachePromiseFactory } from '@server/helpers/promise-cache.js'
 import { PeerTubeRequestError } from '@server/helpers/requests.js'
@@ -214,7 +215,8 @@ async function deleteStaleTypeActor (actor: MActorFull, actorObject: ActivityPub
 }
 
 function destroyActor (actor: MActorFull) {
+  // In a transaction so the account destroy hooks update the video rate counters atomically with the cascade
   return actor.Account
-    ? actor.Account.destroy()
+    ? runTransaction(t => actor.Account.destroy({ transaction: t }))
     : actor.VideoChannel.destroy()
 }

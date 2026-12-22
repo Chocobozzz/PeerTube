@@ -156,9 +156,9 @@ import {
 import { ScheduleVideoUpdateModel } from './schedule-video-update.js'
 import {
   BuildVideosListQueryOptions,
-  VideosFollowScope,
   QueryVideosListOptions,
   VideoModelGetQueryBuilder,
+  VideosFollowScope,
   VideosIdListQueryBuilder,
   VideosModelListQueryBuilder
 } from './sql/video/index.js'
@@ -1728,6 +1728,20 @@ export class VideoModel extends SequelizeModel<VideoModel> {
     return AccountVideoRateModel.sequelize.query(rawQuery, {
       transaction: t,
       replacements: { videoId, rateType: type },
+      type: QueryTypes.UPDATE
+    })
+  }
+
+  static removeAccountRatesFromCounters (accountId: number, t: Transaction) {
+    const rawQuery = 'UPDATE "video" SET ' +
+      `"likes" = GREATEST("video"."likes" - ("accountVideoRate"."type" = 'like')::int, 0), ` +
+      `"dislikes" = GREATEST("video"."dislikes" - ("accountVideoRate"."type" = 'dislike')::int, 0) ` +
+      'FROM "accountVideoRate" ' +
+      'WHERE "accountVideoRate"."videoId" = "video"."id" AND "accountVideoRate"."accountId" = :accountId'
+
+    return VideoModel.sequelize.query(rawQuery, {
+      transaction: t,
+      replacements: { accountId },
       type: QueryTypes.UPDATE
     })
   }

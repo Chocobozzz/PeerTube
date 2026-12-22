@@ -4,6 +4,7 @@ import { pageToStartAndCount } from '@peertube/peertube-node-utils'
 import { ACTIVITY_PUB } from '@server/initializers/constants.js'
 import validator from 'validator'
 
+// Called with count = 0 when only the total is needed (root collection): the handler can then skip its list query
 type ActivityPubCollectionPaginationHandler = (start: number, count: number) => Promise<ResultList<any>>
 
 export async function activityPubCollectionPagination (
@@ -14,13 +15,13 @@ export async function activityPubCollectionPagination (
 ) {
   if (!page || !validator.default.isInt(page + '', { min: 1, max: ACTIVITY_PUB.COLLECTION_MAX_PAGE })) {
     // We just display the first page URL, we only need the total items
-    const result = await handler(0, 1)
+    const { total } = await handler(0, 0)
 
     return {
       id: baseUrl,
       type: 'OrderedCollection',
-      totalItems: result.total,
-      first: result.data.length === 0
+      totalItems: total,
+      first: total === 0
         ? undefined
         : baseUrl + '?page=1'
     }

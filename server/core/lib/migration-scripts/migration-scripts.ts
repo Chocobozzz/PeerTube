@@ -2,6 +2,7 @@ import { sequelizeTypescript } from '@server/initializers/database.js'
 import { ApplicationModel } from '@server/models/application/application.js'
 import { runPeerTube81MigrationScript } from './peertube-8.1.js'
 import { runPeerTube83MigrationScript } from './peertube-8.3.js'
+import { runPeerTube91MigrationScript } from './peertube-9.1.js'
 import { MigrationScriptLogger } from './shared.js'
 
 export type { MigrationScriptLogger }
@@ -15,7 +16,8 @@ const MIGRATION_SCRIPTS: { name: string, run?: (logger: MigrationScriptLogger) =
   { name: 'peertube-7.2' },
   { name: 'peertube-8.0' },
   { name: 'peertube-8.1', run: runPeerTube81MigrationScript },
-  { name: 'peertube-8.3', run: runPeerTube83MigrationScript }
+  { name: 'peertube-8.3', run: runPeerTube83MigrationScript },
+  { name: 'peertube-9.1', run: runPeerTube91MigrationScript }
 ]
 
 export const MIGRATION_SCRIPT_NAMES = MIGRATION_SCRIPTS.map(s => s.name)

@@ -64,7 +64,7 @@ describe('Test automatic migration scripts', function () {
     // Let the scheduler do its first run (1 second after startup in tests)
     await wait(2000)
 
-    expect(await getScriptsRun()).to.include.members([ 'peertube-8.1', 'peertube-8.3' ])
+    expect(await getScriptsRun()).to.include.members([ 'peertube-8.1', 'peertube-8.3', 'peertube-9.1' ])
 
     // Marked by the installer, not by the scheduler
     await expectLogDoesNotContain(server, 'Running migration script peertube-8.3')

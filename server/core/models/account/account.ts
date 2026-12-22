@@ -277,6 +277,11 @@ export class AccountModel extends SequelizeModel<AccountModel> {
     return undefined
   }
 
+  @BeforeDestroy
+  static removeRatesFromVideoCounters (instance: AccountModel, options) {
+    return VideoModel.removeAccountRatesFromCounters(instance.id, options.transaction)
+  }
+
   // ---------------------------------------------------------------------------
 
   static getSQLAttributes (tableName: string, aliasPrefix = '') {
