@@ -379,20 +379,33 @@ export const JOB_PRIORITY = {
 }
 
 export const JOB_REMOVAL_OPTIONS = {
-  COUNT: 10000, // Max jobs to store
+  COUNT: { // Max jobs to store per state
+    'DEFAULT': 10000,
+
+    'activitypub-http-broadcast': 2000,
+    'activitypub-http-broadcast-parallel': 2000,
+    'activitypub-http-unicast': 2000,
+    'federate-video': 2000
+  } as { DEFAULT: number } & { [id in JobType]?: number },
 
   SUCCESS: { // Success jobs
     'DEFAULT': parseDurationToMs('2 days'),
 
+    'activitypub-http-broadcast': parseDurationToMs('6 hours'),
     'activitypub-http-broadcast-parallel': parseDurationToMs('10 minutes'),
     'activitypub-http-unicast': parseDurationToMs('1 hour'),
+    'federate-video': parseDurationToMs('6 hours'),
     'videos-stats': parseDurationToMs('3 hours'),
     'activitypub-refresher': parseDurationToMs('10 hours')
-  },
+  } as { DEFAULT: number } & { [id in JobType]?: number },
 
   FAILURE: { // Failed job
-    DEFAULT: parseDurationToMs('7 days')
-  }
+    'DEFAULT': parseDurationToMs('7 days'),
+
+    'activitypub-http-broadcast': parseDurationToMs('1 day'),
+    'activitypub-http-broadcast-parallel': parseDurationToMs('1 day'),
+    'activitypub-http-unicast': parseDurationToMs('1 day')
+  } as { DEFAULT: number } & { [id in JobType]?: number }
 }
 
 export const JOB_STALLED_DETECTION = {

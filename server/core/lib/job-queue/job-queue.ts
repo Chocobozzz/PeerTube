@@ -808,19 +808,21 @@ class JobQueue {
     return JOB_CONCURRENCY[jobType]
   }
 
-  private buildJobRemovalOptions (queueName: string) {
+  private buildJobRemovalOptions (queueName: JobType) {
+    const count = JOB_REMOVAL_OPTIONS.COUNT[queueName] ?? JOB_REMOVAL_OPTIONS.COUNT.DEFAULT
+
     return {
       removeOnComplete: {
         // Wants seconds
-        age: (JOB_REMOVAL_OPTIONS.SUCCESS[queueName] || JOB_REMOVAL_OPTIONS.SUCCESS.DEFAULT) / 1000,
+        age: (JOB_REMOVAL_OPTIONS.SUCCESS[queueName] ?? JOB_REMOVAL_OPTIONS.SUCCESS.DEFAULT) / 1000,
 
-        count: JOB_REMOVAL_OPTIONS.COUNT
+        count
       },
       removeOnFail: {
         // Wants seconds
-        age: (JOB_REMOVAL_OPTIONS.FAILURE[queueName] || JOB_REMOVAL_OPTIONS.FAILURE.DEFAULT) / 1000,
+        age: (JOB_REMOVAL_OPTIONS.FAILURE[queueName] ?? JOB_REMOVAL_OPTIONS.FAILURE.DEFAULT) / 1000,
 
-        count: JOB_REMOVAL_OPTIONS.COUNT
+        count
       }
     }
   }
