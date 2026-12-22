@@ -1005,6 +1005,10 @@ describe('Test videos API validator', function () {
       await server.videos.get({ id: 'coucou', expectedStatus: HttpStatusCode.BAD_REQUEST_400 })
     })
 
+    it('Should fail with a short uuid that does not fit in a uuid', async function () {
+      await server.videos.get({ id: 'z'.repeat(22), expectedStatus: HttpStatusCode.BAD_REQUEST_400 })
+    })
+
     it('Should return 404 with an incorrect video', async function () {
       await server.videos.get({ id: '4da6fde3-88f7-4d16-b119-108df5630b06', expectedStatus: HttpStatusCode.NOT_FOUND_404 })
     })

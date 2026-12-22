@@ -1,12 +1,24 @@
+import JSZip from 'jszip'
+import { readFile } from 'node:fs/promises'
+import { basename } from 'node:path'
+
 browser.addCommand('chooseFile', async function (this: WebdriverIO.Element, localFilePath: string) {
   try {
-    const remoteFile = await browser.uploadFile(localFilePath)
+    // Remote browsers (BrowserStack) cannot read local files: send the file to the remote node first
+    const remoteFile = await browser.file(await zipFile(localFilePath))
 
     return this.addValue(remoteFile)
   } catch {
-    console.log('Cannot upload file, fallback to add value.')
+    // The driver of local browsers may not support the file endpoint, but they can read the local file
+    if (browser.isBidi) return this.setFiles(localFilePath)
 
-    // Firefox does not support upload file, but if we're running the test in local we don't really need it
     return this.addValue(localFilePath)
   }
-}, true)
+}, { attachToElement: true })
+
+async function zipFile (localFilePath: string) {
+  const zip = new JSZip()
+  zip.file(basename(localFilePath), await readFile(localFilePath))
+
+  return zip.generateAsync({ type: 'base64' })
+}

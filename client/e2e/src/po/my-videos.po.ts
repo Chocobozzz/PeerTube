@@ -23,7 +23,7 @@ export class MyVideosPage {
     await container.$('my-action-dropdown .dropdown-toggle').click()
 
     const deleteItem = () => {
-      return $$('.dropdown-menu .dropdown-item').find<WebdriverIO.Element>(async v => {
+      return $$('.dropdown-menu .dropdown-item').find(async v => {
         const text = await v.getText()
 
         return text.includes('Delete')

@@ -13,10 +13,11 @@ import { DataTypes, Model, ModelStatic } from 'sequelize'
 import { Sequelize } from 'sequelize-typescript'
 
 type TestAttributes = { id: number, name: string, state: number, createdAt: Date }
+type TestInstance = Model<TestAttributes, Partial<TestAttributes>> & TestAttributes
 
 describe('Database transaction helpers', function () {
   let sequelize: Sequelize
-  let TestModel: ModelStatic<Model<TestAttributes, Partial<TestAttributes>> & TestAttributes>
+  let TestModel: ModelStatic<TestInstance>
 
   before(async function () {
     this.timeout(30000)
@@ -37,10 +38,10 @@ describe('Database transaction helpers', function () {
 
     trackInstancesSavedInTransactions(sequelize)
 
-    TestModel = sequelize.define('TestDatabaseTransaction', {
+    TestModel = sequelize.define<TestInstance, Omit<TestAttributes, 'id' | 'createdAt'>>('TestDatabaseTransaction', {
       name: { type: DataTypes.STRING, allowNull: false },
       state: { type: DataTypes.INTEGER, allowNull: false }
-    }, { tableName: 'testDatabaseTransaction' }) as typeof TestModel
+    }, { tableName: 'testDatabaseTransaction' })
 
     await TestModel.sync({ force: true })
   })

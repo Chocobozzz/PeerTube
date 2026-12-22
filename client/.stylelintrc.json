@@ -34,6 +34,8 @@
     ],
     "scss/selector-no-redundant-nesting-selector": null,
     "color-hex-length": null,
+    "@stylistic/scss/color-hex-case": null,
+    "@stylistic/scss/string-quotes": null,
     "selector-pseudo-element-no-unknown": [
       true,
       {
