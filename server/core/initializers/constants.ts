@@ -1385,6 +1385,10 @@ export const LRU_CACHE = {
     MAX_SIZE: 1000,
     TTL: parseDurationToMs('1 minute')
   },
+  ACTOR_FOLLOWER_INBOXES: {
+    MAX_SIZE: 1000,
+    TTL: parseDurationToMs('10 minutes')
+  },
   // Torrents of remote videos proxified to anonymous users
   REMOTE_TORRENTS: {
     MAX_BYTES: 50 * 1024 * 1024, // 50MB

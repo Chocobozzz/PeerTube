@@ -89,6 +89,11 @@ export type MutedByServerInvalidationPayload = {
   type: 'servers' | 'accounts'
 }
 
+export type ActorFollowerInboxesInvalidationPayload = {
+  // Followed actor
+  actorId: number
+}
+
 export type WatchedWordsInvalidationPayload = {
   accountId: number
 
@@ -97,6 +102,8 @@ export type WatchedWordsInvalidationPayload = {
 }
 
 export const RedisChannels = {
+  actorFollowerInboxesInvalidation: new RedisChannel<ActorFollowerInboxesInvalidationPayload>('actor-follower-inboxes-invalidation'),
+
   // The primary published its configuration: the other processes read it again
   configChanged: new RedisChannel(SHARED_CONFIG_REDIS_CHANNEL),
 

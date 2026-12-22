@@ -189,6 +189,7 @@ import { ServerConfigManager } from '@server/lib/server-config-manager.js'
 import { StatsManager } from '@server/lib/stat-manager.js'
 import { VideoStatsManager } from '@server/lib/stats/video-stats-manager.js'
 import { initUploadxStorages } from '@server/lib/uploadx.js'
+import { ActorFollowerInboxesCache } from '@server/models/actor/actor-follower-inboxes-cache.js'
 import { ApplicationModel, clearServerActorCache } from '@server/models/application/application.js'
 import { ModelCache } from '@server/models/shared/model-cache.js'
 import { WatchedWordsListModel } from '@server/models/watched-words/watched-words-list.js'
@@ -442,6 +443,7 @@ async function startApplication () {
 
   // Keep model cache in sync with the changes handled by the other ones
   await ModelCache.Instance.listenForInvalidations()
+  await ActorFollowerInboxesCache.Instance.listenForInvalidations()
   await WatchedWordsListModel.listenForRegexCacheInvalidations()
   await listenForMutedByServerInvalidations()
   await ServerConfigManager.Instance.listenForHomepageChanges()

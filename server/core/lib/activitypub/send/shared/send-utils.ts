@@ -109,7 +109,7 @@ async function forwardVideoRelatedActivity (options: {
   const followersUrls = additionalFollowerUrls
 
   const toActorFollowers = await ActorModel.listByFollowersUrls(followersUrls, transaction)
-  const uris = await computeFollowerUris(toActorFollowers, followersException, transaction)
+  const uris = await computeFollowerUris(toActorFollowers, followersException)
 
   if (uris.length === 0) {
     logger.info('0 followers for %s, no forwarding.', toActorFollowers.map(a => a.id).join(', '))
@@ -148,7 +148,7 @@ async function broadcastToFollowers (options: {
 }) {
   const { data, byActor, toFollowersOf, transaction, contextType, actorsException = [], parallelizable } = options
 
-  const uris = await computeFollowerUris(toFollowersOf, actorsException, transaction)
+  const uris = await computeFollowerUris(toFollowersOf, actorsException)
 
   return afterCommitIfTransaction(transaction, () => {
     return broadcastTo({
@@ -288,13 +288,13 @@ export {
 
 // ---------------------------------------------------------------------------
 
-async function computeFollowerUris (toFollowersOf: MActorId[], actorsException: MActorWithInboxes[], t: Transaction) {
+async function computeFollowerUris (toFollowersOf: MActorId[], actorsException: MActorWithInboxes[]) {
   const toActorFollowerIds = toFollowersOf.map(a => a.id)
 
-  const result = await ActorFollowModel.listAcceptedFollowerSharedInboxUrls(toActorFollowerIds, t)
-  const sharedInboxesException = await buildSharedInboxesException(actorsException)
+  const sharedInboxes = await ActorFollowModel.listAcceptedFollowerSharedInboxUrls(toActorFollowerIds)
+  const sharedInboxesException = new Set(await buildSharedInboxesException(actorsException))
 
-  return result.data.filter(sharedInbox => sharedInboxesException.includes(sharedInbox) === false)
+  return sharedInboxes.filter(sharedInbox => sharedInboxesException.has(sharedInbox) === false)
 }
 
 async function computeUris (toActors: MActor[], actorsException: MActorWithInboxes[] = []) {

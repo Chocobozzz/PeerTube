@@ -45,6 +45,7 @@ import { ServerModel } from '../server/server.js'
 import { SequelizeModel, buildSQLAttributes, createSafeIn, getSubscriptionSort, searchAttribute, throwIfNotValid } from '../shared/index.js'
 import { doesExist } from '../shared/query.js'
 import { VideoChannelModel } from '../video/video-channel.js'
+import { ActorFollowerInboxesCache } from './actor-follower-inboxes-cache.js'
 import { ActorModel, unusedActorAttributesForAPI } from './actor.js'
 import { InstanceListFollowersQueryBuilder, ListFollowersOptions } from './sql/instance-list-followers-query-builder.js'
 import { InstanceListFollowingQueryBuilder, ListFollowingOptions } from './sql/instance-list-following-query-builder.js'
@@ -147,6 +148,8 @@ export class ActorFollowModel extends SequelizeModel<ActorFollowModel> {
     if (instance.state === 'accepted') by = 1
 
     return afterCommitIfTransaction(options.transaction, () => {
+      if (by !== 0) ActorFollowerInboxesCache.Instance.invalidate(instance.targetActorId)
+
       return Promise.all([
         ActorModel.recalculateFollowsCount({ ofId: instance.actorId, type: 'following', by }),
         ActorModel.recalculateFollowsCount({ ofId: instance.targetActorId, type: 'followers', by })
@@ -162,6 +165,8 @@ export class ActorFollowModel extends SequelizeModel<ActorFollowModel> {
     else if (instance.previous('state') === 'accepted' && instance.state !== 'accepted') by = -1
 
     return afterCommitIfTransaction(options.transaction, () => {
+      if (by !== 0) ActorFollowerInboxesCache.Instance.invalidate(instance.targetActorId)
+
       return Promise.all([
         ActorModel.recalculateFollowsCount({ ofId: instance.actorId, type: 'following', by }),
         ActorModel.recalculateFollowsCount({ ofId: instance.targetActorId, type: 'followers', by })
@@ -176,6 +181,8 @@ export class ActorFollowModel extends SequelizeModel<ActorFollowModel> {
     if (instance.state === 'accepted') by = -1
 
     return afterCommitIfTransaction(options.transaction, () => {
+      if (by !== 0) ActorFollowerInboxesCache.Instance.invalidate(instance.targetActorId)
+
       return Promise.all([
         ActorModel.recalculateFollowsCount({ ofId: instance.actorId, type: 'following', by }),
         ActorModel.recalculateFollowsCount({ ofId: instance.targetActorId, type: 'followers', by })
@@ -613,15 +620,22 @@ export class ActorFollowModel extends SequelizeModel<ActorFollowModel> {
       .then(({ data, total }) => ({ total, data: data.map(d => d.selectionUrl) }))
   }
 
-  static listAcceptedFollowerSharedInboxUrls (actorIds: number[], t: Transaction) {
-    return ActorFollowModel.createListAcceptedFollowForApiQuery({
-      type: 'followers',
-      actorIds,
-      t,
-      columnUrl: 'sharedInboxUrl',
-      distinct: true,
-      selectTotal: false
-    }).then(({ data }) => ({ data: data.map(d => d.selectionUrl) }))
+  // Read outside the caller transaction: the result is cached for all callers, so it must only contain committed follows
+  static listAcceptedFollowerSharedInboxUrls (actorIds: number[]) {
+    return ActorFollowerInboxesCache.Instance.list(actorIds, missingActorIds => {
+      // Some remote actors (for example GoToSocial) don't expose a shared inbox, so fall back to their individual inbox
+      const inboxUrlExpr = 'COALESCE("follower"."sharedInboxUrl", "follower"."inboxUrl")'
+
+      const query = `SELECT DISTINCT "actorFollow"."targetActorId" AS "actorId", ${inboxUrlExpr} AS "inboxUrl" ` +
+        `FROM "actorFollow" ` +
+        `INNER JOIN "actor" "follower" ON "follower"."id" = "actorFollow"."actorId" ` +
+        `WHERE "actorFollow"."targetActorId" = ANY ($actorIds) AND "actorFollow"."state" = 'accepted' AND ${inboxUrlExpr} IS NOT NULL`
+
+      return ActorFollowModel.sequelize.query<{ actorId: number, inboxUrl: string }>(query, {
+        bind: { actorIds: missingActorIds },
+        type: QueryTypes.SELECT
+      })
+    })
   }
 
   static async listAcceptedFollowersForExport (targetActorId: number) {
@@ -769,17 +783,8 @@ export class ActorFollowModel extends SequelizeModel<ActorFollowModel> {
 
     start?: number
     count?: number
-
-    columnUrl?: 'url' | 'sharedInboxUrl' // Default 'url'
-    distinct?: boolean // Default false
-
-    selectTotal?: boolean // Default true
   }) {
-    const { type, actorIds, t, start, count, columnUrl = 'url', distinct = false, selectTotal = true } = options
-
-    if (new Set([ 'url', 'sharedInboxUrl' ]).has(columnUrl) === false) {
-      throw new Error('Invalid columnUrl')
-    }
+    const { type, actorIds, t, start, count } = options
 
     let firstJoin: string
     let secondJoin: string
@@ -792,28 +797,13 @@ export class ActorFollowModel extends SequelizeModel<ActorFollowModel> {
       secondJoin = 'targetActorId'
     }
 
-    // Some remote actors (e.g. GoToSocial) don't expose a shared inbox, so fall back to their individual inbox
-    const columnUrlExpr = columnUrl === 'sharedInboxUrl'
-      ? 'COALESCE("Follows"."sharedInboxUrl", "Follows"."inboxUrl")'
-      : `"Follows"."${columnUrl}"`
-
-    const selections: string[] = []
-
-    selections.push(
-      distinct === true
-        ? `DISTINCT(${columnUrlExpr}) AS "selectionUrl"`
-        : `${columnUrlExpr} AS "selectionUrl"`
-    )
-
-    if (selectTotal) selections.push('COUNT(*) AS "total"')
-
     const tasks: (() => Promise<any>)[] = []
 
-    for (const [ index, selection ] of selections.entries()) {
+    for (const [ index, selection ] of [ '"Follows"."url" AS "selectionUrl"', 'COUNT(*) AS "total"' ].entries()) {
       let query = 'SELECT ' + selection + ' FROM "actor" ' +
         'INNER JOIN "actorFollow" ON "actorFollow"."' + firstJoin + '" = "actor"."id" ' +
         'INNER JOIN "actor" AS "Follows" ON "actorFollow"."' + secondJoin + '" = "Follows"."id" ' +
-        `WHERE "actor"."id" = ANY ($actorIds) AND "actorFollow"."state" = 'accepted' AND ${columnUrlExpr} IS NOT NULL `
+        `WHERE "actor"."id" = ANY ($actorIds) AND "actorFollow"."state" = 'accepted' AND "Follows"."url" IS NOT NULL `
 
       // Do not paginate count query
       if (index === 0) {
@@ -833,10 +823,7 @@ export class ActorFollowModel extends SequelizeModel<ActorFollowModel> {
 
     return {
       data: followers.map(f => ({ selectionUrl: f.selectionUrl })) as { selectionUrl: string }[],
-
-      total: selectTotal
-        ? parseInt(resDataTotal?.[0]?.total || 0, 10)
-        : undefined
+      total: parseInt(resDataTotal?.[0]?.total || 0, 10)
     }
   }
 
