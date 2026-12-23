@@ -12,6 +12,7 @@ import {
   MActor,
   MActorId,
   MActorLight,
+  MActorUrl,
   MActorWithInboxes,
   MVideoAccountLight,
   MVideoId,
@@ -73,7 +74,7 @@ async function sendVideoRelatedActivityToOrigin (
 
   if (video.isLocal()) throw new Error('Cannot send activity to owned video origin ' + video.url)
 
-  let accountActor: MActorLight = (video as MVideoAccountLight).VideoChannel?.Account?.Actor
+  let accountActor: MActorUrl & MActorWithInboxes = (video as MVideoAccountLight).VideoChannel?.Account?.Actor
   if (!accountActor) accountActor = await ActorModel.loadAccountActorByVideoId(video.id, transaction)
 
   const audience = getDirectAudience(accountActor)
@@ -109,7 +110,7 @@ async function forwardVideoRelatedActivity (options: {
   const followersUrls = additionalFollowerUrls
 
   const toActorFollowers = await ActorModel.listByFollowersUrls(followersUrls, transaction)
-  const uris = await computeFollowerUris(toActorFollowers, followersException)
+  const uris = await computeFollowerUris(toActorFollowers, followersException, transaction)
 
   if (uris.length === 0) {
     logger.info('0 followers for %s, no forwarding.', toActorFollowers.map(a => a.id).join(', '))
@@ -148,7 +149,7 @@ async function broadcastToFollowers (options: {
 }) {
   const { data, byActor, toFollowersOf, transaction, contextType, actorsException = [], parallelizable } = options
 
-  const uris = await computeFollowerUris(toFollowersOf, actorsException)
+  const uris = await computeFollowerUris(toFollowersOf, actorsException, transaction)
 
   return afterCommitIfTransaction(transaction, () => {
     return broadcastTo({
@@ -288,10 +289,10 @@ export {
 
 // ---------------------------------------------------------------------------
 
-async function computeFollowerUris (toFollowersOf: MActorId[], actorsException: MActorWithInboxes[]) {
+async function computeFollowerUris (toFollowersOf: MActorId[], actorsException: MActorWithInboxes[], t: Transaction) {
   const toActorFollowerIds = toFollowersOf.map(a => a.id)
 
-  const sharedInboxes = await ActorFollowModel.listAcceptedFollowerSharedInboxUrls(toActorFollowerIds)
+  const sharedInboxes = await ActorFollowModel.listAcceptedFollowerSharedInboxUrls(toActorFollowerIds, t)
   const sharedInboxesException = new Set(await buildSharedInboxesException(actorsException))
 
   return sharedInboxes.filter(sharedInbox => sharedInboxesException.has(sharedInbox) === false)

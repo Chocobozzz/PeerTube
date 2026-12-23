@@ -1,8 +1,14 @@
+import { afterCommitIfTransaction } from '@server/helpers/database-utils.js'
+import { createLogger } from '@server/helpers/logger.js'
 import { LRU_CACHE } from '@server/initializers/constants.js'
 import { RedisChannels } from '@server/lib/redis/index.js'
 import { LRUCache } from 'lru-cache'
+import { Transaction } from 'sequelize'
+
+const logger = createLogger()
 
 type InboxRow = { actorId: number, inboxUrl: string }
+type InboxLoader = (actorIds: number[], transaction?: Transaction) => Promise<InboxRow[]>
 
 export class ActorFollowerInboxesCache {
   private static instance: ActorFollowerInboxesCache
@@ -29,7 +35,7 @@ export class ActorFollowerInboxesCache {
     })
   }
 
-  async list (actorIds: number[], loader: (actorIds: number[]) => Promise<InboxRow[]>) {
+  async list (actorIds: number[], loader: InboxLoader, transaction?: Transaction) {
     const result = new Set<string>()
     const missing: number[] = []
 
@@ -44,7 +50,11 @@ export class ActorFollowerInboxesCache {
     }
 
     if (missing.length !== 0) {
-      for (const { inboxUrl } of await this.load(missing, loader)) {
+      const rows = transaction
+        ? await this.loadInTransaction(missing, loader, transaction)
+        : await this.load(missing, loader)
+
+      for (const { inboxUrl } of rows) {
         result.add(inboxUrl)
       }
     }
@@ -62,7 +72,18 @@ export class ActorFollowerInboxesCache {
   // Private
   // ---------------------------------------------------------------------------
 
-  private load (actorIds: number[], loader: (actorIds: number[]) => Promise<InboxRow[]>) {
+  private async loadInTransaction (actorIds: number[], loader: InboxLoader, transaction: Transaction) {
+    const rows = await loader(actorIds, transaction)
+
+    afterCommitIfTransaction(transaction, () => {
+      this.list(actorIds, loader)
+        .catch(err => logger.error('Cannot fill actor follower inboxes cache.', { err }))
+    })
+
+    return rows
+  }
+
+  private load (actorIds: number[], loader: InboxLoader) {
     const key = [ ...actorIds ].sort((a, b) => a - b).join(',')
 
     if (this.loading.has(key)) return this.loading.get(key)

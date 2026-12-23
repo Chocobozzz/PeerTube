@@ -620,9 +620,8 @@ export class ActorFollowModel extends SequelizeModel<ActorFollowModel> {
       .then(({ data, total }) => ({ total, data: data.map(d => d.selectionUrl) }))
   }
 
-  // Read outside the caller transaction: the result is cached for all callers, so it must only contain committed follows
-  static listAcceptedFollowerSharedInboxUrls (actorIds: number[]) {
-    return ActorFollowerInboxesCache.Instance.list(actorIds, missingActorIds => {
+  static listAcceptedFollowerSharedInboxUrls (actorIds: number[], t?: Transaction) {
+    return ActorFollowerInboxesCache.Instance.list(actorIds, (missingActorIds, transaction) => {
       // Some remote actors (for example GoToSocial) don't expose a shared inbox, so fall back to their individual inbox
       const inboxUrlExpr = 'COALESCE("follower"."sharedInboxUrl", "follower"."inboxUrl")'
 
@@ -633,9 +632,10 @@ export class ActorFollowModel extends SequelizeModel<ActorFollowModel> {
 
       return ActorFollowModel.sequelize.query<{ actorId: number, inboxUrl: string }>(query, {
         bind: { actorIds: missingActorIds },
-        type: QueryTypes.SELECT
+        type: QueryTypes.SELECT,
+        transaction
       })
-    })
+    }, t)
   }
 
   static async listAcceptedFollowersForExport (targetActorId: number) {

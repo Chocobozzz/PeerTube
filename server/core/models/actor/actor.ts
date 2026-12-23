@@ -17,7 +17,6 @@ import {
   ForeignKey,
   HasMany,
   Is,
-  Scopes,
   Table,
   UpdatedAt
 } from 'sequelize-typescript'
@@ -53,10 +52,10 @@ import { UploadImageModel } from '../application/upload-image.js'
 import { ServerModel } from '../server/server.js'
 import { SequelizeModel, buildSQLAttributes, isOutdated, setAsUpdated, throwIfNotValid } from '../shared/index.js'
 import { VideoChannelModel } from '../video/video-channel.js'
-import { VideoModel } from '../video/video.js'
 import { ActorFollowModel } from './actor-follow.js'
 import { ActorImageModel } from './actor-image.js'
 import { ActorReservedModel } from './actor-reserved.js'
+import { ActorLoadQueryBuilder, LoadActorOptions } from './sql/actor-load-query-builder.js'
 
 export const actorSummaryAttributes = [
   'id',
@@ -66,10 +65,6 @@ export const actorSummaryAttributes = [
   'accountId',
   'videoChannelId'
 ] as const satisfies (keyof AttributesOnly<ActorModel>)[]
-
-enum ScopeNames {
-  FULL = 'FULL'
-}
 
 export const unusedActorAttributesForAPI: (keyof AttributesOnly<ActorModel>)[] = [
   'publicKey',
@@ -93,40 +88,6 @@ export const unusedActorAttributesForAPI: (keyof AttributesOnly<ActorModel>)[] =
       required: false
     }
   ]
-}))
-@Scopes(() => ({
-  [ScopeNames.FULL]: {
-    include: [
-      {
-        model: AccountModel.unscoped(),
-        required: false
-      },
-      {
-        model: VideoChannelModel.unscoped(),
-        required: false,
-        include: [
-          {
-            model: AccountModel,
-            required: true
-          }
-        ]
-      },
-      {
-        model: ServerModel,
-        required: false
-      },
-      {
-        model: ActorImageModel,
-        as: 'Avatars',
-        required: false
-      },
-      {
-        model: ActorImageModel,
-        as: 'Banners',
-        required: false
-      }
-    ]
-  }
 }))
 @Table({
   tableName: 'actor',
@@ -427,60 +388,31 @@ export class ActorModel extends SequelizeModel<ActorModel> {
   }
 
   static loadFull (id: number, transaction?: Transaction): Promise<MActorFull> {
-    return ActorModel.scope(ScopeNames.FULL).findByPk(id, { transaction })
+    return ActorModel.loadFullActor({ id, transaction })
   }
 
   static loadAccountActorFollowerUrlByVideoId (videoId: number, transaction: Transaction) {
     const query = `SELECT "actor"."id" AS "id", "actor"."followersUrl" AS "followersUrl" ` +
-      `FROM "actor" ` +
-      `INNER JOIN "account" ON "actor"."accountId" = "account"."id" ` +
-      `INNER JOIN "videoChannel" ON "videoChannel"."accountId" = "account"."id" ` +
-      `INNER JOIN "video" ON "video"."channelId" = "videoChannel"."id" AND "video"."id" = :videoId`
+      `FROM "video" ` +
+      `INNER JOIN "videoChannel" ON "videoChannel"."id" = "video"."channelId" ` +
+      `INNER JOIN "actor" ON "actor"."accountId" = "videoChannel"."accountId" ` +
+      `WHERE "video"."id" = :videoId`
 
-    const options = {
-      type: QueryTypes.SELECT as QueryTypes.SELECT,
+    return ActorModel.sequelize.query<MActorId & MActorFollowersUrl>(query, {
+      type: QueryTypes.SELECT,
       replacements: { videoId },
+      // Directly returns the row, or null if not found
       plain: true,
       transaction
-    }
-
-    return ActorModel.sequelize.query<MActorId & MActorFollowersUrl>(query, options)
-      .then(res => {
-        if (res && res.length !== 0) return res[0]
-
-        return undefined
-      })
+    })
   }
 
   static listByFollowersUrls (followersUrls: string[], transaction?: Transaction): Promise<MActorFull[]> {
-    const query = {
-      where: {
-        followersUrl: {
-          [Op.in]: followersUrls
-        }
-      },
-      transaction
-    }
-
-    return ActorModel.scope(ScopeNames.FULL).findAll(query)
+    return new ActorLoadQueryBuilder(ActorModel.sequelize).queryAll({ followersUrls, type: 'full', transaction })
   }
 
   static loadLocalByName (preferredUsername: string, transaction?: Transaction): Promise<MActorFull> {
-    const fun = () => {
-      const query = {
-        where: {
-          [Op.and]: [
-            this.wherePreferredUsername(preferredUsername, '"ActorModel"."preferredUsername"'),
-            {
-              serverId: null
-            }
-          ]
-        },
-        transaction
-      }
-
-      return ActorModel.scope(ScopeNames.FULL).findOne(query)
-    }
+    const fun = () => ActorModel.loadFullActor({ nameAndHost: { name: preferredUsername, host: null }, transaction })
 
     return ModelCache.Instance.doCache({
       cacheType: 'local-actor-name',
@@ -519,63 +451,23 @@ export class ActorModel extends SequelizeModel<ActorModel> {
   }
 
   static loadByNameAndHost (preferredUsername: string, host: string): Promise<MActorFull> {
-    const query = {
-      where: this.wherePreferredUsername(preferredUsername, '"ActorModel"."preferredUsername"'),
-      include: [
-        {
-          model: ServerModel,
-          required: true,
-          where: {
-            host
-          }
-        }
-      ]
-    }
-
-    return ActorModel.scope(ScopeNames.FULL).findOne(query)
+    return ActorModel.loadFullActor({ nameAndHost: { name: preferredUsername, host } })
   }
 
   static loadByUrl (url: string, transaction?: Transaction): Promise<MActorAccountChannelId> {
-    const query = {
-      where: {
-        url
-      },
-      transaction,
-      include: [
-        {
-          attributes: [ 'id' ],
-          model: AccountModel.unscoped(),
-          required: false
-        },
-        {
-          attributes: [ 'id' ],
-          model: VideoChannelModel.unscoped(),
-          required: false
-        }
-      ]
-    }
-
-    return ActorModel.unscoped().findOne(query)
+    return new ActorLoadQueryBuilder(ActorModel.sequelize).queryOne({ url, type: 'association-ids', transaction })
   }
 
   static loadAndPopulateAccountAndChannel (id: number, transaction?: Transaction): Promise<MActorFull> {
-    const query = {
-      where: { id },
-      transaction
-    }
-
-    return ActorModel.scope(ScopeNames.FULL).findOne(query)
+    return ActorModel.loadFullActor({ id, transaction })
   }
 
   static loadByUrlAndPopulateAccountAndChannel (url: string, transaction?: Transaction): Promise<MActorFull> {
-    const query = {
-      where: {
-        url
-      },
-      transaction
-    }
+    return ActorModel.loadFullActor({ url, transaction })
+  }
 
-    return ActorModel.scope(ScopeNames.FULL).findOne(query)
+  private static loadFullActor (options: Pick<LoadActorOptions, 'id' | 'url' | 'nameAndHost' | 'transaction'>): Promise<MActorFull> {
+    return new ActorLoadQueryBuilder(ActorModel.sequelize).queryOne({ ...options, type: 'full' })
   }
 
   static loadByUniqueKeys (options: {
@@ -651,35 +543,11 @@ export class ActorModel extends SequelizeModel<ActorModel> {
 
   // ---------------------------------------------------------------------------
 
-  static loadAccountActorByVideoId (videoId: number, transaction: Transaction): Promise<MActor> {
-    const query = {
-      include: [
-        {
-          attributes: [ 'id' ],
-          model: AccountModel.unscoped(),
-          required: true,
-          include: [
-            {
-              attributes: [ 'id', 'accountId' ],
-              model: VideoChannelModel.unscoped(),
-              required: true,
-              include: [
-                {
-                  attributes: [ 'id', 'channelId' ],
-                  model: VideoModel.unscoped(),
-                  where: {
-                    id: videoId
-                  }
-                }
-              ]
-            }
-          ]
-        }
-      ],
-      transaction
-    }
-
-    return ActorModel.unscoped().findOne(query)
+  static loadAccountActorByVideoId (
+    videoId: number,
+    transaction: Transaction
+  ): Promise<MActorId & MActorUrl & MActorWithInboxes> {
+    return new ActorLoadQueryBuilder(ActorModel.sequelize).queryOne({ ownerOfVideoId: videoId, type: 'inbox-urls', transaction })
   }
 
   // ---------------------------------------------------------------------------

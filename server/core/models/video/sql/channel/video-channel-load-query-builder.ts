@@ -113,9 +113,10 @@ export class VideoChannelLoadQueryBuilder extends AbstractRunQuery {
   }
 
   private buildWhere (options: LoadVideoChannelOptions) {
-    if (options.id !== undefined) {
+    if ('id' in options) {
       this.where.push('"VideoChannelModel"."id" = :id')
-      this.replacements.id = options.id
+      // Same behaviour as findByPk: an undefined id doesn't match any row
+      this.replacements.id = options.id ?? null
     }
 
     if (options.url !== undefined) {

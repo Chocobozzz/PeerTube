@@ -24,7 +24,6 @@ import { isAccountDescriptionValid } from '../../helpers/custom-validators/accou
 import { CONSTRAINTS_FIELDS, SERVER_ACTOR_NAME, WEBSERVER } from '../../initializers/constants.js'
 import { sendDeleteActor } from '../../lib/activitypub/send/send-delete.js'
 import {
-  MAccount,
   MAccountAP,
   MAccountDefault,
   MAccountFormattable,
@@ -42,13 +41,15 @@ import { VideoAutomaticTagModel } from '../automatic-tag/video-automatic-tag.js'
 import { AccountBlocklistModel } from '../blocklist/account-blocklist.js'
 import { ServerBlocklistModel } from '../blocklist/server-blocklist.js'
 import { ServerModel, serverSummaryAttributes } from '../server/server.js'
-import { SequelizeModel, buildSQLAttributes, buildTrigramSearchIndex, getSort, throwIfNotValid } from '../shared/index.js'
+import { SequelizeModel, buildSQLAttributes, buildTrigramSearchIndex, throwIfNotValid } from '../shared/index.js'
 import { UserModel } from '../user/user.js'
 import { VideoChannelCollaboratorModel } from '../video/video-channel-collaborator.js'
 import { VideoChannelModel } from '../video/video-channel.js'
 import { VideoCommentModel } from '../video/video-comment.js'
 import { VideoPlaylistModel } from '../video/video-playlist.js'
 import { VideoModel } from '../video/video.js'
+import { AccountListQueryBuilder } from './sql/account-list-query-builder.js'
+import { AccountLoadQueryBuilder } from './sql/account-load-query-builder.js'
 
 export enum ScopeNames {
   SUMMARY = 'SUMMARY'
@@ -304,7 +305,7 @@ export class AccountModel extends SequelizeModel<AccountModel> {
   // ---------------------------------------------------------------------------
 
   static load (id: number, transaction?: Transaction): Promise<MAccountDefault> {
-    return AccountModel.findByPk(id, { transaction })
+    return new AccountLoadQueryBuilder(AccountModel.sequelize).queryOne({ id, transaction })
   }
 
   static loadByHandle (handle: string): Promise<MAccountDefault> {
@@ -316,39 +317,7 @@ export class AccountModel extends SequelizeModel<AccountModel> {
   }
 
   static loadLocalByName (name: string): Promise<MAccountDefault> {
-    const fun = () => {
-      const query = {
-        where: {
-          [Op.or]: [
-            {
-              userId: {
-                [Op.ne]: null
-              }
-            },
-            {
-              applicationId: {
-                [Op.ne]: null
-              }
-            }
-          ]
-        },
-        include: [
-          {
-            model: ActorModel,
-            required: true,
-            // serverId filter allows PostgreSQL to use the local lower(preferredUsername) index
-            where: {
-              [Op.and]: [
-                ActorModel.wherePreferredUsername(name),
-                { serverId: null }
-              ]
-            }
-          }
-        ]
-      }
-
-      return AccountModel.findOne(query)
-    }
+    const fun = () => new AccountLoadQueryBuilder(AccountModel.sequelize).queryOne({ nameAndHost: { name, host: null } })
 
     return ModelCache.Instance.doCache({
       cacheType: 'server-account',
@@ -360,82 +329,21 @@ export class AccountModel extends SequelizeModel<AccountModel> {
   }
 
   static loadByNameAndHost (name: string, host: string): Promise<MAccountDefault> {
-    const query = {
-      include: [
-        {
-          model: ActorModel,
-          required: true,
-          where: ActorModel.wherePreferredUsername(name),
-          include: [
-            {
-              model: ServerModel,
-              required: true,
-              where: {
-                host
-              }
-            }
-          ]
-        }
-      ]
-    }
-
-    return AccountModel.findOne(query)
+    return new AccountLoadQueryBuilder(AccountModel.sequelize).queryOne({ nameAndHost: { name, host } })
   }
 
   static loadByUrl (url: string, transaction?: Transaction): Promise<MAccountDefault> {
-    const query = {
-      include: [
-        {
-          model: ActorModel,
-          required: true,
-          where: {
-            url
-          }
-        }
-      ],
-      transaction
-    }
-
-    return AccountModel.findOne(query)
-  }
-
-  // ---------------------------------------------------------------------------
-
-  static loadAccountIdFromVideo (videoId: number): Promise<MAccount> {
-    const query = {
-      include: [
-        {
-          attributes: [ 'id', 'accountId' ],
-          model: VideoChannelModel.unscoped(),
-          required: true,
-          include: [
-            {
-              attributes: [ 'id', 'channelId' ],
-              model: VideoModel.unscoped(),
-              where: {
-                id: videoId
-              }
-            }
-          ]
-        }
-      ]
-    }
-
-    return AccountModel.findOne(query)
+    return new AccountLoadQueryBuilder(AccountModel.sequelize).queryOne({ url, transaction })
   }
 
   // ---------------------------------------------------------------------------
 
   static listForApi (start: number, count: number, sort: string) {
-    const query = {
-      offset: start,
-      limit: count,
-      order: getSort(sort)
-    }
+    const options = { start, count, sort }
 
     return Promise.all([
-      AccountModel.count(),
-      AccountModel.findAll(query)
+      new AccountListQueryBuilder(AccountModel.sequelize, options).count(),
+      new AccountListQueryBuilder(AccountModel.sequelize, options).list<AccountModel>()
     ]).then(([ total, data ]) => ({ total, data }))
   }
 

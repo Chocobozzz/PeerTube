@@ -29,6 +29,30 @@ export class UserTableAttributes {
   }
 
   @Memoize()
+  getAccountActorFullAttributes () {
+    return ActorModel.getSQLAttributes('Account->Actor', `Account.Actor.`).join(', ')
+  }
+
+  @Memoize()
+  getAccountUrlAttributes () {
+    return [
+      ...buildSQLAttributes({
+        model: AccountModel,
+        tableName: 'Account',
+        aliasPrefix: 'Account.',
+        includeAttributes: [ 'id' ]
+      }),
+
+      ...buildSQLAttributes({
+        model: ActorModel,
+        tableName: 'Account->Actor',
+        aliasPrefix: 'Account.Actor.',
+        includeAttributes: [ 'id', 'url' ]
+      })
+    ].join(', ')
+  }
+
+  @Memoize()
   getAccountServerAttributes () {
     return ServerModel.getSQLAttributes('Account->Actor->Server', `Account.Actor.Server.`).join(', ')
   }

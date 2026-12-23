@@ -30,8 +30,7 @@ export function getAdminUsersSort (value: string): OrderItem[] {
     ? 'NULLS FIRST'
     : 'NULLS LAST'
 
-  // FIXME: typings
-  return [ [ finalField as any, direction, nullPolicy ], [ 'id', 'ASC' ] ]
+  return [ [ finalField, `${direction} ${nullPolicy}` ], [ 'id', 'ASC' ] ]
 }
 
 export function getChannelSort (value: string, lastSort: OrderItem = [ 'id', 'ASC' ]): OrderItem[] {
