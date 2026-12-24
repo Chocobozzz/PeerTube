@@ -853,6 +853,8 @@ describe('Test video audio tracks', function () {
       } finally {
         await servers[0].config.disableAutoBlacklist()
       }
+
+      await servers[0].videos.remove({ id: uuid })
     })
   })
 
@@ -863,6 +865,10 @@ describe('Test video audio tracks', function () {
 
     before(async function () {
       this.timeout(120000)
+
+      // We check that the directories are empty
+      await servers[0].videos.removeAll()
+      await waitJobs(servers)
 
       await objectStorage.prepareDefaultMockBuckets()
 

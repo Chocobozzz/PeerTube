@@ -151,8 +151,13 @@ async function checkAudioTrackFiles (options: {
   expect(dirname(audioTrack.fileUrl)).to.equal(dirname(hls.playlistUrl))
   if (objectStorageBaseUrl) expectStartWith(audioTrack.fileUrl, objectStorageBaseUrl)
 
-  const { headers } = await makeRawRequest({ url: audioTrack.fileUrl, token, expectedStatus: HttpStatusCode.OK_200 })
-  expect(parseInt(headers['content-length'])).to.equal(audioTrack.size)
+  const { body } = await makeRawRequest({
+    url: audioTrack.fileUrl,
+    token,
+    responseType: 'arraybuffer',
+    expectedStatus: HttpStatusCode.OK_200
+  })
+  expect(body.length).to.equal(audioTrack.size)
 
   const playlistContent = await server.streamingPlaylists.get({ url: audioTrack.playlistUrl, token })
   expect(playlistContent).to.include(basename(audioTrack.fileUrl))
