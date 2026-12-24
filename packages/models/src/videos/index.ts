@@ -1,3 +1,4 @@
+export * from './audio-track/index.js'
 export * from './blacklist/index.js'
 export * from './caption/index.js'
 export * from './change-ownership/index.js'

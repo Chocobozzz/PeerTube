@@ -14,6 +14,7 @@ export const AuditLogEntityType = {
   VIDEO_SOURCE: 'video-source',
   VIDEO_FILE: 'video-file',
   VIDEO_CAPTION: 'video-caption',
+  VIDEO_AUDIO_TRACK: 'video-audio-track',
   VIDEO_CHAPTERS: 'video-chapters',
   VIDEO_PASSWORD: 'video-password',
   VIDEO_EMBED_PRIVACY: 'video-embed-privacy',

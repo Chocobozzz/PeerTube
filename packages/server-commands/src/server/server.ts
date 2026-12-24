@@ -27,6 +27,7 @@ import {
   UsersCommand
 } from '../users/index.js'
 import {
+  AudioTracksCommand,
   BlacklistCommand,
   CaptionsCommand,
   ChangeOwnershipCommand,
@@ -149,6 +150,7 @@ export class PeerTubeServer {
   services?: ServicesCommand
   blacklist?: BlacklistCommand
   captions?: CaptionsCommand
+  audioTracks?: AudioTracksCommand
   changeOwnership?: ChangeOwnershipCommand
   playlists?: PlaylistsCommand
   history?: HistoryCommand
@@ -501,6 +503,7 @@ export class PeerTubeServer {
     this.services = new ServicesCommand(this)
     this.blacklist = new BlacklistCommand(this)
     this.captions = new CaptionsCommand(this)
+    this.audioTracks = new AudioTracksCommand(this)
     this.changeOwnership = new ChangeOwnershipCommand(this)
     this.playlists = new PlaylistsCommand(this)
     this.history = new HistoryCommand(this)

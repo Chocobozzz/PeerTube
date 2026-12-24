@@ -29,6 +29,7 @@ export type JobType =
   | 'notify'
   | 'regenerate-playlist-thumbnails'
   | 'transcoding-job-builder'
+  | 'video-audio-track-transcoding'
   | 'video-channel-import'
   | 'video-file-import'
   | 'video-files-lifecycle'
@@ -443,6 +444,17 @@ export interface ImportUserArchivePayload {
 
 export interface VideoTranscriptionPayload {
   videoUUID: string
+}
+
+// ---------------------------------------------------------------------------
+
+export interface VideoAudioTrackTranscodingPayload {
+  videoUUID: string
+  audioTrackId: number
+
+  // Path in the persistent temporary directory, or staging key if `inputFileStaged` is true
+  inputFile: string
+  inputFileStaged: boolean
 }
 
 // ---------------------------------------------------------------------------
