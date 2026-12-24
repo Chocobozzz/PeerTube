@@ -8,7 +8,7 @@ import {
   MVideoAudioTrackPlaylistVideo,
   MVideoAudioTrackPublished
 } from '@server/types/models/index.js'
-import { Op, Transaction } from 'sequelize'
+import { FindOptions, Op, Transaction } from 'sequelize'
 import {
   AllowNull,
   BelongsTo,
@@ -22,7 +22,7 @@ import {
   UpdatedAt
 } from 'sequelize-typescript'
 import { CONSTRAINTS_FIELDS, VIDEO_AUDIO_TRACK_STATES, VIDEO_TEXT_LANGUAGES } from '../../initializers/constants.js'
-import { SequelizeModel, throwIfNotValid } from '../shared/index.js'
+import { parseAggregateResult, SequelizeModel, throwIfNotValid } from '../shared/index.js'
 import { VideoStreamingPlaylistModel } from './video-streaming-playlist.js'
 import { VideoModel } from './video.js'
 
@@ -74,6 +74,12 @@ export class VideoAudioTrackModel extends SequelizeModel<VideoAudioTrackModel> {
   @Default(0)
   @Column(DataType.BIGINT)
   declare size: number
+
+  // Uploaded file that waits for its transcoding: it already counts in the quota of the user
+  @AllowNull(false)
+  @Default(0)
+  @Column(DataType.BIGINT)
+  declare inputFileSize: number
 
   // Only for a remote video
   @AllowNull(true)
@@ -150,6 +156,44 @@ export class VideoAudioTrackModel extends SequelizeModel<VideoAudioTrackModel> {
 
   static async getTotalSizeOfPlaylists (videoStreamingPlaylistIds: number[]) {
     return await VideoAudioTrackModel.sum('size', { where: { videoStreamingPlaylistId: videoStreamingPlaylistIds } }) || 0
+  }
+
+  static async getSizeByPlaylist (videoStreamingPlaylistIds: number[]) {
+    const audioTracks = await VideoAudioTrackModel.findAll({
+      attributes: [ 'videoStreamingPlaylistId', 'size' ],
+      where: { videoStreamingPlaylistId: videoStreamingPlaylistIds }
+    })
+
+    const sizeByPlaylist = new Map<number, number>()
+
+    for (const { videoStreamingPlaylistId, size } of audioTracks) {
+      sizeByPlaylist.set(videoStreamingPlaylistId, (sizeByPlaylist.get(videoStreamingPlaylistId) ?? 0) + size)
+    }
+
+    return sizeByPlaylist
+  }
+
+  static getTotalSizeOfLocalVideos () {
+    const query: FindOptions = {
+      include: [
+        {
+          attributes: [],
+          model: VideoStreamingPlaylistModel.unscoped(),
+          required: true,
+          include: [
+            {
+              attributes: [],
+              model: VideoModel.unscoped(),
+              required: true,
+              where: { remote: false }
+            }
+          ]
+        }
+      ]
+    }
+
+    return VideoAudioTrackModel.aggregate('size', 'SUM', query)
+      .then(result => parseAggregateResult(result))
   }
 
   static async hasTracks (videoId: number, transaction?: Transaction) {

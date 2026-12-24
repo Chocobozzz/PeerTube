@@ -451,6 +451,7 @@ export interface VideoTranscriptionPayload {
 export interface VideoAudioTrackTranscodingPayload {
   videoUUID: string
   audioTrackId: number
+  label: string
 
   // Path in the persistent temporary directory, or staging key if `inputFileStaged` is true
   inputFile: string

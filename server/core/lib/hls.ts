@@ -281,9 +281,11 @@ function buildExtMediaAudio (options: {
   return renditions.map(({ name, language, uri }, i) => {
     // A quote ends the attribute, and the names must be unique in the group
     const safeName = name.replaceAll('"', `'`)
-    const uniqueName = names.has(safeName)
-      ? `${safeName} (${i + 1})`
-      : safeName
+    let uniqueName = safeName
+
+    for (let suffix = 2; names.has(uniqueName); suffix++) {
+      uniqueName = `${safeName} (${suffix})`
+    }
 
     names.add(uniqueName)
 
@@ -570,8 +572,9 @@ export async function renameVideoFileInPlaylist (playlistPath: string, newVideoF
 
 // ---------------------------------------------------------------------------
 
+// Only in the URLs: users choose the name of an audio track
 export function injectQueryToPlaylistUrls (content: string, queryString: string) {
-  return content.replace(/\.(m3u8|ts|mp4)/gm, '.$1?' + queryString)
+  return content.replace(/^([^#\n].*|#.*[:,]URI="[^"\n]*)\.(m3u8|ts|mp4)/gm, (_, start, extension) => `${start}.${extension}?${queryString}`)
 }
 
 // ---------------------------------------------------------------------------

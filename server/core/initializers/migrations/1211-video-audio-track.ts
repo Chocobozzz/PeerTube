@@ -15,6 +15,7 @@ CREATE TABLE IF NOT EXISTS "videoAudioTrack" (
   "state" INTEGER NOT NULL,
   "filename" VARCHAR(255),
   "size" BIGINT NOT NULL DEFAULT 0,
+  "inputFileSize" BIGINT NOT NULL DEFAULT 0,
   "fileUrl" VARCHAR(2000),
   "playlistUrl" VARCHAR(2000),
   "videoStreamingPlaylistId" INTEGER NOT NULL REFERENCES "videoStreamingPlaylist" ("id") ON DELETE CASCADE ON UPDATE CASCADE,

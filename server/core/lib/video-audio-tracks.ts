@@ -8,10 +8,11 @@ import { VideoFileModel } from '@server/models/video/video-file.js'
 import {
   MStreamingPlaylist,
   MStreamingPlaylistVideo,
-  MUserId,
+  MUser,
   MVideo,
   MVideoAudioTrack,
-  MVideoWithAllFiles
+  MVideoFull,
+  MVideoWithFile
 } from '@server/types/models/index.js'
 import { Job } from 'bullmq'
 import { move, remove } from 'fs-extra/esm'
@@ -19,12 +20,13 @@ import { stat } from 'fs/promises'
 import maxBy from 'lodash-es/maxBy.js'
 import { basename, join } from 'path'
 import { scheduleVideoFederation } from './activitypub/videos/federate.js'
-import { updateM3U8AndShaPlaylistUnderLock, updateM3U8AndShaPlaylistUnderLockOrThrow } from './hls.js'
+import { updateM3U8AndShaPlaylistUnderLockOrThrow } from './hls.js'
 import { JobQueue } from './job-queue/index.js'
 import { buildStagingKey, downloadStagingObject, removeStagingObject, storeStagingObject } from './object-storage/staging.js'
 import { getHLSResolutionPlaylistFilename } from './paths.js'
 import { removeHLSOutput, splitHLSAudioAndVideoUnderLock, storeHLSOutput, transcodeHLSAudioTrack } from './transcoding/hls-transcoding.js'
 import { getTranscodingJobPriority } from './transcoding/transcoding-priority.js'
+import { autoBlacklistVideoIfNeeded } from './video-blacklist.js'
 import { VideoPathManager } from './video-path-manager.js'
 
 const logger = createLogger('audio-track')
@@ -33,52 +35,93 @@ type InputFile = Pick<VideoAudioTrackTranscodingPayload, 'inputFile' | 'inputFil
 
 // If the video already has an audio track in this language, viewers can listen to it until the new one is transcoded
 export async function createLocalAudioTrack (options: {
-  video: MVideoWithAllFiles
-  user: MUserId
+  video: MVideoFull
+  user: MUser
   language: string
   label: string | undefined
   file: Express.Multer.File
 }): Promise<MVideoAudioTrack> {
-  const { video, user, language, label, file } = options
+  const { video, user, language, file } = options
+  const label = options.label ?? VideoAudioTrackModel.getLanguageLabel(language)
 
   const input = await persistInputFile(file)
 
+  let audioTrack: MVideoAudioTrack
+
   try {
-    const audioTrack = await retryTransactionWrapper(() => {
-      return runTransaction(async t => {
-        const audioTrack: MVideoAudioTrack = await VideoAudioTrackModel.loadByVideoIdAndLanguage(video.id, language, t) ??
+    await autoBlacklistVideoIfNeeded({
+      video,
+      user,
+      // The name and the description of the video did not change, so its automatic tags are still up to date
+      holdIfAutoTagPolicy: false,
+      isRemote: false,
+      isNew: false,
+      isNewFile: true
+    })
+
+    audioTrack = await retryTransactionWrapper(() => {
+      return runTransaction(async transaction => {
+        const audioTrack: MVideoAudioTrack = await VideoAudioTrackModel.loadByVideoIdAndLanguage(video.id, language, transaction) ??
           new VideoAudioTrackModel({ language, videoStreamingPlaylistId: video.getHLSPlaylist().id })
 
-        audioTrack.label = label ?? VideoAudioTrackModel.getLanguageLabel(language)
+        // The label is replaced at the same time as the audio
+        if (!audioTrack.filename) audioTrack.label = label
+
         audioTrack.state = VideoAudioTrackState.TO_TRANSCODE
+        audioTrack.inputFileSize = file.size
 
-        return audioTrack.save({ transaction: t })
+        return audioTrack.save({ transaction })
       })
-    })
-
-    await JobQueue.Instance.createJob({
-      type: 'video-audio-track-transcoding',
-      payload: { videoUUID: video.uuid, audioTrackId: audioTrack.id, ...input },
-      priority: await getTranscodingJobPriority({ user, type: 'vod-optional' })
-    })
-
-    return audioTrack
+    }, { retryUniqueConstraintViolation: true })
   } catch (err) {
     await removeInputFile(input)
 
     throw err
   }
+
+  const payload: VideoAudioTrackTranscodingPayload = { videoUUID: video.uuid, audioTrackId: audioTrack.id, label, ...input }
+
+  try {
+    await JobQueue.Instance.createJob({
+      type: 'video-audio-track-transcoding',
+      payload,
+      priority: await getTranscodingJobPriority({ user, type: 'vod-optional' })
+    })
+  } catch (err) {
+    await onLocalAudioTrackTranscodingFailure(payload)
+
+    throw err
+  }
+
+  return audioTrack
 }
 
 export async function deleteLocalAudioTrack (audioTrackId: number) {
+  const removedJobs = await JobQueue.Instance.removeOrCancelJobs(
+    'video-audio-track-transcoding',
+    job => (job.data as VideoAudioTrackTranscodingPayload).audioTrackId === audioTrackId
+  )
+
+  for (const job of removedJobs) {
+    await removeInputFile(job.data as VideoAudioTrackTranscodingPayload)
+  }
+
   await runWithLockedAudioTrack(audioTrackId, async ({ audioTrack, playlist, video }) => {
     await audioTrack.destroy()
 
     if (!audioTrack.filename) return
 
-    await updateM3U8AndShaPlaylistUnderLock(video, playlist)
+    // Keep the files of the track if the playlist still lists it
+    await updateM3U8AndShaPlaylistUnderLockOrThrow(video, playlist)
     await removeAudioTrackFiles({ video, playlist, filename: audioTrack.filename })
   })
+}
+
+// Size that is added to the quota of a user who receives the video, or a copy of all its files
+export async function getMaxQualityBytesWithAudioTracks (video: MVideoWithFile) {
+  const playlistIds = video.VideoStreamingPlaylists.map(p => p.id)
+
+  return video.getMaxQualityBytes() + await VideoAudioTrackModel.getTotalSizeOfPlaylists(playlistIds)
 }
 
 // ---------------------------------------------------------------------------
@@ -100,7 +143,7 @@ export async function transcodeLocalAudioTrack (options: {
     })
 
     try {
-      await publishAudioTrack({ audioTrackId: audioTrack.id, output, abortSignal })
+      await publishAudioTrack({ audioTrackId: audioTrack.id, label: payload.label, output, abortSignal })
     } finally {
       removeHLSOutput(output)
     }
@@ -115,7 +158,7 @@ export async function onLocalAudioTrackTranscodingFailure (payload: VideoAudioTr
   await removeInputFile(payload)
 
   await VideoAudioTrackModel.update(
-    { state: VideoAudioTrackState.TRANSCODING_FAILED },
+    { state: VideoAudioTrackState.TRANSCODING_FAILED, inputFileSize: 0 },
     { where: { id: payload.audioTrackId, state: VideoAudioTrackState.TO_TRANSCODE } }
   )
 }
@@ -124,16 +167,21 @@ export async function onLocalAudioTrackTranscodingFailure (payload: VideoAudioTr
 // Private
 // ---------------------------------------------------------------------------
 
+// The files that are listed by the current master playlist are removed at the end, so the video still works if a step fails
 async function publishAudioTrack (options: {
   audioTrackId: number
+  label: string
   output: Awaited<ReturnType<typeof transcodeHLSAudioTrack>>
   abortSignal: AbortSignal
 }) {
-  const { audioTrackId, output, abortSignal } = options
+  const { audioTrackId, label, output, abortSignal } = options
 
   await runWithLockedAudioTrack(audioTrackId, async ({ audioTrack, playlist, video }) => {
+    // The job could have been cancelled while we were waiting for the lock
+    abortSignal.throwIfAborted()
+
     // Players cannot replace the audio that is muxed in a video file
-    const { localFiles, cleanup } = await splitHLSAudioAndVideoUnderLock({ video, playlist, abortSignal })
+    const { localFiles, oldFiles, cleanup } = await splitHLSAudioAndVideoUnderLock({ video, playlist, abortSignal })
 
     try {
       const oldFilename = audioTrack.filename
@@ -142,9 +190,13 @@ async function publishAudioTrack (options: {
       const localFile = await storeHLSOutput({ video, playlist, filename, ...output })
       const { size } = await stat(localFile.videoPath)
 
-      await audioTrack.update({ filename, size, state: VideoAudioTrackState.PUBLISHED })
-
+      await audioTrack.update({ label, filename, size })
       await updateM3U8AndShaPlaylistUnderLockOrThrow(video, playlist, { ...localFiles, [filename]: localFile })
+      await audioTrack.update({ state: VideoAudioTrackState.PUBLISHED, inputFileSize: 0 })
+
+      for (const oldFile of oldFiles) {
+        await video.removeStreamingPlaylistVideoFile(playlist, oldFile)
+      }
 
       if (oldFilename) await removeAudioTrackFiles({ video, playlist, filename: oldFilename })
     } finally {
@@ -211,8 +263,11 @@ async function persistInputFile (file: Express.Multer.File): Promise<InputFile> 
   if (CONFIG.OBJECT_STORAGE.ENABLED) {
     const key = buildStagingKey('VIDEO_AUDIO_TRACKS', filename)
 
-    await storeStagingObject({ key, inputPath: file.path, contentType: file.mimetype })
-    await remove(file.path)
+    try {
+      await storeStagingObject({ key, inputPath: file.path, contentType: file.mimetype })
+    } finally {
+      await remove(file.path)
+    }
 
     return { inputFile: key, inputFileStaged: true }
   }

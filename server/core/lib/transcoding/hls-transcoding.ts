@@ -103,18 +103,19 @@ export async function onHLSVideoFileTranscoding (options: {
     await playlist.reload()
     playlist.Video = video
 
+    const oldFile = await VideoFileModel.loadHLSFile({
+      playlistId: playlist.id,
+      fps: newVideoFile.fps,
+      resolution: newVideoFile.resolution
+    })
+
     const { savedVideoFile, localFiles } = await replaceHLSVideoFileUnderLock({
       video,
       playlist,
       newVideoFile,
+      oldFile,
       videoOutputPath,
-      m3u8OutputPath,
-
-      oldFile: await VideoFileModel.loadHLSFile({
-        playlistId: playlist.id,
-        fps: newVideoFile.fps,
-        resolution: newVideoFile.resolution
-      })
+      m3u8OutputPath
     })
 
     if (playlistGenerated) {
@@ -123,6 +124,8 @@ export async function onHLSVideoFileTranscoding (options: {
 
     // The new file is still available locally: don't download it again to compute its segments hashes
     await updateM3U8AndShaPlaylistUnderLock(video, playlist, localFiles)
+
+    if (oldFile) await video.removeStreamingPlaylistVideoFile(playlist, oldFile)
 
     return { videoFile: savedVideoFile }
   } finally {
@@ -146,7 +149,7 @@ export async function transcodeHLSAudioTrack (options: {
   const { inputPath, duration, job, abortSignal } = options
 
   const audioFilename = generateHLSAudioTrackFilename()
-  const outputPaths = await buildHLSOutputPaths(audioFilename)
+  const outputPaths = await buildHLSOutputPaths(audioFilename, 'hls')
 
   try {
     await buildFFmpegVOD({ job, abortSignal }).transcode({
@@ -178,7 +181,7 @@ export async function transcodeHLSAudioTrack (options: {
 }
 
 // Move the audio muxed in the video files of the playlist in its own rendition, without encoding the streams again
-// The caller must hold the video files lock, update the playlist files and then call `cleanup`
+// The caller must hold the video files lock, update the playlist files, remove `oldFiles` and then call `cleanup`
 export async function splitHLSAudioAndVideoUnderLock (options: {
   video: MVideo
   playlist: MStreamingPlaylist
@@ -195,7 +198,7 @@ export async function splitHLSAudioAndVideoUnderLock (options: {
   let localFiles: LocalHLSFiles = {}
 
   try {
-    // Generate all the files before replacing the first one, so the playlist still works if one of them fails
+    // Generate all the files before replacing the first one, so the video files do not change if one of them fails
     if (muxedFiles.length !== 0 && !files.some(f => f.hasAudio() && !f.hasVideo())) {
       const inputFile = maxBy(muxedFiles, 'resolution')
 
@@ -225,7 +228,7 @@ export async function splitHLSAudioAndVideoUnderLock (options: {
     throw err
   }
 
-  return { localFiles, cleanup }
+  return { localFiles, oldFiles: muxedFiles, cleanup }
 }
 
 // Returns local paths of the stored files, available until the caller removes the output files
@@ -274,7 +277,7 @@ type HLSOutputPaths = {
   m3u8OutputPath: string
 }
 
-async function buildHLSOutputPaths (filename: string, type: 'hls' | 'hls-from-ts' = 'hls'): Promise<HLSOutputPaths> {
+async function buildHLSOutputPaths (filename: string, type: 'hls' | 'hls-from-ts'): Promise<HLSOutputPaths> {
   const basePath = join(CONFIG.STORAGE.TMP_DIR, type)
   await ensureDir(basePath)
 
@@ -294,7 +297,7 @@ async function copyHLSStream (options: {
   const { video, playlist, inputFile, resolution, abortSignal } = options
 
   const videoFilename = generateHLSVideoFilename(resolution)
-  const outputPaths = await buildHLSOutputPaths(videoFilename)
+  const outputPaths = await buildHLSOutputPaths(videoFilename, 'hls')
 
   try {
     await VideoPathManager.Instance.makeAvailableVideoFile(
@@ -329,6 +332,7 @@ async function copyHLSStream (options: {
   }
 }
 
+// The files of `oldFile` are still in the storage because the master playlist may contain them: the caller has to remove them
 async function replaceHLSVideoFileUnderLock (options: {
   video: MVideo
   playlist: MStreamingPlaylist
@@ -361,10 +365,7 @@ async function replaceHLSVideoFileUnderLock (options: {
   newVideoFile.torrentFilename = torrentFilename
   newVideoFile.torrentStorage = torrentStorage
 
-  if (oldFile) {
-    await video.removeStreamingPlaylistVideoFile(playlist, oldFile)
-    await oldFile.destroy()
-  }
+  if (oldFile) await oldFile.destroy()
 
   const savedVideoFile = await retryTransactionWrapper(() => {
     return runTransaction(async t => {
