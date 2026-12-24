@@ -349,8 +349,11 @@ export class Html5Hlsjs {
     if (this.hls.levels.length === 0) {
       this.hls.loadSource(this.hls.url)
 
-      // The play event will start the load
-      if (this.player.paused()) return
+      if (this.player.paused()) {
+        // The first play event has removed the listener
+        if (this.hlsjsConfig.autoStartLoad === false) this.videoElement.addEventListener('play', this.handlers.play)
+        return
+      }
     }
 
     this.hls.startLoad()
@@ -565,19 +568,46 @@ export class Html5Hlsjs {
     const check = new AbortController()
     this.audioTrackCheck = check
 
+    const isDeleted = await this.isCurrentAudioTrackDeleted(check.signal)
+
+    if (isDeleted && !check.signal.aborted) this.fallbackToDefaultAudioTrack()
+  }
+
+  private async isCurrentAudioTrackDeleted (signal: AbortSignal) {
     const { url } = this.currentAudioTrack
 
+    const status = await this.requestPlaylistStatus(url, signal)
+    if (this.isNotFoundCode(status)) return true
+    if (!this.isForbiddenOrUnknownCode(status)) return false
+
+    // Object storage can answer 403, or without CORS headers, if the file doesn't exist: compare with the original audio
+    if (await this.requestPlaylistStatus(this.getDefaultAudioTrack().url, signal) !== 200) return false
+
+    // The network may be back since the first request
+    const newStatus = await this.requestPlaylistStatus(url, signal)
+
+    return this.isNotFoundCode(newStatus) || this.isForbiddenOrUnknownCode(newStatus)
+  }
+
+  private isForbiddenOrUnknownCode (code: number) {
+    return code === undefined || code === 403
+  }
+
+  // Returns undefined if the request failed
+  private async requestPlaylistStatus (url: string, signal: AbortSignal) {
     try {
       const { status } = await fetch(url, {
         headers: this.hlsjsConfig.buildRequestHeaders?.(url),
-        signal: check.signal,
+        signal,
         // The web browser may have cached the playlist before the deletion
         cache: 'no-store'
       })
 
-      if (!check.signal.aborted && this.isNotFoundCode(status)) this.fallbackToDefaultAudioTrack()
+      return status
     } catch (err) {
-      if (!check.signal.aborted) logger.info('Cannot check if the audio track still exists', err)
+      if (!signal.aborted) logger.info('Cannot request playlist ' + url, err)
+
+      return undefined
     }
   }
 
