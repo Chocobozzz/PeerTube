@@ -1,5 +1,6 @@
 import { NgClass } from '@angular/common'
-import { ChangeDetectionStrategy, Component, ElementRef, inject, input, OnInit, output, viewChild } from '@angular/core'
+import { ChangeDetectionStrategy, Component, DestroyRef, ElementRef, inject, input, OnInit, output, viewChild } from '@angular/core'
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop'
 import { FormsModule, ReactiveFormsModule } from '@angular/forms'
 import { ServerService } from '@app/core'
 import {
@@ -29,6 +30,7 @@ export class VideoAudioTrackAddModalComponent extends FormReactive implements On
   private modalService = inject(NgbModal)
   private serverService = inject(ServerService)
   private manageController = inject(VideoManageController)
+  private destroyRef = inject(DestroyRef)
 
   readonly audioTracks = input.required<VideoAudioTrackEdit[]>()
   readonly serverConfig = input.required<HTMLServerConfig>()
@@ -58,9 +60,15 @@ export class VideoAudioTrackAddModalComponent extends FormReactive implements On
       label: VIDEO_AUDIO_TRACK_LABEL_VALIDATOR,
       audiofile: VIDEO_AUDIO_TRACK_FILE_VALIDATOR
     })
+
+    this.form.get('language').valueChanges
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe(language => this.fillCurrentLabel(language))
   }
 
-  show () {
+  show (toReplace?: VideoAudioTrackEdit) {
+    if (toReplace) this.form.patchValue({ language: toReplace.language.id })
+
     this.openedModal = this.modalService.open(this.modal(), { centered: true, keyboard: false })
   }
 
@@ -93,9 +101,24 @@ export class VideoAudioTrackAddModalComponent extends FormReactive implements On
     this.hide()
   }
 
-  private getSelectedAudioTrack () {
-    const language = this.form.value['language']
+  // The server resets the label if we replace an audio track without sending its label
+  private fillCurrentLabel (language: string) {
+    const labelControl = this.form.get('label')
+    if (labelControl.dirty) return
 
+    const audioTrack = this.getAudioTrack(language)
+    const label = audioTrack?.action
+      ? audioTrack.newLabel
+      : audioTrack?.label
+
+    labelControl.setValue(label && label !== audioTrack.language.label ? label : null)
+  }
+
+  private getSelectedAudioTrack () {
+    return this.getAudioTrack(this.form.value['language'])
+  }
+
+  private getAudioTrack (language: string) {
     return this.audioTracks().find(a => a.language.id === language)
   }
 }

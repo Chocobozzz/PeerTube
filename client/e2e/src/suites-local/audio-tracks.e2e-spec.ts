@@ -116,9 +116,27 @@ describe('Audio tracks', () => {
     await playerPage.selectQuality('Auto')
   })
 
-  it('Should delete the audio track', async function () {
+  it('Should replace an audio track and keep its label', async function () {
+    this.timeout(180000)
+
+    await go(manageUrl)
+    await videoUpdatePage.addAudioTrack({ language: 'German', fixtureName: 'video2.mp4', label: 'Narration' })
+    await videoUpdatePage.clickOnSave()
+    await videoUpdatePage.waitUntilAudioTrackIsPublished('de')
+
+    await videoUpdatePage.replaceAudioTrack('de', 'video3.mp4')
+    expect(await videoUpdatePage.getAudioTrack('de').getText()).toContain('Will be replaced on update')
+
+    await videoUpdatePage.clickOnSave()
+    await videoUpdatePage.waitUntilAudioTrackIsPublished('de')
+
+    expect(await videoUpdatePage.getAudioTrack('de').getText()).toContain('Narration')
+  })
+
+  it('Should delete the audio tracks', async function () {
     await go(manageUrl)
     await videoUpdatePage.deleteAudioTrack('fr')
+    await videoUpdatePage.deleteAudioTrack('de')
     await videoUpdatePage.clickOnSave()
 
     await goOnWatchPage()

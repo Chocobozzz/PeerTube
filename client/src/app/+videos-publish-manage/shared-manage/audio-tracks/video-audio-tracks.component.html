@@ -28,10 +28,22 @@
           @if (audioTrack.action) {
             @switch (audioTrack.action) {
               @case ('CREATE') {
-                <div i18n class="audio-track-entry-state green">Will be created on update</div>
+                <div class="audio-track-entry-state green" role="status">
+                  @if (isUpdating()) {
+                    <ng-container i18n>Uploading…</ng-container>
+                  } @else {
+                    <ng-container i18n>Will be created on update</ng-container>
+                  }
+                </div>
               }
               @case ('UPDATE') {
-                <div i18n class="audio-track-entry-state green">Will be replaced on update</div>
+                <div class="audio-track-entry-state green" role="status">
+                  @if (isUpdating()) {
+                    <ng-container i18n>Uploading…</ng-container>
+                  } @else {
+                    <ng-container i18n>Will be replaced on update</ng-container>
+                  }
+                </div>
               }
               @case ('REMOVE') {
                 <div i18n class="audio-track-entry-state red">Will be deleted on update</div>
@@ -59,11 +71,29 @@
                 </div>
               }
               @case (VideoAudioTrackState.TO_TRANSCODE) {
-                <div i18n class="audio-track-entry-state">Being transcoded, viewers can select it when it is done</div>
+                <div class="audio-track-entry-state">
+                  @if (audioTrack.size) {
+                    <ng-container i18n>Being transcoded, viewers hear the previous version until it is done</ng-container>
+                  } @else {
+                    <ng-container i18n>Being transcoded, viewers can select it when it is done</ng-container>
+                  }
+                </div>
               }
               @case (VideoAudioTrackState.TRANSCODING_FAILED) {
-                <div i18n class="audio-track-entry-state red">Transcoding failed, delete it or upload the file again</div>
+                <div class="audio-track-entry-state red">
+                  @if (audioTrack.size) {
+                    <ng-container i18n>Transcoding failed, viewers still hear the previous version</ng-container>
+                  } @else {
+                    <ng-container i18n>Transcoding failed, delete it or replace the file</ng-container>
+                  }
+                </div>
               }
+            }
+
+            @if (canReplaceAudioTrack(audioTrack)) {
+              <my-button class="audio-track-replace me-2" (click)="openAddAudioTrackModal(audioTrack)" [disabled]="isUpdating()" icon="upload">
+                <ng-container i18n>Replace</ng-container>
+              </my-button>
             }
 
             <my-delete-button label (click)="deleteAudioTrack(audioTrack)" [disabled]="isUpdating()"></my-delete-button>

@@ -138,7 +138,22 @@ export abstract class VideoManage {
     await selectCustomSelect('language', options.language, { filter: true })
     if (options.label) await $('#audioTrackLabel').setValue(options.label)
 
-    await $('.modal-content input#audiofile').chooseFile(join(__dirname, '../../fixtures/' + options.fixtureName))
+    await this.submitAudioTrackFile(options.fixtureName)
+  }
+
+  async replaceAudioTrack (languageId: string, fixtureName: 'video.mp4' | 'video2.mp4' | 'video3.mp4') {
+    await this.goOnPage('Audio tracks')
+
+    const replaceButton = this.getAudioTrack(languageId).$('.audio-track-replace button')
+    await replaceButton.waitForClickable()
+    await replaceButton.click()
+
+    await $('.modal-content input#audiofile').waitForExist()
+    await this.submitAudioTrackFile(fixtureName)
+  }
+
+  private async submitAudioTrackFile (fixtureName: string) {
+    await $('.modal-content input#audiofile').chooseFile(join(__dirname, '../../fixtures/' + fixtureName))
 
     const submit = $('.modal-content .modal-footer input[type=submit]')
     await submit.waitForClickable()

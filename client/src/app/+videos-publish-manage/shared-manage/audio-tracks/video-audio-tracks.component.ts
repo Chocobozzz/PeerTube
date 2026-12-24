@@ -93,10 +93,14 @@ export class VideoAudioTracksComponent implements OnInit {
     return label
   }
 
-  openAddAudioTrackModal () {
+  canReplaceAudioTrack (audioTrack: VideoAudioTrackEdit) {
+    return !this.getUnavailability() && audioTrack.state !== VideoAudioTrackState.TO_TRANSCODE
+  }
+
+  openAddAudioTrackModal (toReplace?: VideoAudioTrackEdit) {
     if (this.isUpdating()) return
 
-    this.audioTrackAddModal().show()
+    this.audioTrackAddModal().show(toReplace)
   }
 
   onAudioTrackAdded (added: VideoAudioTrackUpload) {
