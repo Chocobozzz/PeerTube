@@ -58,3 +58,40 @@ export function getStudioUnavailability (options: {
 
   return ''
 }
+
+export function getAudioTracksUnavailability (options: {
+  isLive: boolean
+  hlsTranscodingEnabled: boolean
+  hasHLSVideoStream: boolean
+  state: VideoStateType
+  instanceName: string
+}) {
+  const { isLive, hlsTranscodingEnabled, hasHLSVideoStream, state, instanceName } = options
+
+  if (isLive) return $localize`Audio tracks are not available on a live.`
+
+  if (!hlsTranscodingEnabled) {
+    return $localize`You cannot add audio tracks because HLS transcoding is not enabled on ${instanceName}.`
+  }
+
+  if (!canVideoFileBeEdited(state)) {
+    if (state === VideoState.TO_TRANSCODE) return $localize`You cannot add audio tracks while the video is being transcoded.`
+    if (state === VideoState.TO_EDIT) return $localize`You cannot add audio tracks while the video is being edited.`
+    if (state === VideoState.TO_DUPLICATE) return $localize`You cannot add audio tracks while the video is being duplicated.`
+    if (state === VideoState.TO_DUPLICATE_FAILED || state === VideoState.TO_EDIT_FAILED) {
+      return $localize`You cannot add audio tracks to a video whose creation failed.`
+    }
+
+    if (state === VideoState.TO_IMPORT || state === VideoState.TO_IMPORT_FAILED) {
+      return $localize`You cannot add audio tracks while the video is being imported.`
+    }
+
+    return $localize`You cannot add audio tracks to this video for now.`
+  }
+
+  if (!hasHLSVideoStream) {
+    return $localize`You cannot add audio tracks to this video because it does not have an HLS version with a video stream.`
+  }
+
+  return ''
+}

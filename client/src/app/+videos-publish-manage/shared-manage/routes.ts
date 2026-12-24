@@ -1,4 +1,5 @@
 import { Routes } from '@angular/router'
+import { VideoAudioTracksComponent } from './audio-tracks/video-audio-tracks.component'
 import { VideoCaptionsComponent } from './captions/video-captions.component'
 import { VideoChaptersComponent } from './chapters/video-chapters.component'
 import { VideoCustomizationComponent } from './customization/video-customization.component'
@@ -17,6 +18,10 @@ export const manageRoutes = [
   {
     path: 'main-info',
     component: VideoMainInfoComponent
+  },
+  {
+    path: 'audio-tracks',
+    component: VideoAudioTracksComponent
   },
   {
     path: 'captions',

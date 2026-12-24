@@ -11,6 +11,7 @@ import { HorizontalMenuService } from './menu/horizontal-menu.service'
 import { ActorRedirectGuard } from './router/actor-redirect-guard.service'
 import { UserHistoryService } from './users/user-history.service'
 import { UserNotificationService } from './users/user-notification.service'
+import { VideoAudioTrackService } from './video-audio-track/video-audio-track.service'
 import { VideoCaptionService } from './video-caption/video-caption.service'
 import { RedundancyService } from './video/redundancy.service'
 import { VideoChapterService } from './video/video-chapter.service'
@@ -35,6 +36,7 @@ export function getMainProviders () {
     VideoService,
     VideoFileTokenService,
     VideoResolver,
+    VideoAudioTrackService,
     VideoCaptionService,
     VideoChannelService,
     VideoPasswordService,

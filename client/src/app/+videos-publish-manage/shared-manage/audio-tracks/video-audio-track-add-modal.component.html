@@ -1,0 +1,68 @@
+<ng-template #modal>
+  <form [formGroup]="form" (ngSubmit)="addAudioTrack()">
+
+    <div class="modal-header">
+      <h4 i18n class="modal-title">Add audio track</h4>
+
+      <button type="button" class="border-0 p-0" title="Close this modal" i18n-title (click)="hide()">
+        <my-global-icon iconName="cross"></my-global-icon>
+      </button>
+    </div>
+
+    <div class="modal-body">
+      <div class="form-group">
+        <label i18n for="audioTrackLanguage">Language</label>
+
+        <my-select-options
+          inputId="audioTrackLanguage" [items]="languages" formControlName="language"
+          clearable="true" filter="true" virtualScroll="true"
+        ></my-select-options>
+
+        @if (formErrors.language) {
+          <div class="form-error" role="alert">{{ formErrors.language }}</div>
+        }
+      </div>
+
+      <div class="form-group">
+        <label i18n for="audioTrackLabel">Label (optional)</label>
+
+        <div class="form-group-description" i18n id="audioTrackLabelDescription">
+          Name of the audio track in the player. By default, it is the name of the language.
+        </div>
+
+        <input
+          type="text" id="audioTrackLabel" class="form-control" formControlName="label"
+          aria-describedby="audioTrackLabelDescription" [ngClass]="{ 'input-error': formErrors.label }"
+          >
+
+        @if (formErrors.label) {
+          <div class="form-error" role="alert">{{ formErrors.label }}</div>
+        }
+      </div>
+
+      <my-reactive-file
+        formControlName="audiofile" inputName="audiofile" i18n-inputLabel inputLabel="Select the audio file"
+        [extensions]="extensions" [displayFilename]="true" [buttonTooltip]="getFileButtonTooltip()"
+      ></my-reactive-file>
+
+      @if (isBeingTranscoded()) {
+        <div class="audio-track-warning" role="alert" i18n>
+          The audio track of this language is being transcoded. You can replace it when it is done.
+        </div>
+      } @else if (isReplacingAudioTrack()) {
+        <div class="audio-track-warning" role="alert" i18n>
+          This will replace the audio track of this language!
+        </div>
+      }
+    </div>
+
+    <div class="modal-footer inputs">
+      <input type="button" i18n-value value="Cancel" class="peertube-button secondary-button" (click)="hide()">
+
+      <input
+        type="submit" i18n-value value="Add this audio track" class="peertube-button primary-button"
+        [disabled]="!form.valid || isBeingTranscoded()"
+        >
+    </div>
+  </form>
+</ng-template>

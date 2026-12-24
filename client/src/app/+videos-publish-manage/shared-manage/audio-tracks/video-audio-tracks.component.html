@@ -1,0 +1,90 @@
+<h2 class="form-title">
+  <my-global-icon iconName="language"></my-global-icon>
+
+  <ng-container i18n>Audio tracks</ng-container>
+</h2>
+
+@if (getUnavailability()) {
+  <my-alert type="primary">{{ getUnavailability() }}</my-alert>
+}
+
+@if (!isLive() && (!getUnavailability() || getAudioTracks().length !== 0)) {
+  <form class="audio-tracks" id="video-manage-form">
+    <p class="form-group-description" i18n>
+      Add the audio of your video in other languages. Viewers can switch between the original audio and these audio tracks in the player.
+    </p>
+
+    @for (audioTrack of getAudioTracks(); track audioTrack.language.id) {
+      <div class="form-group">
+        <div class="audio-track-entry" [attr.data-language]="audioTrack.language.id">
+          <div class="audio-track-entry-label">
+            <div>{{ audioTrack.language.label }}</div>
+
+            @if (getCustomLabel(audioTrack)) {
+              <div class="audio-track-entry-custom-label">{{ getCustomLabel(audioTrack) }}</div>
+            }
+          </div>
+
+          @if (audioTrack.action) {
+            @switch (audioTrack.action) {
+              @case ('CREATE') {
+                <div i18n class="audio-track-entry-state green">Will be created on update</div>
+              }
+              @case ('UPDATE') {
+                <div i18n class="audio-track-entry-state green">Will be replaced on update</div>
+              }
+              @case ('REMOVE') {
+                <div i18n class="audio-track-entry-state red">Will be deleted on update</div>
+              }
+            }
+
+            <my-button (click)="cancelChange(audioTrack)" icon="undo">
+              @switch (audioTrack.action) {
+                @case ('CREATE') {
+                  <ng-container i18n>Cancel creation</ng-container>
+                }
+                @case ('UPDATE') {
+                  <ng-container i18n>Cancel replacement</ng-container>
+                }
+                @case ('REMOVE') {
+                  <ng-container i18n>Cancel deletion</ng-container>
+                }
+              }
+            </my-button>
+          } @else {
+            @switch (audioTrack.state) {
+              @case (VideoAudioTrackState.PUBLISHED) {
+                <div class="audio-track-entry-state">
+                  <ng-container i18n>Uploaded on {{ audioTrack.updatedAt | ptDate }} ({{ audioTrack.size | bytes }})</ng-container> &#10004;
+                </div>
+              }
+              @case (VideoAudioTrackState.TO_TRANSCODE) {
+                <div i18n class="audio-track-entry-state">Being transcoded, viewers can select it when it is done</div>
+              }
+              @case (VideoAudioTrackState.TRANSCODING_FAILED) {
+                <div i18n class="audio-track-entry-state red">Transcoding failed, delete it or upload the file again</div>
+              }
+            }
+
+            <my-delete-button label (click)="deleteAudioTrack(audioTrack)"></my-delete-button>
+          }
+        </div>
+      </div>
+    } @empty {
+      <div i18n class="no-audio-track">No additional audio tracks for now.</div>
+    }
+
+    @if (!getUnavailability()) {
+      <div class="mt-3 mb-3">
+        <button type="button" (click)="openAddAudioTrackModal()" class="peertube-create-button">
+          <my-global-icon iconName="add" aria-hidden="true"></my-global-icon>
+          <ng-container i18n>Add an audio track</ng-container>
+        </button>
+      </div>
+    }
+  </form>
+}
+
+<my-video-audio-track-add-modal
+  #audioTrackAddModal [audioTracks]="getAudioTracks()" [serverConfig]="serverConfig" (audioTrackAdded)="onAudioTrackAdded($event)"
+></my-video-audio-track-add-modal>

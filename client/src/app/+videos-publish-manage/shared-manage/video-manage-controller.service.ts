@@ -4,6 +4,7 @@ import { ActivatedRoute } from '@angular/router'
 import { AuthService, ConfirmService, Notifier, PeerTubeRouterService } from '@app/core'
 import { buildHTTPErrorResponse, genericUploadErrorHandler } from '@app/helpers'
 import { FormReactiveErrors, FormReactiveService } from '@app/shared/shared-forms/form-reactive.service'
+import { VideoAudioTrackService } from '@app/shared/shared-main/video-audio-track/video-audio-track.service'
 import { VideoCaptionService } from '@app/shared/shared-main/video-caption/video-caption.service'
 import { VideoChapterService } from '@app/shared/shared-main/video/video-chapter.service'
 import { VideoPasswordService } from '@app/shared/shared-main/video/video-password.service'
@@ -39,6 +40,7 @@ export class VideoManageController implements OnDestroy {
   private loadingBar = inject(LoadingBarService)
   private videoService = inject(VideoService)
   private videoCaptionService = inject(VideoCaptionService)
+  private videoAudioTrackService = inject(VideoAudioTrackService)
   private videoChapterService = inject(VideoChapterService)
   private liveVideoService = inject(LiveVideoService)
   private videoPasswordService = inject(VideoPasswordService)
@@ -251,6 +253,17 @@ export class VideoManageController implements OnDestroy {
         return this.videoCaptionService.updateCaptions(videoAttributes.uuid, this.videoEdit.getCaptionsEdit())
       }),
       switchMap(() => {
+        if (isLive || !this.videoEdit.hasAudioTrackChanges()) return of(true)
+
+        debugLogger('Update audio tracks')
+
+        return this.videoAudioTrackService.updateAudioTracks({
+          videoId: videoAttributes.uuid,
+          audioTracks: this.videoEdit.getAudioTracksEdit(),
+          onSaved: audioTrack => this.videoEdit.onAudioTrackSaved(audioTrack)
+        })
+      }),
+      switchMap(() => {
         if (isLive || !this.videoEdit.hasChaptersChanges()) return of(true)
 
         debugLogger('Update chapters')
@@ -315,18 +328,23 @@ export class VideoManageController implements OnDestroy {
             ? this.videoCaptionService.listCaptions(videoAttributes.uuid)
             : of(undefined),
 
+          audioTracksRes: !isLive
+            ? this.videoAudioTrackService.listAudioTracks(videoAttributes.uuid)
+            : of(undefined),
+
           playerSettings: this.playerSettingsService.getVideoSettings({ videoId: videoAttributes.uuid, raw: true }),
 
           embedPrivacy: this.videoEmbedPrivacyService.getPrivacy({ videoId: videoAttributes.uuid })
         })
       }),
-      switchMap(({ video, videoPasswords, live, chaptersRes, captionsRes, playerSettings, embedPrivacy }) => {
+      switchMap(({ video, videoPasswords, live, chaptersRes, captionsRes, audioTracksRes, playerSettings, embedPrivacy }) => {
         return this.videoEdit.loadFromAPI({
           video,
           videoPasswords: videoPasswords.map(p => p.password),
           live,
           chapters: chaptersRes?.chapters,
           captions: captionsRes?.data,
+          audioTracks: audioTracksRes?.data,
           playerSettings,
           embedPrivacy
         })
@@ -391,6 +409,29 @@ export class VideoManageController implements OnDestroy {
 
   // ---------------------------------------------------------------------------
 
+  checkAudioTrackChanges () {
+    if (!this.videoEdit.hasAudioTrackChanges()) return true
+
+    if (this.videoEdit.hasReplaceFile()) {
+      this.notifier.error($localize`You cannot replace the video file and also update audio tracks.`)
+      return false
+    }
+
+    if (this.videoEdit.hasStudioTasks()) {
+      this.notifier.error($localize`You cannot have studio tasks and also update audio tracks.`)
+      return false
+    }
+
+    return true
+  }
+
+  // The server creates a new HLS playlist from the new video file, without the additional audio tracks
+  private buildAudioTracksRemovalWarning () {
+    if (this.videoEdit.getAudioTracksEdit().length === 0) return ''
+
+    return '<br /><br />' + $localize`The audio tracks you added to this video will be deleted.`
+  }
+
   async checkAndConfirmVideoFileReplacement () {
     if (!this.videoEdit.hasReplaceFile()) return true
 
@@ -414,6 +455,7 @@ export class VideoManageController implements OnDestroy {
 
     const message = $localize`Uploading a new version of your video will completely erase the current version.` +
       blockedWarning +
+      this.buildAudioTracksRemovalWarning() +
       ' ' +
       $localize`<br /><br />Do you still want to replace your video file?`
 
@@ -432,7 +474,8 @@ export class VideoManageController implements OnDestroy {
     const confirmHTML =
       // eslint-disable-next-line max-len
       $localize`The current video will be overwritten by this edited video and <strong>you won't be able to recover it</strong>.<br /><br />` +
-      $localize`As a reminder, the following tasks will be executed: <ol>${listHTML}</ol>`
+      $localize`As a reminder, the following tasks will be executed: <ol>${listHTML}</ol>` +
+      this.buildAudioTracksRemovalWarning()
 
     if (await this.confirmService.confirm(confirmHTML, title) !== true) return false
 

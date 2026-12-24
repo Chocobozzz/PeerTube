@@ -1,0 +1,33 @@
+@use '_variables' as *;
+@use '_mixins' as *;
+
+.audio-track-entry {
+  display: flex;
+  min-height: 40px;
+  align-items: center;
+  flex-wrap: wrap;
+
+  .audio-track-entry-label {
+    font-weight: bold;
+    min-width: 100px;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+
+    @include margin-right(20px);
+  }
+
+  .audio-track-entry-custom-label {
+    color: pvar(--fg-300);
+    font-weight: normal;
+  }
+
+  .audio-track-entry-state {
+    min-width: 250px;
+
+    @include margin-right(15px);
+  }
+}
+
+.no-audio-track {
+  text-align: center;
+}

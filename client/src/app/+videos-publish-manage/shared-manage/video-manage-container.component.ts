@@ -125,6 +125,7 @@ export class VideoManageContainerComponent implements OnInit, OnDestroy {
     this.isUpdating = true
 
     if (
+      !this.manageController.checkAudioTrackChanges() ||
       !await this.manageController.checkAndConfirmVideoFileReplacement() ||
       !await this.manageController.checkAndConfirmStudioTasks()
     ) {
