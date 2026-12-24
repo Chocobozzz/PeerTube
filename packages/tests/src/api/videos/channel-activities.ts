@@ -247,6 +247,31 @@ describe('Test channel activities', function () {
       expect(a.targetType.id).to.equal(VideoChannelActivityTarget.VIDEO)
     })
 
+    it('Should add and remove an audio track', async function () {
+      this.timeout(60000)
+
+      await server.config.enableMinimumTranscoding()
+
+      const { uuid } = await server.videos.quickUpload({ name: 'audio track', channelId })
+      await waitJobs([ server ])
+
+      const checkActivity = (a: Awaited<ReturnType<typeof getActivityAfterAction>>) => {
+        expect(a.action.id).to.equal(VideoChannelActivityAction.UPDATE_AUDIO_TRACKS)
+        expect(a.action.label).to.equal('Update audio tracks')
+        expect(a.targetType.id).to.equal(VideoChannelActivityTarget.VIDEO)
+        expect(a.video.uuid).to.equal(uuid)
+      }
+
+      checkActivity(await getActivityAfterAction(() => server.audioTracks.add({ videoId: uuid, language: 'fr' })))
+      await waitJobs([ server ])
+
+      const deletion = await getActivityAfterAction(() => {
+        return server.audioTracks.delete({ videoId: uuid, language: 'fr', token: editorToken })
+      })
+      checkActivity(deletion)
+      expect(deletion.account.name).to.equal('editor')
+    })
+
     it('Should add a password', async function () {
       await server.videos.update({
         id: video.id,

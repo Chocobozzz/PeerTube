@@ -581,6 +581,38 @@ describe('Test videos redundancy', function () {
       await checkStatsWith1Redundancy('manual', 5)
     })
 
+    it('Should remove the outdated redundancy when the origin adds an audio track', async function () {
+      this.timeout(80000)
+
+      await servers[1].audioTracks.add({ videoId: video1Server2.uuid, language: 'fr' })
+      await waitJobs(servers)
+
+      await check0PlaylistRedundancies()
+    })
+
+    it('Should create a redundancy including the additional audio tracks', async function () {
+      this.timeout(80000)
+
+      const { data: [ audioTrack ] } = await servers[0].audioTracks.list({ videoId: video1Server2.uuid })
+
+      await servers[0].redundancy.addVideo({ videoId: video1Server2.id })
+
+      await waitJobs(servers)
+      await servers[0].servers.waitUntilLog('Duplicated playlist ', 2)
+      await waitJobs(servers)
+
+      await check1PlaylistRedundancies()
+
+      const files = await readdir(join(servers[0].getDirectoryPath('redundancy/hls'), video1Server2.uuid))
+      expect(files).to.include(basename(audioTrack.fileUrl))
+
+      const { videosRedundancy } = await servers[0].stats.get()
+      const { streamingPlaylists } = await servers[0].videos.get({ id: video1Server2.uuid })
+      const totalVideoFiles = streamingPlaylists[0].files.reduce((p, f) => p + f.size, 0)
+
+      expect(videosRedundancy[0].totalUsed).to.equal(totalVideoFiles + audioTrack.size)
+    })
+
     after(async function () {
       await cleanupTests(servers)
     })

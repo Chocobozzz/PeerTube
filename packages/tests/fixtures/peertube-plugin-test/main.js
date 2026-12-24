@@ -80,6 +80,9 @@ async function register ({ registerHook, registerSetting, settingsManager, stora
       'action:api.video-caption.created',
       'action:api.video-caption.deleted',
 
+      'action:api.video-audio-track.created',
+      'action:api.video-audio-track.deleted',
+
       'action:api.user.blocked',
       'action:api.user.unblocked',
       'action:api.user.registered',
