@@ -625,6 +625,35 @@ describe('Test video audio tracks', function () {
       await waitJobs(servers)
     })
 
+    it('Should still list an audio track in the master playlist if its deletion failed', async function () {
+      this.timeout(120000)
+
+      const { streamingPlaylists: [ { segmentsSha256Url } ] } = await servers[0].videos.get({ id: videoUUID })
+      const sqlCommand = new SQLCommand(servers[0])
+
+      try {
+        // Fails after the update of the master playlist
+        await sqlCommand.updateQuery(
+          `ALTER TABLE "videoStreamingPlaylist" ADD CONSTRAINT "test_fail" ` +
+            `CHECK ("segmentsSha256Filename" = '${basename(segmentsSha256Url)}') NOT VALID`
+        )
+
+        await servers[0].audioTracks.delete({
+          videoId: videoUUID,
+          language: 'pt',
+          expectedStatus: HttpStatusCode.INTERNAL_SERVER_ERROR_500
+        })
+      } finally {
+        await sqlCommand.updateQuery(`ALTER TABLE "videoStreamingPlaylist" DROP CONSTRAINT IF EXISTS "test_fail"`)
+        await sqlCommand.cleanup()
+      }
+
+      const { streamingPlaylists: [ { playlistUrl } ] } = await servers[0].videos.get({ id: videoUUID })
+
+      expect((await listTracks(videoUUID)).map(a => a.language.id)).to.include('pt')
+      expect(await servers[0].streamingPlaylists.get({ url: playlistUrl })).to.include('LANGUAGE="pt"')
+    })
+
     it('Should be able to delete an audio track again if the deletion failed', async function () {
       this.timeout(120000)
 

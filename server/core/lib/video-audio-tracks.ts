@@ -21,7 +21,7 @@ import { stat } from 'fs/promises'
 import maxBy from 'lodash-es/maxBy.js'
 import { basename, join } from 'path'
 import { scheduleVideoFederation } from './activitypub/videos/federate.js'
-import { updateM3U8AndShaPlaylistUnderLockOrThrow } from './hls.js'
+import { updateM3U8AndShaPlaylistUnderLock, updateM3U8AndShaPlaylistUnderLockOrThrow } from './hls.js'
 import { JobQueue } from './job-queue/index.js'
 import { buildStagingKey, downloadStagingObject, removeStagingObject, storeStagingObject } from './object-storage/staging.js'
 import { getHLSResolutionPlaylistFilename } from './paths.js'
@@ -133,6 +133,9 @@ export async function deleteLocalAudioTrack (audioTrackId: number) {
             ? { state: VideoAudioTrackState.TRANSCODING_FAILED, inputFileSize: 0 }
             : {})
         })
+
+        // The master playlist may have been updated before the error
+        await updateM3U8AndShaPlaylistUnderLock(video, playlist)
 
         throw err
       }
@@ -248,14 +251,24 @@ async function removeOldFiles (options: {
 }) {
   const { video, playlist, oldFiles, oldFilename } = options
 
-  try {
-    for (const oldFile of oldFiles) {
-      await video.removeStreamingPlaylistVideoFile(playlist, oldFile)
-    }
+  const removals = oldFiles.map(oldFile => ({
+    filename: oldFile.filename,
+    removeFile: () => video.removeStreamingPlaylistVideoFile(playlist, oldFile)
+  }))
 
-    if (oldFilename) await removeAudioTrackFiles({ video, playlist, filename: oldFilename })
-  } catch (err) {
-    logger.error('Cannot remove old files after the update of an audio track of video %s.', video.uuid, { err })
+  if (oldFilename) {
+    removals.push({
+      filename: oldFilename,
+      removeFile: () => removeAudioTrackFiles({ video, playlist, filename: oldFilename })
+    })
+  }
+
+  for (const { filename, removeFile } of removals) {
+    try {
+      await removeFile()
+    } catch (err) {
+      logger.error('Cannot remove old file %s after the update of an audio track of video %s.', filename, video.uuid, { err })
+    }
   }
 }
 
