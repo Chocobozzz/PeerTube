@@ -376,6 +376,11 @@ class ServerConfigManager {
           extensions: CONSTRAINTS_FIELDS.VIDEO_CAPTIONS.CAPTION_FILE.EXTNAME
         }
       },
+      videoAudioTrack: {
+        file: {
+          extensions: CONSTRAINTS_FIELDS.VIDEO_AUDIO_TRACKS.EXTNAME
+        }
+      },
       user: {
         videoQuota: CONFIG.USER.VIDEO_QUOTA,
         videoQuotaDaily: CONFIG.USER.VIDEO_QUOTA_DAILY

@@ -1,3 +1,4 @@
+export * from './video-audio-tracks.js'
 export * from './video-blacklist.js'
 export * from './video-captions.js'
 export * from './video-channel-sync.js'

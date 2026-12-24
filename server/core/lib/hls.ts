@@ -3,12 +3,14 @@ import { ffprobePromise, getVideoStreamDimensionsInfo, hasAudioStream } from '@p
 import { FileStorage, VideoResolution } from '@peertube/peertube-models'
 import { sha256 } from '@peertube/peertube-node-utils'
 import { ApplicationModel } from '@server/models/application/application.js'
+import { VideoAudioTrackModel } from '@server/models/video/video-audio-track.js'
 import { VideoCaptionModel } from '@server/models/video/video-caption.js'
 import {
   MStreamingPlaylist,
   MStreamingPlaylistFilesVideo,
   MStreamingPlaylistVideo,
   MVideo,
+  MVideoAudioTrackPublished,
   MVideoCaption,
   MVideoFileStreamingPlaylistVideo
 } from '@server/types/models/index.js'
@@ -18,6 +20,7 @@ import { open, readFile, stat, writeFile } from 'fs/promises'
 import flatten from 'lodash-es/flatten.js'
 import PQueue from 'p-queue'
 import { basename, dirname, join } from 'path'
+import { isVideoAudioTrackLanguageValid } from '../helpers/custom-validators/video-audio-tracks.js'
 import { runTransaction } from '../helpers/database-utils.js'
 import { getAudioStreamCodec, getVideoStreamCodec } from '../helpers/ffmpeg/index.js'
 import { createLogger } from '../helpers/logger.js'
@@ -138,12 +141,19 @@ function updateMasterHLSPlaylist (
     const playlist = await VideoStreamingPlaylistModel.loadWithVideoAndFiles(playlistArg.id)
     const captions = await VideoCaptionModel.listVideoCaptions(video.id)
 
-    const extMediaAudio: string[] = []
     const extMediaSubtitle: string[] = []
     const extStreamInfo: string[] = []
     let separatedAudioCodec: string
+    let originalAudioPlaylistFilename: string
 
     const splitAudioAndVideo = playlist.hasAudioAndVideoSplitted()
+
+    // Players cannot replace the audio that is muxed in a video file
+    const audioTracks = playlist.hasVideoFilesWithoutAudio()
+      ? await VideoAudioTrackModel.listPublishedByPlaylistId(playlist.id)
+      : []
+
+    const hasAudioGroup = splitAudioAndVideo || audioTracks.length !== 0
 
     for (const caption of captions) {
       if (!caption.m3u8Filename) continue
@@ -180,7 +190,7 @@ function updateMasterHLSPlaylist (
         const [ videoCodec, audioCodec, hasAudio ] = await Promise.all([
           getVideoStreamCodec(path, probe),
           separatedAudioCodec || getAudioStreamCodec(path, probe),
-          splitAudioAndVideo || hasAudioStream(path, probe)
+          hasAudioGroup || hasAudioStream(path, probe)
         ])
 
         // Omit CODECS it if one of the codec is unknown to not break players
@@ -189,7 +199,7 @@ function updateMasterHLSPlaylist (
           line += `,CODECS="${codecs.join(',')}"`
         }
 
-        if (splitAudioAndVideo) line += `,AUDIO="audio"`
+        if (hasAudioGroup) line += `,AUDIO="audio"`
         if (extMediaSubtitle.length !== 0) line += `,SUBTITLES="subtitles"`
 
         // Don't include audio only resolution as a regular "video" resolution
@@ -199,10 +209,12 @@ function updateMasterHLSPlaylist (
           extStreamInfo.push(line)
           extStreamInfo.push(playlistFilename)
         } else if (splitAudioAndVideo) {
-          extMediaAudio.push(`#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID="audio",NAME="Audio",AUTOSELECT=YES,DEFAULT=YES,URI="${playlistFilename}"`)
+          originalAudioPlaylistFilename = playlistFilename
         }
       })
     }
+
+    const extMediaAudio = buildExtMediaAudio({ video, originalAudioPlaylistFilename, audioTracks })
 
     const masterPlaylists = [ '#EXTM3U', '#EXT-X-VERSION:3', '', ...extMediaSubtitle, '', ...extMediaAudio, '', ...extStreamInfo ]
 
@@ -231,6 +243,54 @@ function updateMasterHLSPlaylist (
     }
 
     return playlist.save()
+  })
+}
+
+// The original audio of the video is the default one, then viewers can choose one of the additional tracks
+function buildExtMediaAudio (options: {
+  video: MVideo
+  originalAudioPlaylistFilename: string | undefined
+  audioTracks: MVideoAudioTrackPublished[]
+}) {
+  const { video, originalAudioPlaylistFilename, audioTracks } = options
+
+  const renditions: { name: string, language?: string, uri: string }[] = []
+
+  if (originalAudioPlaylistFilename) {
+    const hasSpokenLanguage = audioTracks.length !== 0 && isVideoAudioTrackLanguageValid(video.language)
+
+    renditions.push({
+      name: hasSpokenLanguage
+        ? VideoAudioTrackModel.getLanguageLabel(video.language)
+        : 'Audio',
+
+      language: hasSpokenLanguage
+        ? video.language
+        : undefined,
+
+      uri: originalAudioPlaylistFilename
+    })
+  }
+
+  for (const audioTrack of audioTracks) {
+    renditions.push({ name: audioTrack.label, language: audioTrack.language, uri: audioTrack.getPlaylistFilename() })
+  }
+
+  const names = new Set<string>()
+
+  return renditions.map(({ name, language, uri }, i) => {
+    // A quote ends the attribute, and the names must be unique in the group
+    const safeName = name.replaceAll('"', `'`)
+    const uniqueName = names.has(safeName)
+      ? `${safeName} (${i + 1})`
+      : safeName
+
+    names.add(uniqueName)
+
+    const attributes = [ 'TYPE=AUDIO', 'GROUP-ID="audio"', `NAME="${uniqueName}"` ]
+    if (language) attributes.push(`LANGUAGE="${language}"`)
+
+    return `#EXT-X-MEDIA:${attributes.join(',')},AUTOSELECT=YES,DEFAULT=${i === 0 ? 'YES' : 'NO'},URI="${uri}"`
   })
 }
 
@@ -270,6 +330,27 @@ function updateSha256VODSegments (
       await VideoPathManager.Instance.makeAvailableVideoFile(fileWithPlaylist, videoPath => {
         return VideoPathManager.Instance.makeAvailableResolutionPlaylistFile(fileWithPlaylist, async resolutionPlaylistPath => {
           json[videoFilename] = await hashSegments(videoPath, resolutionPlaylistPath)
+        })
+      })
+    }
+
+    for (const audioTrack of await VideoAudioTrackModel.listPublishedByPlaylistId(playlist.id)) {
+      const { filename } = audioTrack
+
+      const local = localFiles[filename]
+      if (local) {
+        json[filename] = await hashSegments(local.videoPath, local.resolutionPlaylistPath)
+        continue
+      }
+
+      if (previousJSON[filename]) {
+        json[filename] = previousJSON[filename]
+        continue
+      }
+
+      await VideoPathManager.Instance.makeAvailablePlaylistFile(playlist, filename, audioPath => {
+        return VideoPathManager.Instance.makeAvailablePlaylistFile(playlist, audioTrack.getPlaylistFilename(), async audioPlaylistPath => {
+          json[filename] = await hashSegments(audioPath, audioPlaylistPath)
         })
       })
     }
@@ -482,7 +563,7 @@ async function readFileHeader (path: string, length: number) {
 export async function renameVideoFileInPlaylist (playlistPath: string, newVideoFilename: string) {
   const content = await readFile(playlistPath, 'utf8')
 
-  const newContent = content.replace(new RegExp(`${uuidRegex}-\\d+-fragmented.mp4`, 'g'), newVideoFilename)
+  const newContent = content.replace(new RegExp(`${uuidRegex}-(?:\\d+|audio)-fragmented.mp4`, 'g'), newVideoFilename)
 
   await writeFile(playlistPath, newContent, 'utf8')
 }

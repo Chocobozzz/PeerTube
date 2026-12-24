@@ -350,10 +350,17 @@ export class VideoChannelModel extends SequelizeModel<VideoChannelModel> {
       'INNER JOIN "video" ON "videoStreamingPlaylist"."videoId" = "video"."id" ' +
       'AND "video"."isLive" = false AND "video"."channelId" = $channelId'
 
+    const audioTracks = 'SELECT "videoAudioTrack"."size" AS "size" FROM "videoAudioTrack" ' +
+      'INNER JOIN "videoStreamingPlaylist" ON "videoAudioTrack"."videoStreamingPlaylistId" = "videoStreamingPlaylist".id ' +
+      'INNER JOIN "video" ON "videoStreamingPlaylist"."videoId" = "video"."id" ' +
+      'AND "video"."isLive" = false AND "video"."channelId" = $channelId'
+
+    // Every audio track is an additional content of the video, on top of its best resolution
     const sql = 'SELECT COALESCE(SUM("size"), 0) AS "total" ' +
       'FROM (' +
       `SELECT MAX("t1"."size") AS "size" FROM (${webVideoFiles} UNION ${hlsFiles}) t1 ` +
-      'GROUP BY "t1"."videoId"' +
+      'GROUP BY "t1"."videoId" ' +
+      `UNION ALL ${audioTracks}` +
       ') t2'
 
     const queryOptions = {

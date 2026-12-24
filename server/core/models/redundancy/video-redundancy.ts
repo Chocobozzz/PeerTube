@@ -583,9 +583,16 @@ export class VideoRedundancyModel extends SequelizeModel<VideoRedundancyModel> {
       `LEFT JOIN "videoFile" AS "videoStreamingFile" ` +
       `ON "videoStreamingPlaylist"."id" = "videoStreamingFile"."videoStreamingPlaylistId" ` +
       `WHERE "videoRedundancy"."strategy" = :strategy AND "videoRedundancy"."actorId" = :actorId` +
+      `), ` +
+      `"audioTracks" AS ` +
+      `(` +
+      `SELECT COALESCE(SUM("videoAudioTrack"."size"), 0) AS "size" FROM "videoRedundancy" ` +
+      `INNER JOIN "videoAudioTrack" ` +
+      `ON "videoAudioTrack"."videoStreamingPlaylistId" = "videoRedundancy"."videoStreamingPlaylistId" ` +
+      `WHERE "videoRedundancy"."strategy" = :strategy AND "videoRedundancy"."actorId" = :actorId` +
       `) ` +
       `SELECT ` +
-      `COALESCE(SUM("videoStreamingFileSize"), '0') AS "totalUsed", ` +
+      `COALESCE(SUM("videoStreamingFileSize"), 0) + (SELECT "size" FROM "audioTracks") AS "totalUsed", ` +
       `COUNT(DISTINCT "videoStreamingVideoId") AS "totalVideos", ` +
       `COUNT(*) AS "totalVideoFiles" ` +
       `FROM "tmp"`

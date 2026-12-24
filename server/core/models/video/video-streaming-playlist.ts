@@ -1,4 +1,4 @@
-import { generateSwarmId } from '@peertube/peertube-core-utils'
+import { generateSwarmId, getAudioTrackIdFromUrl } from '@peertube/peertube-core-utils'
 import {
   FileStorage,
   VideoResolution,
@@ -25,6 +25,7 @@ import {
   MStreamingPlaylistFilesVideo,
   MStreamingPlaylistVideo,
   MVideo,
+  MVideoAudioTrack,
   MVideoPrivacy,
   MVideoUUID
 } from '@server/types/models/index.js'
@@ -34,6 +35,7 @@ import { AllowNull, BelongsTo, Column, CreatedAt, DataType, Default, ForeignKey,
 import { CONSTRAINTS_FIELDS, P2P_MEDIA_LOADER_PEER_VERSION, STATIC_PATHS, WEBSERVER } from '../../initializers/constants.js'
 import { VideoRedundancyModel } from '../redundancy/video-redundancy.js'
 import { SequelizeModel, doesExist } from '../shared/index.js'
+import { VideoAudioTrackModel } from './video-audio-track.js'
 import { VideoInfohashModel } from './video-infohash.js'
 import { VideoModel } from './video.js'
 
@@ -121,14 +123,28 @@ export class VideoStreamingPlaylistModel extends SequelizeModel<VideoStreamingPl
   })
   declare InfoHashes: Awaited<VideoInfohashModel>[]
 
-  static buildP2PMediaLoaderInfoHashes (videoUUID: string, files: { resolution: number }[]) {
+  @HasMany(() => VideoAudioTrackModel, {
+    foreignKey: {
+      allowNull: false
+    },
+    onDelete: 'CASCADE'
+  })
+  declare AudioTracks: Awaited<VideoAudioTrackModel>[]
+
+  static buildP2PMediaLoaderInfoHashes (options: {
+    videoUUID: string
+    files: { resolution: number }[]
+    audioTracks: Pick<MVideoAudioTrack, 'filename'>[]
+  }) {
+    const { videoUUID, files, audioTracks } = options
+
     const hashes: string[] = []
 
-    const version = P2P_MEDIA_LOADER_PEER_VERSION
+    const peerProtocolVersion = `v${P2P_MEDIA_LOADER_PEER_VERSION}`
 
     for (const file of files) {
       hashes.push(generateP2PMediaLoaderHash(generateSwarmId({
-        peerProtocolVersion: `v${version}`,
+        peerProtocolVersion,
         streamType: 'main',
         videoUUID,
         resolution: file.resolution
@@ -138,11 +154,27 @@ export class VideoStreamingPlaylistModel extends SequelizeModel<VideoStreamingPl
     // Audio only stream
     if (files.some(f => f.resolution === 0)) {
       hashes.push(generateP2PMediaLoaderHash(generateSwarmId({
-        peerProtocolVersion: `v${version}`,
+        peerProtocolVersion,
         streamType: 'secondary',
         videoUUID,
         resolution: 0
       })))
+    }
+
+    for (const audioTrack of audioTracks) {
+      const audioTrackId = getAudioTrackIdFromUrl(audioTrack.filename || '')
+      if (!audioTrackId) continue
+
+      // The audio track is the main stream if the viewer only listens to the audio of the video
+      for (const streamType of [ 'main', 'secondary' ] as const) {
+        hashes.push(generateP2PMediaLoaderHash(generateSwarmId({
+          peerProtocolVersion,
+          streamType,
+          videoUUID,
+          resolution: 0,
+          audioTrackId
+        })))
+      }
     }
 
     logger.debug('Assigned P2P Media Loader info hashes', { videoUUID, hashes })
@@ -277,8 +309,9 @@ export class VideoStreamingPlaylistModel extends SequelizeModel<VideoStreamingPl
     return doesExist({ sequelize: this.sequelize, query, bind: { videoUUID, storage } })
   }
 
-  buildAndSetInfoHashes (video: MVideoUUID, files: { resolution: number }[], transaction?: Transaction) {
-    const hashes = VideoStreamingPlaylistModel.buildP2PMediaLoaderInfoHashes(video.uuid, files)
+  async buildAndSetInfoHashes (video: MVideoUUID, files: { resolution: number }[], transaction?: Transaction) {
+    const audioTracks = await VideoAudioTrackModel.listPublishedByPlaylistId(this.id, transaction)
+    const hashes = VideoStreamingPlaylistModel.buildP2PMediaLoaderInfoHashes({ videoUUID: video.uuid, files, audioTracks })
 
     return this.setInfoHashes(hashes, transaction)
   }
@@ -297,53 +330,35 @@ export class VideoStreamingPlaylistModel extends SequelizeModel<VideoStreamingPl
   // ---------------------------------------------------------------------------
 
   getMasterPlaylistUrl (video: MVideo) {
-    if (video.isLocal()) {
-      if (this.storage === FileStorage.OBJECT_STORAGE) {
-        return this.getMasterPlaylistObjectStorageUrl(video)
-      }
-
-      return WEBSERVER.URL + this.getMasterPlaylistStaticPath(video)
-    }
+    if (video.isLocal()) return this.getPlaylistFileUrl(video, this.playlistFilename)
 
     return this.playlistUrl
   }
-
-  private getMasterPlaylistObjectStorageUrl (video: MVideo) {
-    if (video.hasPrivateStaticPath() && CONFIG.OBJECT_STORAGE.PROXY.PROXIFY_PRIVATE_FILES === true) {
-      return buildObjectStorageHLSPrivateFileUrl(video, this.playlistFilename)
-    }
-
-    return buildObjectStoragePublicFileUrl({
-      bucket: CONFIG.OBJECT_STORAGE.STREAMING_PLAYLISTS,
-      key: generateHLSObjectStorageKey(video, this.playlistFilename)
-    })
-  }
-
-  // ---------------------------------------------------------------------------
 
   getSha256SegmentsUrl (video: MVideo) {
     if (video.isLocal()) {
       if (!this.segmentsSha256Filename) return null
 
-      if (this.storage === FileStorage.OBJECT_STORAGE) {
-        return this.getSha256SegmentsObjectStorageUrl(video)
-      }
-
-      return WEBSERVER.URL + this.getSha256SegmentsStaticPath(video)
+      return this.getPlaylistFileUrl(video, this.segmentsSha256Filename)
     }
 
     return this.segmentsSha256Url
   }
 
-  private getSha256SegmentsObjectStorageUrl (video: MVideo) {
-    if (video.hasPrivateStaticPath() && CONFIG.OBJECT_STORAGE.PROXY.PROXIFY_PRIVATE_FILES === true) {
-      return buildObjectStorageHLSPrivateFileUrl(video, this.segmentsSha256Filename)
+  // URL of a file stored next to the master playlist of a local video
+  getPlaylistFileUrl (video: MVideo, filename: string) {
+    if (this.storage === FileStorage.OBJECT_STORAGE) {
+      if (video.hasPrivateStaticPath() && CONFIG.OBJECT_STORAGE.PROXY.PROXIFY_PRIVATE_FILES === true) {
+        return buildObjectStorageHLSPrivateFileUrl(video, filename)
+      }
+
+      return buildObjectStoragePublicFileUrl({
+        bucket: CONFIG.OBJECT_STORAGE.STREAMING_PLAYLISTS,
+        key: generateHLSObjectStorageKey(video, filename)
+      })
     }
 
-    return buildObjectStoragePublicFileUrl({
-      bucket: CONFIG.OBJECT_STORAGE.STREAMING_PLAYLISTS,
-      key: generateHLSObjectStorageKey(video, this.segmentsSha256Filename)
-    })
+    return WEBSERVER.URL + VideoStreamingPlaylistModel.getPlaylistFileStaticPath(video, filename)
   }
 
   // ---------------------------------------------------------------------------
@@ -366,6 +381,13 @@ export class VideoStreamingPlaylistModel extends SequelizeModel<VideoStreamingPl
     }
 
     return false
+  }
+
+  // Every video file can be played with a separated audio track
+  hasVideoFilesWithoutAudio (this: MStreamingPlaylistFiles) {
+    const videoFiles = this.VideoFiles.filter(f => f.hasVideo())
+
+    return videoFiles.length !== 0 && videoFiles.every(f => !f.hasAudio())
   }
 
   getStringType (): VideoStreamingPlaylistTypeString {
@@ -391,13 +413,5 @@ export class VideoStreamingPlaylistModel extends SequelizeModel<VideoStreamingPl
     }
 
     return join(STATIC_PATHS.STREAMING_PLAYLISTS.HLS, video.uuid, filename)
-  }
-
-  private getMasterPlaylistStaticPath (video: MVideoPrivacy) {
-    return VideoStreamingPlaylistModel.getPlaylistFileStaticPath(video, this.playlistFilename)
-  }
-
-  private getSha256SegmentsStaticPath (video: MVideoPrivacy) {
-    return VideoStreamingPlaylistModel.getPlaylistFileStaticPath(video, this.segmentsSha256Filename)
   }
 }

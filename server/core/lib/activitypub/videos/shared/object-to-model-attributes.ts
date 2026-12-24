@@ -11,6 +11,7 @@ import {
   ActivityVideoUrlObject,
   NSFWFlag,
   stringToNSFWFlag,
+  VideoAudioTrackState,
   VideoEmbedPrivacyPolicy,
   VideoFileFormatFlag,
   VideoFileStream,
@@ -171,6 +172,8 @@ export function getStreamingPlaylistAttributesFromObject (video: MVideoId & MVid
     infoHashes: string[]
   }[] = []
 
+  const audioTracks = getAudioTrackAttributesFromObject(videoObject)
+
   for (const playlistUrlObject of playlistUrls) {
     const segmentsSha256UrlObject = playlistUrlObject.tag.find(isAPPlaylistSegmentHashesUrlObject)
 
@@ -195,16 +198,38 @@ export function getStreamingPlaylistAttributesFromObject (video: MVideoId & MVid
       tags: playlistUrlObject.tag,
 
       // Persisted into the dedicated infohash table once the playlist is upserted (see setStreamingPlaylists)
-      infoHashes: VideoStreamingPlaylistModel.buildP2PMediaLoaderInfoHashes(
-        video.uuid,
-        playlistUrlObject.tag
+      infoHashes: VideoStreamingPlaylistModel.buildP2PMediaLoaderInfoHashes({
+        videoUUID: video.uuid,
+        files: playlistUrlObject.tag
           .filter(u => isAPVideoUrlObject(u))
-          .map(f => ({ resolution: Math.min(f.height ?? Infinity, f.width ?? Infinity) }))
-      )
+          .map(f => ({ resolution: Math.min(f.height ?? Infinity, f.width ?? Infinity) })),
+        audioTracks
+      })
     })
   }
 
   return result
+}
+
+export function getAudioTrackAttributesFromObject (videoObject: VideoObject) {
+  // This field is sanitized in validators
+  return videoObject.audioTrack.map(audioTrack => {
+    const file = audioTrack.url.find(u => u.mediaType === 'audio/mp4')
+    const playlist = audioTrack.url.find(u => u.mediaType === 'application/x-mpegURL')
+
+    return {
+      language: audioTrack.identifier,
+      label: audioTrack.name,
+      state: VideoAudioTrackState.PUBLISHED,
+
+      // Use the name of the remote file because we don't proxify audio track requests
+      filename: basename(file.href),
+      size: file.size,
+
+      fileUrl: file.href,
+      playlistUrl: playlist.href
+    }
+  })
 }
 
 export function getLiveAttributesFromObject (video: MVideoId, videoObject: VideoObject) {

@@ -116,6 +116,7 @@ export function videoModelToActivityPubObject (video: MVideoAP): VideoObject {
     support: video.support,
 
     subtitleLanguage: buildSubtitleLanguage(video),
+    audioTrack: buildAudioTrack(video),
 
     icon: buildIcon(video),
 
@@ -338,4 +339,12 @@ function buildSubtitleLanguage (video: MVideoAP) {
 
   return video.VideoCaptions
     .map(caption => caption.toActivityPubObject(video))
+}
+
+// Not in the tags of the playlist: instances that don't support audio tracks would add them as video files
+function buildAudioTrack (video: MVideoAP) {
+  if (!isArray(video.VideoStreamingPlaylists)) return []
+
+  return video.VideoStreamingPlaylists
+    .flatMap(playlist => playlist.AudioTracks.map(audioTrack => audioTrack.toActivityPubObject(video, playlist)))
 }

@@ -22,6 +22,7 @@ import {
   RefreshPayload,
   RegeneratePlaylistThumbnailsPayload,
   TranscodingJobBuilderPayload,
+  VideoAudioTrackTranscodingPayload,
   VideoChannelImportPayload,
   VideoDuplicatePayload,
   VideoFileImportPayload,
@@ -86,6 +87,7 @@ import { onMoveToFileSystemFailure, processMoveToFileSystem } from './handlers/m
 import { onMoveToObjectStorageFailure, processMoveToObjectStorage } from './handlers/move-to-object-storage.js'
 import { processNotify } from './handlers/notify.js'
 import { processTranscodingJobBuilder } from './handlers/transcoding-job-builder.js'
+import { onVideoAudioTrackTranscodingFailure, processVideoAudioTrackTranscoding } from './handlers/video-audio-track-transcoding.js'
 import { processVideoChannelImport } from './handlers/video-channel-import.js'
 import { processVideoDuplicate } from './handlers/video-duplicate.js'
 import { processVideoFileImport } from './handlers/video-file-import.js'
@@ -133,6 +135,7 @@ export type CreateJobTypeAndPayload =
   | { type: 'generate-video-storyboard', payload: GenerateStoryboardPayload }
   | { type: 'import-user-archive', payload: ImportUserArchivePayload }
   | { type: 'video-transcription', payload: VideoTranscriptionPayload }
+  | { type: 'video-audio-track-transcoding', payload: VideoAudioTrackTranscodingPayload }
 
 export type CreateJobOptions = {
   delay?: number
@@ -166,6 +169,7 @@ const handlers: { [id in JobType]: (job: Job, signal?: AbortSignal) => Promise<a
   'move-to-file-system': processMoveToFileSystem,
   'notify': processNotify,
   'regenerate-playlist-thumbnails': processRegeneratePlaylistThumbnails,
+  'video-audio-track-transcoding': processVideoAudioTrackTranscoding,
   'video-channel-import': processVideoChannelImport,
   'video-file-import': processVideoFileImport,
   'video-files-lifecycle': processVideoFilesLifecycle,
@@ -184,7 +188,8 @@ const handlers: { [id in JobType]: (job: Job, signal?: AbortSignal) => Promise<a
 
 const errorHandlers: { [id in JobType]?: (job: Job, err: any) => Promise<any> } = {
   'move-to-object-storage': onMoveToObjectStorageFailure,
-  'move-to-file-system': onMoveToFileSystemFailure
+  'move-to-file-system': onMoveToFileSystemFailure,
+  'video-audio-track-transcoding': onVideoAudioTrackTranscodingFailure
 }
 
 const jobTypes: JobType[] = [
@@ -208,6 +213,7 @@ const jobTypes: JobType[] = [
   'notify',
   'regenerate-playlist-thumbnails',
   'transcoding-job-builder',
+  'video-audio-track-transcoding',
   'video-channel-import',
   'video-file-import',
   'video-files-lifecycle',
@@ -245,7 +251,13 @@ const globalConcurrencyJobTypes = new Set<JobType>([
   'activitypub-http-broadcast' // Required for activities ordering. Can be improved in the future using multiple queues + a sharding system
 ])
 
-const cancelableJobTypes: JobType[] = [ 'video-transcoding', 'video-transcription', 'video-studio-edition', 'generate-video-storyboard' ]
+const cancelableJobTypes: JobType[] = [
+  'video-transcoding',
+  'video-transcription',
+  'video-studio-edition',
+  'video-audio-track-transcoding',
+  'generate-video-storyboard'
+]
 
 const silentFailure = new Set<JobType>([ 'activitypub-http-unicast' ])
 

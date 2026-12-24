@@ -232,6 +232,19 @@ server {
     proxy_pass http://$peertube_pool;
   }
 
+  # Audio tracks, that can be extracted from a video file
+  location ~ ^/api/v1/videos/[^/]+/audio-tracks/[^/]+$ {
+    # Same limits as a video file
+    client_max_body_size                      12G; # default is 1M
+    add_header            X-File-Maximum-Size 8G always;
+
+    send_timeout            10m;
+    proxy_request_buffering off;
+    client_body_buffer_size 1m;
+
+    proxy_pass http://$peertube_pool;
+  }
+
   # View tracking (PUT|POST /views and /watching)
   location ~ ^/api/v1/videos/[^/]+/(views|watching)$ {
     client_max_body_size 100k; # default is 1M

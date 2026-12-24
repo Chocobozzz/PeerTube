@@ -1,5 +1,6 @@
 import { PickWith, PickWithOpt } from '@peertube/peertube-typescript-utils'
 import { VideoStreamingPlaylistModel } from '../../../models/video/video-streaming-playlist.js'
+import { MVideoAudioTrackPublished } from './video-audio-track.js'
 import { MVideoFile, MVideoFileInfoHash } from './video-file.js'
 import { MInfohash } from './video-infohash.js'
 import { MVideoRedundancy, MVideoRedundancyFileUrl } from './video-redundancy.js'
@@ -9,7 +10,10 @@ type Use<K extends keyof VideoStreamingPlaylistModel, M> = PickWith<VideoStreami
 
 // ############################################################################
 
-export type MStreamingPlaylist = Omit<VideoStreamingPlaylistModel, 'Video' | 'RedundancyVideos' | 'VideoFiles' | 'InfoHashes'>
+export type MStreamingPlaylist = Omit<
+  VideoStreamingPlaylistModel,
+  'Video' | 'RedundancyVideos' | 'VideoFiles' | 'InfoHashes' | 'AudioTracks'
+>
 
 export type MStreamingPlaylistInfoHash =
   & MStreamingPlaylist
@@ -51,6 +55,7 @@ export type MStreamingPlaylistFormattable =
 export type MStreamingPlaylistAP =
   & MStreamingPlaylistInfoHash
   & Use<'VideoFiles', MVideoFileInfoHash[]>
+  & Use<'AudioTracks', MVideoAudioTrackPublished[]>
 
 export function isStreamingPlaylist (value: MVideo | MStreamingPlaylistVideo): value is MStreamingPlaylistVideo {
   return !!(value as MStreamingPlaylist).videoId

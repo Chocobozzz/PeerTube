@@ -1,4 +1,10 @@
-import { FileStorage, FileStorageType, VideoFileFormatFlag, VideoStreamingPlaylistType } from '@peertube/peertube-models'
+import {
+  FileStorage,
+  FileStorageType,
+  VideoAudioTrackState,
+  VideoFileFormatFlag,
+  VideoStreamingPlaylistType
+} from '@peertube/peertube-models'
 import { buildUUID, buildUUIDv5 } from '@peertube/peertube-node-utils'
 import { runTransaction } from '@server/helpers/database-utils.js'
 import { CONFIG } from '@server/initializers/config.js'
@@ -15,6 +21,7 @@ import {
   storeHLSFileFromPath
 } from '@server/lib/object-storage/index.js'
 import {
+  generateHLSAudioTrackFilename,
   generateHLSMasterPlaylistFilename,
   generateHLSVideoFilename,
   generateHlsSha256SegmentsFilename,
@@ -23,6 +30,7 @@ import {
   getHLSResolutionPlaylistFilename
 } from '@server/lib/paths.js'
 import { VideoPathManager } from '@server/lib/video-path-manager.js'
+import { VideoAudioTrackModel } from '@server/models/video/video-audio-track.js'
 import { VideoCaptionModel } from '@server/models/video/video-caption.js'
 import { VideoFileModel } from '@server/models/video/video-file.js'
 import { VideoSourceModel } from '@server/models/video/video-source.js'
@@ -32,6 +40,7 @@ import {
   MStreamingPlaylist,
   MStreamingPlaylistFilesVideo,
   MVideo,
+  MVideoAudioTrack,
   MVideoCaption,
   MVideoFile,
   MVideoFull,
@@ -148,7 +157,7 @@ function buildCopyUUID (video: MVideo, sourceFilename: string) {
 async function saveCopies (options: {
   video: MVideo
   webVideoFiles: MVideoFile[]
-  hls?: { playlist: MStreamingPlaylist, files: MVideoFile[] }
+  hls?: { playlist: MStreamingPlaylist, files: MVideoFile[], audioTracks: MVideoAudioTrack[] }
   captions: MVideoCaption[]
   videoSource?: MVideoSource
 }) {
@@ -168,6 +177,11 @@ async function saveCopies (options: {
       for (const file of hls.files) {
         file.videoStreamingPlaylistId = hls.playlist.id
         await file.save({ transaction })
+      }
+
+      for (const audioTrack of hls.audioTracks) {
+        audioTrack.videoStreamingPlaylistId = hls.playlist.id
+        await audioTrack.save({ transaction })
       }
     }
 
@@ -221,19 +235,41 @@ async function copyHLSPlaylist (options: {
     filenames.set(sourceFile.filename, file.filename)
   }
 
+  const audioTracks: MVideoAudioTrack[] = []
+
+  for (const sourceTrack of await VideoAudioTrackModel.listPublishedByPlaylistId(sourcePlaylist.id)) {
+    const audioTrack = new VideoAudioTrackModel({
+      language: sourceTrack.language,
+      label: sourceTrack.label,
+      size: sourceTrack.size,
+      state: VideoAudioTrackState.PUBLISHED,
+      filename: generateHLSAudioTrackFilename(buildCopyUUID(video, sourceTrack.filename))
+    }) as MVideoAudioTrack
+
+    await copyHLSFileAndResolutionPlaylist({
+      source,
+      sourceFile: sourceTrack,
+      video,
+      file: { filename: audioTrack.filename, storage: playlist.storage }
+    })
+
+    audioTracks.push(audioTrack)
+    filenames.set(sourceTrack.filename, audioTrack.filename)
+  }
+
   // Segments don't have to be hashed again when generating the master playlist
   await copySha256Segments({ sourcePlaylist, playlist, video, filenames })
 
   // The master playlist is generated at the end of the duplication process
 
-  return { playlist, files }
+  return { playlist, files, audioTracks }
 }
 
 async function copyHLSFileAndResolutionPlaylist (options: {
   source: MVideoFull
-  sourceFile: MVideoFile
+  sourceFile: { filename: string, size: number }
   video: MVideoFull
-  file: MVideoFile
+  file: { filename: string, storage: FileStorageType }
 }) {
   const { source, sourceFile, video, file } = options
 
