@@ -155,7 +155,7 @@ export abstract class VideoManage {
   private async submitAudioTrackFile (fixtureName: string) {
     await $('.modal-content input#audiofile').chooseFile(join(__dirname, '../../fixtures/' + fixtureName))
 
-    const submit = $('.modal-content .modal-footer input[type=submit]')
+    const submit = $('.modal-content .modal-footer button[type=submit]')
     await submit.waitForClickable()
     await submit.click()
     await submit.waitForExist({ reverse: true })

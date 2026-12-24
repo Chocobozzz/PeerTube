@@ -125,6 +125,8 @@ export async function deleteLocalAudioTrack (audioTrackId: number) {
 
         await updateM3U8AndShaPlaylistUnderLockOrThrow(video, playlist)
       } catch (err) {
+        logger.error('Cannot remove audio track %s of video %s from the master playlist.', audioTrack.language, video.uuid, { err })
+
         // The user can delete the track again, or add another file because we already removed the previous one from the queue
         await audioTrack.update({
           filename,

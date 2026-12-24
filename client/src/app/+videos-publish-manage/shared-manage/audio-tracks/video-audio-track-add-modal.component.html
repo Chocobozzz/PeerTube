@@ -2,7 +2,13 @@
   <form [formGroup]="form" (ngSubmit)="addAudioTrack()">
 
     <div class="modal-header">
-      <h4 i18n class="modal-title">Add audio track</h4>
+      <h4 class="modal-title">
+        @if (isReplacingAudioTrack()) {
+          <ng-container i18n>Replace audio track</ng-container>
+        } @else {
+          <ng-container i18n>Add audio track</ng-container>
+        }
+      </h4>
 
       <button type="button" class="border-0 p-0" title="Close this modal" i18n-title (click)="hide()">
         <my-global-icon iconName="cross"></my-global-icon>
@@ -59,10 +65,13 @@
     <div class="modal-footer inputs">
       <input type="button" i18n-value value="Cancel" class="peertube-button secondary-button" (click)="hide()">
 
-      <input
-        type="submit" i18n-value value="Add this audio track" class="peertube-button primary-button"
-        [disabled]="!form.valid || isBeingTranscoded()"
-        >
+      <button type="submit" class="peertube-button primary-button" [disabled]="!form.valid || isBeingTranscoded()">
+        @if (isReplacingAudioTrack()) {
+          <ng-container i18n>Replace this audio track</ng-container>
+        } @else {
+          <ng-container i18n>Add this audio track</ng-container>
+        }
+      </button>
     </div>
   </form>
 </ng-template>
