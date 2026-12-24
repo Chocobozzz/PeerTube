@@ -81,8 +81,14 @@ describe('Test video audio tracks API validator', function () {
       })
     }
 
+    async function checkBadRequest (options: Omit<Parameters<typeof add>[0], 'expectedStatus'>, error: string) {
+      const { body } = await add({ ...options, expectedStatus: HttpStatusCode.BAD_REQUEST_400 })
+
+      expect(body.detail).to.include(error)
+    }
+
     it('Should fail with an invalid video id', async function () {
-      await add({ videoId: '4da6fde3-88f7-4d16-b119-108df563d0b06', expectedStatus: HttpStatusCode.BAD_REQUEST_400 })
+      await checkBadRequest({ videoId: '4da6fde3-88f7-4d16-b119-108df563d0b06' }, 'videoId')
     })
 
     it('Should fail with an unknown video', async function () {
@@ -91,13 +97,13 @@ describe('Test video audio tracks API validator', function () {
 
     it('Should fail with an unknown language', async function () {
       for (const language of [ '15', 'toString', 'constructor' ]) {
-        await add({ language, expectedStatus: HttpStatusCode.BAD_REQUEST_400 })
+        await checkBadRequest({ language }, 'audioTrackLanguage')
       }
     })
 
     it('Should fail with an invalid label', async function () {
       for (const label of [ '', '  ', 'a'.repeat(51), 'French\n#EXT-X-MEDIA:TYPE=AUDIO', 'French\r', 'French\u2028' ]) {
-        await add({ label, expectedStatus: HttpStatusCode.BAD_REQUEST_400 })
+        await checkBadRequest({ label }, 'label')
       }
     })
 
@@ -132,12 +138,12 @@ describe('Test video audio tracks API validator', function () {
 
     it('Should fail with a file that does not contain a readable audio stream', async function () {
       for (const file of [ 'video_short_no_audio.mp4', 'video_short_fake.webm' ]) {
-        await add({ file, expectedStatus: HttpStatusCode.BAD_REQUEST_400 })
+        await checkBadRequest({ file }, 'does not contain a readable audio stream')
       }
     })
 
     it('Should fail with a video that does not have an HLS playlist', async function () {
-      await add({ videoId: webVideo.uuid, expectedStatus: HttpStatusCode.BAD_REQUEST_400 })
+      await checkBadRequest({ videoId: webVideo.uuid }, 'without an HLS playlist that contains a video stream')
     })
 
     it('Should fail with a video that only has an audio stream', async function () {
@@ -156,15 +162,15 @@ describe('Test video audio tracks API validator', function () {
       const { streamingPlaylists: after } = await server.videos.get({ id: uuid })
       expect(after[0].files.map(f => f.hasVideo)).to.deep.equal([ false ])
 
-      await add({ videoId: uuid, expectedStatus: HttpStatusCode.BAD_REQUEST_400 })
+      await checkBadRequest({ videoId: uuid }, 'without an HLS playlist that contains a video stream')
     })
 
     it('Should fail if HLS transcoding is disabled', async function () {
       await server.config.enableTranscoding({ hls: false, webVideo: true, resolutions: 'min' })
-      await add({ expectedStatus: HttpStatusCode.BAD_REQUEST_400 })
+      await checkBadRequest({}, 'HLS transcoding is disabled')
 
       await server.config.disableTranscoding()
-      await add({ expectedStatus: HttpStatusCode.BAD_REQUEST_400 })
+      await checkBadRequest({}, 'HLS transcoding is disabled')
 
       await server.config.enableTranscoding({ hls: true, webVideo: false, resolutions: 'min', splitAudioAndVideo: true })
     })
@@ -257,7 +263,13 @@ describe('Test video audio tracks API validator', function () {
 
   describe('When listing audio tracks', function () {
     it('Should fail with an invalid video id', async function () {
-      await makeGetRequest({ url: server.url, path: path + '4da6fde3-88f7-4d16-b119-108df563d0b06/audio-tracks' })
+      const { body } = await makeGetRequest({
+        url: server.url,
+        path: path + '4da6fde3-88f7-4d16-b119-108df563d0b06/audio-tracks',
+        expectedStatus: HttpStatusCode.BAD_REQUEST_400
+      })
+
+      expect(body.detail).to.include('videoId')
     })
 
     it('Should fail with an unknown video', async function () {
@@ -320,7 +332,12 @@ describe('Test video audio tracks API validator', function () {
     }
 
     it('Should fail with an invalid video id', async function () {
-      await remove({ videoId: '4da6fde3-88f7-4d16-b119-108df563d0b06', expectedStatus: HttpStatusCode.BAD_REQUEST_400 })
+      const { body } = await remove({
+        videoId: '4da6fde3-88f7-4d16-b119-108df563d0b06',
+        expectedStatus: HttpStatusCode.BAD_REQUEST_400
+      })
+
+      expect(body.detail).to.include('videoId')
     })
 
     it('Should fail with an unknown video', async function () {
@@ -328,7 +345,9 @@ describe('Test video audio tracks API validator', function () {
     })
 
     it('Should fail with an unknown language', async function () {
-      await remove({ language: '15', expectedStatus: HttpStatusCode.BAD_REQUEST_400 })
+      const { body } = await remove({ language: '15', expectedStatus: HttpStatusCode.BAD_REQUEST_400 })
+
+      expect(body.detail).to.include('audioTrackLanguage')
     })
 
     it('Should fail with a language that does not have an audio track', async function () {
