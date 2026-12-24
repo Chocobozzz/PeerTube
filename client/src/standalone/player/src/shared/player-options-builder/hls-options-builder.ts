@@ -2,6 +2,7 @@ import {
   encodeVideoPasswordHeader,
   exists,
   generateSwarmId,
+  getAudioTrackIdFromUrl,
   getResolutionAndFPSLabel,
   getResolutionLabel,
   timeToInt
@@ -12,7 +13,7 @@ import { peertubeLocalStorage } from '@root-helpers/peertube-web-storage'
 import { isSameOrigin } from '@root-helpers/url'
 import { isMobile } from '@root-helpers/web-browser'
 import debug from 'debug'
-import { Level } from 'hls.js'
+import { Level, MediaPlaylist } from 'hls.js'
 import type { CoreConfig } from 'p2p-media-loader-core'
 import { getAverageBandwidthInStore } from '../../peertube-player-local-storage'
 import {
@@ -104,6 +105,13 @@ export class HLSOptionsBuilder {
         })
 
         return player.localize(getResolutionAndFPSLabel(resolutionLabel, file?.fps ?? level.frameRate))
+      },
+
+      audioTrackLabelHandler: (audioTrack: MediaPlaylist, player: VideojsPlayer) => {
+        // Original audio of a video that doesn't have a language
+        if (!audioTrack.lang) return player.localize('Original')
+
+        return this.options.hls.translateAudioTrackLabel(audioTrack.name)
       }
     }
 
@@ -158,7 +166,8 @@ export class HLSOptionsBuilder {
           videoUUID: this.options.videoUUID,
           resolution: context.properties.height || context.properties.width
             ? Math.min(context.properties.height ?? Infinity, context.properties.width ?? Infinity)
-            : 0
+            : 0,
+          audioTrackId: getAudioTrackIdFromUrl(context.runtimeId)
         }
 
         const swarmId = generateSwarmId(options)

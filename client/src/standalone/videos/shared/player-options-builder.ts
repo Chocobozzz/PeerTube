@@ -351,7 +351,7 @@ export class PlayerOptionsBuilder {
         videoFiles: video.files
       },
 
-      hls: this.buildHLSOptions(video)
+      hls: this.buildHLSOptions(video, translations)
     }
   }
 
@@ -442,7 +442,7 @@ export class PlayerOptionsBuilder {
     }
   }
 
-  private buildHLSOptions (video: VideoDetails): HLSOptions {
+  private buildHLSOptions (video: VideoDetails, translations: Translations): HLSOptions {
     const hlsPlaylist = video.streamingPlaylists.find(p => p.type === VideoStreamingPlaylistType.HLS)
     if (!hlsPlaylist) return undefined
 
@@ -451,7 +451,8 @@ export class PlayerOptionsBuilder {
       segmentsSha256Url: hlsPlaylist.segmentsSha256Url,
       redundancyBaseUrls: hlsPlaylist.redundancies.map(r => r.baseUrl),
       trackerAnnounce: video.trackerUrls,
-      videoFiles: hlsPlaylist.files
+      videoFiles: hlsPlaylist.files,
+      translateAudioTrackLabel: label => peertubeTranslate(label, translations)
     }
   }
 

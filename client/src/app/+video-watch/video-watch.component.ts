@@ -43,7 +43,7 @@ import { LiveVideoService } from '@app/shared/shared-video-live/live-video.servi
 import { VideoPlaylist } from '@app/shared/shared-video-playlist/video-playlist.model'
 import { VideoPlaylistService } from '@app/shared/shared-video-playlist/video-playlist.service'
 import { PlayerSettingsService } from '@app/shared/shared-video/player-settings.service'
-import { getPlaylistRSSFeeds, getVideoRSSFeeds, timeToInt } from '@peertube/peertube-core-utils'
+import { getPlaylistRSSFeeds, getVideoRSSFeeds, peertubeTranslate, timeToInt } from '@peertube/peertube-core-utils'
 import {
   HTMLServerConfig,
   HttpStatusCode,
@@ -204,6 +204,7 @@ export class VideoWatchComponent implements OnInit, OnDestroy {
   private nextRecommendedVideoTitle = ''
 
   private videoFileToken: string
+  private serverTranslations: { [id: string]: string } = {}
 
   private currentTime: number
 
@@ -528,9 +529,22 @@ export class VideoWatchComponent implements OnInit, OnDestroy {
       this.videoChapterService.getChapters({ videoId, videoPassword }),
       this.videoService.getStoryboards(videoId, videoPassword),
       this.playerSettingsService.getVideoSettings({ videoId, videoPassword, raw: false }),
-      this.userService.getAnonymousOrLoggedUser()
+      this.userService.getAnonymousOrLoggedUser(),
+      this.serverService.getServerLocale()
     ]).subscribe({
-      next: ([ { video, live, videoFileToken }, captionsResult, chaptersResult, storyboards, playerSettings, loggedInOrAnonymousUser ]) => {
+      next: (
+        [
+          { video, live, videoFileToken },
+          captionsResult,
+          chaptersResult,
+          storyboards,
+          playerSettings,
+          loggedInOrAnonymousUser,
+          serverTranslations
+        ]
+      ) => {
+        this.serverTranslations = serverTranslations
+
         this.onVideoFetched({
           video,
           live,
@@ -957,7 +971,8 @@ export class VideoWatchComponent implements OnInit, OnDestroy {
         segmentsSha256Url: hlsPlaylist.segmentsSha256Url,
         redundancyBaseUrls: hlsPlaylist.redundancies.map(r => r.baseUrl),
         trackerAnnounce: video.trackerUrls,
-        videoFiles: hlsPlaylist.files
+        videoFiles: hlsPlaylist.files,
+        translateAudioTrackLabel: label => peertubeTranslate(label, this.serverTranslations)
       }
     }
 
