@@ -109,5 +109,28 @@ function buildConfig (suiteFile: string = undefined) {
     }
   }
 
+  if (filename === 'audio-tracks.e2e-spec.ts') {
+    // With a single resolution, the transcoding is finished when the video is published
+    return {
+      transcoding: {
+        enabled: true,
+        always_transcode_original_resolution: false,
+        resolutions: {
+          '240p': true,
+          '360p': false,
+          '480p': false,
+          '720p': false,
+          '1080p': false
+        },
+        web_videos: {
+          enabled: false
+        },
+        hls: {
+          enabled: true
+        }
+      }
+    }
+  }
+
   return {}
 }

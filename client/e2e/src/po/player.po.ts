@@ -74,6 +74,66 @@ export class PlayerPage {
     return this.clickOnPlayButton()
   }
 
+  // ---------------------------------------------------------------------------
+  // Audio tracks
+  // ---------------------------------------------------------------------------
+
+  async hasAudioTrackMenu () {
+    await this.toggleSettingsMenu(true)
+    const hasMenu = await this.getAudioTrackMenuEntry().isDisplayed()
+    await this.toggleSettingsMenu(false)
+
+    return hasMenu
+  }
+
+  async getSelectedAudioTrack () {
+    await this.toggleSettingsMenu(true)
+    await this.getAudioTrackMenuEntry().waitForDisplayed()
+    const label = await this.getAudioTrackMenuEntry().$('.vjs-settings-sub-menu-value').getText()
+    await this.toggleSettingsMenu(false)
+
+    return label
+  }
+
+  async selectAudioTrack (label: string) {
+    await this.toggleSettingsMenu(true)
+
+    await this.getAudioTrackMenuEntry().waitForClickable()
+    await this.getAudioTrackMenuEntry().click()
+
+    const item = $('.vjs-settings-sub-menu.vjs-audio-track-button').$(`.vjs-menu-item*=${label}`)
+    await item.waitForClickable()
+    await item.click()
+
+    await browser.keys('Escape')
+    await $('.vjs-settings-dialog').waitForDisplayed({ reverse: true })
+  }
+
+  // URL built by hls.js: it changes when the player loads the video again
+  getMediaSourceUrl () {
+    return browser.execute(() => document.querySelector('video').src)
+  }
+
+  private getAudioTrackMenuEntry () {
+    return $('//*[contains(@class, "vjs-main-menu")]//*[contains(@class, "vjs-menu-item")][.//*[text()="Audio Track"]]')
+  }
+
+  private async toggleSettingsMenu (opened: boolean) {
+    const dialog = $('.vjs-settings-dialog')
+    if (await dialog.isDisplayed() === opened) return
+
+    // The control bar is hidden when the user is inactive
+    await $('.video-js').moveTo()
+
+    const button = $('.vjs-settings')
+    await button.waitForClickable()
+    await button.click()
+
+    await dialog.waitForDisplayed({ reverse: !opened })
+  }
+
+  // ---------------------------------------------------------------------------
+
   getPlayButton () {
     return $('.vjs-big-play-button')
   }
