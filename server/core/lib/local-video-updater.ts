@@ -404,7 +404,7 @@ export class LocalVideoUpdater {
     const { video, filesAreLocked } = options
 
     if (video.language === this.oldVideo.language) return
-    if (!await VideoAudioTrackModel.hasTracks(video.id)) return
+    if (!await VideoAudioTrackModel.hasPublishedOrPendingTracks(video.id)) return
 
     const videoFileLockReleaser = filesAreLocked
       ? undefined

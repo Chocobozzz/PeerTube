@@ -350,7 +350,7 @@ export class VideoChannelModel extends SequelizeModel<VideoChannelModel> {
       'INNER JOIN "video" ON "videoStreamingPlaylist"."videoId" = "video"."id" ' +
       'AND "video"."isLive" = false AND "video"."channelId" = $channelId'
 
-    const audioTracks = 'SELECT "videoAudioTrack"."size" AS "size" FROM "videoAudioTrack" ' +
+    const audioTracks = 'SELECT "videoAudioTrack"."size" + "videoAudioTrack"."inputFileSize" AS "size" FROM "videoAudioTrack" ' +
       'INNER JOIN "videoStreamingPlaylist" ON "videoAudioTrack"."videoStreamingPlaylistId" = "videoStreamingPlaylist".id ' +
       'INNER JOIN "video" ON "videoStreamingPlaylist"."videoId" = "video"."id" ' +
       'AND "video"."isLive" = false AND "video"."channelId" = $channelId'

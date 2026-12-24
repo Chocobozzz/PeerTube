@@ -107,8 +107,7 @@ export async function checkAudioTracksInMasterPlaylist (options: {
   }
 }
 
-// Generate an audio stream for each channel count
-export async function generateAudioStreams (output: string, channelCounts: number[]) {
+export async function generateAudioStreams (output: string, outputStreams: { channels: number, sampleRate: number }[]) {
   await execFilePromise('ffmpeg', [
     '-v',
     'error',
@@ -117,7 +116,14 @@ export async function generateAudioStreams (output: string, channelCounts: numbe
     'lavfi',
     '-i',
     'sine=frequency=440:duration=5',
-    ...channelCounts.flatMap((channels, i) => [ '-map', '0:a', `-ac:a:${i}`, channels + '' ]),
+    ...outputStreams.flatMap(({ channels, sampleRate }, i) => [
+      '-map',
+      '0:a',
+      `-ac:a:${i}`,
+      channels + '',
+      `-ar:a:${i}`,
+      sampleRate + ''
+    ]),
     output
   ])
 }

@@ -13,10 +13,11 @@ import { MIMETYPES } from '@server/initializers/constants.js'
 import { scheduleVideoFederation } from '@server/lib/activitypub/videos/index.js'
 import { auditLog, buildVideoAudioTrackAuditEntity, getAuditActorFromRes } from '@server/lib/audit-log/index.js'
 import { Hooks } from '@server/lib/plugins/hooks.js'
-import { createLocalAudioTrack, deleteLocalAudioTrack } from '@server/lib/video-audio-tracks.js'
+import { AudioTrackBeingTranscodedError, createLocalAudioTrack, deleteLocalAudioTrack } from '@server/lib/video-audio-tracks.js'
 import { checkCanManageVideo } from '@server/middlewares/validators/shared/videos.js'
 import { VideoAudioTrackModel } from '@server/models/video/video-audio-track.js'
 import { VideoChannelActivityModel } from '@server/models/video/video-channel-activity.js'
+import { MVideoAudioTrack } from '@server/types/models/index.js'
 import express from 'express'
 import {
   addVideoAudioTrackValidator,
@@ -95,13 +96,24 @@ function addVideoAudioTrack (req: express.Request, res: express.Response) {
   return logger.withContext([ video.uuid ], async () => {
     const { label } = req.body as Pick<VideoAudioTrackCreate, 'label'>
 
-    const audioTrack = await createLocalAudioTrack({
-      video,
-      user: res.locals.oauth.token.User,
-      language: req.params.audioTrackLanguage,
-      label,
-      file: req.files['audiofile'][0]
-    })
+    let audioTrack: MVideoAudioTrack
+
+    try {
+      audioTrack = await createLocalAudioTrack({
+        video,
+        user: res.locals.oauth.token.User,
+        language: req.params.audioTrackLanguage,
+        label,
+        file: req.files['audiofile'][0]
+      })
+    } catch (err) {
+      if (!(err instanceof AudioTrackBeingTranscodedError)) throw err
+
+      return res.fail({
+        status: HttpStatusCode.CONFLICT_409,
+        message: req.t('This audio track is already being transcoded')
+      })
+    }
 
     // The video is federated when the audio track is transcoded
     await addAudioTrackActivity(res)

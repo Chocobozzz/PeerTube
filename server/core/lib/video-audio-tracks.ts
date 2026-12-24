@@ -11,6 +11,7 @@ import {
   MUser,
   MVideo,
   MVideoAudioTrack,
+  MVideoFile,
   MVideoFull,
   MVideoWithFile
 } from '@server/types/models/index.js'
@@ -32,6 +33,9 @@ import { VideoPathManager } from './video-path-manager.js'
 const logger = createLogger('audio-track')
 
 type InputFile = Pick<VideoAudioTrackTranscodingPayload, 'inputFile' | 'inputFileStaged'>
+
+export class AudioTrackBeingTranscodedError extends Error {
+}
 
 // If the video already has an audio track in this language, viewers can listen to it until the new one is transcoded
 export async function createLocalAudioTrack (options: {
@@ -61,7 +65,12 @@ export async function createLocalAudioTrack (options: {
 
     audioTrack = await retryTransactionWrapper(() => {
       return runTransaction(async transaction => {
-        const audioTrack: MVideoAudioTrack = await VideoAudioTrackModel.loadByVideoIdAndLanguage(video.id, language, transaction) ??
+        const existingTrack = await VideoAudioTrackModel.loadByVideoIdAndLanguage(video.id, language, transaction)
+
+        // Another request could have added this track after the checks of the validator
+        if (existingTrack?.isBeingTranscoded()) throw new AudioTrackBeingTranscodedError()
+
+        const audioTrack: MVideoAudioTrack = existingTrack ??
           new VideoAudioTrackModel({ language, videoStreamingPlaylistId: video.getHLSPlaylist().id })
 
         // The label is replaced at the same time as the audio
@@ -107,13 +116,24 @@ export async function deleteLocalAudioTrack (audioTrackId: number) {
   }
 
   await runWithLockedAudioTrack(audioTrackId, async ({ audioTrack, playlist, video }) => {
+    const { filename } = audioTrack
+
+    if (filename) {
+      try {
+        // Do not list the track in the playlist anymore
+        await audioTrack.update({ filename: null })
+
+        await updateM3U8AndShaPlaylistUnderLockOrThrow(video, playlist)
+        await removeAudioTrackFiles({ video, playlist, filename })
+      } catch (err) {
+        // The user can delete the track again
+        await audioTrack.update({ filename })
+
+        throw err
+      }
+    }
+
     await audioTrack.destroy()
-
-    if (!audioTrack.filename) return
-
-    // Keep the files of the track if the playlist still lists it
-    await updateM3U8AndShaPlaylistUnderLockOrThrow(video, playlist)
-    await removeAudioTrackFiles({ video, playlist, filename: audioTrack.filename })
   })
 }
 
@@ -194,19 +214,35 @@ async function publishAudioTrack (options: {
       await updateM3U8AndShaPlaylistUnderLockOrThrow(video, playlist, { ...localFiles, [filename]: localFile })
       await audioTrack.update({ state: VideoAudioTrackState.PUBLISHED, inputFileSize: 0 })
 
-      for (const oldFile of oldFiles) {
-        await video.removeStreamingPlaylistVideoFile(playlist, oldFile)
-      }
+      logger.info('Published audio track %s of video %s.', audioTrack.language, video.uuid)
 
-      if (oldFilename) await removeAudioTrackFiles({ video, playlist, filename: oldFilename })
+      scheduleVideoFederation({ video })
+
+      await removeOldFiles({ video, playlist, oldFiles, oldFilename })
     } finally {
       cleanup()
     }
-
-    logger.info('Published audio track %s of video %s.', audioTrack.language, video.uuid)
-
-    scheduleVideoFederation({ video })
   })
+}
+
+// The new audio track is already published, so it must not fail anymore
+async function removeOldFiles (options: {
+  video: MVideo
+  playlist: MStreamingPlaylist
+  oldFiles: MVideoFile[]
+  oldFilename: string | null
+}) {
+  const { video, playlist, oldFiles, oldFilename } = options
+
+  try {
+    for (const oldFile of oldFiles) {
+      await video.removeStreamingPlaylistVideoFile(playlist, oldFile)
+    }
+
+    if (oldFilename) await removeAudioTrackFiles({ video, playlist, filename: oldFilename })
+  } catch (err) {
+    logger.error('Cannot remove files that are replaced by an audio track of video %s.', video.uuid, { err })
+  }
 }
 
 // The track could have been deleted, or its files could have been moved, before we get the lock

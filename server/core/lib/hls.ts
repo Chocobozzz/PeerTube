@@ -220,9 +220,7 @@ function updateMasterHLSPlaylist (
 
     await playlist.reload()
 
-    if (playlist.playlistFilename) {
-      await video.removeStreamingPlaylistFile(playlist, playlist.playlistFilename)
-    }
+    const oldPlaylistFilename = playlist.playlistFilename
     playlist.playlistFilename = generateHLSMasterPlaylistFilename(video.isLive)
 
     const masterPlaylistContent = masterPlaylists.join('\n') + '\n'
@@ -242,7 +240,7 @@ function updateMasterHLSPlaylist (
       logger.info(`Updated master playlist file ${masterPlaylistPath} of video ${video.uuid}`)
     }
 
-    return playlist.save()
+    return saveAndRemoveOldFile({ video, playlist, oldFilename: oldPlaylistFilename, newFilename: playlist.playlistFilename })
   })
 }
 
@@ -357,9 +355,7 @@ function updateSha256VODSegments (
       })
     }
 
-    if (playlist.segmentsSha256Filename) {
-      await video.removeStreamingPlaylistFile(playlist, playlist.segmentsSha256Filename)
-    }
+    const oldSegmentsSha256Filename = playlist.segmentsSha256Filename
     playlist.segmentsSha256Filename = generateHlsSha256SegmentsFilename(video.isLive)
 
     if (playlist.storage === FileStorage.OBJECT_STORAGE) {
@@ -373,8 +369,32 @@ function updateSha256VODSegments (
       await outputJSON(outputPath, json)
     }
 
-    return playlist.save()
+    return saveAndRemoveOldFile({
+      video,
+      playlist,
+      oldFilename: oldSegmentsSha256Filename,
+      newFilename: playlist.segmentsSha256Filename
+    })
   })
+}
+
+// Remove the old file at the end, so the playlist still works if we cannot store the new one
+async function saveAndRemoveOldFile (options: {
+  video: MVideo
+  playlist: MStreamingPlaylistFilesVideo
+  oldFilename: string | null
+  newFilename: string
+}) {
+  const { video, playlist, oldFilename, newFilename } = options
+
+  await playlist.save()
+
+  // The filename is constant for a live
+  if (oldFilename && oldFilename !== newFilename) {
+    await video.removeStreamingPlaylistFile(playlist, oldFilename)
+  }
+
+  return playlist
 }
 
 type SegmentsSha256 = { [filename: string]: { [range: string]: string } }
@@ -574,7 +594,10 @@ export async function renameVideoFileInPlaylist (playlistPath: string, newVideoF
 
 // Only in the URLs: users choose the name of an audio track
 export function injectQueryToPlaylistUrls (content: string, queryString: string) {
-  return content.replace(/^([^#\n].*|#.*[:,]URI="[^"\n]*)\.(m3u8|ts|mp4)/gm, (_, start, extension) => `${start}.${extension}?${queryString}`)
+  return content.replace(
+    /^([^#\n].*|#.*[:,]URI="[^"\n]*)\.(m3u8|ts|mp4)/gm,
+    (_, start, extension) => `${start}.${extension}?${queryString}`
+  )
 }
 
 // ---------------------------------------------------------------------------

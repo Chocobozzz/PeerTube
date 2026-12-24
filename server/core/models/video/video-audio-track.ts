@@ -155,7 +155,14 @@ export class VideoAudioTrackModel extends SequelizeModel<VideoAudioTrackModel> {
   }
 
   static async getTotalSizeOfPlaylists (videoStreamingPlaylistIds: number[]) {
-    return await VideoAudioTrackModel.sum('size', { where: { videoStreamingPlaylistId: videoStreamingPlaylistIds } }) || 0
+    const where = { videoStreamingPlaylistId: videoStreamingPlaylistIds }
+
+    const [ size, inputFileSize ] = await Promise.all([
+      VideoAudioTrackModel.sum('size', { where }),
+      VideoAudioTrackModel.sum('inputFileSize', { where })
+    ])
+
+    return (size || 0) + (inputFileSize || 0)
   }
 
   static async getSizeByPlaylist (videoStreamingPlaylistIds: number[]) {
@@ -196,9 +203,15 @@ export class VideoAudioTrackModel extends SequelizeModel<VideoAudioTrackModel> {
       .then(result => parseAggregateResult(result))
   }
 
-  static async hasTracks (videoId: number, transaction?: Transaction) {
+  static async hasPublishedOrPendingTracks (videoId: number, transaction?: Transaction) {
     const track = await VideoAudioTrackModel.findOne({
       attributes: [ 'id' ],
+      where: {
+        [Op.or]: [
+          { filename: { [Op.ne]: null } },
+          { state: VideoAudioTrackState.TO_TRANSCODE }
+        ]
+      },
       include: [ this.buildPlaylistInclude(videoId) ],
       transaction
     })

@@ -1,7 +1,7 @@
 /* oxlint-disable @typescript-eslint/no-unused-expressions,@typescript-eslint/require-await */
 
 import { getHLS, wait } from '@peertube/peertube-core-utils'
-import { ffprobePromise } from '@peertube/peertube-ffmpeg'
+import { ffprobePromise, hasAudioStream } from '@peertube/peertube-ffmpeg'
 import { HttpStatusCode, VideoAudioTrackState, VideoPrivacy, VideoResolution } from '@peertube/peertube-models'
 import { areMockObjectStorageTestsDisabled, buildAbsoluteFixturePath } from '@peertube/peertube-node-utils'
 import {
@@ -24,7 +24,7 @@ import { completeCheckHlsPlaylist } from '@tests/shared/streaming-playlists.js'
 import { expect } from 'chai'
 import { remove } from 'fs-extra/esm'
 import { readdir, stat, writeFile } from 'fs/promises'
-import { join } from 'path'
+import { basename, join } from 'path'
 
 describe('Test video audio tracks', function () {
   let servers: PeerTubeServer[]
@@ -69,7 +69,10 @@ describe('Test video audio tracks', function () {
 
     const originalAudio = { name: 'Audio' }
 
-    function checkTracks (audioTracks: { language: string, label: string }[], original: { name: string, language?: string } = originalAudio) {
+    function checkTracks (
+      audioTracks: { language: string, label: string }[],
+      original: { name: string, language?: string } = originalAudio
+    ) {
       return completeCheckAudioTracks({
         servers,
         videoUUID,
@@ -466,14 +469,14 @@ describe('Test video audio tracks', function () {
 
       // ffmpeg selects the stream that has the most channels by default
       const fixture = join(servers[0].getDirectoryPath('tmp'), 'several-streams.m4a')
-      await generateAudioStreams(fixture, [ 1, 2 ])
+      await generateAudioStreams(fixture, [ { channels: 1, sampleRate: 22050 }, { channels: 2, sampleRate: 48000 } ])
 
       await addTrack({ videoId: videoUUID, language: 'pt', fixture })
       await remove(fixture)
 
       const audioTrack = (await listTracks(videoUUID)).find(a => a.language.id === 'pt')
       const { streams } = await ffprobePromise(audioTrack.fileUrl)
-      expect(streams.map(s => s.channels)).to.deep.equal([ 1 ])
+      expect(streams.map(s => +s.sample_rate)).to.deep.equal([ 22050 ])
 
       await servers[0].audioTracks.delete({ videoId: videoUUID, language: 'pt' })
       await waitJobs(servers)
@@ -537,7 +540,7 @@ describe('Test video audio tracks', function () {
       expect(failedAfter).to.equal(failedBefore)
     })
 
-    async function addInvalidTrack (options: { language: string, label?: string }) {
+    async function addInvalidTrack (options: { videoId?: string, language: string, label?: string }) {
       await servers[0].jobs.pauseJobQueue()
 
       try {
@@ -596,6 +599,59 @@ describe('Test video audio tracks', function () {
       expect(data.map(a => a.language.id)).to.include('pt')
     })
 
+    it('Should accept only one of the files that are added at the same time for the same language', async function () {
+      this.timeout(120000)
+
+      await servers[0].jobs.pauseJobQueue()
+
+      try {
+        const requests = Array.from({ length: 4 }, () => servers[0].audioTracks.add({ videoId: videoUUID, language: 'pt' }))
+
+        const results = await Promise.allSettled(requests)
+        expect(results.filter(r => r.status === 'fulfilled')).to.have.lengthOf(1)
+
+        await servers[0].audioTracks.add({ videoId: videoUUID, language: 'pt', expectedStatus: HttpStatusCode.CONFLICT_409 })
+
+        const inputFiles = await readdir(servers[0].getDirectoryPath('tmp-persistent'))
+        expect(inputFiles).to.have.lengthOf(1)
+      } finally {
+        await servers[0].jobs.resumeJobQueue()
+      }
+
+      await waitJobs(servers)
+    })
+
+    it('Should be able to delete an audio track again if the deletion failed', async function () {
+      this.timeout(120000)
+
+      const { streamingPlaylists: [ { playlistUrl } ] } = await servers[0].videos.get({ id: videoUUID })
+      const masterPlaylist = await servers[0].streamingPlaylists.get({ url: playlistUrl })
+
+      const sqlCommand = new SQLCommand(servers[0])
+
+      try {
+        await sqlCommand.updateQuery(
+          `ALTER TABLE "videoStreamingPlaylist" ADD CONSTRAINT "test_fail" ` +
+            `CHECK ("playlistFilename" = '${basename(playlistUrl)}') NOT VALID`
+        )
+
+        await servers[0].audioTracks.delete({
+          videoId: videoUUID,
+          language: 'pt',
+          expectedStatus: HttpStatusCode.INTERNAL_SERVER_ERROR_500
+        })
+      } finally {
+        await sqlCommand.updateQuery(`ALTER TABLE "videoStreamingPlaylist" DROP CONSTRAINT "test_fail"`)
+        await sqlCommand.cleanup()
+      }
+
+      expect((await listTracks(videoUUID)).map(a => a.language.id)).to.include('pt')
+      expect(await servers[0].streamingPlaylists.get({ url: playlistUrl })).to.equal(masterPlaylist)
+
+      await servers[0].audioTracks.delete({ videoId: videoUUID, language: 'pt' })
+      expect((await listTracks(videoUUID)).map(a => a.language.id)).to.not.include('pt')
+    })
+
     it('Should still have a valid video if the publication of the first audio track failed', async function () {
       this.timeout(120000)
 
@@ -639,7 +695,29 @@ describe('Test video audio tracks', function () {
         audioTracks: [ { language: 'fr', label: 'French' } ],
         originalAudio: { name: 'Audio' }
       })
+    })
 
+    it('Should keep the audio in the video files if the only audio track failed', async function () {
+      this.timeout(120000)
+
+      await servers[0].config.enableMinimumTranscoding({ splitAudioAndVideo: false })
+      const uuid = await upload()
+      await addInvalidTrack({ videoId: uuid, language: 'fr' })
+
+      await servers[0].videos.runTranscoding({ videoId: uuid, transcodingType: 'hls' })
+      await waitJobs(servers)
+
+      const { streamingPlaylists: [ { files } ] } = await servers[0].videos.get({ id: uuid })
+      expect(files).to.not.have.lengthOf(0)
+
+      for (const { fileUrl } of files) {
+        const path = servers[0].getDirectoryPath(join('streaming-playlists', 'hls', uuid, basename(fileUrl)))
+
+        expect(await hasAudioStream(path), fileUrl).to.be.true
+      }
+    })
+
+    after(async function () {
       await servers[0].config.enableMinimumTranscoding({ splitAudioAndVideo: true })
     })
   })
@@ -835,6 +913,8 @@ describe('Test video audio tracks', function () {
       const { object } = findVideoObjectInOutbox(outbox, 'export')
 
       expect(object.audioTrack).to.deep.equal([])
+
+      await servers[0].userExports.deleteAllArchives({ userId })
     })
 
     it('Should automatically block the video of a user when an audio track is added', async function () {
