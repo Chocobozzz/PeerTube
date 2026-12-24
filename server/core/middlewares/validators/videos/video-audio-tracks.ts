@@ -10,6 +10,8 @@ import { cleanUpReqFiles } from '@server/helpers/express-utils.js'
 import { createLogger } from '@server/helpers/logger.js'
 import { CONFIG } from '@server/initializers/config.js'
 import { CONSTRAINTS_FIELDS } from '@server/initializers/constants.js'
+import { isLocalVideoAudioTrackAccepted } from '@server/lib/moderation.js'
+import { Hooks } from '@server/lib/plugins/hooks.js'
 import { VideoAudioTrackModel } from '@server/models/video/video-audio-track.js'
 import { VideoJobInfoModel } from '@server/models/video/video-job-info.js'
 import { MVideoWithAllFiles } from '@server/types/models/index.js'
@@ -199,7 +201,33 @@ async function checkAudioTrackFile (req: express.Request, res: express.Response)
     return false
   }
 
-  return true
+  return checkAudioTrackIsAccepted(file, req, res)
+}
+
+async function checkAudioTrackIsAccepted (file: Express.Multer.File, req: express.Request, res: express.Response) {
+  const acceptParameters = {
+    video: res.locals.videoFull,
+    audioTrackBody: { language: req.params.audioTrackLanguage, label: req.body.label },
+    audioFile: file,
+    user: res.locals.oauth.token.User
+  }
+
+  const acceptedResult = await Hooks.wrapFun(
+    isLocalVideoAudioTrackAccepted,
+    acceptParameters,
+    'filter:api.video-audio-track.upload.accept.result'
+  )
+
+  if (acceptedResult?.accepted === true) return true
+
+  logger.info('Refused local audio track.', { acceptedResult, audioTrackBody: acceptParameters.audioTrackBody, audioFile: file })
+
+  res.fail({
+    status: HttpStatusCode.FORBIDDEN_403,
+    message: acceptedResult?.errorMessage || req.t('Refused local audio track')
+  })
+
+  return false
 }
 
 async function containsAudioStream (path: string) {

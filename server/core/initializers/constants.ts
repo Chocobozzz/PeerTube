@@ -567,6 +567,7 @@ export const CONSTRAINTS_FIELDS = {
   },
   VIDEO_AUDIO_TRACKS: {
     LABEL: { min: 1, max: 50 }, // Length
+    FILENAME: { max: 255 }, // Length
     EXTNAME: [] as string[]
   },
   VIDEO_IMPORTS: {

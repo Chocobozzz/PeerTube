@@ -69,6 +69,7 @@ export const serverFilterHookObject = {
   'filter:api.video.post-import-url.accept.result': true,
   'filter:api.video.post-import-torrent.accept.result': true,
   'filter:api.video.update-file.accept.result': true,
+  'filter:api.video-audio-track.upload.accept.result': true,
   // PeerTube >= 6.1
   'filter:api.video.user-import.accept.result': true,
   // Filter the result of the accept comment (thread or reply) functions

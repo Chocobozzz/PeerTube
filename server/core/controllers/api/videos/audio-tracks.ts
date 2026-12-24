@@ -1,4 +1,11 @@
-import { HttpStatusCode, ResultList, VideoAudioTrack, VideoAudioTrackCreate, VideoChannelActivityAction } from '@peertube/peertube-models'
+import {
+  HttpStatusCode,
+  ResultList,
+  UserRight,
+  VideoAudioTrack,
+  VideoAudioTrackCreate,
+  VideoChannelActivityAction
+} from '@peertube/peertube-models'
 import { retryTransactionWrapper, runTransaction } from '@server/helpers/database-utils.js'
 import { createReqFiles } from '@server/helpers/express-utils.js'
 import { createLogger } from '@server/helpers/logger.js'
@@ -7,6 +14,7 @@ import { scheduleVideoFederation } from '@server/lib/activitypub/videos/index.js
 import { auditLog, buildVideoAudioTrackAuditEntity, getAuditActorFromRes } from '@server/lib/audit-log/index.js'
 import { Hooks } from '@server/lib/plugins/hooks.js'
 import { createLocalAudioTrack, deleteLocalAudioTrack } from '@server/lib/video-audio-tracks.js'
+import { checkCanManageVideo } from '@server/middlewares/validators/shared/videos.js'
 import { VideoAudioTrackModel } from '@server/models/video/video-audio-track.js'
 import { VideoChannelActivityModel } from '@server/models/video/video-channel-activity.js'
 import express from 'express'
@@ -15,7 +23,8 @@ import {
   asyncMiddleware,
   authenticate,
   deleteVideoAudioTrackValidator,
-  listVideoAudioTracksValidator
+  listVideoAudioTracksValidator,
+  optionalAuthenticate
 } from '../../../middlewares/index.js'
 
 const logger = createLogger('api', 'audio-track')
@@ -26,6 +35,7 @@ const videoAudioTracksRouter = express.Router()
 
 videoAudioTracksRouter.get(
   '/:videoId/audio-tracks',
+  optionalAuthenticate,
   asyncMiddleware(listVideoAudioTracksValidator),
   asyncMiddleware(listVideoAudioTracks)
 )
@@ -57,9 +67,21 @@ async function listVideoAudioTracks (req: express.Request, res: express.Response
   const video = res.locals.videoFull
   const playlist = video.getHLSPlaylist()
 
-  const audioTracks = playlist
+  if (!playlist) return res.json({ total: 0, data: [] } satisfies ResultList<VideoAudioTrack>)
+
+  const canSeeUnpublishedTracks = await checkCanManageVideo({
+    user: res.locals.oauth?.token.User,
+    video,
+    right: UserRight.UPDATE_ANY_VIDEO,
+    req,
+    res: null,
+    checkIsLocal: true,
+    checkIsOwner: false
+  })
+
+  const audioTracks = canSeeUnpublishedTracks
     ? await VideoAudioTrackModel.listByPlaylistId(playlist.id)
-    : []
+    : await VideoAudioTrackModel.listPublishedByPlaylistId(playlist.id)
 
   return res.json({
     total: audioTracks.length,

@@ -3753,7 +3753,7 @@ paths:
       tags:
         - Video Transcoding
         - Video
-      description: Create a task to edit a video (cut, add intro/outro etc). By default the video is edited in place. Set `saveAsNewVideo` to keep it untouched and save the result in a new video.
+      description: Create a task to edit a video (cut, add intro/outro etc). By default the video is edited in place. Set `saveAsNewVideo` to keep it untouched and save the result in a new video. The edited video does not have the additional audio tracks of the original one.
       security:
         - OAuth2: []
       parameters:
@@ -4880,7 +4880,7 @@ paths:
   '/api/v1/videos/{id}/source/replace-resumable':
     post:
       summary: Initialize the resumable replacement of a video
-      description: "**PeerTube >= 6.0** Uses [a resumable protocol](https://github.com/kukhariev/node-uploadx/blob/master/proto.md) to initialize the replacement of a video"
+      description: "**PeerTube >= 6.0** Uses [a resumable protocol](https://github.com/kukhariev/node-uploadx/blob/master/proto.md) to initialize the replacement of a video. The additional audio tracks of the video are deleted"
       operationId: replaceVideoSourceResumableInit
       security:
         - OAuth2: []
@@ -5549,7 +5549,10 @@ paths:
   /api/v1/videos/{id}/audio-tracks:
     get:
       summary: List additional audio tracks of a video
-      description: "**PeerTube >= 9.1** The original audio of the video is not included in this list"
+      description: |
+        **PeerTube >= 9.1** The original audio of the video is not included in this list.
+
+        Audio tracks that have never been transcoded are only listed if the user can manage the video.
       operationId: getVideoAudioTracks
       tags:
         - Video Audio Tracks

@@ -3,6 +3,7 @@ import { VideoObject } from '@peertube/peertube-models'
 import { peertubeTruncate } from '@peertube/peertube-node-utils'
 import { createLogger } from '@server/helpers/logger.js'
 import { ACTIVITY_PUB, CONSTRAINTS_FIELDS } from '@server/initializers/constants.js'
+import { basename } from 'path'
 import validator from 'validator'
 import { isVideoAudioTrackLabelValid, isVideoAudioTrackLanguageValid } from '../video-audio-tracks.js'
 import { isActivityPubUrlValid } from './misc.js'
@@ -52,5 +53,7 @@ function isRemoteAudioTrackUrlValid (url: any) {
   if (url?.type !== 'Link' || !isActivityPubUrlValid(url.href)) return false
   if (url.mediaType === 'application/x-mpegURL') return true
 
-  return url.mediaType === 'audio/mp4' && validator.default.isInt(url.size + '', { min: 0 })
+  return url.mediaType === 'audio/mp4' &&
+    basename(url.href).length <= CONSTRAINTS_FIELDS.VIDEO_AUDIO_TRACKS.FILENAME.max &&
+    validator.default.isInt(url.size + '', { min: 0, max: Number.MAX_SAFE_INTEGER })
 }

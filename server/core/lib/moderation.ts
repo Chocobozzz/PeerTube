@@ -18,10 +18,11 @@ import {
   MCommentOwnerVideo,
   MUser,
   MUserDefault,
+  MVideo,
   MVideoAbuseVideoFull,
   MVideoAccountLightBlacklist
 } from '@server/types/models/index.js'
-import { LiveVideoCreate, VideoCommentCreate, VideoCreate, VideoImportCreate } from '@peertube/peertube-models'
+import { LiveVideoCreate, VideoAudioTrackCreate, VideoCommentCreate, VideoCreate, VideoImportCreate } from '@peertube/peertube-models'
 import { UserModel } from '../models/user/user.js'
 import { VideoCommentModel } from '../models/video/video-comment.js'
 import { VideoModel } from '../models/video/video.js'
@@ -42,6 +43,16 @@ function isLocalVideoFileAccepted (object: {
   videoBody: VideoCreate
   videoFile: VideoLegacyUploadFile
   user: MUserDefault
+}): AcceptResult {
+  return { accepted: true }
+}
+
+// Stub function that can be filtered by plugins
+function isLocalVideoAudioTrackAccepted (_object: {
+  video: MVideo
+  audioTrackBody: Pick<VideoAudioTrackCreate, 'language' | 'label'>
+  audioFile: Express.Multer.File
+  user: MUser
 }): AcceptResult {
   return { accepted: true }
 }
@@ -202,6 +213,7 @@ function createAccountAbuse (options: {
 
 export {
   isLocalLiveVideoAccepted,
+  isLocalVideoAudioTrackAccepted,
   isLocalVideoFileAccepted,
   isLocalVideoThreadAccepted,
   isRemoteVideoCommentAccepted,
