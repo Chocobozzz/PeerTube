@@ -99,15 +99,18 @@ describe('Audio tracks', () => {
     await playerPage.playAndPauseVideo(false, 3)
     const videoTime = await playerPage.getWatchVideoPlayerCurrentTime()
 
-    await playerPage.selectQuality('Audio only')
-    const audioOnlyTime = await playerPage.getWatchVideoPlayerCurrentTime()
-    expect(audioOnlyTime).toBeGreaterThanOrEqual(videoTime)
-
-    await playerPage.selectAudioTrack('French')
+    await playerPage.selectAudioOnlyAndAudioTrack('French')
     await playerPage.waitUntilQualityIsUpdated()
 
-    expect(await playerPage.getWatchVideoPlayerCurrentTime()).toBeGreaterThanOrEqual(audioOnlyTime)
+    const frenchTime = await playerPage.getWatchVideoPlayerCurrentTime()
+    expect(frenchTime).toBeGreaterThanOrEqual(videoTime)
     expect(await playerPage.getSelectedAudioTrack()).toEqual('French')
+
+    await playerPage.selectAudioTrack('Original')
+    await playerPage.waitUntilQualityIsUpdated()
+
+    expect(await playerPage.getWatchVideoPlayerCurrentTime()).toBeGreaterThanOrEqual(frenchTime)
+    expect(await playerPage.getSelectedAudioTrack()).toContain('Original')
 
     // The quality is also remembered
     await playerPage.selectQuality('Auto')

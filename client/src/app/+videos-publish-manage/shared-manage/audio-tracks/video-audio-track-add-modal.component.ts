@@ -81,7 +81,7 @@ export class VideoAudioTrackAddModalComponent extends FormReactive implements On
     if (!this.form.valid || this.isBeingTranscoded()) return
 
     const { language, label, audiofile } = this.form.value
-    if (!this.manageController.checkUserQuota(audiofile)) return
+    if (!this.manageController.checkAudioTrackQuota(audiofile)) return
 
     this.audioTrackAdded.emit({
       language: this.languages.find(l => l.id === language),

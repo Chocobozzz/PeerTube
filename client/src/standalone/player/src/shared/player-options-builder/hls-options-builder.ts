@@ -178,24 +178,14 @@ export class HLSOptionsBuilder {
       },
 
       httpRequestSetup: (segmentUrlArg, segmentByteRange, requestAbortSignal, requestByteRange) => {
-        const { requiresUserAuth, requiresPassword } = this.options
-
         const segmentUrl = redundancyUrlManager
           ? redundancyUrlManager.buildUrl(segmentUrlArg)
           : segmentUrlArg
 
-        const headers = new Headers()
+        const headers = new Headers(this.buildAuthHeaders(segmentUrl))
 
         if (requestByteRange) {
           headers.set('Range', `bytes=${requestByteRange.start}-${requestByteRange.end ?? ''}`)
-        }
-
-        if (isSameOrigin(this.options.serverUrl, segmentUrl)) {
-          if (requiresPassword) {
-            headers.set('x-peertube-video-password', encodeVideoPasswordHeader(this.options.videoPassword()))
-          } else if (requiresUserAuth) {
-            headers.set('Authorization', this.options.authorizationHeader())
-          }
         }
 
         return Promise.resolve(
@@ -227,6 +217,17 @@ export class HLSOptionsBuilder {
     }
 
     return { loader: loaderOptions }
+  }
+
+  private buildAuthHeaders (url: string): Record<string, string> {
+    const { requiresUserAuth, requiresPassword } = this.options
+
+    if (!isSameOrigin(this.options.serverUrl, url)) return {}
+
+    if (requiresPassword) return { 'x-peertube-video-password': encodeVideoPasswordHeader(this.options.videoPassword()) }
+    if (requiresUserAuth) return { Authorization: this.options.authorizationHeader() }
+
+    return {}
   }
 
   private getP2PMediaLoaderLiveOptions (): Partial<CoreConfig> {
@@ -266,16 +267,12 @@ export class HLSOptionsBuilder {
 
       // p2p-media-loader uses hls.js loader to fetch m3u8 playlists
       xhrSetup: (xhr, url) => {
-        const { requiresUserAuth, requiresPassword } = this.options
-
-        if (isSameOrigin(this.options.serverUrl, url)) {
-          if (requiresPassword) {
-            xhr.setRequestHeader('x-peertube-video-password', encodeVideoPasswordHeader(this.options.videoPassword()))
-          } else if (requiresUserAuth) {
-            xhr.setRequestHeader('Authorization', this.options.authorizationHeader())
-          }
+        for (const [ name, value ] of Object.entries(this.buildAuthHeaders(url))) {
+          xhr.setRequestHeader(name, value)
         }
       },
+
+      buildRequestHeaders: url => this.buildAuthHeaders(url),
 
       ...specificLiveOrVODOptions
     }

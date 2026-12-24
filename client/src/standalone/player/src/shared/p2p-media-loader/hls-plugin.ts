@@ -130,6 +130,7 @@ export class Html5Hlsjs {
 
   private maxNetworkErrorRecovery = 5
   private waitingNetworkRecovery = false
+  private networkRecoveryTimeout: ReturnType<typeof setTimeout>
 
   private hls: HlsWithP2PInstance<Hlsjs>
   private hlsjsConfig: HLSPluginOptions = null
@@ -155,6 +156,7 @@ export class Html5Hlsjs {
 
   private readonly maxAudioTrackErrors = 2
   private audioTrackErrorCount = 0
+  private audioTrackCheck: AbortController
 
   // The media element is reset until the new hls.js instance can play
   private pendingReload: { startPosition: number, autoplay: boolean }
@@ -235,6 +237,7 @@ export class Html5Hlsjs {
 
     // The FRAG_LOADED listener that resets the network error count is destroyed with this HLS.js instance
     this.waitingNetworkRecovery = false
+    this.cancelNetworkRecovery()
 
     this.hls.destroy()
   }
@@ -254,6 +257,7 @@ export class Html5Hlsjs {
       return
     }
 
+    this.cancelNetworkRecovery()
     this.hls.destroy()
 
     logger.info('bubbling error up to VIDEOJS')
@@ -297,15 +301,21 @@ export class Html5Hlsjs {
       return
     }
 
-    // HLS.js retries a deleted audio track for minutes, because the P2P engine doesn't give the HTTP code of fragment errors
-    // Don't switch on the first non fatal error: HLS.js can still be flushing the buffer of the previous track and would stay stuck
     if (this.isAdditionalAudioTrackError(data)) {
       this.audioTrackErrorCount++
 
-      if (this.audioTrackErrorCount >= this.maxAudioTrackErrors || (data.fatal && this.isNotFoundError(data))) {
-        this.fallbackToDefaultAudioTrack(data)
+      const hasManyErrors = this.audioTrackErrorCount >= this.maxAudioTrackErrors
+
+      // Don't switch on the first non fatal error: HLS.js can still be flushing the buffer of the previous track and would stay stuck
+      if (this.isNotFoundCode(data.response?.code) && (hasManyErrors || data.fatal)) {
+        this.fallbackToDefaultAudioTrack()
+
+        // hls.js stops loading on fatal errors
+        if (data.fatal && !this.audioMode) this.hls.startLoad()
         return
       }
+
+      if (hasManyErrors) this.fallbackIfAudioTrackIsDeleted()
     }
 
     // HLS.js already retries non fatal network errors
@@ -315,7 +325,8 @@ export class Html5Hlsjs {
       logger.info('trying to recover network error')
 
       // Wait 1 second and retry
-      setTimeout(() => this.hls.startLoad(), 1000)
+      clearTimeout(this.networkRecoveryTimeout)
+      this.networkRecoveryTimeout = setTimeout(() => this.retryLoad(), 1000)
 
       // Reset error count on success
       if (!this.waitingNetworkRecovery) {
@@ -331,6 +342,18 @@ export class Html5Hlsjs {
     }
 
     this._handleUnrecoverableError(error)
+  }
+
+  private retryLoad () {
+    // startLoad() is not enough if HLS.js failed to load the manifest
+    if (this.hls.levels.length === 0) {
+      this.hls.loadSource(this.hls.url)
+
+      // The play event will start the load
+      if (this.player.paused()) return
+    }
+
+    this.hls.startLoad()
   }
 
   private _onError (_event: any, data: ErrorData) {
@@ -495,6 +518,7 @@ export class Html5Hlsjs {
   private manuallySelectAudioTrack (audioTrack: MediaPlaylist) {
     this.currentAudioTrack = audioTrack
     this.audioTrackErrorCount = 0
+    this.audioTrackCheck?.abort()
 
     // hls.js plays the playlist of the audio track, so it doesn't know the other ones
     if (this.audioMode) {
@@ -530,14 +554,35 @@ export class Html5Hlsjs {
     return types.includes('audioTrack') || types.includes('audio')
   }
 
-  private isNotFoundError (data: ErrorData) {
-    const code = data.response?.code
-
+  private isNotFoundCode (code: number) {
     return code === 404 || code === 410
   }
 
+  // The P2P engine doesn't give the HTTP code of fragment errors: request the playlist to know if it's only a network issue
+  private async fallbackIfAudioTrackIsDeleted () {
+    this.audioTrackCheck?.abort()
+
+    const check = new AbortController()
+    this.audioTrackCheck = check
+
+    const { url } = this.currentAudioTrack
+
+    try {
+      const { status } = await fetch(url, {
+        headers: this.hlsjsConfig.buildRequestHeaders?.(url),
+        signal: check.signal,
+        // The web browser may have cached the playlist before the deletion
+        cache: 'no-store'
+      })
+
+      if (!check.signal.aborted && this.isNotFoundCode(status)) this.fallbackToDefaultAudioTrack()
+    } catch (err) {
+      if (!check.signal.aborted) logger.info('Cannot check if the audio track still exists', err)
+    }
+  }
+
   // The audio track may have been deleted since we loaded the master playlist
-  private fallbackToDefaultAudioTrack (data: ErrorData) {
+  private fallbackToDefaultAudioTrack () {
     logger.info('Going back to the default audio track after a network error')
 
     this.errorCounts[Hlsjs.ErrorTypes.NETWORK_ERROR] = 0
@@ -546,9 +591,11 @@ export class Html5Hlsjs {
       id: this.audioTracks.indexOf(this.getDefaultAudioTrack()),
       fireCallback: true
     })
+  }
 
-    // hls.js stops loading on fatal errors
-    if (data.fatal && !this.audioMode) this.hls.startLoad()
+  private cancelNetworkRecovery () {
+    clearTimeout(this.networkRecoveryTimeout)
+    this.audioTrackCheck?.abort()
   }
 
   // ---------------------------------------------------------------------------

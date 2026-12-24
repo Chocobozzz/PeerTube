@@ -104,6 +104,19 @@ export class PlayerPage {
     await this.waitUntilQualityIsUpdated()
   }
 
+  // Use a script: WebDriver clicks are too slow to change the audio track before the end of the quality update
+  selectAudioOnlyAndAudioTrack (label: string) {
+    return browser.execute(audioTrackLabel => {
+      const click = (menuClass: string, text: string) => {
+        const items = document.querySelectorAll<HTMLElement>(`.vjs-settings-sub-menu.${menuClass} .vjs-menu-item`)
+        Array.from(items).find(i => i.textContent.includes(text)).click()
+      }
+
+      click('vjs-resolution-button', 'Audio only')
+      click('vjs-audio-track-button', audioTrackLabel)
+    }, label)
+  }
+
   // The player loads the video again to play the audio only
   waitUntilQualityIsUpdated () {
     return $('.video-js.vjs-updating-resolution').waitForExist({ reverse: true })

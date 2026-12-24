@@ -517,6 +517,14 @@ export class VideoManageController implements OnDestroy {
     return true
   }
 
+  // The server uses the quota of the channel owner, that we don't know if the user is a collaborator or a moderator
+  checkAudioTrackQuota (file: File) {
+    const { channelId } = this.videoEdit.getInitialAttributes()
+    if (!this.auth.getUser().isOwnerOfChannel({ id: channelId })) return true
+
+    return this.checkUserQuota(file)
+  }
+
   // ---------------------------------------------------------------------------
 
   silentRedirectOnManage (shortUUID: string, route: ActivatedRoute) {

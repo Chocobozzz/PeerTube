@@ -226,6 +226,7 @@ export type HLSPluginOptions = Partial<
     p2pMediaLoaderOptions: CoreConfig
     liveDvrEnabled?: boolean
     durationPlaceholder?: number
+    buildRequestHeaders?: (url: string) => Record<string, string>
   }
 >
 
