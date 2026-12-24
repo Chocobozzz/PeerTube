@@ -410,13 +410,7 @@ export class VideoEdit {
       this.captions = captions
     }
 
-    if (audioTracks !== undefined) {
-      this.audioTracks = audioTracks.map(a => ({
-        ...pick(a, [ 'language', 'label', 'size', 'updatedAt' ]),
-
-        state: a.state.id
-      }))
-    }
+    if (audioTracks !== undefined) this.loadAudioTracks(audioTracks)
 
     if (chapters !== undefined) {
       this.chapters = new VideoChaptersEdit()
@@ -1063,8 +1057,22 @@ export class VideoEdit {
     return this.captions
   }
 
+  loadAudioTracks (audioTracks: VideoAudioTrack[]) {
+    this.audioTracks = audioTracks.map(a => ({
+      ...pick(a, [ 'language', 'label', 'size', 'updatedAt' ]),
+
+      state: a.state.id
+    }))
+  }
+
   getAudioTracksEdit () {
     return this.audioTracks
+  }
+
+  // Copies, so the user can't change what is being saved
+  getAudioTrackChanges () {
+    return this.audioTracks.filter(a => !!a.action)
+      .map(a => ({ ...a }))
   }
 
   addAudioTrackEdit (audioTrack: VideoAudioTrackEdit) {
@@ -1076,13 +1084,16 @@ export class VideoEdit {
   }
 
   // Do not send the audio track again if the next request of the update fails
-  onAudioTrackSaved (audioTrack: VideoAudioTrackEdit) {
-    if (audioTrack.action === 'REMOVE') {
+  onAudioTrackSaved (saved: VideoAudioTrackEdit) {
+    const audioTrack = this.audioTracks.find(a => a.language.id === saved.language.id)
+    if (!audioTrack) return
+
+    if (saved.action === 'REMOVE') {
       this.removeAudioTrackEdit(audioTrack)
       return
     }
 
-    audioTrack.label = audioTrack.newLabel ?? audioTrack.language.label
+    audioTrack.label = saved.newLabel ?? saved.language.label
     audioTrack.state = VideoAudioTrackState.TO_TRANSCODE
 
     audioTrack.action = undefined

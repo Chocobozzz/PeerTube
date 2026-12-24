@@ -94,6 +94,25 @@ describe('Audio tracks', () => {
     expect(await playerPage.getSelectedAudioTrack()).toContain('Original')
   })
 
+  it('Should keep the position when switching the audio track in audio only mode', async function () {
+    await goOnWatchPage()
+    await playerPage.playAndPauseVideo(false, 3)
+    const videoTime = await playerPage.getWatchVideoPlayerCurrentTime()
+
+    await playerPage.selectQuality('Audio only')
+    const audioOnlyTime = await playerPage.getWatchVideoPlayerCurrentTime()
+    expect(audioOnlyTime).toBeGreaterThanOrEqual(videoTime)
+
+    await playerPage.selectAudioTrack('French')
+    await playerPage.waitUntilQualityIsUpdated()
+
+    expect(await playerPage.getWatchVideoPlayerCurrentTime()).toBeGreaterThanOrEqual(audioOnlyTime)
+    expect(await playerPage.getSelectedAudioTrack()).toEqual('French')
+
+    // The quality is also remembered
+    await playerPage.selectQuality('Auto')
+  })
+
   it('Should delete the audio track', async function () {
     await go(manageUrl)
     await videoUpdatePage.deleteAudioTrack('fr')

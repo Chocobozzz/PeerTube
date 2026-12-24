@@ -1,6 +1,6 @@
 import { escapeHTML } from '@peertube/peertube-core-utils'
 import videojs from 'video.js'
-import { clearStoredPreferredAudioLanguage, savePreferredAudioLanguage } from '../../peertube-player-local-storage'
+import { clearStoredPreferredAudioTrack, savePreferredAudioTrack } from '../../peertube-player-local-storage'
 import { VideojsMenuItem, VideojsMenuItemOptions, VideojsPlayer } from '../../types'
 
 const MenuItem = videojs.getComponent('MenuItem') as typeof VideojsMenuItem
@@ -38,9 +38,9 @@ class PeerTubeAudioTrackMenuItem extends MenuItem {
     this.player().peertubeAudioTracks().select({ id: this.audioTrackId, fireCallback: true })
 
     // The original audio of a video without language can't be found again in another video
-    const language = this.player().peertubeAudioTracks().getSelected()?.language
-    if (language) savePreferredAudioLanguage(language)
-    else clearStoredPreferredAudioLanguage()
+    const selected = this.player().peertubeAudioTracks().getSelected()
+    if (selected?.language) savePreferredAudioTrack({ language: selected.language, name: selected.name })
+    else clearStoredPreferredAudioTrack()
   }
 
   // The settings menu injects this label as HTML, but it has been written by the uploader

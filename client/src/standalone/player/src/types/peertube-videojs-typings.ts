@@ -85,6 +85,9 @@ export type PeerTubeAudioTrack = {
   id: number
 
   label: string
+
+  // Not translated, as written in the HLS playlist
+  name: string
   language?: string
 
   selected: boolean

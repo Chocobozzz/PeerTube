@@ -3,11 +3,19 @@
 
 import { omit } from '@peertube/peertube-core-utils'
 import { logger } from '@root-helpers/logger'
-import Hlsjs, { AudioTrackSwitchingData, ErrorData, Level, LevelSwitchingData, ManifestParsedData, MediaPlaylist } from 'hls.js'
+import Hlsjs, {
+  AudioTrackSwitchingData,
+  ErrorData,
+  FragLoadedData,
+  Level,
+  LevelSwitchingData,
+  ManifestParsedData,
+  MediaPlaylist
+} from 'hls.js'
 import { HlsJsP2PEngine, HlsWithP2PInstance } from 'p2p-media-loader-hlsjs'
 import videojs from 'video.js'
 import Tech, { SourceObject } from 'video.js/dist/types/tech/tech'
-import { getStoredPreferredAudioLanguage, getStoredPreferredResolution } from '../../peertube-player-local-storage'
+import { getStoredPreferredAudioTrack, getStoredPreferredResolution } from '../../peertube-player-local-storage'
 import { HLSPluginOptions, HlsjsConfigHandlerOptions, PeerTubeResolution, VideoJSTechHLS, VideojsPlayer, VideojsPlugin } from '../../types'
 
 const HlsWithP2P = HlsJsP2PEngine.injectMixin(Hlsjs)
@@ -144,6 +152,12 @@ export class Html5Hlsjs {
 
   private audioTracks: MediaPlaylist[] = []
   private currentAudioTrack: MediaPlaylist
+
+  private readonly maxAudioTrackErrors = 2
+  private audioTrackErrorCount = 0
+
+  // The media element is reset until the new hls.js instance can play
+  private pendingReload: { startPosition: number, autoplay: boolean }
 
   constructor (vjs: typeof videojs, source: SourceObject, tech: Tech) {
     this.vjs = vjs
@@ -283,17 +297,21 @@ export class Html5Hlsjs {
       return
     }
 
+    // HLS.js retries a deleted audio track for minutes, because the P2P engine doesn't give the HTTP code of fragment errors
+    // Don't switch on the first non fatal error: HLS.js can still be flushing the buffer of the previous track and would stay stuck
+    if (this.isAdditionalAudioTrackError(data)) {
+      this.audioTrackErrorCount++
+
+      if (this.audioTrackErrorCount >= this.maxAudioTrackErrors || (data.fatal && this.isNotFoundError(data))) {
+        this.fallbackToDefaultAudioTrack(data)
+        return
+      }
+    }
+
     // HLS.js already retries non fatal network errors
     if (!data.fatal) return
 
-    const canRetry = this.errorCounts[Hlsjs.ErrorTypes.NETWORK_ERROR] <= this.maxNetworkErrorRecovery
-
-    if (this.isAdditionalAudioTrackError(data) && (!canRetry || this.isNotFoundError(data))) {
-      this.fallbackToDefaultAudioTrack()
-      return
-    }
-
-    if (canRetry) {
+    if (this.errorCounts[Hlsjs.ErrorTypes.NETWORK_ERROR] <= this.maxNetworkErrorRecovery) {
       logger.info('trying to recover network error')
 
       // Wait 1 second and retry
@@ -446,17 +464,14 @@ export class Html5Hlsjs {
     // The audio is included in the video if there is no URL
     this.audioTracks = this.metadata.audioTracks.filter(t => !!t.url)
 
-    const preferredLanguage = getStoredPreferredAudioLanguage()
-    const preferredAudioTrack = preferredLanguage
-      ? this.audioTracks.find(t => t.lang === preferredLanguage)
-      : undefined
-
+    const preferredAudioTrack = this.pickPreferredAudioTrack()
     this.currentAudioTrack = preferredAudioTrack || this.getDefaultAudioTrack()
 
     this.player.peertubeAudioTracks().set(
       this.audioTracks.map((audioTrack, index) => ({
         id: index,
         label: this.player.srOptions_.audioTrackLabelHandler(audioTrack, this.player),
+        name: audioTrack.name,
         language: audioTrack.lang,
         selected: audioTrack === this.currentAudioTrack,
 
@@ -467,12 +482,23 @@ export class Html5Hlsjs {
     if (preferredAudioTrack) this.hls.setAudioOption(this.buildAudioOption(preferredAudioTrack))
   }
 
+  // Several audio tracks can have the same language
+  private pickPreferredAudioTrack () {
+    const preferred = getStoredPreferredAudioTrack()
+    if (!preferred) return undefined
+
+    const sameLanguage = this.audioTracks.filter(t => t.lang === preferred.language)
+
+    return sameLanguage.find(t => t.name === preferred.name) || sameLanguage[0]
+  }
+
   private manuallySelectAudioTrack (audioTrack: MediaPlaylist) {
     this.currentAudioTrack = audioTrack
+    this.audioTrackErrorCount = 0
 
     // hls.js plays the playlist of the audio track, so it doesn't know the other ones
     if (this.audioMode) {
-      this.updateToAudioOrVideo({ source: audioTrack.url, autoplay: !this.player.paused() })
+      this.updateToAudioOrVideo({ source: audioTrack.url, autoplay: this.pendingReload?.autoplay ?? !this.player.paused() })
       return
     }
 
@@ -511,7 +537,7 @@ export class Html5Hlsjs {
   }
 
   // The audio track may have been deleted since we loaded the master playlist
-  private fallbackToDefaultAudioTrack () {
+  private fallbackToDefaultAudioTrack (data: ErrorData) {
     logger.info('Going back to the default audio track after a network error')
 
     this.errorCounts[Hlsjs.ErrorTypes.NETWORK_ERROR] = 0
@@ -522,7 +548,7 @@ export class Html5Hlsjs {
     })
 
     // hls.js stops loading on fatal errors
-    if (!this.audioMode) this.hls.startLoad()
+    if (data.fatal && !this.audioMode) this.hls.startLoad()
   }
 
   // ---------------------------------------------------------------------------
@@ -613,7 +639,8 @@ export class Html5Hlsjs {
 
     this.player.addClass('vjs-updating-resolution')
 
-    const currentTime = this.player.currentTime()
+    const startPosition = this.pendingReload?.startPosition ?? this.player.currentTime()
+    this.pendingReload = { startPosition, autoplay }
 
     this.dispose()
 
@@ -630,7 +657,7 @@ export class Html5Hlsjs {
 
       startPosition: this.duration() === Infinity
         ? undefined
-        : currentTime,
+        : startPosition,
 
       audioPreference: this.currentAudioTrack
         ? this.buildAudioOption(this.currentAudioTrack)
@@ -649,6 +676,7 @@ export class Html5Hlsjs {
     this.hls.loadSource(source)
 
     this.player.one('canplay', () => {
+      this.pendingReload = undefined
       this.player.removeClass('vjs-updating-resolution')
     })
   }
@@ -676,6 +704,12 @@ export class Html5Hlsjs {
 
       this.currentAudioTrack = this.audioTracks[id]
       this.player.peertubeAudioTracks().select({ id, fireCallback: false })
+    })
+
+    this.hls.on(Hlsjs.Events.FRAG_LOADED, (_e, data: FragLoadedData) => {
+      const type: string = data.frag.type
+
+      if (this.audioMode || type === 'audio') this.audioTrackErrorCount = 0
     })
   }
 

@@ -58,7 +58,7 @@ export class VideoAudioTrackService {
   }) {
     const { videoId, audioTracks, onSaved } = options
 
-    return from(audioTracks.filter(a => !!a.action))
+    return from(audioTracks)
       .pipe(
         concatMap(audioTrack => {
           const language = audioTrack.language.id

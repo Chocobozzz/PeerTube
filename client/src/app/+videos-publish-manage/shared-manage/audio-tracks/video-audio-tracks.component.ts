@@ -1,16 +1,18 @@
-import { ChangeDetectionStrategy, Component, inject, OnInit, viewChild } from '@angular/core'
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, OnInit, viewChild } from '@angular/core'
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop'
 import { FormsModule, ReactiveFormsModule } from '@angular/forms'
-import { ServerService } from '@app/core'
+import { Notifier, ServerService } from '@app/core'
 import { AlertComponent } from '@app/shared/shared-main/common/alert.component'
 import { BytesPipe } from '@app/shared/shared-main/common/bytes.pipe'
 import { PTDatePipe } from '@app/shared/shared-main/common/date.pipe'
+import { VideoAudioTrackService } from '@app/shared/shared-main/video-audio-track/video-audio-track.service'
 import { HTMLServerConfig, VideoAudioTrackState } from '@peertube/peertube-models'
 import debug from 'debug'
 import { GlobalIconComponent } from '../../../shared/shared-icons/global-icon.component'
 import { ButtonComponent } from '../../../shared/shared-main/buttons/button.component'
 import { DeleteButtonComponent } from '../../../shared/shared-main/buttons/delete-button.component'
 import { getAudioTracksUnavailability } from '../common/unavailable-features'
-import { VideoAudioTrackEdit } from '../common/video-audio-track-edit.model'
+import { VideoAudioTrackEdit, VideoAudioTrackUpload } from '../common/video-audio-track-edit.model'
 import { VideoEdit } from '../common/video-edit.model'
 import { VideoManageController } from '../video-manage-controller.service'
 import { VideoAudioTrackAddModalComponent } from './video-audio-track-add-modal.component'
@@ -40,6 +42,9 @@ const debugLogger = debug('peertube:video-manage')
 export class VideoAudioTracksComponent implements OnInit {
   private serverService = inject(ServerService)
   private manageController = inject(VideoManageController)
+  private audioTrackService = inject(VideoAudioTrackService)
+  private notifier = inject(Notifier)
+  private destroyRef = inject(DestroyRef)
 
   readonly audioTrackAddModal = viewChild<VideoAudioTrackAddModalComponent>('audioTrackAddModal')
 
@@ -51,6 +56,12 @@ export class VideoAudioTracksComponent implements OnInit {
   ngOnInit () {
     this.serverConfig = this.serverService.getHTMLConfig()
     this.videoEdit = this.manageController.getStore().videoEdit
+
+    this.reloadAudioTracks()
+  }
+
+  isUpdating () {
+    return this.manageController.isUpdating()
   }
 
   getUnavailability () {
@@ -83,10 +94,12 @@ export class VideoAudioTracksComponent implements OnInit {
   }
 
   openAddAudioTrackModal () {
+    if (this.isUpdating()) return
+
     this.audioTrackAddModal().show()
   }
 
-  onAudioTrackAdded (added: Required<Pick<VideoAudioTrackEdit, 'language' | 'audiofile'>> & Pick<VideoAudioTrackEdit, 'newLabel'>) {
+  onAudioTrackAdded (added: VideoAudioTrackUpload) {
     const existing = this.getAudioTracks().find(a => a.language.id === added.language.id)
 
     if (existing) {
@@ -104,12 +117,16 @@ export class VideoAudioTracksComponent implements OnInit {
   }
 
   deleteAudioTrack (audioTrack: VideoAudioTrackEdit) {
+    if (this.isUpdating()) return
+
     audioTrack.action = 'REMOVE'
 
     debugLogger('Audio track deleted', audioTrack)
   }
 
   cancelChange (audioTrack: VideoAudioTrackEdit) {
+    if (this.isUpdating()) return
+
     if (audioTrack.action === 'CREATE') {
       this.videoEdit.removeAudioTrackEdit(audioTrack)
       return
@@ -118,5 +135,25 @@ export class VideoAudioTracksComponent implements OnInit {
     audioTrack.action = undefined
     audioTrack.newLabel = undefined
     audioTrack.audiofile = undefined
+  }
+
+  // The state of the audio tracks may have changed since we loaded the video
+  private reloadAudioTracks () {
+    const { uuid, isLive } = this.videoEdit.getVideoAttributes()
+    if (!uuid || isLive || !this.canReloadAudioTracks()) return
+
+    this.audioTrackService.listAudioTracks(uuid)
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe({
+        next: ({ data }) => {
+          if (this.canReloadAudioTracks()) this.videoEdit.loadAudioTracks(data)
+        },
+
+        error: err => this.notifier.error(err.message)
+      })
+  }
+
+  private canReloadAudioTracks () {
+    return !this.isUpdating() && !this.videoEdit.hasAudioTrackChanges()
   }
 }

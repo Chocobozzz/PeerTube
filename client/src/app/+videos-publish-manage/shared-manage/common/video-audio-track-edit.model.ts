@@ -17,3 +17,7 @@ export interface VideoAudioTrackEdit {
   newLabel?: string
   audiofile?: File
 }
+
+export type VideoAudioTrackUpload =
+  & Required<Pick<VideoAudioTrackEdit, 'language' | 'audiofile'>>
+  & Pick<VideoAudioTrackEdit, 'newLabel'>

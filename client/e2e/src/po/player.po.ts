@@ -95,18 +95,18 @@ export class PlayerPage {
     return label
   }
 
-  async selectAudioTrack (label: string) {
-    await this.toggleSettingsMenu(true)
+  selectAudioTrack (label: string) {
+    return this.selectSetting({ entry: this.getAudioTrackMenuEntry(), menuClass: 'vjs-audio-track-button', label })
+  }
 
-    await this.getAudioTrackMenuEntry().waitForClickable()
-    await this.getAudioTrackMenuEntry().click()
+  async selectQuality (label: string) {
+    await this.selectSetting({ entry: this.getSettingsMenuEntry('Quality'), menuClass: 'vjs-resolution-button', label })
+    await this.waitUntilQualityIsUpdated()
+  }
 
-    const item = $('.vjs-settings-sub-menu.vjs-audio-track-button').$(`.vjs-menu-item*=${label}`)
-    await item.waitForClickable()
-    await item.click()
-
-    await browser.keys('Escape')
-    await $('.vjs-settings-dialog').waitForDisplayed({ reverse: true })
+  // The player loads the video again to play the audio only
+  waitUntilQualityIsUpdated () {
+    return $('.video-js.vjs-updating-resolution').waitForExist({ reverse: true })
   }
 
   // URL built by hls.js: it changes when the player loads the video again
@@ -115,7 +115,31 @@ export class PlayerPage {
   }
 
   private getAudioTrackMenuEntry () {
-    return $('//*[contains(@class, "vjs-main-menu")]//*[contains(@class, "vjs-menu-item")][.//*[text()="Audio Track"]]')
+    return this.getSettingsMenuEntry('Audio Track')
+  }
+
+  private getSettingsMenuEntry (title: string) {
+    return $(`//*[contains(@class, "vjs-main-menu")]//*[contains(@class, "vjs-menu-item")][.//*[text()="${title}"]]`)
+  }
+
+  private async selectSetting (options: {
+    entry: ChainablePromiseElement
+    menuClass: string
+    label: string
+  }) {
+    const { entry, menuClass, label } = options
+
+    await this.toggleSettingsMenu(true)
+
+    await entry.waitForClickable()
+    await entry.click()
+
+    const item = $(`.vjs-settings-sub-menu.${menuClass}`).$(`.vjs-menu-item*=${label}`)
+    await item.waitForClickable()
+    await item.click()
+
+    await browser.keys('Escape')
+    await $('.vjs-settings-dialog').waitForDisplayed({ reverse: true })
   }
 
   private async toggleSettingsMenu (opened: boolean) {

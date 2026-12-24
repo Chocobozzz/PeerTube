@@ -242,6 +242,7 @@ export class VideoManageController implements OnDestroy {
     const videoAttributes = this.videoEdit.getVideoAttributes()
 
     const isLive = !!this.videoEdit.getLive()
+    const audioTrackChanges = this.videoEdit.getAudioTrackChanges()
 
     this.pendingUpdateObs = this.videoUploadedSubject.pipe(
       tap(() => this.videoEdit.resetReplaceFile()),
@@ -253,13 +254,13 @@ export class VideoManageController implements OnDestroy {
         return this.videoCaptionService.updateCaptions(videoAttributes.uuid, this.videoEdit.getCaptionsEdit())
       }),
       switchMap(() => {
-        if (isLive || !this.videoEdit.hasAudioTrackChanges()) return of(true)
+        if (isLive || audioTrackChanges.length === 0) return of(true)
 
         debugLogger('Update audio tracks')
 
         return this.videoAudioTrackService.updateAudioTracks({
           videoId: videoAttributes.uuid,
-          audioTracks: this.videoEdit.getAudioTracksEdit(),
+          audioTracks: audioTrackChanges,
           onSaved: audioTrack => this.videoEdit.onAudioTrackSaved(audioTrack)
         })
       }),

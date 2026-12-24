@@ -94,9 +94,10 @@ export function isDefaultLocale (locale: string) {
 }
 
 export function peertubeTranslate (str: string, translations?: { [id: string]: string }) {
-  if (!translations?.[str]) return str
+  // Don't resolve strings such as "constructor" to a property of Object
+  if (!translations || !Object.prototype.hasOwnProperty.call(translations, str)) return str
 
-  return translations[str]
+  return translations[str] || str
 }
 
 const possiblePaths = AVAILABLE_LOCALES.map(l => '/' + l)

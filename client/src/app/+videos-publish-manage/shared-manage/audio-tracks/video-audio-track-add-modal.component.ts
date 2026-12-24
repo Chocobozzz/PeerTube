@@ -14,7 +14,8 @@ import { NgbModal, NgbModalRef } from '@ng-bootstrap/ng-bootstrap'
 import { ConstantLabel, HTMLServerConfig, VideoAudioTrackState } from '@peertube/peertube-models'
 import { ReactiveFileComponent } from '../../../shared/shared-forms/reactive-file.component'
 import { GlobalIconComponent } from '../../../shared/shared-icons/global-icon.component'
-import { VideoAudioTrackEdit } from '../common/video-audio-track-edit.model'
+import { VideoAudioTrackEdit, VideoAudioTrackUpload } from '../common/video-audio-track-edit.model'
+import { VideoManageController } from '../video-manage-controller.service'
 
 @Component({
   selector: 'my-video-audio-track-add-modal',
@@ -27,11 +28,12 @@ export class VideoAudioTrackAddModalComponent extends FormReactive implements On
   protected formReactiveService = inject(FormReactiveService)
   private modalService = inject(NgbModal)
   private serverService = inject(ServerService)
+  private manageController = inject(VideoManageController)
 
   readonly audioTracks = input.required<VideoAudioTrackEdit[]>()
   readonly serverConfig = input.required<HTMLServerConfig>()
 
-  readonly audioTrackAdded = output<Required<Pick<VideoAudioTrackEdit, 'language' | 'audiofile'>> & Pick<VideoAudioTrackEdit, 'newLabel'>>()
+  readonly audioTrackAdded = output<VideoAudioTrackUpload>()
 
   readonly modal = viewChild<ElementRef>('modal')
 
@@ -79,6 +81,7 @@ export class VideoAudioTrackAddModalComponent extends FormReactive implements On
     if (!this.form.valid || this.isBeingTranscoded()) return
 
     const { language, label, audiofile } = this.form.value
+    if (!this.manageController.checkUserQuota(audiofile)) return
 
     this.audioTrackAdded.emit({
       language: this.languages.find(l => l.id === language),

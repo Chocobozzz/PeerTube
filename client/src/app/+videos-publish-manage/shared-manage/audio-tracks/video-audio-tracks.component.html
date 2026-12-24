@@ -38,7 +38,7 @@
               }
             }
 
-            <my-button (click)="cancelChange(audioTrack)" icon="undo">
+            <my-button (click)="cancelChange(audioTrack)" [disabled]="isUpdating()" icon="undo">
               @switch (audioTrack.action) {
                 @case ('CREATE') {
                   <ng-container i18n>Cancel creation</ng-container>
@@ -66,7 +66,7 @@
               }
             }
 
-            <my-delete-button label (click)="deleteAudioTrack(audioTrack)"></my-delete-button>
+            <my-delete-button label (click)="deleteAudioTrack(audioTrack)" [disabled]="isUpdating()"></my-delete-button>
           }
         </div>
       </div>
@@ -76,7 +76,7 @@
 
     @if (!getUnavailability()) {
       <div class="mt-3 mb-3">
-        <button type="button" (click)="openAddAudioTrackModal()" class="peertube-create-button">
+        <button type="button" (click)="openAddAudioTrackModal()" [disabled]="isUpdating()" class="peertube-create-button">
           <my-global-icon iconName="add" aria-hidden="true"></my-global-icon>
           <ng-container i18n>Add an audio track</ng-container>
         </button>
