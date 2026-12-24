@@ -124,24 +124,38 @@ export async function deleteLocalAudioTrack (audioTrackId: number) {
         await audioTrack.update({ filename: null })
 
         await updateM3U8AndShaPlaylistUnderLockOrThrow(video, playlist)
-        await removeAudioTrackFiles({ video, playlist, filename })
       } catch (err) {
-        // The user can delete the track again
-        await audioTrack.update({ filename })
+        // The user can delete the track again, or add another file because we already removed the previous one from the queue
+        await audioTrack.update({
+          filename,
+
+          ...(removedJobs.length !== 0 && audioTrack.isBeingTranscoded()
+            ? { state: VideoAudioTrackState.TRANSCODING_FAILED, inputFileSize: 0 }
+            : {})
+        })
 
         throw err
       }
+
+      await removeOldFiles({ video, playlist, oldFiles: [], oldFilename: filename })
     }
 
     await audioTrack.destroy()
   })
 }
 
-// Size that is added to the quota of a user who receives the video, or a copy of all its files
+// Size that is added to the quota of a user who receives a copy of all the files of the video
 export async function getMaxQualityBytesWithAudioTracks (video: MVideoWithFile) {
   const playlistIds = video.VideoStreamingPlaylists.map(p => p.id)
 
   return video.getMaxQualityBytes() + await VideoAudioTrackModel.getTotalSizeOfPlaylists(playlistIds)
+}
+
+// Size that is added to the quota of a user who receives the video, with the audio files that are waiting for their transcoding
+export async function getMaxQualityBytesWithPendingAudioTracks (video: MVideoWithFile) {
+  const playlistIds = video.VideoStreamingPlaylists.map(p => p.id)
+
+  return await getMaxQualityBytesWithAudioTracks(video) + await VideoAudioTrackModel.getTotalInputFileSizeOfPlaylists(playlistIds)
 }
 
 // ---------------------------------------------------------------------------
@@ -225,7 +239,7 @@ async function publishAudioTrack (options: {
   })
 }
 
-// The new audio track is already published, so it must not fail anymore
+// The master playlist does not list these files anymore, so the publication or the deletion of the audio track must not fail
 async function removeOldFiles (options: {
   video: MVideo
   playlist: MStreamingPlaylist
@@ -241,7 +255,7 @@ async function removeOldFiles (options: {
 
     if (oldFilename) await removeAudioTrackFiles({ video, playlist, filename: oldFilename })
   } catch (err) {
-    logger.error('Cannot remove files that are replaced by an audio track of video %s.', video.uuid, { err })
+    logger.error('Cannot remove old files after the update of an audio track of video %s.', video.uuid, { err })
   }
 }
 

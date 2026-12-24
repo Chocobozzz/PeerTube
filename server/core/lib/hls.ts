@@ -391,7 +391,12 @@ async function saveAndRemoveOldFile (options: {
 
   // The filename is constant for a live
   if (oldFilename && oldFilename !== newFilename) {
-    await video.removeStreamingPlaylistFile(playlist, oldFilename)
+    try {
+      await video.removeStreamingPlaylistFile(playlist, oldFilename)
+    } catch (err) {
+      // The new file is already used by players, so the other updates of the playlist must still run
+      logger.error('Cannot remove old playlist file %s of video %s.', oldFilename, video.uuid, { err })
+    }
   }
 
   return playlist

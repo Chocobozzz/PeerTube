@@ -610,6 +610,10 @@ describe('Test video audio tracks', function () {
         const results = await Promise.allSettled(requests)
         expect(results.filter(r => r.status === 'fulfilled')).to.have.lengthOf(1)
 
+        for (const result of results) {
+          if (result.status === 'rejected') expect(result.reason.message).to.include('got 409')
+        }
+
         await servers[0].audioTracks.add({ videoId: videoUUID, language: 'pt', expectedStatus: HttpStatusCode.CONFLICT_409 })
 
         const inputFiles = await readdir(servers[0].getDirectoryPath('tmp-persistent'))
@@ -629,7 +633,12 @@ describe('Test video audio tracks', function () {
 
       const sqlCommand = new SQLCommand(servers[0])
 
+      await servers[0].jobs.pauseJobQueue()
+
       try {
+        // Its replacement is waiting for its transcoding
+        await servers[0].audioTracks.add({ videoId: videoUUID, language: 'pt' })
+
         await sqlCommand.updateQuery(
           `ALTER TABLE "videoStreamingPlaylist" ADD CONSTRAINT "test_fail" ` +
             `CHECK ("playlistFilename" = '${basename(playlistUrl)}') NOT VALID`
@@ -641,11 +650,16 @@ describe('Test video audio tracks', function () {
           expectedStatus: HttpStatusCode.INTERNAL_SERVER_ERROR_500
         })
       } finally {
-        await sqlCommand.updateQuery(`ALTER TABLE "videoStreamingPlaylist" DROP CONSTRAINT "test_fail"`)
+        await sqlCommand.updateQuery(`ALTER TABLE "videoStreamingPlaylist" DROP CONSTRAINT IF EXISTS "test_fail"`)
         await sqlCommand.cleanup()
+        await servers[0].jobs.resumeJobQueue()
       }
 
-      expect((await listTracks(videoUUID)).map(a => a.language.id)).to.include('pt')
+      // The replacement is not in the queue anymore
+      await checkPersistentTmpIsEmpty(servers[0])
+
+      const audioTrack = (await listTracks(videoUUID)).find(a => a.language.id === 'pt')
+      expect(audioTrack.state.id).to.equal(VideoAudioTrackState.TRANSCODING_FAILED)
       expect(await servers[0].streamingPlaylists.get({ url: playlistUrl })).to.equal(masterPlaylist)
 
       await servers[0].audioTracks.delete({ videoId: videoUUID, language: 'pt' })
@@ -817,6 +831,41 @@ describe('Test video audio tracks', function () {
       expect(videoQuotaUsed).to.equal(2 * videoSize + 2 * trackSize)
 
       await servers[0].videos.remove({ id: uuid })
+      await waitJobs(servers)
+    })
+
+    it('Should count the file that is waiting for its transcoding for a new owner, but not for a copy', async function () {
+      this.timeout(120000)
+
+      const { size: inputSize } = await stat(buildAbsoluteFixturePath('sample.ogg'))
+      const { userId: receiverId, userChannelId: channelId } = await servers[0].users.generate('quota_pending')
+
+      let copyUUID: string
+
+      await servers[0].jobs.pauseJobQueue()
+
+      try {
+        await servers[0].audioTracks.add({ videoId: videoUUID, language: 'de', fixture: 'sample.ogg', token })
+
+        await servers[0].users.update({ userId: receiverId, videoQuota: videoSize + trackSize + 1 })
+        await servers[0].videos.update({
+          id: videoUUID,
+          attributes: { channelId },
+          expectedStatus: HttpStatusCode.PAYLOAD_TOO_LARGE_413
+        })
+
+        await servers[0].users.update({ userId, videoQuota: 2 * videoSize + 2 * trackSize + inputSize + 1 })
+        ;({ uuid: copyUUID } = await servers[0].videos.duplicate({ id: videoUUID, token }))
+
+        await servers[0].users.update({ userId, videoQuota: -1 })
+      } finally {
+        await servers[0].jobs.resumeJobQueue()
+      }
+
+      await waitJobs(servers)
+
+      await servers[0].audioTracks.delete({ videoId: videoUUID, language: 'de', token })
+      await servers[0].videos.remove({ id: copyUUID })
       await waitJobs(servers)
     })
 
