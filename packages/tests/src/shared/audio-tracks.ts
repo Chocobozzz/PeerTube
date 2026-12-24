@@ -13,11 +13,15 @@ import {
 import { generateP2PMediaLoaderHash } from '@peertube/peertube-node-utils'
 import { makeRawRequest, PeerTubeServer } from '@peertube/peertube-server-commands'
 import { expect } from 'chai'
+import { execFile } from 'child_process'
 import { basename, dirname } from 'path'
+import { promisify } from 'util'
 import { expectStartWith } from './checks.js'
 import { SQLCommand } from './sql-command.js'
 import { checkSegmentHashOfFile } from './streaming-playlists.js'
 import { checkTrackerInfohash } from './tracker.js'
+
+const execFilePromise = promisify(execFile)
 
 type ExpectedAudioTrack = { language: string, label: string }
 
@@ -103,6 +107,21 @@ export async function checkAudioTracksInMasterPlaylist (options: {
   }
 }
 
+// Generate an audio stream for each channel count
+export async function generateAudioStreams (output: string, channelCounts: number[]) {
+  await execFilePromise('ffmpeg', [
+    '-v',
+    'error',
+    '-y',
+    '-f',
+    'lavfi',
+    '-i',
+    'sine=frequency=440:duration=5',
+    ...channelCounts.flatMap((channels, i) => [ '-map', '0:a', `-ac:a:${i}`, channels + '' ]),
+    output
+  ])
+}
+
 // ---------------------------------------------------------------------------
 // Private
 // ---------------------------------------------------------------------------
@@ -169,21 +188,25 @@ async function checkAudioTrackInfohash (options: {
 }) {
   const { server, video, hls, audioTrack } = options
 
-  const infohash = generateP2PMediaLoaderHash(generateSwarmId({
-    peerProtocolVersion: 'v2',
-    streamType: 'secondary',
-    videoUUID: video.uuid,
-    resolution: 0,
-    audioTrackId: getAudioTrackIdFromUrl(audioTrack.fileUrl)
-  }))
+  const infohashes = ([ 'main', 'secondary' ] as const).map(streamType => {
+    return generateP2PMediaLoaderHash(generateSwarmId({
+      peerProtocolVersion: 'v2',
+      streamType,
+      videoUUID: video.uuid,
+      resolution: 0,
+      audioTrackId: getAudioTrackIdFromUrl(audioTrack.fileUrl)
+    }))
+  })
 
   const sqlCommand = new SQLCommand(server)
 
   try {
-    expect(await sqlCommand.getPlaylistInfohash(hls.id)).to.include(infohash)
+    expect(await sqlCommand.getPlaylistInfohash(hls.id)).to.include.members(infohashes)
   } finally {
     await sqlCommand.cleanup()
   }
 
-  await checkTrackerInfohash(server.host, Buffer.from(infohash, 'ascii').toString('hex'))
+  for (const infohash of infohashes) {
+    await checkTrackerInfohash(server.host, Buffer.from(infohash, 'ascii').toString('hex'))
+  }
 }

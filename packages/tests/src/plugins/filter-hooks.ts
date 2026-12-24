@@ -11,6 +11,7 @@ import {
   VideoPlaylistPrivacy,
   VideoPrivacy
 } from '@peertube/peertube-models'
+import { buildAbsoluteFixturePath } from '@peertube/peertube-node-utils'
 import {
   ConfigCommand,
   PeerTubeServer,
@@ -21,6 +22,7 @@ import {
   makeActivityPubGetRequest,
   makeGetRequest,
   makeRawRequest,
+  makeUploadRequest,
   setAccessTokensToServers,
   setDefaultVideoChannel,
   waitJobs
@@ -237,6 +239,35 @@ describe('Test plugin filter hooks', function () {
       })
 
       expect((body as PeerTubeProblemDocument)?.detail).to.equal('no webm')
+    })
+
+    it('Should run filter:api.video-audio-track.upload.accept.result', async function () {
+      this.timeout(120000)
+
+      await servers[0].config.enableMinimumTranscoding()
+      const { uuid } = await servers[0].videos.quickUpload({ name: 'audio track' })
+      await waitJobs(servers)
+
+      const { body } = await makeUploadRequest({
+        method: 'PUT',
+        url: servers[0].url,
+        path: `/api/v1/videos/${uuid}/audio-tracks/fr`,
+        token: servers[0].accessToken,
+        fields: {},
+        attaches: { audiofile: buildAbsoluteFixturePath('sample.ogg') },
+        expectedStatus: HttpStatusCode.FORBIDDEN_403
+      })
+      expect((body as PeerTubeProblemDocument).detail).to.equal('no french ogg')
+
+      await servers[0].audioTracks.add({ videoId: uuid, language: 'de', fixture: 'sample.ogg' })
+      await waitJobs(servers)
+
+      const { data } = await servers[0].audioTracks.list({ videoId: uuid })
+      expect(data.map(a => a.language.id)).to.deep.equal([ 'de' ])
+
+      await servers[0].videos.remove({ id: uuid })
+      await servers[0].config.disableTranscoding()
+      await waitJobs(servers)
     })
 
     it('Should run filter:api.live-video.create.accept.result', async function () {

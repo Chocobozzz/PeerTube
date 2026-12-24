@@ -611,6 +611,10 @@ describe('Test videos redundancy', function () {
       const totalVideoFiles = streamingPlaylists[0].files.reduce((p, f) => p + f.size, 0)
 
       expect(videosRedundancy[0].totalUsed).to.equal(totalVideoFiles + audioTrack.size)
+
+      const { data } = await servers[0].redundancy.listVideos({ target: 'remote-videos' })
+      const { redundancies } = data.find(v => v.uuid === video1Server2.uuid)
+      expect(redundancies.streamingPlaylists[0].size).to.equal(totalVideoFiles + audioTrack.size)
     })
 
     after(async function () {

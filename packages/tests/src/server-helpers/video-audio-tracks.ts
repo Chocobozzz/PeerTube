@@ -128,6 +128,8 @@ describe('Test video audio tracks helpers', function () {
         [ file ],
         [ playlist ],
         [ { ...file, size: 'toto' }, playlist ],
+        [ { ...file, size: 1e18 }, playlist ],
+        [ { ...file, href: base + 'a'.repeat(256) }, playlist ],
         [ { ...file, href: 'ftp://example.com/audio-fragmented.mp4' }, playlist ],
         [ file, { ...playlist, href: 'file:///etc/passwd' } ],
         [ file, { ...playlist, type: 'Image' } ]

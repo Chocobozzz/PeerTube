@@ -269,6 +269,16 @@ async function register ({ registerHook, registerSetting, settingsManager, stora
   })
 
   registerHook({
+    target: 'filter:api.video-audio-track.upload.accept.result',
+    handler: ({ accepted }, { audioTrackBody, audioFile }) => {
+      if (!accepted) return { accepted: false }
+      if (audioTrackBody.language === 'fr' && audioFile.filename.endsWith('.ogg')) return { accepted: false, errorMessage: 'no french ogg' }
+
+      return { accepted: true }
+    }
+  })
+
+  registerHook({
     target: 'filter:api.video.pre-import-url.accept.result',
     handler: ({ accepted }, { videoImportBody }) => {
       if (!accepted) return { accepted: false }

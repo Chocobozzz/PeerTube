@@ -3,7 +3,7 @@
 import { getHLS, wait } from '@peertube/peertube-core-utils'
 import { ffprobePromise } from '@peertube/peertube-ffmpeg'
 import { HttpStatusCode, VideoAudioTrackState, VideoPrivacy, VideoResolution } from '@peertube/peertube-models'
-import { areMockObjectStorageTestsDisabled } from '@peertube/peertube-node-utils'
+import { areMockObjectStorageTestsDisabled, buildAbsoluteFixturePath } from '@peertube/peertube-node-utils'
 import {
   cleanupTests,
   createMultipleServers,
@@ -16,11 +16,14 @@ import {
   setDefaultVideoChannel,
   waitJobs
 } from '@peertube/peertube-server-commands'
-import { completeCheckAudioTracks } from '@tests/shared/audio-tracks.js'
+import { completeCheckAudioTracks, generateAudioStreams } from '@tests/shared/audio-tracks.js'
 import { checkDirectoryIsEmpty, checkPersistentTmpIsEmpty, checkTmpIsEmpty } from '@tests/shared/directories.js'
+import { downloadZIP, findVideoObjectInOutbox, parseAPOutbox } from '@tests/shared/import-export.js'
+import { SQLCommand } from '@tests/shared/sql-command.js'
 import { completeCheckHlsPlaylist } from '@tests/shared/streaming-playlists.js'
 import { expect } from 'chai'
-import { readdir, writeFile } from 'fs/promises'
+import { remove } from 'fs-extra/esm'
+import { readdir, stat, writeFile } from 'fs/promises'
 import { join } from 'path'
 
 describe('Test video audio tracks', function () {
@@ -34,7 +37,7 @@ describe('Test video audio tracks', function () {
     return uuid
   }
 
-  async function addTrack (options: { videoId: string, language: string, label?: string, fixture?: string }) {
+  async function addTrack (options: { videoId: string, language: string, label?: string, fixture?: string, token?: string }) {
     await servers[0].audioTracks.add(options)
     await waitJobs(servers)
   }
@@ -131,18 +134,20 @@ describe('Test video audio tracks', function () {
       await checkTracks([ german, french ], { name: 'German', language: 'de' })
     })
 
-    it('Should have different names in the playlist when two tracks have the same label', async function () {
+    it('Should have different names in the playlist when several tracks have the same label', async function () {
       this.timeout(120000)
 
-      await addTrack({ videoId: videoUUID, language: 'es', label: 'German' })
+      await addTrack({ videoId: videoUUID, language: 'es', label: 'German (2)' })
+      await addTrack({ videoId: videoUUID, language: 'it', label: 'German' })
 
       const { streamingPlaylists } = await servers[0].videos.get({ id: videoUUID })
       const content = await servers[0].streamingPlaylists.get({ url: streamingPlaylists[0].playlistUrl })
 
       const names = [ ...content.matchAll(/TYPE=AUDIO,GROUP-ID="audio",NAME="([^"]+)"/g) ].map(m => m[1])
-      expect(names).to.deep.equal([ 'German', 'Deutsche Fassung', 'German (3)', 'French' ])
+      expect(names).to.deep.equal([ 'German', 'Deutsche Fassung', 'German (2)', 'French', 'German (3)' ])
 
       await servers[0].audioTracks.delete({ videoId: videoUUID, language: 'es' })
+      await servers[0].audioTracks.delete({ videoId: videoUUID, language: 'it' })
       await waitJobs(servers)
     })
 
@@ -160,6 +165,7 @@ describe('Test video audio tracks', function () {
         const during = (await listTracks(videoUUID)).find(a => a.language.id === 'de')
         expect(during.state.id).to.equal(VideoAudioTrackState.TO_TRANSCODE)
         expect(during.fileUrl).to.equal(before.fileUrl)
+        expect(during.label).to.equal(german.label)
 
         await makeRawRequest({ url: during.fileUrl, expectedStatus: HttpStatusCode.OK_200 })
       } finally {
@@ -212,6 +218,41 @@ describe('Test video audio tracks', function () {
             : undefined
         })
       }
+    })
+
+    it('Should only inject the video file token in the URLs of the playlist', async function () {
+      this.timeout(120000)
+
+      const label = 'My.mp4 URI=x.m3u8'
+
+      await servers[0].videos.update({ id: videoUUID, attributes: { privacy: VideoPrivacy.PRIVATE } })
+      await waitJobs(servers)
+
+      await addTrack({ videoId: videoUUID, language: 'es', label })
+
+      const { streamingPlaylists } = await servers[0].videos.getWithToken({ id: videoUUID })
+      const videoFileToken = await servers[0].videoToken.getVideoFileToken({ videoId: videoUUID })
+
+      const content = await servers[0].streamingPlaylists.get({
+        url: streamingPlaylists[0].playlistUrl,
+        videoFileToken,
+        reinjectVideoFileToken: true
+      })
+
+      const urls = [ ...content.matchAll(/URI="([^"]+)"/g) ].map(m => m[1])
+        .concat(content.split('\n').filter(l => l && !l.startsWith('#')))
+
+      // Original audio, 3 audio tracks and 2 resolutions
+      expect(urls).to.have.lengthOf(6)
+      expect(content).to.include(`NAME="${label}"`)
+
+      for (const url of urls) {
+        expect(url).to.match(/^[^?]+\.m3u8\?videoFileToken=[^?]+$/)
+      }
+
+      await servers[0].audioTracks.delete({ videoId: videoUUID, language: 'es' })
+      await servers[0].videos.update({ id: videoUUID, attributes: { privacy: VideoPrivacy.PUBLIC } })
+      await waitJobs(servers)
     })
 
     it('Should delete an audio track', async function () {
@@ -420,23 +461,46 @@ describe('Test video audio tracks', function () {
       }
     })
 
-    it('Should count the audio tracks in the quota of the user', async function () {
+    it('Should use the first audio stream of the file', async function () {
       this.timeout(120000)
 
-      const { videoQuotaUsed: before } = await servers[0].users.getMyQuotaUsed()
+      // ffmpeg selects the stream that has the most channels by default
+      const fixture = join(servers[0].getDirectoryPath('tmp'), 'several-streams.m4a')
+      await generateAudioStreams(fixture, [ 1, 2 ])
 
-      await addTrack({ videoId: videoUUID, language: 'pt' })
+      await addTrack({ videoId: videoUUID, language: 'pt', fixture })
+      await remove(fixture)
 
       const audioTrack = (await listTracks(videoUUID)).find(a => a.language.id === 'pt')
-      const { videoQuotaUsed, videoQuotaUsedDaily } = await servers[0].users.getMyQuotaUsed()
-
-      expect(videoQuotaUsed).to.equal(before + audioTrack.size)
-      expect(videoQuotaUsedDaily).to.equal(videoQuotaUsed)
+      const { streams } = await ffprobePromise(audioTrack.fileUrl)
+      expect(streams.map(s => s.channels)).to.deep.equal([ 1 ])
 
       await servers[0].audioTracks.delete({ videoId: videoUUID, language: 'pt' })
+      await waitJobs(servers)
+    })
 
-      const { videoQuotaUsed: after } = await servers[0].users.getMyQuotaUsed()
-      expect(after).to.equal(before)
+    it('Should only list the audio tracks viewers can listen to if the user cannot manage the video', async function () {
+      this.timeout(120000)
+
+      await servers[0].jobs.pauseJobQueue()
+
+      try {
+        await servers[0].audioTracks.add({ videoId: videoUUID, language: 'pt' })
+
+        const { total: totalPublished } = await servers[0].audioTracks.list({ videoId: videoUUID })
+        const { total: totalOfUser } = await servers[0].audioTracks.list({ videoId: videoUUID, token: userToken })
+        const { total: totalOfOwner } = await servers[0].audioTracks.list({ videoId: videoUUID, token: servers[0].accessToken })
+
+        expect(totalOfUser).to.equal(totalPublished)
+        expect(totalOfOwner).to.equal(totalPublished + 1)
+      } finally {
+        await servers[0].jobs.resumeJobQueue()
+      }
+
+      await waitJobs(servers)
+
+      await servers[0].audioTracks.delete({ videoId: videoUUID, language: 'pt' })
+      await waitJobs(servers)
     })
 
     it('Should not publish an audio track that is deleted before it is transcoded', async function () {
@@ -449,8 +513,16 @@ describe('Test video audio tracks', function () {
       await servers[0].jobs.pauseJobQueue()
 
       try {
+        const { total: jobsBefore } = await servers[0].jobs.list({ jobType: 'video-audio-track-transcoding' })
+
         await servers[0].audioTracks.add({ videoId: videoUUID, language: 'pt' })
         await servers[0].audioTracks.delete({ videoId: videoUUID, language: 'pt' })
+
+        // Do not keep the uploaded file until the job is processed
+        await checkPersistentTmpIsEmpty(servers[0])
+
+        const { total: jobsAfter } = await servers[0].jobs.list({ jobType: 'video-audio-track-transcoding' })
+        expect(jobsAfter).to.equal(jobsBefore)
       } finally {
         await servers[0].jobs.resumeJobQueue()
       }
@@ -465,13 +537,11 @@ describe('Test video audio tracks', function () {
       expect(failedAfter).to.equal(failedBefore)
     })
 
-    it('Should have a failed state if the transcoding failed, and accept another file', async function () {
-      this.timeout(120000)
-
+    async function addInvalidTrack (options: { language: string, label?: string }) {
       await servers[0].jobs.pauseJobQueue()
 
       try {
-        await servers[0].audioTracks.add({ videoId: videoUUID, language: 'pt' })
+        await servers[0].audioTracks.add({ videoId: videoUUID, ...options })
 
         const directory = servers[0].getDirectoryPath('tmp-persistent')
         const inputFiles = await readdir(directory)
@@ -483,6 +553,12 @@ describe('Test video audio tracks', function () {
       }
 
       await waitJobs(servers)
+    }
+
+    it('Should have a failed state if the transcoding failed, and accept another file', async function () {
+      this.timeout(120000)
+
+      await addInvalidTrack({ language: 'pt' })
 
       const failedTrack = (await listTracks(videoUUID)).find(a => a.language.id === 'pt')
       expect(failedTrack.state).to.deep.equal({ id: VideoAudioTrackState.TRANSCODING_FAILED, label: 'Transcoding failed' })
@@ -497,6 +573,286 @@ describe('Test video audio tracks', function () {
 
       const audioTrack = (await listTracks(videoUUID)).find(a => a.language.id === 'pt')
       expect(audioTrack.state.id).to.equal(VideoAudioTrackState.PUBLISHED)
+    })
+
+    it('Should keep the previous audio track if its replacement failed', async function () {
+      this.timeout(120000)
+
+      const before = (await listTracks(videoUUID)).find(a => a.language.id === 'pt')
+
+      await addInvalidTrack({ language: 'pt', label: 'Invalid' })
+
+      const after = (await listTracks(videoUUID)).find(a => a.language.id === 'pt')
+      expect(after).to.deep.equal({
+        ...before,
+
+        state: { id: VideoAudioTrackState.TRANSCODING_FAILED, label: 'Transcoding failed' },
+        updatedAt: after.updatedAt
+      })
+
+      await makeRawRequest({ url: after.fileUrl, expectedStatus: HttpStatusCode.OK_200 })
+
+      const { data } = await servers[0].audioTracks.list({ videoId: videoUUID })
+      expect(data.map(a => a.language.id)).to.include('pt')
+    })
+
+    it('Should still have a valid video if the publication of the first audio track failed', async function () {
+      this.timeout(120000)
+
+      await servers[0].config.enableMinimumTranscoding({ splitAudioAndVideo: false })
+      const uuid = await upload()
+
+      const getMasterPlaylist = async () => {
+        const { streamingPlaylists } = await servers[0].videos.get({ id: uuid })
+
+        return servers[0].streamingPlaylists.get({ url: streamingPlaylists[0].playlistUrl })
+      }
+
+      const { streamingPlaylists: [ { files } ] } = await servers[0].videos.get({ id: uuid })
+      const masterPlaylist = await getMasterPlaylist()
+
+      const sqlCommand = new SQLCommand(servers[0])
+
+      try {
+        await sqlCommand.updateQuery(`ALTER TABLE "videoAudioTrack" ADD CONSTRAINT "test_fail" CHECK ("filename" IS NULL) NOT VALID`)
+        await addTrack({ videoId: uuid, language: 'fr' })
+      } finally {
+        await sqlCommand.updateQuery(`ALTER TABLE "videoAudioTrack" DROP CONSTRAINT "test_fail"`)
+        await sqlCommand.cleanup()
+      }
+
+      const [ audioTrack ] = await listTracks(uuid)
+      expect(audioTrack.state.id).to.equal(VideoAudioTrackState.TRANSCODING_FAILED)
+
+      expect(await getMasterPlaylist()).to.equal(masterPlaylist)
+
+      for (const { fileUrl, playlistUrl } of files) {
+        await makeRawRequest({ url: fileUrl, expectedStatus: HttpStatusCode.OK_200 })
+        await makeRawRequest({ url: playlistUrl, expectedStatus: HttpStatusCode.OK_200 })
+      }
+
+      await addTrack({ videoId: uuid, language: 'fr' })
+
+      await completeCheckAudioTracks({
+        servers,
+        videoUUID: uuid,
+        audioTracks: [ { language: 'fr', label: 'French' } ],
+        originalAudio: { name: 'Audio' }
+      })
+
+      await servers[0].config.enableMinimumTranscoding({ splitAudioAndVideo: true })
+    })
+  })
+
+  describe('Quota and storage', function () {
+    let userId: number
+    let token: string
+    let videoUUID: string
+
+    // Without the audio track
+    let videoSize: number
+    let trackSize: number
+
+    before(async function () {
+      this.timeout(120000)
+
+      ;({ userId, token } = await servers[0].users.generate('quota_user'))
+
+      const { uuid } = await servers[0].videos.quickUpload({ name: 'quota video', token })
+      videoUUID = uuid
+      await waitJobs(servers)
+
+      videoSize = (await servers[0].users.getMyQuotaUsed({ token })).videoQuotaUsed
+    })
+
+    it('Should count the file that is waiting for its transcoding in the quota', async function () {
+      this.timeout(60000)
+
+      const { size: inputSize } = await stat(buildAbsoluteFixturePath('sample.ogg'))
+
+      await servers[0].jobs.pauseJobQueue()
+
+      try {
+        await servers[0].audioTracks.add({ videoId: videoUUID, language: 'fr', fixture: 'sample.ogg', token })
+
+        const { videoQuotaUsed } = await servers[0].users.getMyQuotaUsed({ token })
+        expect(videoQuotaUsed).to.equal(videoSize + inputSize)
+      } finally {
+        await servers[0].jobs.resumeJobQueue()
+      }
+
+      await waitJobs(servers)
+    })
+
+    it('Should count the audio tracks in the quota', async function () {
+      const { data: [ audioTrack ] } = await servers[0].audioTracks.list({ videoId: videoUUID })
+      trackSize = audioTrack.size
+
+      const { videoQuotaUsed, videoQuotaUsedDaily } = await servers[0].users.getMyQuotaUsed({ token })
+      expect(videoQuotaUsed).to.equal(videoSize + trackSize)
+      expect(videoQuotaUsedDaily).to.equal(videoSize + trackSize)
+    })
+
+    it('Should count an audio track in the daily quota of the day of its upload', async function () {
+      const sqlCommand = new SQLCommand(servers[0])
+      const threeDays = 1000 * 3600 * 24 * 3
+
+      try {
+        await sqlCommand.setVideoField(videoUUID, 'createdAt', new Date(Date.now() - threeDays).toISOString())
+      } finally {
+        await sqlCommand.cleanup()
+      }
+
+      const { videoQuotaUsed, videoQuotaUsedDaily } = await servers[0].users.getMyQuotaUsed({ token })
+      expect(videoQuotaUsed).to.equal(videoSize + trackSize)
+      expect(videoQuotaUsedDaily).to.equal(trackSize)
+    })
+
+    it('Should count the audio tracks in the size of the video files', async function () {
+      const getTotalSize = async () => {
+        const { totalLocalVideoFilesSize } = await servers[0].stats.get({ useCache: false })
+
+        return totalLocalVideoFilesSize
+      }
+
+      const before = await getTotalSize()
+      await servers[0].audioTracks.delete({ videoId: videoUUID, language: 'fr', token })
+      expect(await getTotalSize()).to.equal(before - trackSize)
+
+      const { videoQuotaUsed } = await servers[0].users.getMyQuotaUsed({ token })
+      expect(videoQuotaUsed).to.equal(videoSize)
+
+      await addTrack({ videoId: videoUUID, language: 'fr', token })
+    })
+
+    it('Should check the size of the audio tracks when a user duplicates the video', async function () {
+      this.timeout(60000)
+
+      await servers[0].users.update({ userId, videoQuota: 2 * videoSize + trackSize + 1 })
+      await servers[0].videos.duplicate({ id: videoUUID, token, expectedStatus: HttpStatusCode.PAYLOAD_TOO_LARGE_413 })
+
+      await servers[0].users.update({ userId, videoQuota: 2 * videoSize + 2 * trackSize + 1 })
+      const { uuid } = await servers[0].videos.duplicate({ id: videoUUID, token })
+      await waitJobs(servers)
+
+      const { videoQuotaUsed } = await servers[0].users.getMyQuotaUsed({ token })
+      expect(videoQuotaUsed).to.equal(2 * videoSize + 2 * trackSize)
+
+      await servers[0].videos.remove({ id: uuid })
+      await waitJobs(servers)
+    })
+
+    it('Should check the size of the audio tracks when a user receives the video', async function () {
+      this.timeout(60000)
+
+      const { userId: receiverId, token: receiverToken, userChannelId: channelId } = await servers[0].users.generate('quota_receiver')
+
+      await servers[0].changeOwnership.createVideo({ videoId: videoUUID, username: 'quota_receiver', token })
+      const { data: [ { id: ownershipId } ] } = await servers[0].changeOwnership.listVideos({ token: receiverToken })
+
+      await servers[0].users.update({ userId: receiverId, videoQuota: videoSize + 1 })
+      await servers[0].changeOwnership.acceptVideo({
+        ownershipId,
+        channelId,
+        token: receiverToken,
+        expectedStatus: HttpStatusCode.PAYLOAD_TOO_LARGE_413
+      })
+
+      // Moderators can also move the video in the channel of another user
+      await servers[0].changeOwnership.deleteVideo({ ownershipId, token })
+      await servers[0].videos.update({
+        id: videoUUID,
+        attributes: { channelId },
+        expectedStatus: HttpStatusCode.PAYLOAD_TOO_LARGE_413
+      })
+
+      await servers[0].users.update({ userId: receiverId, videoQuota: videoSize + trackSize + 1 })
+      await servers[0].videos.update({ id: videoUUID, attributes: { channelId } })
+
+      const { videoQuotaUsed } = await servers[0].users.getMyQuotaUsed({ token: receiverToken })
+      expect(videoQuotaUsed).to.equal(videoSize + trackSize)
+    })
+  })
+
+  describe('Other features', function () {
+    let userId: number
+    let token: string
+
+    before(async function () {
+      ;({ userId, token } = await servers[0].users.generate('features_user'))
+    })
+
+    async function uploadWithTrack (name: string) {
+      const { uuid } = await servers[0].videos.quickUpload({ name, token })
+      await waitJobs(servers)
+
+      await addTrack({ videoId: uuid, language: 'fr', token })
+      expect(await listTracks(uuid)).to.have.lengthOf(1)
+
+      return uuid
+    }
+
+    async function expectWithoutTracks (videoId: string) {
+      for (const server of servers) {
+        expect(await server.audioTracks.list({ videoId })).to.deep.equal({ total: 0, data: [] })
+      }
+    }
+
+    it('Should delete the audio tracks when the file of the video is replaced', async function () {
+      this.timeout(120000)
+
+      await servers[0].config.enableFileUpdate()
+      const videoId = await uploadWithTrack('replace')
+
+      await servers[0].videos.replaceSourceFile({ videoId, token, fixture: 'video_short_360p.mp4' })
+      await waitJobs(servers)
+
+      await expectWithoutTracks(videoId)
+    })
+
+    it('Should delete the audio tracks when the video is edited in the studio', async function () {
+      this.timeout(120000)
+
+      await servers[0].config.enableStudio()
+      const videoId = await uploadWithTrack('studio')
+
+      await servers[0].videoStudio.createEditionTasks({ videoId, token, tasks: [ { name: 'cut', options: { start: 1, end: 3 } } ] })
+      await waitJobs(servers)
+
+      await expectWithoutTracks(videoId)
+    })
+
+    it('Should not have links to the audio tracks in the archive of the user', async function () {
+      this.timeout(120000)
+
+      await uploadWithTrack('export')
+
+      await servers[0].config.enableUserExport()
+      await servers[0].userExports.request({ userId, withVideoFiles: false })
+      await servers[0].userExports.waitForCreation({ userId })
+
+      const outbox = await parseAPOutbox(await downloadZIP(servers[0], userId))
+      const { object } = findVideoObjectInOutbox(outbox, 'export')
+
+      expect(object.audioTrack).to.deep.equal([])
+    })
+
+    it('Should automatically block the video of a user when an audio track is added', async function () {
+      this.timeout(120000)
+
+      const { uuid } = await servers[0].videos.quickUpload({ name: 'auto block', token })
+      await waitJobs(servers)
+
+      await servers[0].config.enableAutoBlacklist()
+
+      try {
+        await addTrack({ videoId: uuid, language: 'fr', token })
+
+        const video = await servers[0].videos.getWithToken({ id: uuid })
+        expect(video.blacklisted).to.be.true
+      } finally {
+        await servers[0].config.disableAutoBlacklist()
+      }
     })
   })
 
