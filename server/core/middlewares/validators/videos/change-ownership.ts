@@ -10,6 +10,7 @@ import { exists, isIdValid } from '@server/helpers/custom-validators/misc.js'
 import { getAuthUser } from '@server/helpers/express-utils.js'
 import { CONFIG } from '@server/initializers/config.js'
 import { CHANGE_OWNERSHIP_STATES } from '@server/initializers/constants.js'
+import { getMaxQualityBytesWithAudioTracks } from '@server/lib/video-audio-tracks.js'
 import { AccountModel } from '@server/models/account/account.js'
 import { ChangeOwnershipModel } from '@server/models/video/change-ownership.js'
 import { VideoChannelModel } from '@server/models/video/video-channel.js'
@@ -184,7 +185,8 @@ export const acceptVideoChangeOwnershipValidator = [
       const nextOwnerUser = await loadNextOwnerUserOrFail({ nextOwnerAccountId: videoChangeOwnership.NextOwner.id, req, res })
       if (!nextOwnerUser) return
 
-      if (!await checkUserQuota({ channelUser: nextOwnerUser, uploadSize: video.getMaxQualityBytes(), req, res })) return
+      const uploadSize = await getMaxQualityBytesWithAudioTracks(video)
+      if (!await checkUserQuota({ channelUser: nextOwnerUser, uploadSize, req, res })) return
     }
 
     return next()

@@ -16,6 +16,7 @@ import {
   stageResumableUploadImagesIfNeeded,
   videoUploadx
 } from '@server/lib/uploadx.js'
+import { getMaxQualityBytesWithAudioTracks } from '@server/lib/video-audio-tracks.js'
 import { ChangeOwnershipModel } from '@server/models/video/change-ownership.js'
 import { ExpressPromiseHandler } from '@server/types/express-handler.js'
 import { MVideoFull } from '@server/types/models/index.js'
@@ -289,7 +290,7 @@ export const videosUpdateValidator = getCommonVideoEditAttributes().concat([
 
       // Check quota of the target channel
       const channelUser = { id: targetChannel.Account.userId }
-      if (!await checkUserQuota({ channelUser, uploadSize: video.getMaxQualityBytes(), req, res })) {
+      if (!await checkUserQuota({ channelUser, uploadSize: await getMaxQualityBytesWithAudioTracks(video), req, res })) {
         return false
       }
     }

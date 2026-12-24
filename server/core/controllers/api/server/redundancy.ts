@@ -7,6 +7,7 @@ import {
 } from '@server/lib/audit-log/index.js'
 import { JobQueue } from '@server/lib/job-queue/index.js'
 import { VideoRedundancyModel } from '@server/models/redundancy/video-redundancy.js'
+import { VideoAudioTrackModel } from '@server/models/video/video-audio-track.js'
 import express from 'express'
 import { createLogger } from '../../../helpers/logger.js'
 import { removeRedundanciesOfServer, removeVideoRedundancy } from '../../../lib/redundancy.js'
@@ -83,9 +84,12 @@ async function listVideoRedundancies (req: express.Request, res: express.Respons
     strategy: req.query.strategy
   })
 
+  const playlistIds = resultList.data.flatMap(v => v.VideoStreamingPlaylists.map(p => p.id))
+  const audioTracksSize = await VideoAudioTrackModel.getSizeByPlaylist(playlistIds)
+
   const result = {
     total: resultList.total,
-    data: resultList.data.map(r => VideoRedundancyModel.toFormattedJSONStatic(r))
+    data: resultList.data.map(r => VideoRedundancyModel.toFormattedJSONStatic(r, audioTracksSize))
   }
 
   return res.json(result)

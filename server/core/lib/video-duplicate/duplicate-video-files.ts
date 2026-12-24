@@ -5,6 +5,7 @@ import { createVideoAutomaticTagsJob } from '@server/lib/automatic-tags/automati
 import { updateM3U8AndShaPlaylistUnderLockOrThrow } from '@server/lib/hls.js'
 import { Notifier } from '@server/lib/notifier/index.js'
 import { isUserQuotaValid } from '@server/lib/user.js'
+import { getMaxQualityBytesWithAudioTracks } from '@server/lib/video-audio-tracks.js'
 import { autoBlacklistVideoIfNeeded } from '@server/lib/video-blacklist.js'
 import { createAllCaptionPlaylistsIfNeeded } from '@server/lib/video-captions.js'
 import { addLocalOrRemoteStoryboardJobIfNeeded } from '@server/lib/video-jobs.js'
@@ -102,8 +103,12 @@ async function copySourceFiles (options: {
       throw new Error(`Cannot duplicate video ${sourceVideoUUID} whose files changed since the studio edition was requested`)
     }
 
+    const uploadSize = payload.filesToCopy === 'all'
+      ? await getMaxQualityBytesWithAudioTracks(source)
+      : source.getMaxQualityBytes()
+
     const owner = await UserModel.loadByVideoId(video.id)
-    if (await isUserQuotaValid({ channelUserId: owner.id, uploadSize: source.getMaxQualityBytes() }) === false) {
+    if (await isUserQuotaValid({ channelUserId: owner.id, uploadSize }) === false) {
       throw new Error('Quota exceeded for this user to duplicate the video')
     }
 

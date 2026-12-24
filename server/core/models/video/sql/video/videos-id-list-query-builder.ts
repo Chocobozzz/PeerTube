@@ -1056,6 +1056,12 @@ export class VideosIdListQueryBuilder extends AbstractRunQuery {
           `      AND "videoStreamingPlaylist"."videoId" = "video"."id"` +
           '     )' +
           '    + ' +
+          `    (` +
+          `      SELECT COALESCE(SUM(size), 0) FROM "videoAudioTrack" ` +
+          `      INNER JOIN "videoStreamingPlaylist" ON "videoStreamingPlaylist"."id" = "videoAudioTrack"."videoStreamingPlaylistId" ` +
+          `      AND "videoStreamingPlaylist"."videoId" = "video"."id"` +
+          '     )' +
+          '    + ' +
           '    (' +
           '     SELECT COALESCE(SUM(size), 0) FROM "videoSource" ' +
           `     WHERE "videoSource"."videoId" = "video"."id" AND "videoSource"."storage" IS NOT NULL` +

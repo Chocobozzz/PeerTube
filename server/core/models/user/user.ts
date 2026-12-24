@@ -1004,13 +1004,17 @@ export class UserModel extends SequelizeModel<UserModel> {
   }) {
     const { daily, whereUserId, onlyMaxResolution } = options
 
-    const andWhere = daily === true
-      ? 'AND "video"."createdAt" > now() - interval \'24 hours\''
-      : ''
+    const buildVideoChannelJoin = (dateColumn: string) => {
+      const andWhere = daily === true
+        ? `AND ${dateColumn} > now() - interval '24 hours'`
+        : ''
 
-    const videoChannelJoin = 'INNER JOIN "videoChannel" ON "videoChannel"."id" = "video"."channelId" ' +
-      'INNER JOIN "account" ON "videoChannel"."accountId" = "account"."id" ' +
-      `WHERE "account"."userId" = ${whereUserId} ${andWhere}`
+      return 'INNER JOIN "videoChannel" ON "videoChannel"."id" = "video"."channelId" ' +
+        'INNER JOIN "account" ON "videoChannel"."accountId" = "account"."id" ' +
+        `WHERE "account"."userId" = ${whereUserId} ${andWhere}`
+    }
+
+    const videoChannelJoin = buildVideoChannelJoin('"video"."createdAt"')
 
     const webVideoFiles = 'SELECT "videoFile"."size" AS "size", "video"."id" AS "videoId" FROM "videoFile" ' +
       'INNER JOIN "video" ON "videoFile"."videoId" = "video"."id" AND "video"."isLive" = false ' +
@@ -1021,10 +1025,11 @@ export class UserModel extends SequelizeModel<UserModel> {
       'INNER JOIN "video" ON "videoStreamingPlaylist"."videoId" = "video"."id" AND "video"."isLive" = false ' +
       videoChannelJoin
 
-    const audioTracks = 'SELECT "videoAudioTrack"."size" AS "size" FROM "videoAudioTrack" ' +
+    // Users can add an audio track to an old video, so the date of the video is not relevant
+    const audioTracks = 'SELECT "videoAudioTrack"."size" + "videoAudioTrack"."inputFileSize" AS "size" FROM "videoAudioTrack" ' +
       'INNER JOIN "videoStreamingPlaylist" ON "videoAudioTrack"."videoStreamingPlaylistId" = "videoStreamingPlaylist".id ' +
       'INNER JOIN "video" ON "videoStreamingPlaylist"."videoId" = "video"."id" AND "video"."isLive" = false ' +
-      videoChannelJoin
+      buildVideoChannelJoin('"videoAudioTrack"."updatedAt"')
 
     const sizeSelect = onlyMaxResolution
       ? 'MAX("t1"."size")'
