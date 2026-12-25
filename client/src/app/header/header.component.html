@@ -5,7 +5,7 @@
       <a class="peertube-button-link secondary-button me-3" [href]="mobileAppUrl" (click)="onOpenClientClick()" i18n>Log in</a>
     } @else {
       <div class="msg ellipsis me-auto" i18n>Open in the application?</div>
-      <a class="peertube-button-link secondary-button me-3" [href]="mobileAppUrl" (click)="onOpenClientClick()" i18n>Open</a>
+      <a class="peertube-button-link secondary-button me-3" [href]="mobileAppUrl" (click)="onOpenClientClick()" i18n="verb|Button to open the current page in the mobile application">Open</a>
     }
 
     <button class="border-0 p-0" title="Close this message" i18n-title (click)="hideMobileMsg()">
