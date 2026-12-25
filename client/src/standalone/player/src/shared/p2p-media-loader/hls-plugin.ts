@@ -158,7 +158,6 @@ export class Html5Hlsjs {
   private audioTrackErrorCount = 0
   private audioTrackCheck: AbortController
 
-  // The media element is reset until the new hls.js instance can play
   private pendingReload: { startPosition: number, autoplay: boolean }
 
   constructor (vjs: typeof videojs, source: SourceObject, tech: Tech) {
@@ -306,11 +305,9 @@ export class Html5Hlsjs {
 
       const hasManyErrors = this.audioTrackErrorCount >= this.maxAudioTrackErrors
 
-      // Don't switch on the first non fatal error: HLS.js can still be flushing the buffer of the previous track and would stay stuck
       if (this.isNotFoundCode(data.response?.code) && (hasManyErrors || data.fatal)) {
         this.fallbackToDefaultAudioTrack()
 
-        // hls.js stops loading on fatal errors
         if (data.fatal && !this.audioMode) this.hls.startLoad()
         return
       }
@@ -345,12 +342,10 @@ export class Html5Hlsjs {
   }
 
   private retryLoad () {
-    // startLoad() is not enough if HLS.js failed to load the manifest
     if (this.hls.levels.length === 0) {
       this.hls.loadSource(this.hls.url)
 
       if (this.player.paused()) {
-        // The first play event has removed the listener
         if (this.hlsjsConfig.autoStartLoad === false) this.videoElement.addEventListener('play', this.handlers.play)
         return
       }
@@ -484,10 +479,7 @@ export class Html5Hlsjs {
     this.hls.currentLevel = index
   }
 
-  // ---------------------------------------------------------------------------
-
   private _notifyAudioTracks () {
-    // The audio is included in the video if there is no URL
     this.audioTracks = this.metadata.audioTracks.filter(t => !!t.url)
 
     const preferredAudioTrack = this.pickPreferredAudioTrack()
@@ -508,7 +500,6 @@ export class Html5Hlsjs {
     if (preferredAudioTrack) this.hls.setAudioOption(this.buildAudioOption(preferredAudioTrack))
   }
 
-  // Several audio tracks can have the same language
   private pickPreferredAudioTrack () {
     const preferred = getStoredPreferredAudioTrack()
     if (!preferred) return undefined
@@ -523,7 +514,6 @@ export class Html5Hlsjs {
     this.audioTrackErrorCount = 0
     this.audioTrackCheck?.abort()
 
-    // hls.js plays the playlist of the audio track, so it doesn't know the other ones
     if (this.audioMode) {
       this.updateToAudioOrVideo({ source: audioTrack.url, autoplay: this.pendingReload?.autoplay ?? !this.player.paused() })
       return
@@ -541,7 +531,6 @@ export class Html5Hlsjs {
       lang: audioTrack.lang,
       name: audioTrack.name,
 
-      // Don't wait the end of the audio buffer to hear the new track
       flushImmediate: true
     }
   }
@@ -549,7 +538,6 @@ export class Html5Hlsjs {
   private isAdditionalAudioTrackError (data: ErrorData) {
     if (this.currentAudioTrack === this.getDefaultAudioTrack()) return false
 
-    // The audio track is the main playlist of hls.js in audio mode
     if (this.audioMode) return true
 
     const types: string[] = [ data.context?.type, data.frag?.type ]
@@ -561,7 +549,6 @@ export class Html5Hlsjs {
     return code === 404 || code === 410
   }
 
-  // The P2P engine doesn't give the HTTP code of fragment errors: request the playlist to know if it's only a network issue
   private async fallbackIfAudioTrackIsDeleted () {
     this.audioTrackCheck?.abort()
 
@@ -580,10 +567,8 @@ export class Html5Hlsjs {
     if (this.isNotFoundCode(status)) return true
     if (!this.isForbiddenOrUnknownCode(status)) return false
 
-    // Object storage can answer 403, or without CORS headers, if the file doesn't exist: compare with the original audio
     if (await this.requestPlaylistStatus(this.getDefaultAudioTrack().url, signal) !== 200) return false
 
-    // The network may be back since the first request
     const newStatus = await this.requestPlaylistStatus(url, signal)
 
     return this.isNotFoundCode(newStatus) || this.isForbiddenOrUnknownCode(newStatus)
@@ -593,13 +578,11 @@ export class Html5Hlsjs {
     return code === undefined || code === 403
   }
 
-  // Returns undefined if the request failed
   private async requestPlaylistStatus (url: string, signal: AbortSignal) {
     try {
       const { status } = await fetch(url, {
         headers: this.hlsjsConfig.buildRequestHeaders?.(url),
         signal,
-        // The web browser may have cached the playlist before the deletion
         cache: 'no-store'
       })
 
@@ -611,7 +594,6 @@ export class Html5Hlsjs {
     }
   }
 
-  // The audio track may have been deleted since we loaded the master playlist
   private fallbackToDefaultAudioTrack () {
     logger.info('Going back to the default audio track after a network error')
 
@@ -627,8 +609,6 @@ export class Html5Hlsjs {
     clearTimeout(this.networkRecoveryTimeout)
     this.audioTrackCheck?.abort()
   }
-
-  // ---------------------------------------------------------------------------
 
   private _startLoad () {
     this.hls.startLoad(this.hlsjsConfig.startPosition || -1)

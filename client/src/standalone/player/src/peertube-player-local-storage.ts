@@ -102,8 +102,6 @@ export function clearStoredPreferredAudioTrack () {
   removeLocalStorage('preferred-audio-name')
 }
 
-// ---------------------------------------------------------------------------
-
 export function saveVideoWatchHistory (videoUUID: string, duration: number) {
   return setLocalStorage(
     `video-watch-history`,

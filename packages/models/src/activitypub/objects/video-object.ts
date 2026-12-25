@@ -29,8 +29,6 @@ export interface VideoObject {
   language: ActivityIdentifierObject
   subtitleLanguage: VideoCaptionObject[]
 
-  // Additional audio tracks, the original one is in the video files
-  // Not sent by instances that do not support them
   audioTrack?: VideoAudioTrackObject[]
 
   views: number

@@ -212,7 +212,6 @@ export function getStreamingPlaylistAttributesFromObject (video: MVideoId & MVid
 }
 
 export function getAudioTrackAttributesFromObject (videoObject: VideoObject) {
-  // This field is sanitized in validators
   return videoObject.audioTrack.map(audioTrack => {
     const file = audioTrack.url.find(u => u.mediaType === 'audio/mp4')
     const playlist = audioTrack.url.find(u => u.mediaType === 'application/x-mpegURL')
@@ -222,7 +221,6 @@ export function getAudioTrackAttributesFromObject (videoObject: VideoObject) {
       label: audioTrack.name,
       state: VideoAudioTrackState.PUBLISHED,
 
-      // Use the name of the remote file because we don't proxify audio track requests
       filename: basename(file.href),
       size: file.size,
 

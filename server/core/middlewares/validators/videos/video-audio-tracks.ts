@@ -88,10 +88,6 @@ export const deleteVideoAudioTrackValidator = [
   }
 ]
 
-// ---------------------------------------------------------------------------
-// Private
-// ---------------------------------------------------------------------------
-
 async function checkRequestedVideo (req: express.Request, res: express.Response) {
   if (areValidationErrors(req, res)) return false
 

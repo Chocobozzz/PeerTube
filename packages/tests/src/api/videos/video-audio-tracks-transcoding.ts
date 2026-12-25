@@ -62,7 +62,6 @@ describe('Test video audio tracks transcoding', function () {
 
       const [ audioTrack ] = await listAudioTracks(servers, videoUUID)
 
-      // ActivityPub responses are cached for 1 second
       await wait(1500)
 
       const { body } = await makeActivityPubGetRequest(servers[0].url, '/videos/watch/' + videoUUID)
@@ -89,7 +88,6 @@ describe('Test video audio tracks transcoding', function () {
       const { files } = await servers[0].videos.get({ id: videoUUID })
       const { format: { duration: videoDuration } } = await ffprobePromise(files[0].fileUrl)
 
-      // 2 seconds, 6 seconds
       for (const [ language, fixture ] of [ [ 'es', 'video_very_short_240p.mp4' ], [ 'it', 'sample.ogg' ] ]) {
         await addAudioTrack(servers, { videoId: videoUUID, language, fixture })
 
@@ -103,7 +101,6 @@ describe('Test video audio tracks transcoding', function () {
     it('Should use the first audio stream of the file', async function () {
       this.timeout(120000)
 
-      // ffmpeg selects the stream that has the most channels by default
       const fixture = join(servers[0].getDirectoryPath('tmp'), 'several-streams.m4a')
       await generateAudioStreams(fixture, [ { channels: 1, sampleRate: 22050 }, { channels: 2, sampleRate: 48000 } ])
 
@@ -157,7 +154,6 @@ describe('Test video audio tracks transcoding', function () {
         await servers[0].audioTracks.add({ videoId: videoUUID, language: 'pt', fixture: 'sample.ogg' })
         await servers[0].audioTracks.delete({ videoId: videoUUID, language: 'pt' })
 
-        // Do not keep the uploaded file until the job is processed
         await checkPersistentTmpIsEmpty(servers[0])
 
         const { total: jobsAfter } = await servers[0].jobs.list({ jobType: 'video-audio-track-transcoding' })
@@ -268,7 +264,6 @@ describe('Test video audio tracks transcoding', function () {
       const sqlCommand = new SQLCommand(servers[0])
 
       try {
-        // Fails after the update of the master playlist
         await sqlCommand.updateQuery(
           `ALTER TABLE "videoStreamingPlaylist" ADD CONSTRAINT "test_fail" ` +
             `CHECK ("segmentsSha256Filename" = '${basename(segmentsSha256Url)}') NOT VALID`
@@ -301,7 +296,6 @@ describe('Test video audio tracks transcoding', function () {
       await servers[0].jobs.pauseJobQueue()
 
       try {
-        // Its replacement is waiting for its transcoding
         await servers[0].audioTracks.add({ videoId: videoUUID, language: 'pt', fixture: 'sample.ogg' })
 
         await sqlCommand.updateQuery(
@@ -320,7 +314,6 @@ describe('Test video audio tracks transcoding', function () {
         await servers[0].jobs.resumeJobQueue()
       }
 
-      // The replacement is not in the queue anymore
       await checkPersistentTmpIsEmpty(servers[0])
 
       const audioTrack = (await listAudioTracks(servers, videoUUID)).find(a => a.language.id === 'pt')

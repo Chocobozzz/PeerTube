@@ -112,7 +112,6 @@ export abstract class VideoManage {
 
   // ---------------------------------------------------------------------------
 
-  // The page is not available until the video is transcoded
   waitUntilAudioTracksPageIsAvailable () {
     return browser.waitUntil(async () => {
       await browser.refresh()
@@ -181,8 +180,6 @@ export abstract class VideoManage {
       return (await this.getAudioTrack(languageId).getText()).includes('Uploaded on')
     }, { timeout: 60000, interval: 2000 })
   }
-
-  // ---------------------------------------------------------------------------
 
   async getSupportValue () {
     const supportInput = $('#support')

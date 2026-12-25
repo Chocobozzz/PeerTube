@@ -108,7 +108,6 @@ export class HLSOptionsBuilder {
       },
 
       audioTrackLabelHandler: (audioTrack: MediaPlaylist, player: VideojsPlayer) => {
-        // Original audio of a video that doesn't have a language
         if (!audioTrack.lang) return player.localize('Original')
 
         return this.options.hls.translateAudioTrackLabel(audioTrack.name)

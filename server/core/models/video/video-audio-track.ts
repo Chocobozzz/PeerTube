@@ -26,11 +26,6 @@ import { parseAggregateResult, SequelizeModel, throwIfNotValid } from '../shared
 import { VideoStreamingPlaylistModel } from './video-streaming-playlist.js'
 import { VideoModel } from './video.js'
 
-/**
- * Additional audio track of a video, on top of the original audio
- *
- * It is an HLS audio rendition, so it belongs to the HLS playlist of the video and shares its storage
- */
 @Table({
   tableName: 'videoAudioTrack',
   indexes: [
@@ -39,7 +34,6 @@ import { VideoModel } from './video.js'
       unique: true
     },
     {
-      // Not unique: a remote instance chooses the filename of its tracks
       fields: [ 'filename' ]
     }
   ]
@@ -65,7 +59,6 @@ export class VideoAudioTrackModel extends SequelizeModel<VideoAudioTrackModel> {
   @Column
   declare state: VideoAudioTrackStateType
 
-  // Null until the first transcoding of the track
   @AllowNull(true)
   @Column
   declare filename: string
@@ -75,18 +68,15 @@ export class VideoAudioTrackModel extends SequelizeModel<VideoAudioTrackModel> {
   @Column(DataType.BIGINT)
   declare size: number
 
-  // Uploaded file that waits for its transcoding: it already counts in the quota of the user
   @AllowNull(false)
   @Default(0)
   @Column(DataType.BIGINT)
   declare inputFileSize: number
 
-  // Only for a remote video
   @AllowNull(true)
   @Column(DataType.STRING(CONSTRAINTS_FIELDS.COMMONS.URL.max))
   declare fileUrl: string
 
-  // Only for a remote video
   @AllowNull(true)
   @Column(DataType.STRING(CONSTRAINTS_FIELDS.COMMONS.URL.max))
   declare playlistUrl: string
@@ -102,8 +92,6 @@ export class VideoAudioTrackModel extends SequelizeModel<VideoAudioTrackModel> {
     onDelete: 'CASCADE'
   })
   declare VideoStreamingPlaylist: Awaited<VideoStreamingPlaylistModel>
-
-  // ---------------------------------------------------------------------------
 
   static loadWithPlaylistAndVideo (id: number, transaction?: Transaction): Promise<MVideoAudioTrackPlaylistVideo> {
     return VideoAudioTrackModel.findOne<MVideoAudioTrackPlaylistVideo>({
@@ -140,7 +128,6 @@ export class VideoAudioTrackModel extends SequelizeModel<VideoAudioTrackModel> {
     })
   }
 
-  // The tracks viewers can listen to, including the ones that are being replaced
   static listPublishedByPlaylistId (videoStreamingPlaylistId: number, transaction?: Transaction): Promise<MVideoAudioTrackPublished[]> {
     return VideoAudioTrackModel.findAll<MVideoAudioTrackPublished>({
       where: {
@@ -229,13 +216,9 @@ export class VideoAudioTrackModel extends SequelizeModel<VideoAudioTrackModel> {
     }
   }
 
-  // ---------------------------------------------------------------------------
-
   static getLanguageLabel (language: string) {
     return VIDEO_TEXT_LANGUAGES[language] || 'Unknown'
   }
-
-  // ---------------------------------------------------------------------------
 
   getPlaylistFilename (this: MVideoAudioTrackPublished) {
     return getHLSResolutionPlaylistFilename(this.filename)
@@ -254,8 +237,6 @@ export class VideoAudioTrackModel extends SequelizeModel<VideoAudioTrackModel> {
 
     return playlist.getPlaylistFileUrl(video, this.getPlaylistFilename())
   }
-
-  // ---------------------------------------------------------------------------
 
   toFormattedJSON (this: MVideoAudioTrack, video: MVideo, playlist: MStreamingPlaylist): VideoAudioTrack {
     return {
@@ -298,8 +279,6 @@ export class VideoAudioTrackModel extends SequelizeModel<VideoAudioTrackModel> {
       ]
     }
   }
-
-  // ---------------------------------------------------------------------------
 
   isBeingTranscoded () {
     return this.state === VideoAudioTrackState.TO_TRANSCODE

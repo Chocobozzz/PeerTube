@@ -235,7 +235,6 @@ export abstract class APVideoAbstractBuilder {
       await audioTrack.save({ transaction: t })
     }
 
-    // Our cached copy of this playlist does not have the same tracks anymore
     await removeRedundanciesOfStreamingPlaylist(playlist.id, t)
   }
 

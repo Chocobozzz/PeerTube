@@ -453,12 +453,9 @@ export interface VideoAudioTrackTranscodingPayload {
   audioTrackId: number
   label: string
 
-  // Path in the persistent temporary directory, or staging key if `inputFileStaged` is true
   inputFile: string
   inputFileStaged: boolean
 }
-
-// ---------------------------------------------------------------------------
 
 export interface RegeneratePlaylistThumbnailsPayload {
   // The video became visible or hidden for anonymous users

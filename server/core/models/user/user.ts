@@ -1025,7 +1025,6 @@ export class UserModel extends SequelizeModel<UserModel> {
       'INNER JOIN "video" ON "videoStreamingPlaylist"."videoId" = "video"."id" AND "video"."isLive" = false ' +
       videoChannelJoin
 
-    // Users can add an audio track to an old video, so the date of the video is not relevant
     const audioTracks = 'SELECT "videoAudioTrack"."size" + "videoAudioTrack"."inputFileSize" AS "size" FROM "videoAudioTrack" ' +
       'INNER JOIN "videoStreamingPlaylist" ON "videoAudioTrack"."videoStreamingPlaylistId" = "videoStreamingPlaylist".id ' +
       'INNER JOIN "video" ON "videoStreamingPlaylist"."videoId" = "video"."id" AND "video"."isLive" = false ' +
@@ -1035,7 +1034,6 @@ export class UserModel extends SequelizeModel<UserModel> {
       ? 'MAX("t1"."size")'
       : 'SUM("t1"."size")'
 
-    // Every audio track is an additional content of the video, on top of its best resolution
     return 'SELECT COALESCE(SUM("size"), 0) AS "total" ' +
       'FROM (' +
       `SELECT ${sizeSelect} AS "size" FROM (${webVideoFiles} UNION ${hlsFiles}) t1 ` +

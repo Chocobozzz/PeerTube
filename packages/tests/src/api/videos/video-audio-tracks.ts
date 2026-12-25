@@ -130,7 +130,6 @@ describe('Test video audio tracks', function () {
       try {
         await servers[0].audioTracks.add({ videoId: videoUUID, language: 'de', label: newGerman.label, fixture: 'video_short.mp4' })
 
-        // Viewers can listen to the previous one in the meantime
         const during = (await listAudioTracks(servers, videoUUID)).find(a => a.language.id === 'de')
         expect(during.state.id).to.equal(VideoAudioTrackState.TO_TRANSCODE)
         expect(during.fileUrl).to.equal(before.fileUrl)
@@ -211,7 +210,6 @@ describe('Test video audio tracks', function () {
       const urls = [ ...content.matchAll(/URI="([^"]+)"/g) ].map(m => m[1])
         .concat(content.split('\n').filter(l => l && !l.startsWith('#')))
 
-      // Original audio, 3 audio tracks and 2 resolutions
       expect(urls).to.have.lengthOf(6)
       expect(content).to.include(`NAME="${label}"`)
 
@@ -302,7 +300,6 @@ describe('Test video audio tracks', function () {
         await makeRawRequest({ url: fileUrl, expectedStatus: HttpStatusCode.NOT_FOUND_404 })
       }
 
-      // Web videos keep the original audio
       const video = await servers[0].videos.get({ id: videoUUID })
       expect(video.files.map(f => f.fileUrl)).to.deep.equal(webVideoFiles.map(f => f.fileUrl))
       expect(video.files.every(f => f.hasAudio && f.hasVideo)).to.be.true
@@ -365,7 +362,6 @@ describe('Test video audio tracks', function () {
     before(async function () {
       this.timeout(120000)
 
-      // We check that the directories are empty
       await servers[0].videos.removeAll()
       await waitJobs(servers)
 

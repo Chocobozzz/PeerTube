@@ -47,7 +47,6 @@ function isLocalVideoFileAccepted (object: {
   return { accepted: true }
 }
 
-// Stub function that can be filtered by plugins
 function isLocalVideoAudioTrackAccepted (_object: {
   video: MVideo
   audioTrackBody: Pick<VideoAudioTrackCreate, 'language' | 'label'>

@@ -23,7 +23,6 @@ describe('Test video audio tracks quota', function () {
     let token: string
     let videoUUID: string
 
-    // Without the audio track
     let videoSize: number
     let trackSize: number
 
@@ -167,7 +166,6 @@ describe('Test video audio tracks quota', function () {
         expectedStatus: HttpStatusCode.PAYLOAD_TOO_LARGE_413
       })
 
-      // Moderators can also move the video in the channel of another user
       await servers[0].changeOwnership.deleteVideo({ ownershipId, token })
       await servers[0].videos.update({
         id: videoUUID,

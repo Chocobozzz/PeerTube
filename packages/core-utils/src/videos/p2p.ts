@@ -9,7 +9,6 @@ export function generateSwarmId (options: {
   videoUUID: string
   resolution: number
 
-  // Only for an additional audio track, the original audio of the video does not have an id
   audioTrackId?: string
 }) {
   const { peerProtocolVersion, streamType, videoUUID, resolution, audioTrackId } = options
@@ -23,15 +22,12 @@ export function generateSwarmId (options: {
 
   // Audio
   const track = audioTrackId ?? 'default'
-  const codecName = 'default' // To support other codecs in the future
+  const codecName = 'default' // And also other codecs
   return `pt-${peerProtocolVersion}-${videoUUID}-${streamType}-${codecName}-${track}`
 }
 
-// ---------------------------------------------------------------------------
-
 const audioTrackRegex = new RegExp(`(${uuidRegex})-audio(?:-fragmented\\.mp4|\\.m3u8)(?:$|\\?)`)
 
-// Returns undefined if this is not the file or the playlist of an additional audio track
 export function getAudioTrackIdFromUrl (urlOrFilename: string) {
   return audioTrackRegex.exec(urlOrFilename)?.[1]
 }

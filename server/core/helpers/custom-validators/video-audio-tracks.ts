@@ -7,7 +7,6 @@ export function isVideoAudioTrackLanguageValid (value: any) {
   return exists(value) && Object.hasOwn(VIDEO_TEXT_LANGUAGES, value)
 }
 
-// The label is written in the HLS master playlist: a line break would let it add its own tags
 export function isVideoAudioTrackLabelValid (value: any) {
   return typeof value === 'string' &&
     validator.default.isLength(value, CONSTRAINTS_FIELDS.VIDEO_AUDIO_TRACKS.LABEL) &&

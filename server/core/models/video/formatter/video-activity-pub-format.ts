@@ -341,7 +341,6 @@ function buildSubtitleLanguage (video: MVideoAP) {
     .map(caption => caption.toActivityPubObject(video))
 }
 
-// Not in the tags of the playlist: instances that don't support audio tracks would add them as video files
 function buildAudioTrack (video: MVideoAP) {
   if (!isArray(video.VideoStreamingPlaylists)) return []
 

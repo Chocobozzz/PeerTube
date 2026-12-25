@@ -139,8 +139,6 @@ export async function onHLSVideoFileTranscoding (options: {
 
 // ---------------------------------------------------------------------------
 
-// Generate an HLS audio rendition that has the same duration as the video
-// The caller has to remove the output files
 export async function transcodeHLSAudioTrack (options: {
   inputPath: string
   duration: number
@@ -181,8 +179,6 @@ export async function transcodeHLSAudioTrack (options: {
   }
 }
 
-// Move the audio muxed in the video files of the playlist in its own rendition, without encoding the streams again
-// The caller must hold the video files lock, update the playlist files, remove `oldFiles` and then call `cleanup`
 export async function splitHLSAudioAndVideoUnderLock (options: {
   video: MVideo
   playlist: MStreamingPlaylist
@@ -199,7 +195,6 @@ export async function splitHLSAudioAndVideoUnderLock (options: {
   let localFiles: LocalHLSFiles = {}
 
   try {
-    // Generate all the files before replacing the first one, so the video files do not change if one of them fails
     if (muxedFiles.length !== 0 && !files.some(f => f.hasAudio() && !f.hasVideo())) {
       const inputFile = maxBy(muxedFiles, 'resolution')
 
@@ -232,7 +227,6 @@ export async function splitHLSAudioAndVideoUnderLock (options: {
   return { localFiles, oldFiles: muxedFiles, cleanup }
 }
 
-// Returns local paths of the stored files, available until the caller removes the output files
 export async function storeHLSOutput (options: {
   video: MVideo
   playlist: MStreamingPlaylist
@@ -333,7 +327,6 @@ async function copyHLSStream (options: {
   }
 }
 
-// The files of `oldFile` are still in the storage because the master playlist may contain them: the caller has to remove them
 async function replaceHLSVideoFileUnderLock (options: {
   video: MVideo
   playlist: MStreamingPlaylist

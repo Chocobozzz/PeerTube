@@ -56,13 +56,9 @@ videoAudioTracksRouter.delete(
   asyncMiddleware(deleteVideoAudioTrack)
 )
 
-// ---------------------------------------------------------------------------
-
 export {
   videoAudioTracksRouter
 }
-
-// ---------------------------------------------------------------------------
 
 async function listVideoAudioTracks (req: express.Request, res: express.Response) {
   const video = res.locals.videoFull
@@ -115,7 +111,6 @@ function addVideoAudioTrack (req: express.Request, res: express.Response) {
       })
     }
 
-    // The video is federated when the audio track is transcoded
     await addAudioTrackActivity(res)
 
     auditLog.create(getAuditActorFromRes(res), () => buildVideoAudioTrackAuditEntity({ video, audioTrack }))

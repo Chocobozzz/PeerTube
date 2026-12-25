@@ -253,9 +253,7 @@ export const serverActionHookObject = {
   // Fired when a caption is deleted
   'action:api.video-caption.deleted': true,
 
-  // Fired when an audio track is added to a video, before its transcoding
   'action:api.video-audio-track.created': true,
-  // Fired when an audio track of a video is deleted
   'action:api.video-audio-track.deleted': true,
 
   // Fired when a user is blocked (banned)

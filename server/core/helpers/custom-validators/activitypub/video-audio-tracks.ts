@@ -9,7 +9,6 @@ import { isActivityPubUrlValid } from './misc.js'
 
 const logger = createLogger()
 
-// Audio tracks are optional: ignore the invalid ones instead of refusing the video
 export function setValidRemoteAudioTracks (video: Pick<VideoObject, 'audioTrack'>) {
   if (!Array.isArray(video.audioTrack)) {
     video.audioTrack = []
@@ -43,10 +42,6 @@ export function setValidRemoteAudioTracks (video: Pick<VideoObject, 'audioTrack'
     return true
   })
 }
-
-// ---------------------------------------------------------------------------
-// Private
-// ---------------------------------------------------------------------------
 
 function isRemoteAudioTrackUrlValid (url: any) {
   if (url?.type !== 'Link' || !isActivityPubUrlValid(url.href)) return false

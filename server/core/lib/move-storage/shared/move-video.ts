@@ -279,7 +279,6 @@ async function moveHLSFiles (video: MVideoWithAllFiles, targetStorage: FileStora
     if (playlist.storage !== targetStorage) {
       const filenames = [ playlist.playlistFilename, playlist.segmentsSha256Filename ]
 
-      // Audio tracks use the storage of their playlist
       for (const audioTrack of await VideoAudioTrackModel.listPublishedByPlaylistId(playlist.id)) {
         filenames.push(audioTrack.getPlaylistFilename(), audioTrack.filename)
       }

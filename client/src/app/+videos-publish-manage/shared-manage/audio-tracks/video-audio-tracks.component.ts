@@ -81,7 +81,6 @@ export class VideoAudioTracksComponent implements OnInit {
     return this.videoEdit.getAudioTracksEdit()
   }
 
-  // Only display the label if it does not repeat the language
   getCustomLabel (audioTrack: VideoAudioTrackEdit) {
     const isUploading = audioTrack.action === 'CREATE' || audioTrack.action === 'UPDATE'
     const label = isUploading
@@ -141,7 +140,6 @@ export class VideoAudioTracksComponent implements OnInit {
     audioTrack.audiofile = undefined
   }
 
-  // The state of the audio tracks may have changed since we loaded the video
   private reloadAudioTracks () {
     const { uuid, isLive } = this.videoEdit.getVideoAttributes()
     if (!uuid || isLive || !this.canReloadAudioTracks()) return

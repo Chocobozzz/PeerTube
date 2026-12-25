@@ -345,7 +345,6 @@ export class VideoStreamingPlaylistModel extends SequelizeModel<VideoStreamingPl
     return this.segmentsSha256Url
   }
 
-  // URL of a file stored next to the master playlist of a local video
   getPlaylistFileUrl (video: MVideo, filename: string) {
     if (this.storage === FileStorage.OBJECT_STORAGE) {
       if (video.hasPrivateStaticPath() && CONFIG.OBJECT_STORAGE.PROXY.PROXIFY_PRIVATE_FILES === true) {
@@ -383,7 +382,6 @@ export class VideoStreamingPlaylistModel extends SequelizeModel<VideoStreamingPl
     return false
   }
 
-  // Every video file can be played with a separated audio track
   hasVideoFilesWithoutAudio (this: MStreamingPlaylistFiles) {
     const videoFiles = this.VideoFiles.filter(f => f.hasVideo())
 

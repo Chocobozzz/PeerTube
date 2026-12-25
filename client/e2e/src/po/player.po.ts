@@ -74,10 +74,6 @@ export class PlayerPage {
     return this.clickOnPlayButton()
   }
 
-  // ---------------------------------------------------------------------------
-  // Audio tracks
-  // ---------------------------------------------------------------------------
-
   async hasAudioTrackMenu () {
     await this.toggleSettingsMenu(true)
     const hasMenu = await this.getAudioTrackMenuEntry().isDisplayed()
@@ -104,7 +100,6 @@ export class PlayerPage {
     await this.waitUntilQualityIsUpdated()
   }
 
-  // Use a script: WebDriver clicks are too slow to change the audio track before the end of the quality update
   selectAudioOnlyAndAudioTrack (label: string) {
     return browser.execute(audioTrackLabel => {
       const click = (menuClass: string, text: string) => {
@@ -117,12 +112,10 @@ export class PlayerPage {
     }, label)
   }
 
-  // The player loads the video again to play the audio only
   waitUntilQualityIsUpdated () {
     return $('.video-js.vjs-updating-resolution').waitForExist({ reverse: true })
   }
 
-  // URL built by hls.js: it changes when the player loads the video again
   getMediaSourceUrl () {
     return browser.execute(() => document.querySelector('video').src)
   }
@@ -159,7 +152,6 @@ export class PlayerPage {
     const dialog = $('.vjs-settings-dialog')
     if (await dialog.isDisplayed() === opened) return
 
-    // The control bar is hidden when the user is inactive
     await $('.video-js').moveTo()
 
     const button = $('.vjs-settings')
@@ -168,8 +160,6 @@ export class PlayerPage {
 
     await dialog.waitForDisplayed({ reverse: !opened })
   }
-
-  // ---------------------------------------------------------------------------
 
   getPlayButton () {
     return $('.vjs-big-play-button')

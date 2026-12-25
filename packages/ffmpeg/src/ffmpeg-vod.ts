@@ -32,8 +32,6 @@ export interface HLSTranscodeOptions extends BaseTranscodeVODOptions {
   copyCodecs: boolean
   separatedAudio: boolean
 
-  // Pad or trim the audio to this duration (in seconds), so it can replace the original audio of a video
-  // Not compatible with `copyCodecs`
   audioDuration?: number
 
   hlsPlaylist: {
@@ -228,7 +226,6 @@ export class FFmpegVOD {
       })
 
       if (options.audioDuration) {
-        // ffmpeg fills the holes of the audio with silence that it keeps in memory: limit it if the timestamps of the file are broken
         command.outputOption('-max_alloc ' + 256 * 1024 * 1024)
           .outputOption('-map 0:a:0')
           .audioFilters([ `atrim=end=${options.audioDuration}`, 'aresample=async=1:first_pts=0', 'apad' ])

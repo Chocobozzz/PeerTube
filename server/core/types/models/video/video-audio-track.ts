@@ -4,11 +4,8 @@ import { MStreamingPlaylistVideo } from './video-streaming-playlist.js'
 
 type Use<K extends keyof VideoAudioTrackModel, M> = PickWith<VideoAudioTrackModel, K, M>
 
-// ############################################################################
-
 export type MVideoAudioTrack = Omit<VideoAudioTrackModel, 'VideoStreamingPlaylist'>
 
-// Has a file viewers can listen to
 export type MVideoAudioTrackPublished = MVideoAudioTrack & { filename: string }
 
 export type MVideoAudioTrackPlaylistVideo =

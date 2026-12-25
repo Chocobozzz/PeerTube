@@ -112,7 +112,6 @@ describe('Audio tracks', () => {
     expect(await playerPage.getWatchVideoPlayerCurrentTime()).toBeGreaterThanOrEqual(frenchTime)
     expect(await playerPage.getSelectedAudioTrack()).toContain('Original')
 
-    // The quality is also remembered
     await playerPage.selectQuality('Auto')
   })
 

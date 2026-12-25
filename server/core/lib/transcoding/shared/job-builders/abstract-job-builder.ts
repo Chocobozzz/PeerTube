@@ -142,7 +142,6 @@ export abstract class AbstractJobBuilder<P extends { transcodingPriority: Transc
   }) {
     const { video, transcodingType, resolutions } = options
 
-    // Players cannot switch to another audio track if the original audio is muxed in the video files
     const separatedAudio = CONFIG.TRANSCODING.HLS.SPLIT_AUDIO_AND_VIDEO ||
       (video.hasAudio() && await VideoAudioTrackModel.hasPublishedOrPendingTracks(video.id))
 

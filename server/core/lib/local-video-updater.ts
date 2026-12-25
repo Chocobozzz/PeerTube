@@ -396,7 +396,6 @@ export class LocalVideoUpdater {
     }
   }
 
-  // The master playlist only contains the language of the original audio if the video has other audio tracks
   private async updateHLSMasterIfLanguageChanged (options: {
     video: MVideoFull
     filesAreLocked: boolean

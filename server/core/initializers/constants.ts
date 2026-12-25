@@ -366,7 +366,7 @@ export const JOB_TTL: { [id in JobType]: number } = {
   'create-user-export': 60000 * 60 * 24, // 24 hours
   'import-user-archive': 60000 * 60 * 24, // 24 hours
   'video-transcription': CONFIG.VIDEO_TRANSCRIPTION.TIMEOUT,
-  'video-audio-track-transcoding': 1000 * 3600 * 10 // 10 hours
+  'video-audio-track-transcoding': 1000 * 3600 * 10
 }
 export const REPEAT_JOBS: { [id in JobType]?: RepeatOptions } = {
   'videos-stats': {
@@ -566,8 +566,8 @@ export const CONSTRAINTS_FIELDS = {
     }
   },
   VIDEO_AUDIO_TRACKS: {
-    LABEL: { min: 1, max: 50 }, // Length
-    FILENAME: { max: 255 }, // Length
+    LABEL: { min: 1, max: 50 },
+    FILENAME: { max: 255 },
     EXTNAME: [] as string[]
   },
   VIDEO_IMPORTS: {
@@ -1442,7 +1442,7 @@ export const OBJECT_STORAGE_STAGING = {
 
     VIDEO_AUDIO_TRACKS: {
       prefix: 'video-audio-tracks/',
-      maxAgeMs: 1000 * 3600 * 24 * 30 // 30 days
+      maxAgeMs: 1000 * 3600 * 24 * 30
     }
   }
 }
@@ -1913,7 +1913,6 @@ function updateWebserverConfig () {
 
   CONSTRAINTS_FIELDS.VIDEOS.EXTNAME = Object.keys(MIMETYPES.VIDEO.EXT_MIMETYPE)
 
-  // Audio files are accepted even if the instance does not allow to publish an audio file as a video
   MIMETYPES.VIDEO_AUDIO_TRACK.MIMETYPE_EXT = { ...MIMETYPES.VIDEO.MIMETYPE_EXT, ...MIMETYPES.AUDIO.MIMETYPE_EXT }
   MIMETYPES.VIDEO_AUDIO_TRACK.MIMETYPES_REGEX = buildMimetypesRegex(MIMETYPES.VIDEO_AUDIO_TRACK.MIMETYPE_EXT)
 

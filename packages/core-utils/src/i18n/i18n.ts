@@ -94,7 +94,6 @@ export function isDefaultLocale (locale: string) {
 }
 
 export function peertubeTranslate (str: string, translations?: { [id: string]: string }) {
-  // Don't resolve strings such as "constructor" to a property of Object
   if (!translations || !Object.prototype.hasOwnProperty.call(translations, str)) return str
 
   return translations[str] || str

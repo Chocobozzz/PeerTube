@@ -148,7 +148,6 @@ function updateMasterHLSPlaylist (
 
     const splitAudioAndVideo = playlist.hasAudioAndVideoSplitted()
 
-    // Players cannot replace the audio that is muxed in a video file
     const audioTracks = playlist.hasVideoFilesWithoutAudio()
       ? await VideoAudioTrackModel.listPublishedByPlaylistId(playlist.id)
       : []
@@ -244,7 +243,6 @@ function updateMasterHLSPlaylist (
   })
 }
 
-// The original audio of the video is the default one, then viewers can choose one of the additional tracks
 function buildExtMediaAudio (options: {
   video: MVideo
   originalAudioPlaylistFilename: string | undefined
@@ -277,7 +275,6 @@ function buildExtMediaAudio (options: {
   const names = new Set<string>()
 
   return renditions.map(({ name, language, uri }, i) => {
-    // A quote ends the attribute, and the names must be unique in the group
     const safeName = name.replaceAll('"', `'`)
     let uniqueName = safeName
 
@@ -378,7 +375,6 @@ function updateSha256VODSegments (
   })
 }
 
-// Remove the old file at the end, so the playlist still works if we cannot store the new one
 async function saveAndRemoveOldFile (options: {
   video: MVideo
   playlist: MStreamingPlaylistFilesVideo
@@ -389,12 +385,10 @@ async function saveAndRemoveOldFile (options: {
 
   await playlist.save()
 
-  // The filename is constant for a live
   if (oldFilename && oldFilename !== newFilename) {
     try {
       await video.removeStreamingPlaylistFile(playlist, oldFilename)
     } catch (err) {
-      // The new file is already used by players, so the other updates of the playlist must still run
       logger.error('Cannot remove old playlist file %s of video %s.', oldFilename, video.uuid, { err })
     }
   }
@@ -597,7 +591,6 @@ export async function renameVideoFileInPlaylist (playlistPath: string, newVideoF
 
 // ---------------------------------------------------------------------------
 
-// Only in the URLs: users choose the name of an audio track
 export function injectQueryToPlaylistUrls (content: string, queryString: string) {
   return content.replace(
     /^([^#\n].*|#.*[:,]URI="[^"\n]*)\.(m3u8|ts|mp4)/gm,

@@ -13,7 +13,6 @@ class AudioTrackMenuButton extends MenuButton {
 
     player.peertubeAudioTracks().on('audio-tracks-updated', () => this.update())
 
-    // For parent
     player.peertubeAudioTracks().on('audio-track-changed', () => {
       setTimeout(() => this.trigger('label-updated'))
     })

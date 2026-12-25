@@ -7,10 +7,8 @@ export interface VideoAudioTrack {
 
   state: ConstantLabel<VideoAudioTrackStateType>
 
-  // Bytes used by the audio rendition, 0 until it is transcoded
   size: number
 
-  // null until the audio track is transcoded
   fileUrl: string | null
   playlistUrl: string | null
 

@@ -731,14 +731,11 @@ class JobQueue {
     await RedisChannels.jobCancel.publish({ jobType, jobId: job.id, senderId: currentProcessId })
   }
 
-  // Cancel the matching jobs that are running, and remove the ones that are not started yet
-  // The error handler is not called for the removed jobs, that are returned by this function
   async removeOrCancelJobs (jobType: JobType, filter: (job: Job) => boolean) {
     const jobs: Job[] = await this.queues[jobType].getJobs([ 'active', 'waiting', 'prioritized', 'delayed' ])
     const removedJobs: Job[] = []
 
     for (const job of jobs) {
-      // Could have been removed from Redis since we listed it
       if (!job || !filter(job)) continue
 
       try {

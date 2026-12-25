@@ -6,7 +6,6 @@ export interface VideoAudioTrackEdit {
     label?: string
   }
 
-  // Not set if the audio track does not exist yet on the server
   label?: string
   state?: VideoAudioTrackStateType
   size?: number

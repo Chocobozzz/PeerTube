@@ -147,6 +147,5 @@ export type HLSOptions = {
   redundancyBaseUrls: string[]
   videoFiles: VideoFile[]
 
-  // By default an audio track is labelled with the english name of its language
   translateAudioTrackLabel: (label: string) => string
 }

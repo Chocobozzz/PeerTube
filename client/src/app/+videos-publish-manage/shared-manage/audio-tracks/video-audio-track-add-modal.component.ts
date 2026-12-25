@@ -67,7 +67,6 @@ export class VideoAudioTrackAddModalComponent extends FormReactive implements On
   }
 
   show (toReplace?: VideoAudioTrackEdit) {
-    // A click outside of the modal closes it without calling hide()
     this.form.reset()
 
     if (toReplace) this.form.patchValue({ language: toReplace.language.id })
@@ -96,7 +95,6 @@ export class VideoAudioTrackAddModalComponent extends FormReactive implements On
 
     this.audioTrackAdded.emit({
       language: this.languages.find(l => l.id === language),
-      // The server uses the name of the language by default
       newLabel: label?.trim() || undefined,
       audiofile
     })
@@ -104,7 +102,6 @@ export class VideoAudioTrackAddModalComponent extends FormReactive implements On
     this.hide()
   }
 
-  // The server resets the label if we replace an audio track without sending its label
   private fillCurrentLabel (language: string) {
     const labelControl = this.form.get('label')
     if (labelControl.dirty && labelControl.value) return

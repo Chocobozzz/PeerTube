@@ -426,7 +426,6 @@ export class VideoManageController implements OnDestroy {
     return true
   }
 
-  // The server creates a new HLS playlist from the new video file, without the additional audio tracks
   private buildAudioTracksRemovalWarning () {
     if (this.videoEdit.getAudioTracksEdit().length === 0) return ''
 
@@ -517,7 +516,6 @@ export class VideoManageController implements OnDestroy {
     return true
   }
 
-  // The server uses the quota of the channel owner, that we don't know if the user is a collaborator or a moderator
   checkAudioTrackQuota (file: File) {
     const { channelId } = this.videoEdit.getInitialAttributes()
     if (!this.auth.getUser().isOwnerOfChannel({ id: channelId })) return true

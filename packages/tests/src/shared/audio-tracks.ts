@@ -75,10 +75,8 @@ export async function completeCheckAudioTracks (options: {
   servers: PeerTubeServer[]
   videoUUID: string
 
-  // Sorted by language
   audioTracks: ExpectedAudioTrack[]
 
-  // null if the video does not have an original audio
   originalAudio: { name: string, language?: string } | null
 
   objectStorageBaseUrl?: string
@@ -99,7 +97,6 @@ export async function completeCheckAudioTracks (options: {
     expect(total).to.equal(audioTracks.length)
     expect(data.map(({ language, label }) => ({ language: language.id, label }))).to.deep.equal(audioTracks)
 
-    // Audio tracks are not files of the video
     expect(hls.files.some(f => data.some(a => a.fileUrl === f.fileUrl))).to.be.false
 
     for (const audioTrack of data) {
@@ -174,10 +171,6 @@ export async function generateAudioStreams (output: string, outputStreams: { cha
   ])
 }
 
-// ---------------------------------------------------------------------------
-// Private
-// ---------------------------------------------------------------------------
-
 function getOriginalAudioPlaylistUrl (hls: VideoStreamingPlaylist) {
   return hls.files.find(f => f.hasAudio && !f.hasVideo).playlistUrl
 }
@@ -199,7 +192,6 @@ async function checkAudioTrackFiles (options: {
   expect(audioTrack.fileUrl).to.match(new RegExp(`/${uuidRegex}-audio-fragmented.mp4$`))
   expect(audioTrack.playlistUrl).to.equal(audioTrack.fileUrl.replace(/-fragmented.mp4$/, '.m3u8'))
 
-  // Same permissions, same storage
   expect(dirname(audioTrack.fileUrl)).to.equal(dirname(hls.playlistUrl))
   if (objectStorageBaseUrl) expectStartWith(audioTrack.fileUrl, objectStorageBaseUrl)
 
@@ -214,7 +206,6 @@ async function checkAudioTrackFiles (options: {
   const playlistContent = await server.streamingPlaylists.get({ url: audioTrack.playlistUrl, token })
   expect(playlistContent).to.include(basename(audioTrack.fileUrl))
 
-  // Players must be able to switch to this track at any time of the video
   const segmentDurations = [ ...playlistContent.matchAll(/^#EXTINF:([\d.]+),/mg) ].map(m => parseFloat(m[1]))
   expect(segmentDurations.reduce((p, c) => p + c, 0)).to.be.approximately(video.duration, 0.6)
 

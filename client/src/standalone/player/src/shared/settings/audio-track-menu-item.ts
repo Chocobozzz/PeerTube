@@ -9,7 +9,6 @@ export interface AudioTrackMenuItemOptions extends VideojsMenuItemOptions {
   audioTrackId?: number
 }
 
-// video.js already has a component named "AudioTrackMenuItem"
 class PeerTubeAudioTrackMenuItem extends MenuItem {
   declare readonly audioTrackId: number
   declare private readonly label: string
@@ -37,13 +36,11 @@ class PeerTubeAudioTrackMenuItem extends MenuItem {
 
     this.player().peertubeAudioTracks().select({ id: this.audioTrackId, fireCallback: true })
 
-    // The original audio of a video without language can't be found again in another video
     const selected = this.player().peertubeAudioTracks().getSelected()
     if (selected?.language) savePreferredAudioTrack({ language: selected.language, name: selected.name })
     else clearStoredPreferredAudioTrack()
   }
 
-  // The settings menu injects this label as HTML, but it has been written by the uploader
   getLabel () {
     return `<span class="vjs-audio-track-label">${escapeHTML(this.label)}</span>`
   }

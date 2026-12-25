@@ -1069,7 +1069,6 @@ export class VideoEdit {
     return this.audioTracks
   }
 
-  // Copies, so the user can't change what is being saved
   getAudioTrackChanges () {
     return this.audioTracks.filter(a => !!a.action)
       .map(a => ({ ...a }))
@@ -1083,7 +1082,6 @@ export class VideoEdit {
     this.audioTracks = this.audioTracks.filter(a => a !== audioTrack)
   }
 
-  // Do not send the audio track again if the next request of the update fails
   onAudioTrackSaved (saved: VideoAudioTrackEdit) {
     const audioTrack = this.audioTracks.find(a => a.language.id === saved.language.id)
     if (!audioTrack) return

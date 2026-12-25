@@ -141,7 +141,6 @@ export class VideoManageMenuComponent implements OnInit {
   }
 
   audioTracksUnavailable () {
-    // The user must still be able to delete existing audio tracks
     if (this.videoEdit.getAudioTracksEdit().length !== 0) return ''
 
     return getAudioTracksUnavailability({
