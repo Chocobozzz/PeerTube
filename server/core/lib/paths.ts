@@ -25,7 +25,7 @@ export function generateHLSVideoFilename (resolution: number, uuid = buildUUID()
   return `${uuid}-${resolution}-fragmented.mp4`
 }
 
-export function generateHLSAudioTrackFilename (uuid = buildUUID()) {
+export function generateHLSAudioTrackFilename (uuid: string) {
   return `${uuid}-audio-fragmented.mp4`
 }
 

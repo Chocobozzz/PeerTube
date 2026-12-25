@@ -632,7 +632,7 @@ export class VideoRedundancyModel extends SequelizeModel<VideoRedundancyModel> {
     const streamingPlaylistsRedundancies: RedundancyInformation[] = []
 
     for (const playlist of video.VideoStreamingPlaylists) {
-      const size = playlist.VideoFiles.reduce((a, b) => a + b.size, audioTracksSizeByPlaylist.get(playlist.id) ?? 0)
+      const size = playlist.VideoFiles.reduce((a, b) => a + b.size, audioTracksSizeByPlaylist.get(playlist.id))
 
       for (const redundancy of playlist.RedundancyVideos) {
         streamingPlaylistsRedundancies.push({

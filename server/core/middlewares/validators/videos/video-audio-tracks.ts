@@ -67,8 +67,7 @@ export const listVideoAudioTracksValidator = [
   isValidVideoPasswordHeader(),
 
   async (req: express.Request, res: express.Response, next: express.NextFunction) => {
-    if (areValidationErrors(req, res)) return
-    if (!await doesVideoExist(req.params.videoId, res, 'full')) return
+    if (!await checkRequestedVideo(req, res)) return
     if (!await checkCanSeeVideo({ req, res, video: res.locals.videoFull, paramId: req.params.videoId })) return
 
     return next()
@@ -81,8 +80,7 @@ export const deleteVideoAudioTrackValidator = [
   isValidAudioTrackLanguageParam(),
 
   async (req: express.Request, res: express.Response, next: express.NextFunction) => {
-    if (areValidationErrors(req, res)) return
-    if (!await doesVideoExist(req.params.videoId, res, 'full')) return
+    if (!await checkRequestedVideo(req, res)) return
     if (!await checkCanManageAudioTracks(req, res)) return
     if (!await doesVideoAudioTrackExist(res.locals.videoFull, req.params.audioTrackLanguage, res)) return
 
@@ -93,6 +91,12 @@ export const deleteVideoAudioTrackValidator = [
 // ---------------------------------------------------------------------------
 // Private
 // ---------------------------------------------------------------------------
+
+async function checkRequestedVideo (req: express.Request, res: express.Response) {
+  if (areValidationErrors(req, res)) return false
+
+  return doesVideoExist(req.params.videoId, res, 'full')
+}
 
 function checkCanManageAudioTracks (req: express.Request, res: express.Response) {
   return checkCanManageVideo({

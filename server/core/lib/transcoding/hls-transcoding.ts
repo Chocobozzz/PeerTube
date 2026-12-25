@@ -1,6 +1,7 @@
 import { pick } from '@peertube/peertube-core-utils'
 import { canCopyForHLS, getVideoStreamDuration, HLSFromTSTranscodeOptions, HLSTranscodeOptions } from '@peertube/peertube-ffmpeg'
 import { FileStorage, VideoResolution } from '@peertube/peertube-models'
+import { buildUUID } from '@peertube/peertube-node-utils'
 import { retryTransactionWrapper, runTransaction } from '@server/helpers/database-utils.js'
 import { deleteFileAndCatch } from '@server/helpers/fs.js'
 import { createTorrentForFileFromPath } from '@server/lib/webtorrent.js'
@@ -148,7 +149,7 @@ export async function transcodeHLSAudioTrack (options: {
 }): Promise<HLSOutputPaths> {
   const { inputPath, duration, job, abortSignal } = options
 
-  const audioFilename = generateHLSAudioTrackFilename()
+  const audioFilename = generateHLSAudioTrackFilename(buildUUID())
   const outputPaths = await buildHLSOutputPaths(audioFilename, 'hls')
 
   try {

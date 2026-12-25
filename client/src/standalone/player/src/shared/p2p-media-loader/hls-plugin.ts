@@ -435,7 +435,7 @@ export class Html5Hlsjs {
           if (this.audioMode) return
           this.audioMode = true
 
-          this.updateToAudioOrVideo({ source: this.currentAudioTrack.url })
+          this.updateToAudioOrVideo({ source: this.currentAudioTrack.url, autoplay: true })
         }
       })
     }
@@ -477,7 +477,7 @@ export class Html5Hlsjs {
   private manuallySelectVideoLevel (index: number) {
     if (this.audioMode) {
       this.audioMode = false
-      this.updateToAudioOrVideo({ source: this.source.src, startLevel: index })
+      this.updateToAudioOrVideo({ source: this.source.src, startLevel: index, autoplay: true })
       return
     }
 
@@ -710,9 +710,9 @@ export class Html5Hlsjs {
   private updateToAudioOrVideo (options: {
     source: string
     startLevel?: number
-    autoplay?: boolean // default true
+    autoplay: boolean
   }) {
-    const { source, startLevel, autoplay = true } = options
+    const { source, startLevel, autoplay } = options
 
     this.player.addClass('vjs-updating-resolution')
 
