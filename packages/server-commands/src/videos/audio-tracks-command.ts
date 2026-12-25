@@ -9,10 +9,10 @@ export class AudioTracksCommand extends AbstractCommand {
       videoId: string | number
       language: string
       label?: string
-      fixture?: string
+      fixture: string
     }
   ) {
-    const { videoId, language, fixture = 'sample.ogg' } = options
+    const { videoId, language, fixture } = options
 
     return this.putUploadRequest({
       ...options,

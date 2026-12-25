@@ -584,7 +584,7 @@ describe('Test videos redundancy', function () {
     it('Should remove the outdated redundancy when the origin adds an audio track', async function () {
       this.timeout(80000)
 
-      await servers[1].audioTracks.add({ videoId: video1Server2.uuid, language: 'fr' })
+      await servers[1].audioTracks.add({ videoId: video1Server2.uuid, language: 'fr', fixture: 'sample.ogg' })
       await waitJobs(servers)
 
       await check0PlaylistRedundancies()

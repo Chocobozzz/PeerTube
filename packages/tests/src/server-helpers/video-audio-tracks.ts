@@ -72,7 +72,7 @@ describe('Test video audio tracks helpers', function () {
   describe('Remote audio tracks', function () {
     const base = 'https://example.com/static/streaming-playlists/hls/'
 
-    function buildTrack (identifier: any, name: any = 'My label') {
+    function buildTrack (identifier: any, name: any) {
       return {
         identifier,
         name,
@@ -95,7 +95,7 @@ describe('Test video audio tracks helpers', function () {
     })
 
     it('Should keep valid audio tracks', function () {
-      expect(sanitize([ buildTrack('fr'), buildTrack('de') ])).to.deep.equal([ buildTrack('fr'), buildTrack('de') ])
+      expect(sanitize([ buildTrack('fr', 'My label'), buildTrack('de', 'My label') ])).to.deep.equal([ buildTrack('fr', 'My label'), buildTrack('de', 'My label') ])
     })
 
     it('Should accept videos of instances that do not send audio tracks', function () {
@@ -109,17 +109,17 @@ describe('Test video audio tracks helpers', function () {
         null,
         'fr',
         {},
-        buildTrack('unknown'),
-        buildTrack({ fr: 'fr' }),
+        buildTrack('unknown', 'My label'),
+        buildTrack({ fr: 'fr' }, 'My label'),
         buildTrack('de', null),
         buildTrack('de', 'my\nlabel')
       ]
 
-      expect(sanitize([ ...invalidTracks, buildTrack('fr') ])).to.deep.equal([ buildTrack('fr') ])
+      expect(sanitize([ ...invalidTracks, buildTrack('fr', 'My label') ])).to.deep.equal([ buildTrack('fr', 'My label') ])
     })
 
     it('Should ignore audio tracks without a valid file and a valid playlist', function () {
-      const [ file, playlist ] = buildTrack('fr').url
+      const [ file, playlist ] = buildTrack('fr', 'My label').url
 
       const invalidUrls = [
         undefined,
@@ -137,7 +137,7 @@ describe('Test video audio tracks helpers', function () {
       ]
 
       for (const url of invalidUrls) {
-        expect(sanitize([ { ...buildTrack('fr'), url } ]), JSON.stringify(url)).to.deep.equal([])
+        expect(sanitize([ { ...buildTrack('fr', 'My label'), url } ]), JSON.stringify(url)).to.deep.equal([])
       }
     })
 
@@ -149,7 +149,7 @@ describe('Test video audio tracks helpers', function () {
       const [ audioTrack ] = sanitize([ buildTrack('fr', 'a'.repeat(200)) ])
       expect(audioTrack.name).to.have.lengthOf(50)
 
-      const tooManyTracks = [ ...new Array(100).fill(null), buildTrack('fr') ]
+      const tooManyTracks = [ ...new Array(100).fill(null), buildTrack('fr', 'My label') ]
       expect(sanitize(tooManyTracks)).to.deep.equal([])
     })
   })

@@ -218,7 +218,7 @@ describe('Test plugin action hooks', function () {
     })
 
     it('Should run action:api.video-audio-track.created', async function () {
-      await servers[0].audioTracks.add({ videoId: audioTrackVideoUUID, language: 'de' })
+      await servers[0].audioTracks.add({ videoId: audioTrackVideoUUID, language: 'de', fixture: 'sample.ogg' })
 
       await checkHook('action:api.video-audio-track.created')
       await waitJobs(servers)

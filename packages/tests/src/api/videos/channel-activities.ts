@@ -262,7 +262,7 @@ describe('Test channel activities', function () {
         expect(a.video.uuid).to.equal(uuid)
       }
 
-      checkActivity(await getActivityAfterAction(() => server.audioTracks.add({ videoId: uuid, language: 'fr' })))
+      checkActivity(await getActivityAfterAction(() => server.audioTracks.add({ videoId: uuid, language: 'fr', fixture: 'sample.ogg' })))
       await waitJobs([ server ])
 
       const deletion = await getActivityAfterAction(() => {

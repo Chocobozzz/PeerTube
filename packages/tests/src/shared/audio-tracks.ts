@@ -11,7 +11,15 @@ import {
   VideoStreamingPlaylist
 } from '@peertube/peertube-models'
 import { generateP2PMediaLoaderHash } from '@peertube/peertube-node-utils'
-import { makeRawRequest, PeerTubeServer } from '@peertube/peertube-server-commands'
+import {
+  createMultipleServers,
+  doubleFollow,
+  makeRawRequest,
+  PeerTubeServer,
+  setAccessTokensToServers,
+  setDefaultVideoChannel,
+  waitJobs
+} from '@peertube/peertube-server-commands'
 import { expect } from 'chai'
 import { execFile } from 'child_process'
 import { basename, dirname } from 'path'
@@ -24,6 +32,42 @@ import { checkTrackerInfohash } from './tracker.js'
 const execFilePromise = promisify(execFile)
 
 type ExpectedAudioTrack = { language: string, label: string }
+
+export async function createAudioTrackServers () {
+  const servers = await createMultipleServers(2)
+
+  await setAccessTokensToServers(servers)
+  await setDefaultVideoChannel(servers)
+  await doubleFollow(servers[0], servers[1])
+
+  await servers[0].config.enableMinimumTranscoding({ splitAudioAndVideo: true })
+
+  return servers
+}
+
+export async function uploadVideoForTracks (
+  servers: PeerTubeServer[],
+  options?: { fixture?: string, privacy?: typeof VideoPrivacy.PRIVATE }
+) {
+  const { uuid } = await servers[0].videos.upload({ attributes: { name: 'video', language: undefined, ...options } })
+  await waitJobs(servers)
+
+  return uuid
+}
+
+export async function addAudioTrack (
+  servers: PeerTubeServer[],
+  options: { videoId: string, language: string, label?: string, fixture: string, token?: string }
+) {
+  await servers[0].audioTracks.add(options)
+  await waitJobs(servers)
+}
+
+export async function listAudioTracks (servers: PeerTubeServer[], videoId: string) {
+  const { data } = await servers[0].audioTracks.list({ videoId, token: servers[0].accessToken })
+
+  return data
+}
 
 export async function completeCheckAudioTracks (options: {
   servers: PeerTubeServer[]

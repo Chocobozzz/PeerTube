@@ -440,7 +440,7 @@ describe('Test audit log coverage', function () {
 
       const startDate = new Date()
 
-      await server.audioTracks.add({ videoId: uuid, language: 'fr', label: 'Audit track' })
+      await server.audioTracks.add({ videoId: uuid, language: 'fr', label: 'Audit track', fixture: 'sample.ogg' })
       await waitJobs(servers)
       await server.audioTracks.delete({ videoId: uuid, language: 'fr' })
 

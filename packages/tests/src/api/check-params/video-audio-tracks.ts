@@ -66,7 +66,14 @@ describe('Test video audio tracks API validator', function () {
       file?: string
       expectedStatus: HttpStatusCodeType
     }) {
-      const { videoId = video.uuid, language = 'fr', label, file = 'sample.ogg', token = server.accessToken, expectedStatus } = options
+      const { videoId, language, label, file, token, expectedStatus } = {
+        videoId: video.uuid,
+        language: 'fr',
+        file: 'sample.ogg',
+        token: server.accessToken,
+
+        ...options
+      }
 
       return makeUploadRequest({
         method: 'PUT',
@@ -321,7 +328,13 @@ describe('Test video audio tracks API validator', function () {
       token?: string
       expectedStatus: HttpStatusCodeType
     }) {
-      const { videoId = video.uuid, language = 'fr', token = server.accessToken, expectedStatus } = options
+      const { videoId, language, token, expectedStatus } = {
+        videoId: video.uuid,
+        language: 'fr',
+        token: server.accessToken,
+
+        ...options
+      }
 
       return makeDeleteRequest({
         url: server.url,
