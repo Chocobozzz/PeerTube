@@ -8,10 +8,14 @@ import {
   isVideoAudioTrackLabelValid,
   isVideoAudioTrackLanguageValid
 } from '@peertube/peertube-server/core/helpers/custom-validators/video-audio-tracks.js'
-import { loadLanguages } from '@peertube/peertube-server/core/initializers/constants.js'
+import { loadLanguages, VIDEO_LANGUAGES } from '@peertube/peertube-server/core/initializers/constants.js'
 import { expect } from 'chai'
 
 describe('Test video audio tracks helpers', function () {
+  before(async function () {
+    await loadLanguages()
+  })
+
   describe('P2P', function () {
     const videoUUID = buildUUID()
     const trackUUID = buildUUID()
@@ -44,10 +48,6 @@ describe('Test video audio tracks helpers', function () {
   })
 
   describe('Validators', function () {
-    before(async function () {
-      await loadLanguages()
-    })
-
     it('Should check the label', function () {
       for (const label of [ 'a', 'Deutsch', 'Audiodescription "FR"', '日本語', 'a'.repeat(50) ]) {
         expect(isVideoAudioTrackLabelValid(label), label).to.be.true
@@ -89,10 +89,6 @@ describe('Test video audio tracks helpers', function () {
 
       return video.audioTrack
     }
-
-    before(async function () {
-      await loadLanguages()
-    })
 
     it('Should keep valid audio tracks', function () {
       expect(sanitize([ buildTrack('fr', 'My label'), buildTrack('de', 'My label') ])).to.deep.equal([ buildTrack('fr', 'My label'), buildTrack('de', 'My label') ])
@@ -152,5 +148,11 @@ describe('Test video audio tracks helpers', function () {
       const tooManyTracks = [ ...new Array(100).fill(null), buildTrack('fr', 'My label') ]
       expect(sanitize(tooManyTracks)).to.deep.equal([])
     })
+  })
+
+  after(function () {
+    for (const language of Object.keys(VIDEO_LANGUAGES)) {
+      delete VIDEO_LANGUAGES[language]
+    }
   })
 })
