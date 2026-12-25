@@ -23,9 +23,7 @@ describe('Test video audio tracks', function () {
   before(async function () {
     this.timeout(120000)
 
-    servers = await createAudioTrackServers()
-
-    userToken = await servers[0].users.generateUserAndToken('user1')
+    ;({ servers, userToken } = await createAudioTrackServers())
   })
 
   function runSuite (getObjectStorageBaseUrl: () => string | undefined) {

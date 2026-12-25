@@ -15,7 +15,7 @@ describe('Test video audio tracks quota', function () {
   before(async function () {
     this.timeout(120000)
 
-    servers = await createAudioTrackServers()
+    ;({ servers } = await createAudioTrackServers())
   })
 
   describe('Quota and storage', function () {

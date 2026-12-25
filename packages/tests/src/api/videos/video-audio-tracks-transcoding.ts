@@ -26,9 +26,7 @@ describe('Test video audio tracks transcoding', function () {
   before(async function () {
     this.timeout(120000)
 
-    servers = await createAudioTrackServers()
-
-    userToken = await servers[0].users.generateUserAndToken('user1')
+    ;({ servers, userToken } = await createAudioTrackServers())
   })
 
   describe('Transcoding', function () {
@@ -36,8 +34,6 @@ describe('Test video audio tracks transcoding', function () {
 
     before(async function () {
       this.timeout(120000)
-
-      await servers[0].config.enableMinimumTranscoding({ splitAudioAndVideo: true })
 
       videoUUID = await uploadVideoForTracks(servers)
     })

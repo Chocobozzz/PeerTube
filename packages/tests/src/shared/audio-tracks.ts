@@ -42,7 +42,9 @@ export async function createAudioTrackServers () {
 
   await servers[0].config.enableMinimumTranscoding({ splitAudioAndVideo: true })
 
-  return servers
+  const userToken = await servers[0].users.generateUserAndToken('user1')
+
+  return { servers, userToken }
 }
 
 export async function uploadVideoForTracks (
