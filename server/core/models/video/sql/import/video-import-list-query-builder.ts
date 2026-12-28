@@ -1,7 +1,8 @@
 import { buildLikeSearch } from '@server/models/shared/query.js'
 import { VideoChannelCollaboratorState, VideoImportStateType } from '@peertube/peertube-models'
 import { AbstractListQuery, AbstractListQueryOptions } from '@server/models/shared/abstract-list-query.js'
-import { getAvatarsJoin, getChannelJoin } from '@server/models/shared/sql/actor-helpers.js'
+import { getAvatarsJSONJoin, getChannelJoin } from '@server/models/shared/sql/actor-helpers.js'
+import { getThumbnailsJSONJoin } from '@server/models/shared/sql/thumbnail-helpers.js'
 import { Sequelize } from 'sequelize'
 import { VideoImportTableAttributes } from './video-import-table-attributes.js'
 
@@ -153,7 +154,12 @@ export class VideoImportListQueryBuilder extends AbstractListQuery {
   private buildThumbnailJoin () {
     if (this.builtThumbnailJoin) return
 
-    this.join += ' LEFT JOIN "thumbnail" "Video->Thumbnails" ON "Video->Thumbnails"."videoId" = "Video.id" '
+    this.join += getThumbnailsJSONJoin({
+      attributes: this.tableAttributes.getThumbnailAttributesJSON(),
+      base: 'Video->',
+      on: '"VideoImportModel"."Video.id"',
+      type: 'video'
+    })
 
     this.builtThumbnailJoin = true
   }
@@ -161,8 +167,10 @@ export class VideoImportListQueryBuilder extends AbstractListQuery {
   private buildTagJoin () {
     if (this.builtTagJoin) return
 
-    this.join += ' LEFT JOIN "videoTag" ON "videoTag"."videoId" = "Video.id" ' +
-      'LEFT JOIN "tag" "Video->Tags" ON "Video->Tags"."id" = "videoTag"."tagId" '
+    this.join += 'LEFT JOIN LATERAL (' +
+      `SELECT COALESCE(json_agg(jsonb_build_object(${this.tableAttributes.getVideoTagAttributesJSON()})), '[]'::json) AS "Tags" ` +
+      'FROM "tag" WHERE "id" IN (SELECT "tagId" FROM "videoTag" WHERE "videoId" = "VideoImportModel"."Video.id")' +
+      ') AS "Video->TagsJSON" ON TRUE '
 
     this.builtTagJoin = true
   }
@@ -170,7 +178,11 @@ export class VideoImportListQueryBuilder extends AbstractListQuery {
   private buildAccountAvatarsJoin () {
     if (this.builtAccountAvatarJoin) return
 
-    this.join += getAvatarsJoin({ base: 'Video->VideoChannel->Account->Actor->', on: '"Video.VideoChannel.Account.Actor.id"' })
+    this.join += getAvatarsJSONJoin({
+      attributes: this.tableAttributes.getAvatarAttributesJSON(),
+      base: 'Video->VideoChannel->Account->Actor->',
+      on: '"VideoImportModel"."Video.VideoChannel.Account.Actor.id"'
+    })
 
     this.builtAccountAvatarJoin = true
   }
@@ -178,7 +190,11 @@ export class VideoImportListQueryBuilder extends AbstractListQuery {
   private buildChannelAvatarsJoin () {
     if (this.builtChannelAvatarJoin) return
 
-    this.join += getAvatarsJoin({ base: 'Video->VideoChannel->Actor->', on: '"Video.VideoChannel.Actor.id"' })
+    this.join += getAvatarsJSONJoin({
+      attributes: this.tableAttributes.getAvatarAttributesJSON(),
+      base: 'Video->VideoChannel->Actor->',
+      on: '"VideoImportModel"."Video.VideoChannel.Actor.id"'
+    })
 
     this.builtChannelAvatarJoin = true
   }

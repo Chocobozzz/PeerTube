@@ -14,7 +14,7 @@ import { generateImageFilename } from '@server/helpers/image-utils.js'
 import { activityPubCollectionPagination } from '@server/lib/activitypub/collection.js'
 import { InternalEventEmitter } from '@server/lib/internal-event-emitter.js'
 import { MAccountId, MChannelId, MVideoPlaylistElement } from '@server/types/models/index.js'
-import { FindOptions, Op, QueryTypes, Transaction, literal } from 'sequelize'
+import { Op, QueryTypes, Transaction } from 'sequelize'
 import {
   AfterCreate,
   AfterDestroy,
@@ -28,7 +28,6 @@ import {
   ForeignKey,
   HasMany,
   Is,
-  Scopes,
   Table,
   UpdatedAt
 } from 'sequelize-typescript'
@@ -49,15 +48,13 @@ import {
 import { MThumbnail } from '../../types/models/video/thumbnail.js'
 import {
   MVideoPlaylistAP,
-  MVideoPlaylistAccountThumbnail,
   MVideoPlaylistFormattable,
   MVideoPlaylistFull,
   MVideoPlaylistFullSummary,
-  MVideoPlaylistSummaryWithElements,
   MVideoPlaylistThumbnail,
   type MVideoPlaylist
 } from '../../types/models/video/video-playlist.js'
-import { AccountModel, ScopeNames as AccountScopeNames } from '../account/account.js'
+import { AccountModel } from '../account/account.js'
 import { ActorModel } from '../actor/actor.js'
 import {
   SequelizeModel,
@@ -71,75 +68,11 @@ import {
 } from '../shared/index.js'
 import { getNextPositionOf, increasePositionOf, reassignPositionOf } from '../shared/position.js'
 import { ListVideoPlaylistsOptions, VideoPlaylistListQueryBuilder } from './sql/playlist/video-playlist-list-query-builder.js'
+import { VideoPlaylistLoadQueryBuilder } from './sql/playlist/video-playlist-load-query-builder.js'
 import { ThumbnailModel } from './thumbnail.js'
-import { VideoChannelCollaboratorModel } from './video-channel-collaborator.js'
-import { VideoChannelModel, ScopeNames as VideoChannelScopeNames } from './video-channel.js'
+import { VideoChannelModel } from './video-channel.js'
 import { VideoPlaylistElementModel } from './video-playlist-element.js'
 
-enum ScopeNames {
-  WITH_VIDEOS_LENGTH = 'WITH_VIDEOS_LENGTH',
-  WITH_ACCOUNT_AND_CHANNEL_SUMMARY = 'WITH_ACCOUNT_AND_CHANNEL_SUMMARY',
-  WITH_ACCOUNT = 'WITH_ACCOUNT',
-  WITH_THUMBNAIL = 'WITH_THUMBNAIL',
-  WITH_ACCOUNT_AND_CHANNEL = 'WITH_ACCOUNT_AND_CHANNEL'
-}
-
-function getVideoLengthSelect () {
-  return 'SELECT COUNT("id") FROM "videoPlaylistElement" WHERE "videoPlaylistId" = "VideoPlaylistModel"."id"'
-}
-
-@Scopes(() => ({
-  [ScopeNames.WITH_THUMBNAIL]: {
-    include: [
-      {
-        model: ThumbnailModel,
-        required: false
-      }
-    ]
-  },
-  [ScopeNames.WITH_VIDEOS_LENGTH]: {
-    attributes: {
-      include: [
-        [
-          literal(`(${getVideoLengthSelect()})`),
-          'videosLength'
-        ]
-      ]
-    }
-  } as FindOptions,
-  [ScopeNames.WITH_ACCOUNT]: {
-    include: [
-      {
-        model: AccountModel,
-        required: true
-      }
-    ]
-  },
-  [ScopeNames.WITH_ACCOUNT_AND_CHANNEL_SUMMARY]: {
-    include: [
-      {
-        model: AccountModel.scope(AccountScopeNames.SUMMARY),
-        required: true
-      },
-      {
-        model: VideoChannelModel.scope(VideoChannelScopeNames.SUMMARY),
-        required: false
-      }
-    ]
-  },
-  [ScopeNames.WITH_ACCOUNT_AND_CHANNEL]: {
-    include: [
-      {
-        model: AccountModel,
-        required: true
-      },
-      {
-        model: VideoChannelModel,
-        required: false
-      }
-    ]
-  }
-}))
 @Table({
   tableName: 'videoPlaylist',
   indexes: [
@@ -346,71 +279,21 @@ export class VideoPlaylistModel extends SequelizeModel<VideoPlaylistModel> {
     }))
   }
 
-  static async listPlaylistSummariesOf (accountId: number, videoIds: number[]): Promise<MVideoPlaylistSummaryWithElements[]> {
-    const elementsInclude = {
-      attributes: [ 'id', 'videoId', 'startTimestamp', 'stopTimestamp' ],
-      model: VideoPlaylistElementModel.unscoped(),
-      where: {
-        videoId: {
-          [Op.in]: videoIds
-        }
-      },
-      required: true
-    }
-
-    const attributes = [ 'id', 'name', 'uuid' ]
-
-    const owned = await VideoPlaylistModel.findAll({
-      attributes,
-      where: { ownerAccountId: accountId },
-      include: [ elementsInclude ]
-    })
-
-    const collaborations = await VideoPlaylistModel.findAll({
-      attributes,
-      include: [
-        elementsInclude,
-
-        {
-          model: VideoChannelModel.unscoped(),
-          required: true,
-          include: [
-            {
-              model: VideoChannelCollaboratorModel.unscoped(),
-              required: true,
-              where: {
-                accountId
-              }
-            }
-          ]
-        }
-      ]
-    })
-
-    return [ ...owned, ...collaborations ]
-  }
-
   static listPlaylistForExport (accountId: number): Promise<MVideoPlaylistFull[]> {
-    return VideoPlaylistModel
-      .scope([ ScopeNames.WITH_ACCOUNT_AND_CHANNEL, ScopeNames.WITH_VIDEOS_LENGTH, ScopeNames.WITH_THUMBNAIL ])
-      .findAll({
-        where: {
-          ownerAccountId: accountId
-        },
-        limit: USER_EXPORT_MAX_ITEMS
-      })
+    return new VideoPlaylistLoadQueryBuilder(this.sequelize).queryAll({
+      ownerAccountId: accountId,
+      fetchType: 'full',
+      limit: USER_EXPORT_MAX_ITEMS
+    })
   }
 
   static listPlaylistOfChannel (channelId: number, transaction: Transaction): Promise<MVideoPlaylistFull[]> {
-    return VideoPlaylistModel
-      .scope([ ScopeNames.WITH_ACCOUNT_AND_CHANNEL, ScopeNames.WITH_VIDEOS_LENGTH, ScopeNames.WITH_THUMBNAIL ])
-      .findAll({
-        where: {
-          videoChannelId: channelId
-        },
-        limit: 150,
-        transaction
-      })
+    return new VideoPlaylistLoadQueryBuilder(this.sequelize).queryAll({
+      videoChannelId: channelId,
+      fetchType: 'full',
+      limit: 150,
+      transaction
+    })
   }
 
   static async listLocalIds (): Promise<number[]> {
@@ -487,29 +370,21 @@ export class VideoPlaylistModel extends SequelizeModel<VideoPlaylistModel> {
   }
 
   static loadWithAccountAndChannelSummary (id: number | string, transaction: Transaction): Promise<MVideoPlaylistFullSummary> {
-    const where = buildWhereIdOrUUID(id)
+    return new VideoPlaylistLoadQueryBuilder(this.sequelize).queryOne({
+      ...buildWhereIdOrUUID(id),
 
-    const query = {
-      where,
+      fetchType: 'summary',
       transaction
-    }
-
-    return VideoPlaylistModel
-      .scope([ ScopeNames.WITH_ACCOUNT_AND_CHANNEL_SUMMARY, ScopeNames.WITH_VIDEOS_LENGTH, ScopeNames.WITH_THUMBNAIL ])
-      .findOne(query)
+    })
   }
 
   static loadWithAccountAndChannel (id: number | string, transaction: Transaction): Promise<MVideoPlaylistFull> {
-    const where = buildWhereIdOrUUID(id)
+    return new VideoPlaylistLoadQueryBuilder(this.sequelize).queryOne({
+      ...buildWhereIdOrUUID(id),
 
-    const query = {
-      where,
+      fetchType: 'full',
       transaction
-    }
-
-    return VideoPlaylistModel
-      .scope([ ScopeNames.WITH_ACCOUNT_AND_CHANNEL, ScopeNames.WITH_VIDEOS_LENGTH, ScopeNames.WITH_THUMBNAIL ])
-      .findOne(query)
+    })
   }
 
   static loadByUrl (url: string): Promise<MVideoPlaylist> {
@@ -522,39 +397,16 @@ export class VideoPlaylistModel extends SequelizeModel<VideoPlaylistModel> {
     return VideoPlaylistModel.findOne(query)
   }
 
-  static loadByUrlAndPopulateAccount (url: string): Promise<MVideoPlaylistAccountThumbnail> {
-    const query = {
-      where: {
-        url
-      }
-    }
-
-    return VideoPlaylistModel.scope([ ScopeNames.WITH_ACCOUNT, ScopeNames.WITH_THUMBNAIL ]).findOne(query)
-  }
-
   static loadByUrlWithAccountAndChannelSummary (url: string): Promise<MVideoPlaylistFullSummary> {
-    const query = {
-      where: {
-        url
-      }
-    }
-
-    return VideoPlaylistModel
-      .scope([ ScopeNames.WITH_ACCOUNT_AND_CHANNEL_SUMMARY, ScopeNames.WITH_VIDEOS_LENGTH, ScopeNames.WITH_THUMBNAIL ])
-      .findOne(query)
+    return new VideoPlaylistLoadQueryBuilder(this.sequelize).queryOne({ url, fetchType: 'summary' })
   }
 
   static loadWatchLaterOf (account: MAccountId): Promise<MVideoPlaylistFull> {
-    const query = {
-      where: {
-        type: VideoPlaylistType.WATCH_LATER,
-        ownerAccountId: account.id
-      }
-    }
-
-    return VideoPlaylistModel
-      .scope([ ScopeNames.WITH_ACCOUNT_AND_CHANNEL, ScopeNames.WITH_VIDEOS_LENGTH, ScopeNames.WITH_THUMBNAIL ])
-      .findOne(query)
+    return new VideoPlaylistLoadQueryBuilder(this.sequelize).queryOne({
+      type: VideoPlaylistType.WATCH_LATER,
+      ownerAccountId: account.id,
+      fetchType: 'full'
+    })
   }
 
   static loadRegularByAccountAndName (account: MAccountId, name: string): Promise<MVideoPlaylist> {

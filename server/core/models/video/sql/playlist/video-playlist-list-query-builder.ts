@@ -1,7 +1,9 @@
-import { ActorImageType, VideoChannelCollaboratorState, VideoPlaylistPrivacy, VideoPlaylistType_Type } from '@peertube/peertube-models'
+import { VideoChannelCollaboratorState, VideoPlaylistPrivacy, VideoPlaylistType_Type } from '@peertube/peertube-models'
 import { WEBSERVER } from '@server/initializers/constants.js'
 import { AbstractListQuery, AbstractListQueryOptions } from '@server/models/shared/abstract-list-query.js'
+import { getAvatarsJSONJoin } from '@server/models/shared/sql/actor-helpers.js'
 import { buildBlockedAccountSQL } from '@server/models/shared/sql/common-helpers.js'
+import { getThumbnailsJSONJoin } from '@server/models/shared/sql/thumbnail-helpers.js'
 import { buildServerIdsFollowedBy, getPlaylistSort } from '@server/models/shared/index.js'
 import { buildLikeSearch, canUseLikeSearch, truncateSearch } from '@server/models/shared/query.js'
 import { Sequelize } from 'sequelize'
@@ -211,9 +213,11 @@ export class VideoPlaylistListQueryBuilder extends AbstractListQuery {
   private buildAccountAvatarsJoin () {
     if (this.builtAccountAvatarJoin) return
 
-    this.join += `LEFT JOIN "actorImage" "OwnerAccount->Actor->Avatars" ` +
-      `ON "OwnerAccount->Actor->Avatars"."actorId" = "VideoPlaylistModel"."OwnerAccount.Actor.id" ` +
-      `AND "OwnerAccount->Actor->Avatars"."type" = ${ActorImageType.AVATAR} `
+    this.join += getAvatarsJSONJoin({
+      attributes: this.tableAttributes.getAvatarAttributesJSON(),
+      base: 'OwnerAccount->Actor->',
+      on: '"VideoPlaylistModel"."OwnerAccount.Actor.id"'
+    })
 
     this.builtAccountAvatarJoin = true
   }
@@ -221,9 +225,11 @@ export class VideoPlaylistListQueryBuilder extends AbstractListQuery {
   private buildChannelAvatarsJoin () {
     if (this.builtChannelAvatarJoin) return
 
-    this.join += `LEFT JOIN "actorImage" "VideoChannel->Actor->Avatars" ` +
-      `ON "VideoChannel->Actor->Avatars"."actorId" = "VideoPlaylistModel"."VideoChannel.Actor.id" ` +
-      `AND "VideoChannel->Actor->Avatars"."type" = ${ActorImageType.AVATAR} `
+    this.join += getAvatarsJSONJoin({
+      attributes: this.tableAttributes.getAvatarAttributesJSON(),
+      base: 'VideoChannel->Actor->',
+      on: '"VideoPlaylistModel"."VideoChannel.Actor.id"'
+    })
 
     this.builtChannelAvatarJoin = true
   }
@@ -231,7 +237,11 @@ export class VideoPlaylistListQueryBuilder extends AbstractListQuery {
   private buildThumbnailJoin () {
     if (this.builtThumbnailJoin) return
 
-    this.join += ' LEFT JOIN "thumbnail" "Thumbnails" ON "Thumbnails"."videoPlaylistId" = "VideoPlaylistModel"."id" '
+    this.join += getThumbnailsJSONJoin({
+      attributes: this.tableAttributes.getThumbnailAttributesJSON(),
+      on: '"VideoPlaylistModel"."id"',
+      type: 'playlist'
+    })
 
     this.builtThumbnailJoin = true
   }
@@ -273,16 +283,8 @@ export class VideoPlaylistListQueryBuilder extends AbstractListQuery {
       this.tableAttributes.getAccountActorAttributes(),
       this.tableAttributes.getAccountServerAttributes(),
 
-      this.getTotalVideosAttribute()
+      this.tableAttributes.getVideosLengthAttribute()
     ]
-  }
-
-  private getTotalVideosQuery () {
-    return `SELECT COUNT("id") FROM "videoPlaylistElement" WHERE "videoPlaylistId" = "VideoPlaylistModel"."id"`
-  }
-
-  private getTotalVideosAttribute () {
-    return `(${this.getTotalVideosQuery()}) AS "videosLength"`
   }
 
   protected getSort (sort: string) {

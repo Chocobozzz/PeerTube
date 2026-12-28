@@ -1,4 +1,4 @@
-import { forceNumber, pick } from '@peertube/peertube-core-utils'
+import { pick } from '@peertube/peertube-core-utils'
 import {
   ActivityTagObject,
   ActivityTombstoneObject,
@@ -14,7 +14,7 @@ import { sequelizeTypescript } from '@server/initializers/database.js'
 import { getLocalApproveReplyActivityPubUrl } from '@server/lib/activitypub/url.js'
 import { getServerActor } from '@server/models/application/application.js'
 import { MAccount, MAccountId, MUserAccountId } from '@server/types/models/index.js'
-import { Op, Order, QueryTypes, Sequelize, Transaction } from 'sequelize'
+import { Op, QueryTypes, Transaction } from 'sequelize'
 import {
   AfterCreate,
   AfterDestroy,
@@ -27,7 +27,6 @@ import {
   ForeignKey,
   HasMany,
   Is,
-  Scopes,
   Table,
   UpdatedAt
 } from 'sequelize-typescript'
@@ -53,68 +52,12 @@ import { ActorModel } from '../actor/actor.js'
 import { CommentAutomaticTagModel } from '../automatic-tag/comment-automatic-tag.js'
 import { buildLocalAccountIdsIn, buildSQLAttributes, SequelizeModel, throwIfNotValid } from '../shared/index.js'
 import { ListVideoCommentsOptions, VideoCommentListQueryBuilder } from './sql/comment/video-comment-list-query-builder.js'
+import { VideoCommentLoadQueryBuilder } from './sql/comment/video-comment-load-query-builder.js'
 import { VideoChannelModel } from './video-channel.js'
 import { VideoModel } from './video.js'
 
 const logger = createLogger()
 
-export enum ScopeNames {
-  WITH_ACCOUNT = 'WITH_ACCOUNT',
-  WITH_IN_REPLY_TO = 'WITH_IN_REPLY_TO',
-  WITH_VIDEO = 'WITH_VIDEO'
-}
-
-@Scopes(() => ({
-  [ScopeNames.WITH_ACCOUNT]: {
-    include: [
-      {
-        model: AccountModel
-      }
-    ]
-  },
-  [ScopeNames.WITH_IN_REPLY_TO]: {
-    include: [
-      {
-        model: VideoCommentModel,
-        as: 'InReplyToVideoComment'
-      }
-    ]
-  },
-  [ScopeNames.WITH_VIDEO]: {
-    include: [
-      {
-        model: VideoModel,
-        required: true,
-        include: [
-          {
-            model: VideoChannelModel.unscoped(),
-            attributes: [ 'id', 'accountId' ],
-            required: true,
-            include: [
-              {
-                attributes: [ 'id', 'url' ],
-                model: ActorModel.unscoped(),
-                required: true
-              },
-              {
-                attributes: [ 'id' ],
-                model: AccountModel.unscoped(),
-                required: true,
-                include: [
-                  {
-                    attributes: [ 'id', 'url' ],
-                    model: ActorModel.unscoped(),
-                    required: true
-                  }
-                ]
-              }
-            ]
-          }
-        ]
-      }
-    ]
-  }
-}))
 @Table({
   tableName: 'videoComment',
   indexes: [
@@ -290,51 +233,31 @@ export class VideoCommentModel extends SequelizeModel<VideoCommentModel> {
   // ---------------------------------------------------------------------------
 
   static loadById (id: number, transaction?: Transaction): Promise<MComment> {
-    const query = {
-      where: {
-        id
-      },
-      transaction
-    }
-
-    return VideoCommentModel.findOne(query)
+    return new VideoCommentLoadQueryBuilder(VideoCommentModel.sequelize).queryOne({ id, transaction })
   }
 
   static loadByIdWithVideo (id: number, transaction?: Transaction): Promise<MCommentVideo> {
-    const query = {
-      where: {
-        id
-      },
-      transaction
-    }
-
-    return VideoCommentModel.scope([ ScopeNames.WITH_VIDEO ]).findOne(query)
+    return new VideoCommentLoadQueryBuilder(VideoCommentModel.sequelize).queryOne({ id, includeVideo: true, transaction })
   }
 
   static loadByIdAndPopulateVideoAndAccountAndReply (id: number, transaction?: Transaction): Promise<MCommentOwnerVideoReply> {
-    const query = {
-      where: {
-        id
-      },
+    return new VideoCommentLoadQueryBuilder(VideoCommentModel.sequelize).queryOne({
+      id,
+      includeAccount: true,
+      includeVideo: true,
+      includeInReplyTo: true,
       transaction
-    }
-
-    return VideoCommentModel
-      .scope([ ScopeNames.WITH_VIDEO, ScopeNames.WITH_ACCOUNT, ScopeNames.WITH_IN_REPLY_TO ])
-      .findOne(query)
+    })
   }
 
-  // ---------------------------------------------------------------------------
-
   static loadByUrlAndPopulateAccountAndVideoAndReply (url: string, transaction?: Transaction): Promise<MCommentOwnerVideoReply> {
-    const query = {
-      where: {
-        url
-      },
+    return new VideoCommentLoadQueryBuilder(VideoCommentModel.sequelize).queryOne({
+      url,
+      includeAccount: true,
+      includeVideo: true,
+      includeInReplyTo: true,
       transaction
-    }
-
-    return VideoCommentModel.scope([ ScopeNames.WITH_ACCOUNT, ScopeNames.WITH_VIDEO, ScopeNames.WITH_IN_REPLY_TO ]).findOne(query)
+    })
   }
 
   // ---------------------------------------------------------------------------
@@ -564,34 +487,14 @@ export class VideoCommentModel extends SequelizeModel<VideoCommentModel> {
   static listThreadParentComments (options: {
     comment: MCommentId
     transaction?: Transaction
-    order?: 'ASC' | 'DESC'
   }): Promise<MCommentOwner[]> {
-    const { comment, transaction, order = 'ASC' } = options
+    const { comment, transaction } = options
 
-    const query = {
-      order: [ [ 'createdAt', order ] ] as Order,
-      where: {
-        id: {
-          [Op.in]: Sequelize.literal(
-            '(' +
-              'WITH RECURSIVE children (id, "inReplyToCommentId") AS ( ' +
-              `SELECT id, "inReplyToCommentId" FROM "videoComment" WHERE id = ${forceNumber(comment.id)} ` +
-              'UNION ' +
-              'SELECT "parent"."id", "parent"."inReplyToCommentId" FROM "videoComment" "parent" ' +
-              'INNER JOIN "children" ON "children"."inReplyToCommentId" = "parent"."id"' +
-              ') ' +
-              'SELECT id FROM children' +
-              ')'
-          ),
-          [Op.ne]: comment.id
-        }
-      },
+    return new VideoCommentLoadQueryBuilder(VideoCommentModel.sequelize).queryAll({
+      parentsOfCommentId: comment.id,
+      includeAccount: true,
       transaction
-    }
-
-    return VideoCommentModel
-      .scope([ ScopeNames.WITH_ACCOUNT ])
-      .findAll(query)
+    })
   }
 
   static async listAndCountByVideoForAP (parameters: {

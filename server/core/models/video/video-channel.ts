@@ -12,7 +12,7 @@ import { CONFIG } from '@server/initializers/config.js'
 import { getLocalActorPlayerSettingsActivityPubUrl } from '@server/lib/activitypub/url.js'
 import { InternalEventEmitter } from '@server/lib/internal-event-emitter.js'
 import { MAccountIdHost } from '@server/types/models/index.js'
-import { FindOptions, Includeable, literal, Op, QueryTypes, Transaction, WhereOptions } from 'sequelize'
+import { literal, Op, QueryTypes, Transaction, WhereOptions } from 'sequelize'
 import {
   AfterCreate,
   AfterDestroy,
@@ -29,7 +29,6 @@ import {
   HasMany,
   HasOne,
   Is,
-  Scopes,
   Table,
   UpdatedAt
 } from 'sequelize-typescript'
@@ -51,10 +50,8 @@ import {
   MChannelSummaryFormattable,
   type MChannel
 } from '../../types/models/video/index.js'
-import { AccountModel, ScopeNames as AccountModelScopeNames } from '../account/account.js'
-import { ActorImageModel } from '../actor/actor-image.js'
-import { ActorModel, actorSummaryAttributes } from '../actor/actor.js'
-import { ServerModel, serverSummaryAttributes } from '../server/server.js'
+import { AccountModel } from '../account/account.js'
+import { ActorModel } from '../actor/actor.js'
 import { buildSQLAttributes, buildTrigramSearchIndex, SequelizeModel, setAsUpdated, throwIfNotValid } from '../shared/index.js'
 import { ListVideoChannelsOptions, VideoChannelListQueryBuilder } from './sql/channel/video-channel-list-query-builder.js'
 import { LoadVideoChannelOptions, VideoChannelLoadQueryBuilder } from './sql/channel/video-channel-load-query-builder.js'
@@ -62,17 +59,7 @@ import { VideoChannelCollaboratorModel } from './video-channel-collaborator.js'
 import { VideoPlaylistModel } from './video-playlist.js'
 import { VideoModel } from './video.js'
 
-const channelSummaryAttributes = [ 'id', 'name', 'description' ] as const satisfies (keyof AttributesOnly<AccountModel>)[]
-
-export enum ScopeNames {
-  SUMMARY = 'SUMMARY'
-}
-
-export type SummaryOptions = {
-  actorRequired?: boolean // Default: true
-  withAccount?: boolean // Default: false
-  withAccountBlockerIds?: number[]
-}
+export const channelSummaryAttributes = [ 'id', 'name', 'description' ] as const satisfies (keyof AttributesOnly<AccountModel>)[]
 
 @DefaultScope(() => ({
   include: [
@@ -81,46 +68,6 @@ export type SummaryOptions = {
       required: true
     }
   ]
-}))
-@Scopes(() => ({
-  [ScopeNames.SUMMARY]: (options: SummaryOptions = {}) => {
-    const include: Includeable[] = [
-      {
-        attributes: actorSummaryAttributes,
-        model: ActorModel.unscoped(),
-        required: options.actorRequired ?? true,
-        include: [
-          {
-            attributes: serverSummaryAttributes,
-            model: ServerModel.unscoped(),
-            required: false
-          },
-          {
-            model: ActorImageModel,
-            as: 'Avatars',
-            required: false
-          }
-        ]
-      }
-    ]
-
-    const base: FindOptions = {
-      attributes: channelSummaryAttributes
-    }
-
-    if (options.withAccount === true) {
-      include.push({
-        model: AccountModel.scope({
-          method: [ AccountModelScopeNames.SUMMARY, { withAccountBlockerIds: options.withAccountBlockerIds } ]
-        }),
-        required: true
-      })
-    }
-
-    base.include = include
-
-    return base
-  }
 }))
 @Table({
   tableName: 'videoChannel',

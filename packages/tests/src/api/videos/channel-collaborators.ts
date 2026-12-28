@@ -423,6 +423,29 @@ describe('Test channel collaborators', function () {
         }
       })
 
+      it('Should list playlists containing a video only for accepted collaborators', async function () {
+        const { id } = await servers[0].videos.get({ id: videoId })
+
+        const checkPlaylists = async (token: string, expected: string[]) => {
+          const result = await servers[0].playlists.videosExist({ videoIds: [ id ], token })
+
+          expect(result[id].map(p => p.playlistDisplayName)).to.have.members(expected)
+        }
+
+        for (const token of [ servers[0].accessToken, collaborator1, collaborator2 ]) {
+          await checkPlaylists(token, [ 'playlist2' ])
+        }
+
+        await checkPlaylists(external, [])
+
+        const channel = 'channel_collaboration1'
+        const { id: invitationId } = await servers[0].channelCollaborators.invite({ channel, target: 'external' })
+        await checkPlaylists(external, [])
+
+        await servers[0].channelCollaborators.reject({ channel, id: invitationId, token: external })
+        await checkPlaylists(external, [])
+      })
+
       it('Should list imports from collab channels', async function () {
         const { video: rootVideo } = await servers[0].videoImports.quickImport({
           name: 'root import',

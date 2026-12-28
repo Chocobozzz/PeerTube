@@ -90,21 +90,6 @@ export function getVideoSort (value: string, lastSort: OrderItem = [ 'id', 'ASC'
   return [ firstSort, lastSort ]
 }
 
-export function getBlacklistSort (value: string, lastSort: OrderItem = [ 'id', 'ASC' ]): OrderItem[] {
-  const { direction, field } = buildSortDirectionAndField(value)
-
-  const videoFields = new Set([ 'name', 'duration', 'views', 'likes', 'dislikes', 'uuid' ])
-
-  if (videoFields.has(field)) {
-    return [
-      [ literal(`"Video.${field}" ${direction}`) ],
-      lastSort
-    ] as OrderItem[]
-  }
-
-  return getSort(value, lastSort)
-}
-
 export function getInstanceFollowsSort (value: string, lastSort: OrderItem = [ 'id', 'ASC' ]): OrderItem[] {
   const { direction, field } = buildSortDirectionAndField(value)
 

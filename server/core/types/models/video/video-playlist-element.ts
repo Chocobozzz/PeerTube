@@ -13,8 +13,6 @@ export type MVideoPlaylistElement = Omit<VideoPlaylistElementModel, 'VideoPlayli
 
 export type MVideoPlaylistElementId = Pick<MVideoPlaylistElement, 'id'>
 
-export type MVideoPlaylistElementLight = Pick<MVideoPlaylistElement, 'id' | 'videoId' | 'startTimestamp' | 'stopTimestamp'>
-
 // ############################################################################
 
 export type MVideoPlaylistElementVideoThumbnail =

@@ -3,6 +3,8 @@ import { AccountModel } from '@server/models/account/account.js'
 import { ActorImageModel } from '@server/models/actor/actor-image.js'
 import { ActorModel } from '@server/models/actor/actor.js'
 import { ServerModel } from '@server/models/server/server.js'
+import { getAvatarsJSONAttributes } from '@server/models/shared/sql/actor-helpers.js'
+import { getThumbnailsJSONAttributes } from '@server/models/shared/sql/thumbnail-helpers.js'
 import { TagModel } from '../../tag.js'
 import { ThumbnailModel } from '../../thumbnail.js'
 import { VideoChannelModel } from '../../video-channel.js'
@@ -25,7 +27,12 @@ export class VideoImportTableAttributes {
 
   @Memoize()
   getVideoTagAttributes () {
-    return TagModel.getSQLAttributes('Video->Tags', 'Video.Tags.').join(', ')
+    return '"Video->TagsJSON"."Tags" AS "Video.Tags"'
+  }
+
+  @Memoize()
+  getVideoTagAttributesJSON () {
+    return TagModel.getSQLAttributesJSON().join(', ')
   }
 
   // ---------------------------------------------------------------------------
@@ -47,7 +54,7 @@ export class VideoImportTableAttributes {
 
   @Memoize()
   getChannelAvatarAttributes () {
-    return ActorImageModel.getSQLAttributes('Video->VideoChannel->Actor->Avatars', 'Video.VideoChannel.Actor.Avatars.').join(', ')
+    return getAvatarsJSONAttributes('Video->VideoChannel->Actor->')
   }
 
   // ---------------------------------------------------------------------------
@@ -70,16 +77,29 @@ export class VideoImportTableAttributes {
 
   @Memoize()
   getAccountAvatarAttributes () {
-    return ActorImageModel.getSQLAttributes('Video->VideoChannel->Account->Actor->Avatars', 'Video.VideoChannel.Account.Actor.Avatars.')
-      .join(', ')
+    return getAvatarsJSONAttributes('Video->VideoChannel->Account->Actor->')
+  }
+
+  // ---------------------------------------------------------------------------
+
+  @Memoize()
+  getAvatarAttributesJSON () {
+    return ActorImageModel.getSQLAttributesJSON().join(', ')
   }
 
   // ---------------------------------------------------------------------------
 
   @Memoize()
   getThumbnailAttributes () {
-    return ThumbnailModel.getSQLAttributes('Video->Thumbnails', 'Video.Thumbnails.').join(', ')
+    return getThumbnailsJSONAttributes('Video->')
   }
+
+  @Memoize()
+  getThumbnailAttributesJSON () {
+    return ThumbnailModel.getSQLAttributesJSON().join(', ')
+  }
+
+  // ---------------------------------------------------------------------------
 
   @Memoize()
   getChannelSyncAttributes () {

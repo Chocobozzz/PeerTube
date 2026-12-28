@@ -52,7 +52,7 @@ import { getServerActor } from '@server/models/application/application.js'
 import { ModelCache } from '@server/models/shared/model-cache.js'
 import { MVideoSource } from '@server/types/models/video/video-source.js'
 import { remove } from 'fs-extra/esm'
-import { FindOptions, Includeable, Op, QueryTypes, Sequelize, Transaction } from 'sequelize'
+import { FindOptions, Op, QueryTypes, Sequelize, Transaction } from 'sequelize'
 import {
   AfterCreate,
   AfterDestroy,
@@ -164,10 +164,10 @@ import {
 } from './sql/video/index.js'
 import { StoryboardModel } from './storyboard.js'
 import { TagModel } from './tag.js'
-import { ThumbnailModel, thumbnailAPIAttributes } from './thumbnail.js'
+import { ThumbnailModel } from './thumbnail.js'
 import { VideoBlacklistModel } from './video-blacklist.js'
 import { VideoCaptionModel } from './video-caption.js'
-import { VideoChannelModel, ScopeNames as VideoChannelScopeNames } from './video-channel.js'
+import { VideoChannelModel } from './video-channel.js'
 import { VideoCommentModel } from './video-comment.js'
 import { VideoFileModel } from './video-file.js'
 import { VideoImportModel } from './video-import.js'
@@ -196,73 +196,15 @@ const videoSummaryAttributes = [
 ] as const satisfies (keyof AttributesOnly<VideoModel>)[]
 
 export enum ScopeNames {
-  FOR_API = 'FOR_API',
   WITH_ACCOUNT_DETAILS = 'WITH_ACCOUNT_DETAILS',
   WITH_TAGS = 'WITH_TAGS',
-  WITH_WEB_VIDEO_FILES = 'WITH_WEB_VIDEO_FILES',
-  WITH_BLACKLISTED = 'WITH_BLACKLISTED',
-  WITH_STREAMING_PLAYLISTS = 'WITH_STREAMING_PLAYLISTS',
   WITH_IMMUTABLE_ATTRIBUTES = 'WITH_IMMUTABLE_ATTRIBUTES',
-  WITH_USER_HISTORY = 'WITH_USER_HISTORY',
   WITH_THUMBNAILS = 'WITH_THUMBNAILS'
-}
-
-export type ForAPIOptions = {
-  ids?: number[]
-
-  videoPlaylistId?: number
-
-  withAccountBlockerIds?: number[]
 }
 
 @Scopes(() => ({
   [ScopeNames.WITH_IMMUTABLE_ATTRIBUTES]: {
     attributes: [ 'id', 'url', 'uuid', 'remote' ]
-  },
-  [ScopeNames.FOR_API]: (options: ForAPIOptions) => {
-    const include: Includeable[] = [
-      {
-        model: VideoChannelModel.scope({
-          method: [
-            VideoChannelScopeNames.SUMMARY,
-            {
-              withAccount: true,
-              withAccountBlockerIds: options.withAccountBlockerIds
-            }
-          ]
-        }),
-        required: true
-      },
-      {
-        attributes: thumbnailAPIAttributes,
-        model: ThumbnailModel,
-        required: false
-      }
-    ]
-
-    const query: FindOptions = {}
-
-    if (options.ids) {
-      query.where = {
-        id: {
-          [Op.in]: options.ids
-        }
-      }
-    }
-
-    if (options.videoPlaylistId) {
-      include.push({
-        model: VideoPlaylistElementModel.unscoped(),
-        required: true,
-        where: {
-          videoPlaylistId: options.videoPlaylistId
-        }
-      })
-    }
-
-    query.include = include
-
-    return query
   },
   [ScopeNames.WITH_THUMBNAILS]: {
     include: [
@@ -328,57 +270,6 @@ export type ForAPIOptions = {
   },
   [ScopeNames.WITH_TAGS]: {
     include: [ TagModel ]
-  },
-  [ScopeNames.WITH_BLACKLISTED]: {
-    include: [
-      {
-        attributes: [ 'id', 'reason', 'unfederated' ],
-        model: VideoBlacklistModel,
-        required: false
-      }
-    ]
-  },
-  [ScopeNames.WITH_WEB_VIDEO_FILES]: () => {
-    return {
-      include: [
-        {
-          model: VideoFileModel,
-          separate: true,
-          required: false
-        }
-      ]
-    }
-  },
-  [ScopeNames.WITH_STREAMING_PLAYLISTS]: () => {
-    return {
-      include: [
-        {
-          model: VideoStreamingPlaylistModel.unscoped(),
-          required: false,
-          separate: true,
-          include: [
-            {
-              model: VideoFileModel,
-              required: false
-            }
-          ]
-        }
-      ]
-    }
-  },
-  [ScopeNames.WITH_USER_HISTORY]: (userId: number) => {
-    return {
-      include: [
-        {
-          attributes: [ 'currentTime' ],
-          model: UserVideoHistoryModel.unscoped(),
-          required: false,
-          where: {
-            userId
-          }
-        }
-      ]
-    }
   }
 }))
 @Table({

@@ -44,6 +44,15 @@ export class TagModel extends SequelizeModel<TagModel> {
     })
   }
 
+  static getSQLAttributesJSON () {
+    return buildSQLAttributes({
+      model: this,
+      tableName: '',
+      aliasPrefix: '',
+      jsonMode: true
+    })
+  }
+
   // ---------------------------------------------------------------------------
 
   // threshold corresponds to how many video the field should have to be returned

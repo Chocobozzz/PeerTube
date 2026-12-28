@@ -16,21 +16,8 @@ import {
 import { uuidToShort } from '@peertube/peertube-node-utils'
 import { isAbuseModerationCommentValid, isAbuseReasonValid, isAbuseStateValid } from '@server/helpers/custom-validators/abuses.js'
 import invert from 'lodash-es/invert.js'
-import { Op, QueryTypes, literal } from 'sequelize'
-import {
-  AllowNull,
-  BelongsTo,
-  Column,
-  CreatedAt,
-  DataType,
-  Default,
-  ForeignKey,
-  HasOne,
-  Is,
-  Scopes,
-  Table,
-  UpdatedAt
-} from 'sequelize-typescript'
+import { Model, QueryTypes } from 'sequelize'
+import { AllowNull, BelongsTo, Column, CreatedAt, DataType, Default, ForeignKey, HasOne, Is, Table, UpdatedAt } from 'sequelize-typescript'
 import { ABUSE_STATES, CONSTRAINTS_FIELDS } from '../../initializers/constants.js'
 import {
   MAbuseAP,
@@ -41,151 +28,13 @@ import {
   MUserAccountId
 } from '../../types/models/index.js'
 import { AccountModel, ScopeNames as AccountScopeNames } from '../account/account.js'
-import { SequelizeModel, getSort, parseAggregateResult, throwIfNotValid } from '../shared/index.js'
-import { ThumbnailModel, thumbnailAPIAttributes } from '../video/thumbnail.js'
-import { VideoBlacklistModel } from '../video/video-blacklist.js'
-import { VideoChannelModel, ScopeNames as VideoChannelScopeNames } from '../video/video-channel.js'
-import { ScopeNames as CommentScopeNames, VideoCommentModel } from '../video/video-comment.js'
+import { SequelizeModel, parseAggregateResult, throwIfNotValid } from '../shared/index.js'
+import { VideoCommentModel } from '../video/video-comment.js'
 import { VideoModel, ScopeNames as VideoScopeNames } from '../video/video.js'
-import { BuildAbusesQueryOptions, buildAbuseListQuery } from './sql/abuse-query-builder.js'
+import { AbuseListQueryBuilder, ListAbusesOptions } from './sql/abuse-list-query-builder.js'
 import { VideoAbuseModel } from './video-abuse.js'
 import { VideoCommentAbuseModel } from './video-comment-abuse.js'
 
-export enum ScopeNames {
-  FOR_API = 'FOR_API'
-}
-
-@Scopes(() => ({
-  [ScopeNames.FOR_API]: () => {
-    return {
-      attributes: {
-        include: [
-          [
-            literal(
-              '(' +
-                'SELECT count(*) ' +
-                'FROM "abuseMessage" ' +
-                'WHERE "abuseId" = "AbuseModel"."id"' +
-                ')'
-            ),
-            'countMessages'
-          ],
-          [
-            // we don't care about this count for deleted videos, so there are not included
-            literal(
-              '(' +
-                'SELECT count(*) ' +
-                'FROM "videoAbuse" ' +
-                'WHERE "videoId" IN (SELECT "videoId" FROM "videoAbuse" WHERE "abuseId" = "AbuseModel"."id") ' +
-                'AND "videoId" IS NOT NULL' +
-                ')'
-            ),
-            'countReportsForVideo'
-          ],
-          [
-            // we don't care about this count for deleted videos, so there are not included
-            // Only number the reports of the abuse video: computing the window on the whole table is very slow
-            literal(
-              '(' +
-                'SELECT t.nth ' +
-                'FROM ( ' +
-                'SELECT id, "abuseId", row_number() OVER (ORDER BY "createdAt") AS nth ' +
-                'FROM "videoAbuse" ' +
-                'WHERE "videoId" = (SELECT "videoId" FROM "videoAbuse" WHERE "abuseId" = "AbuseModel"."id") ' +
-                ') t ' +
-                'WHERE t."abuseId" = "AbuseModel"."id" ' +
-                ')'
-            ),
-            'nthReportForVideo'
-          ],
-          [
-            literal(
-              '(' +
-                'SELECT count("abuse"."id") ' +
-                'FROM "abuse" ' +
-                'WHERE "abuse"."reporterAccountId" = "AbuseModel"."reporterAccountId"' +
-                ')'
-            ),
-            'countReportsForReporter'
-          ],
-          [
-            literal(
-              '(' +
-                'SELECT count("abuse"."id") ' +
-                'FROM "abuse" ' +
-                'WHERE "abuse"."flaggedAccountId" = "AbuseModel"."flaggedAccountId"' +
-                ')'
-            ),
-            'countReportsForReportee'
-          ]
-        ]
-      },
-      include: [
-        {
-          model: AccountModel.scope({
-            method: [
-              AccountScopeNames.SUMMARY,
-              { actorRequired: false }
-            ]
-          }),
-          as: 'ReporterAccount'
-        },
-        {
-          model: AccountModel.scope({
-            method: [
-              AccountScopeNames.SUMMARY,
-              { actorRequired: false }
-            ]
-          }),
-          as: 'FlaggedAccount'
-        },
-        {
-          model: VideoCommentAbuseModel.unscoped(),
-          include: [
-            {
-              model: VideoCommentModel.unscoped(),
-              include: [
-                {
-                  model: VideoModel.unscoped(),
-                  attributes: [ 'name', 'id', 'uuid' ]
-                }
-              ]
-            }
-          ]
-        },
-        {
-          model: VideoAbuseModel.unscoped(),
-          include: [
-            {
-              attributes: [ 'id', 'uuid', 'name', 'nsfw' ],
-              model: VideoModel.unscoped(),
-              include: [
-                {
-                  attributes: thumbnailAPIAttributes,
-                  model: ThumbnailModel
-                },
-                {
-                  model: VideoChannelModel.scope({
-                    method: [
-                      VideoChannelScopeNames.SUMMARY,
-                      { withAccount: false, actorRequired: false }
-                    ]
-                  }),
-                  required: false
-                },
-                {
-                  attributes: [ 'id', 'reason', 'unfederated' ],
-                  required: false,
-                  model: VideoBlacklistModel
-                }
-              ]
-            }
-          ]
-        }
-      ]
-    }
-  }
-}))
 @Table({
   tableName: 'abuse',
   indexes: [
@@ -322,10 +171,11 @@ export class AbuseModel extends SequelizeModel<AbuseModel> {
           required: false,
           include: [
             {
-              model: VideoCommentModel.scope([
-                CommentScopeNames.WITH_ACCOUNT
-              ]),
+              model: VideoCommentModel,
               include: [
+                {
+                  model: AccountModel
+                },
                 {
                   model: VideoModel
                 }
@@ -339,7 +189,7 @@ export class AbuseModel extends SequelizeModel<AbuseModel> {
     return AbuseModel.findOne(query)
   }
 
-  static async listForAdminApi (parameters: {
+  static listForAdminApi (parameters: {
     start: number
     count: number
     sort: string
@@ -360,54 +210,24 @@ export class AbuseModel extends SequelizeModel<AbuseModel> {
     searchVideo?: string
     searchVideoChannel?: string
   }) {
-    const {
-      start,
-      count,
-      sort,
-      search,
-      user,
-      serverAccountId,
-      state,
-      videoIs,
-      predefinedReason,
-      searchReportee,
-      searchVideo,
-      filter,
-      searchVideoChannel,
-      searchReporter,
-      id
-    } = parameters
+    const { user, serverAccountId, predefinedReason, ...listOptions } = parameters
 
-    const userAccountId = user ? user.Account.id : undefined
-    const predefinedReasonId = predefinedReason ? abusePredefinedReasonsMap[predefinedReason] : undefined
+    return AbuseModel.listForApi<MAbuseAdminFormattable>({
+      ...listOptions,
 
-    const queryOptions: BuildAbusesQueryOptions = {
-      start,
-      count,
-      sort,
-      id,
-      filter,
-      predefinedReasonId,
-      search,
-      state,
-      videoIs,
-      searchReportee,
-      searchVideo,
-      searchVideoChannel,
-      searchReporter,
-      serverAccountId,
-      userAccountId
-    }
+      predefinedReasonId: predefinedReason
+        ? abusePredefinedReasonsMap[predefinedReason]
+        : undefined,
 
-    const [ total, data ] = await Promise.all([
-      AbuseModel.internalCountForApi(queryOptions),
-      AbuseModel.internalListForApi(queryOptions)
-    ])
+      blockerAccountIds: user
+        ? [ serverAccountId, user.Account.id ]
+        : [ serverAccountId ],
 
-    return { total, data }
+      includeReportCounts: true
+    })
   }
 
-  static async listForUserApi (parameters: {
+  static listForUserApi (parameters: {
     user: MUserAccountId
 
     start: number
@@ -418,29 +238,20 @@ export class AbuseModel extends SequelizeModel<AbuseModel> {
     search?: string
     state?: AbuseStateType
   }) {
-    const {
-      start,
-      count,
-      sort,
-      search,
-      user,
-      state,
-      id
-    } = parameters
+    const { user, ...listOptions } = parameters
 
-    const queryOptions: BuildAbusesQueryOptions = {
-      start,
-      count,
-      sort,
-      id,
-      search,
-      state,
-      reporterAccountId: user.Account.id
-    }
+    return AbuseModel.listForApi<MAbuseUserFormattable>({
+      ...listOptions,
 
+      reporterAccountId: user.Account.id,
+      includeReportCounts: false
+    })
+  }
+
+  private static async listForApi<T extends Model> (options: ListAbusesOptions) {
     const [ total, data ] = await Promise.all([
-      AbuseModel.internalCountForApi(queryOptions),
-      AbuseModel.internalListForApi(queryOptions)
+      new AbuseListQueryBuilder(AbuseModel.sequelize, options).count(),
+      new AbuseListQueryBuilder(AbuseModel.sequelize, options).list<T>()
     ])
 
     return { total, data }
@@ -619,43 +430,6 @@ export class AbuseModel extends SequelizeModel<AbuseModel> {
       startAt,
       endAt
     }
-  }
-
-  private static async internalCountForApi (parameters: BuildAbusesQueryOptions) {
-    const { query, replacements } = buildAbuseListQuery(parameters, 'count')
-    const options = {
-      type: QueryTypes.SELECT as QueryTypes.SELECT,
-      replacements
-    }
-
-    const [ { total } ] = await AbuseModel.sequelize.query<{ total: string }>(query, options)
-    if (total === null) return 0
-
-    return parseInt(total, 10)
-  }
-
-  private static async internalListForApi (parameters: BuildAbusesQueryOptions) {
-    const { query, replacements } = buildAbuseListQuery(parameters, 'id')
-    const options = {
-      type: QueryTypes.SELECT as QueryTypes.SELECT,
-      replacements
-    }
-
-    const rows = await AbuseModel.sequelize.query<{ id: string }>(query, options)
-    const ids = rows.map(r => r.id)
-
-    if (ids.length === 0) return []
-
-    return AbuseModel.scope(ScopeNames.FOR_API)
-      .findAll({
-        order: getSort(parameters.sort),
-        where: {
-          id: {
-            [Op.in]: ids
-          }
-        },
-        limit: parameters.count
-      })
   }
 
   private static getStateLabel (id: number) {

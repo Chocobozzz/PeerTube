@@ -23,5 +23,5 @@ export type MAccountVideoRateAccountVideo =
 // Format for API or AP object
 
 export type MAccountVideoRateFormattable =
-  & Pick<MAccountVideoRate, 'type'>
+  & MAccountVideoRate
   & Use<'Video', MVideoFormattable>

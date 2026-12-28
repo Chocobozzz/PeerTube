@@ -2,7 +2,7 @@ import { forceNumber } from '@peertube/peertube-core-utils'
 import { Account, AccountSummary, ActivityPubActor, ActivityUrlObject, VideoPrivacy } from '@peertube/peertube-models'
 import { AttributesOnly } from '@peertube/peertube-typescript-utils'
 import { ModelCache } from '@server/models/shared/model-cache.js'
-import { FindOptions, IncludeOptions, Includeable, Op, Transaction, WhereOptions, literal } from 'sequelize'
+import { Op, Transaction, WhereOptions, literal } from 'sequelize'
 import {
   AllowNull,
   BeforeDestroy,
@@ -39,7 +39,6 @@ import { AccountAutomaticTagPolicyModel } from '../automatic-tag/account-automat
 import { CommentAutomaticTagModel } from '../automatic-tag/comment-automatic-tag.js'
 import { VideoAutomaticTagModel } from '../automatic-tag/video-automatic-tag.js'
 import { AccountBlocklistModel } from '../blocklist/account-blocklist.js'
-import { ServerBlocklistModel } from '../blocklist/server-blocklist.js'
 import { ServerModel, serverSummaryAttributes } from '../server/server.js'
 import { SequelizeModel, buildSQLAttributes, buildTrigramSearchIndex, throwIfNotValid } from '../shared/index.js'
 import { UserModel } from '../user/user.js'
@@ -55,15 +54,7 @@ export enum ScopeNames {
   SUMMARY = 'SUMMARY'
 }
 
-const accountSummaryAttributes = [ 'id', 'name' ] as const satisfies (keyof AttributesOnly<AccountModel>)[]
-
-export type SummaryOptions = {
-  actorRequired?: boolean // Default: true
-  whereActor?: WhereOptions
-  whereServer?: WhereOptions
-  withAccountBlockerIds?: number[]
-  forCount?: boolean
-}
+export const accountSummaryAttributes = [ 'id', 'name' ] as const satisfies (keyof AttributesOnly<AccountModel>)[]
 
 @DefaultScope(() => ({
   include: [
@@ -74,68 +65,27 @@ export type SummaryOptions = {
   ]
 }))
 @Scopes(() => ({
-  [ScopeNames.SUMMARY]: (options: SummaryOptions = {}) => {
-    const serverInclude: IncludeOptions = {
-      attributes: serverSummaryAttributes,
-      model: ServerModel.unscoped(),
-      required: !!options.whereServer,
-      where: options.whereServer
-    }
-
-    const actorInclude: Includeable = {
-      attributes: actorSummaryAttributes,
-      model: ActorModel.unscoped(),
-      required: options.actorRequired ?? true,
-      where: options.whereActor,
-      include: [ serverInclude ]
-    }
-
-    if (options.forCount !== true) {
-      actorInclude.include.push({
-        model: ActorImageModel,
-        as: 'Avatars',
-        required: false
-      })
-    }
-
-    const queryInclude: Includeable[] = [
-      actorInclude
+  [ScopeNames.SUMMARY]: {
+    attributes: accountSummaryAttributes,
+    include: [
+      {
+        attributes: actorSummaryAttributes,
+        model: ActorModel.unscoped(),
+        required: true,
+        include: [
+          {
+            attributes: serverSummaryAttributes,
+            model: ServerModel.unscoped(),
+            required: false
+          },
+          {
+            model: ActorImageModel,
+            as: 'Avatars',
+            required: false
+          }
+        ]
+      }
     ]
-
-    const query: FindOptions = {
-      attributes: accountSummaryAttributes
-    }
-
-    if (options.withAccountBlockerIds) {
-      queryInclude.push({
-        attributes: [ 'id' ],
-        model: AccountBlocklistModel.unscoped(),
-        as: 'BlockedBy',
-        required: false,
-        where: {
-          accountId: {
-            [Op.in]: options.withAccountBlockerIds
-          }
-        }
-      })
-
-      serverInclude.include = [
-        {
-          attributes: [ 'id' ],
-          model: ServerBlocklistModel.unscoped(),
-          required: false,
-          where: {
-            accountId: {
-              [Op.in]: options.withAccountBlockerIds
-            }
-          }
-        }
-      ]
-    }
-
-    query.include = queryInclude
-
-    return query
   }
 }))
 @Table({

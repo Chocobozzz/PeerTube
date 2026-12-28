@@ -4,7 +4,7 @@ import { getRemoteErrorLogLevel } from '@server/helpers/remote-errors.js'
 import { PeerTubeRequestError } from '@server/helpers/requests.js'
 import { isUrlHostMutedByServer } from '@server/lib/blocklist.js'
 import { JobQueue } from '@server/lib/job-queue/index.js'
-import { MVideoPlaylist, MVideoPlaylistOwnerDefault } from '@server/types/models/index.js'
+import { MVideoPlaylist } from '@server/types/models/index.js'
 import { runWithAPObjectLock } from '../ap-object-lock.js'
 import { createOrUpdateVideoPlaylist } from './create-update.js'
 import { fetchRemoteVideoPlaylist } from './shared/index.js'
@@ -21,7 +21,7 @@ export function schedulePlaylistRefreshIfNeeded (playlist: MVideoPlaylist) {
   })
 }
 
-export async function refreshVideoPlaylistIfNeeded (videoPlaylist: MVideoPlaylistOwnerDefault): Promise<MVideoPlaylistOwnerDefault> {
+export async function refreshVideoPlaylistIfNeeded (videoPlaylist: MVideoPlaylist): Promise<MVideoPlaylist> {
   // Not run in the AP object lock: fetching the playlist elements and creating their videos can take a long time
   return logger.withContext([ videoPlaylist.uuid, videoPlaylist.url ], async () => {
     if (!videoPlaylist.isOutdated()) {

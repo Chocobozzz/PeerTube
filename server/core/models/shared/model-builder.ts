@@ -31,27 +31,7 @@ export class ModelBuilder<T extends SequelizeModel> {
   private readonly modelRegistry = new Map<string, T>()
 
   private readonly aliasToTableName = {
-    ChannelCollab: 'VideoChannelCollaborator',
     Collabs: 'VideoChannelCollaborators'
-  }
-
-  private readonly tableNameToModelName = {
-    Avatars: 'ActorImageModel',
-    Banners: 'ActorImageModel',
-    ActorFollowing: 'ActorModel',
-    ActorFollower: 'ActorModel',
-    FlaggedAccount: 'AccountModel',
-    CommentAutomaticTags: 'CommentAutomaticTagModel',
-    OwnerAccount: 'AccountModel',
-    Thumbnails: 'ThumbnailModel',
-    Channel: 'VideoChannelModel',
-    VideoChannels: 'VideoChannelModel',
-    VideoPlaylists: 'VideoPlaylistModel',
-    NotificationSetting: 'UserNotificationSettingModel',
-    VideoChannelCollaborators: 'VideoChannelCollaboratorModel',
-    Tags: 'TagModel',
-    Initiator: 'AccountModel',
-    NextOwner: 'AccountModel'
   }
 
   constructor (private readonly sequelize: Sequelize) {
@@ -59,9 +39,10 @@ export class ModelBuilder<T extends SequelizeModel> {
 
   createModels (jsonArray: any[], baseModelName: string): T[] {
     const result: T[] = []
+    const Model = this.sequelize.modelManager.getModel(baseModelName + 'Model') as ModelStatic<T>
 
     for (const json of jsonArray) {
-      const { created, model } = this.createModel(json, baseModelName, json.id + '.' + baseModelName)
+      const { created, model } = this.createModel(json, Model, json.id + '.' + baseModelName)
 
       if (created) result.push(model)
     }
@@ -69,10 +50,10 @@ export class ModelBuilder<T extends SequelizeModel> {
     return result
   }
 
-  private createModel (json: any, rootTableName: string, keyPath: string) {
+  private createModel (json: any, Model: ModelStatic<T>, keyPath: string) {
     if (!json.id) return { created: false, model: null }
 
-    const { created, model } = this.createOrFindModel(json, rootTableName, keyPath)
+    const { created, model } = this.createOrFindModel(json, Model, keyPath)
 
     for (const key of Object.keys(json)) {
       const valueOrArray = json[key]
@@ -82,7 +63,7 @@ export class ModelBuilder<T extends SequelizeModel> {
 
       // No children built by a JSON aggregate
       if (Array.isArray(valueOrArray) && valueOrArray.length === 0) {
-        const association = this.findModelBuilder(rootTableName).associations[tableName]
+        const association = Model.associations[tableName]
 
         if (association?.isMultiAssociation && !Array.isArray(model[tableName])) {
           model[tableName] = []
@@ -94,12 +75,11 @@ export class ModelBuilder<T extends SequelizeModel> {
       // Child model?
       // Array of children or plain object
       if ((Array.isArray(valueOrArray) && valueOrArray.length !== 0 && isPlainObject(valueOrArray[0])) || isPlainObject(valueOrArray)) {
-        const Model = this.findModelBuilder(rootTableName)
         const association = Model.associations[tableName]
 
         if (!association) {
           if (!Model.getAttributes()[tableName]) {
-            logger.error(`Cannot find association ${tableName} from key ${key} of model ${rootTableName}`, {
+            logger.error(`Cannot find association ${tableName} from key ${key} of model ${Model.name}`, {
               associations: Object.keys(Model.associations),
               model: Model.getAttributes()
             })
@@ -111,7 +91,11 @@ export class ModelBuilder<T extends SequelizeModel> {
         const valueArray = arrayify(valueOrArray)
 
         for (const value of valueArray) {
-          const { created, model: subModel } = this.createModel(value, tableName, `${keyPath}.${json.id}.${key}`)
+          const { created, model: subModel } = this.createModel(
+            value,
+            association.target as ModelStatic<T>,
+            `${keyPath}.${json.id}.${key}`
+          )
 
           if (association.isMultiAssociation && !Array.isArray(model[tableName])) {
             model[tableName] = []
@@ -131,18 +115,13 @@ export class ModelBuilder<T extends SequelizeModel> {
     return { created, model }
   }
 
-  private createOrFindModel (json: any, tableName: string, keyPath: string) {
+  private createOrFindModel (json: any, Model: ModelStatic<T>, keyPath: string) {
     const registryKey = this.getModelRegistryKey(json, keyPath)
     if (this.modelRegistry.has(registryKey)) {
       return {
         created: false,
         model: this.modelRegistry.get(registryKey)
       }
-    }
-
-    const Model = this.findModelBuilder(tableName)
-    if (!Model) {
-      throw new Error(`Cannot find model builder for ${tableName}. You may have to add an alias in ModelBuilder class`)
     }
 
     const model = Model.build(this.castJSONDates(Model, json), { raw: true, isNewRecord: false })
@@ -174,16 +153,6 @@ export class ModelBuilder<T extends SequelizeModel> {
     }
 
     return dateAttributes
-  }
-
-  private findModelBuilder (tableName: string) {
-    return this.sequelize.modelManager.getModel(this.buildSequelizeModelName(tableName)) as ModelStatic<T>
-  }
-
-  private buildSequelizeModelName (tableNameArg: string) {
-    const tableName = this.buildTableName(tableNameArg)
-
-    return this.tableNameToModelName[tableName] ?? tableName + 'Model'
   }
 
   private buildTableName (tableName: string) {

@@ -2,7 +2,6 @@ import { TokenSession } from '@peertube/peertube-models'
 import { afterCommitIfTransaction } from '@server/helpers/database-utils.js'
 import { TokensCache } from '@server/lib/auth/tokens-cache.js'
 import { hashVideoTokenAccessToken, Redis } from '@server/lib/redis/index.js'
-import { MUserAccountId } from '@server/types/models/index.js'
 import { MOAuthTokenUser } from '@server/types/models/oauth/oauth-token.js'
 import { Op, Transaction } from 'sequelize'
 import {
@@ -26,17 +25,6 @@ import { UserModel } from '../user/user.js'
 import { OAuthClientModel } from './oauth-client.js'
 
 const logger = createLogger()
-
-export type OAuthTokenInfo = {
-  refreshToken: string
-  refreshTokenExpiresAt: Date
-  client: {
-    id: number
-    grants: string[]
-  }
-  user: MUserAccountId
-  token: MOAuthTokenUser
-}
 
 enum ScopeNames {
   WITH_USER = 'WITH_USER'

@@ -9,6 +9,7 @@ import { buildSQLAttributes } from '@server/models/shared/table.js'
 import { AutomaticTagModel } from '../../../automatic-tag/automatic-tag.js'
 import { VideoChannelModel } from '../../video-channel.js'
 import { VideoCommentModel } from '../../video-comment.js'
+import { VideoModel } from '../../video.js'
 
 export class VideoCommentTableAttributes {
   @Memoize()
@@ -23,6 +24,27 @@ export class VideoCommentTableAttributes {
       `"Video"."uuid" AS "Video.uuid"`,
       `"Video"."name" AS "Video.name"`
     ].join(', ')
+  }
+
+  // Video with the ids and URLs of its channel and its owner account
+  @Memoize()
+  getVideoAccountIdUrlAttributes () {
+    return [
+      ...VideoModel.getSQLAttributes('Video', 'Video.'),
+
+      `"Video->VideoChannel"."id" AS "Video.VideoChannel.id"`,
+      `"Video->VideoChannel"."accountId" AS "Video.VideoChannel.accountId"`,
+      `"Video->VideoChannel->Actor"."id" AS "Video.VideoChannel.Actor.id"`,
+      `"Video->VideoChannel->Actor"."url" AS "Video.VideoChannel.Actor.url"`,
+      `"Video->VideoChannel->Account"."id" AS "Video.VideoChannel.Account.id"`,
+      `"Video->VideoChannel->Account->Actor"."id" AS "Video.VideoChannel.Account.Actor.id"`,
+      `"Video->VideoChannel->Account->Actor"."url" AS "Video.VideoChannel.Account.Actor.url"`
+    ].join(', ')
+  }
+
+  @Memoize()
+  getInReplyToAttributes () {
+    return VideoCommentModel.getSQLAttributes('InReplyToVideoComment', 'InReplyToVideoComment.').join(', ')
   }
 
   // ---------------------------------------------------------------------------
@@ -42,6 +64,11 @@ export class VideoCommentTableAttributes {
   @Memoize()
   getAccountActorAttributes () {
     return ActorModel.getSQLAPIAttributes('Account->Actor', `Account.Actor.`).join(', ')
+  }
+
+  @Memoize()
+  getAccountActorFullAttributes () {
+    return ActorModel.getSQLAttributes('Account->Actor', `Account.Actor.`).join(', ')
   }
 
   @Memoize()

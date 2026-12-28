@@ -1,6 +1,6 @@
 import { VideoBlacklist, type VideoBlacklistType_Type } from '@peertube/peertube-models'
 import { MVideoBlacklist, MVideoBlacklistFormattable } from '@server/types/models/index.js'
-import { FindOptions, Op, Transaction } from 'sequelize'
+import { Transaction } from 'sequelize'
 import { AllowNull, BelongsTo, Column, CreatedAt, DataType, Default, ForeignKey, Is, Table, UpdatedAt } from 'sequelize-typescript'
 import {
   isVideoBlacklistInternalNoteValid,
@@ -8,11 +8,8 @@ import {
   isVideoBlacklistTypeValid
 } from '../../helpers/custom-validators/video-blacklist.js'
 import { CONSTRAINTS_FIELDS } from '../../initializers/constants.js'
-import { AutomaticTagModel } from '../automatic-tag/automatic-tag.js'
-import { VideoAutomaticTagModel } from '../automatic-tag/video-automatic-tag.js'
-import { getBlacklistSort, searchAttribute, SequelizeModel, throwIfNotValid } from '../shared/index.js'
-import { thumbnailAPIAttributes, ThumbnailModel } from './thumbnail.js'
-import { VideoChannelModel, ScopeNames as VideoChannelScopeNames } from './video-channel.js'
+import { SequelizeModel, throwIfNotValid } from '../shared/index.js'
+import { VideoBlacklistListQueryBuilder } from './sql/blacklist/video-blacklist-list-query-builder.js'
 import { VideoModel } from './video.js'
 
 @Table({
@@ -63,7 +60,7 @@ export class VideoBlacklistModel extends SequelizeModel<VideoBlacklistModel> {
   })
   declare Video: Awaited<VideoModel>
 
-  static async listForApi (parameters: {
+  static async listForApi (options: {
     start: number
     count: number
     sort: string
@@ -71,86 +68,12 @@ export class VideoBlacklistModel extends SequelizeModel<VideoBlacklistModel> {
     type?: VideoBlacklistType_Type
     automaticTagsOfAccountId: number
   }) {
-    const { start, count, sort, search, type, automaticTagsOfAccountId } = parameters
-
-    function buildBaseQuery (): FindOptions {
-      return {
-        offset: start,
-        limit: count,
-        order: getBlacklistSort(sort)
-      }
-    }
-
-    const countQuery = buildBaseQuery()
-    countQuery.include = [
-      {
-        model: VideoModel,
-        required: true,
-        attributes: [],
-        where: searchAttribute(search, 'name')
-      }
-    ]
-
-    const findQuery = buildBaseQuery()
-    findQuery.include = [
-      {
-        model: VideoModel,
-        required: true,
-        where: searchAttribute(search, 'name'),
-        include: [
-          {
-            model: VideoChannelModel.scope({ method: [ VideoChannelScopeNames.SUMMARY, { withAccount: true } ] }),
-            required: true
-          },
-          {
-            model: ThumbnailModel,
-            attributes: thumbnailAPIAttributes,
-            required: false
-          }
-        ]
-      }
-    ]
-
-    if (type) {
-      countQuery.where = { type }
-      findQuery.where = { type }
-    }
-
     const [ total, data ] = await Promise.all([
-      VideoBlacklistModel.count(countQuery),
-      VideoBlacklistModel.findAll(findQuery)
+      new VideoBlacklistListQueryBuilder(VideoBlacklistModel.sequelize, options).count(),
+      new VideoBlacklistListQueryBuilder(VideoBlacklistModel.sequelize, options).list<MVideoBlacklistFormattable>()
     ])
 
-    await VideoBlacklistModel.loadAutomaticTags({ blacklists: data, accountId: automaticTagsOfAccountId })
-
     return { total, data }
-  }
-
-  private static async loadAutomaticTags (options: {
-    blacklists: VideoBlacklistModel[]
-    accountId: number
-  }) {
-    const { blacklists, accountId } = options
-    if (blacklists.length === 0) return
-
-    const autoTags = await VideoAutomaticTagModel.findAll({
-      where: {
-        accountId,
-        videoId: {
-          [Op.in]: blacklists.map(b => b.videoId)
-        }
-      },
-      include: [
-        {
-          model: AutomaticTagModel,
-          required: true
-        }
-      ]
-    })
-
-    for (const blacklist of blacklists) {
-      blacklist.Video.VideoAutomaticTags = autoTags.filter(t => t.videoId === blacklist.videoId)
-    }
   }
 
   static async listVideoIdsOfChannel (options: {

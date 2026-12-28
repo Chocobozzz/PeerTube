@@ -1,4 +1,3 @@
-import { MVideoPlaylistElementLight } from '@server/types/models/video/video-playlist-element.js'
 import { PickWith } from '@peertube/peertube-typescript-utils'
 import { VideoPlaylistModel } from '../../../models/video/video-playlist.js'
 import { MAccount, MAccountDefault, MAccountSummary, MAccountSummaryFormattable } from '../account/index.js'
@@ -14,21 +13,9 @@ export type MVideoPlaylist = Omit<VideoPlaylistModel, 'OwnerAccount' | 'VideoCha
 // ############################################################################
 
 export type MVideoPlaylistId = Pick<MVideoPlaylist, 'id'>
-export type MVideoPlaylistSummary =
-  & Pick<MVideoPlaylist, 'id'>
-  & Pick<MVideoPlaylist, 'name'>
-  & Pick<MVideoPlaylist, 'uuid'>
 export type MVideoPlaylistPrivacy = Pick<MVideoPlaylist, 'privacy'>
 export type MVideoPlaylistUUID = Pick<MVideoPlaylist, 'uuid'>
 export type MVideoPlaylistVideosLength = MVideoPlaylist & { videosLength?: number }
-
-// ############################################################################
-
-// With elements
-
-export type MVideoPlaylistSummaryWithElements =
-  & MVideoPlaylistSummary
-  & Use<'VideoPlaylistElements', MVideoPlaylistElementLight[]>
 
 // ############################################################################
 
@@ -38,21 +25,12 @@ export type MVideoPlaylistOwner =
   & MVideoPlaylist
   & Use<'OwnerAccount', MAccount>
 
-export type MVideoPlaylistOwnerDefault =
-  & MVideoPlaylist
-  & Use<'OwnerAccount', MAccountDefault>
-
 // ############################################################################
 
 // With thumbnail
 
 export type MVideoPlaylistThumbnail =
   & MVideoPlaylist
-  & Use<'Thumbnails', MThumbnail[]>
-
-export type MVideoPlaylistAccountThumbnail =
-  & MVideoPlaylist
-  & Use<'OwnerAccount', MAccountDefault>
   & Use<'Thumbnails', MThumbnail[]>
 
 // ############################################################################

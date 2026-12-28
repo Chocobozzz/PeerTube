@@ -1,5 +1,11 @@
+import {
+  PlaylistElementObject,
+  VideoChannelCollaboratorState,
+  VideoPlaylistElement,
+  VideoPlaylistElementType,
+  VideoPrivacy
+} from '@peertube/peertube-models'
 import { runQueryTasks } from '@server/helpers/database-utils.js'
-import { PlaylistElementObject, VideoPlaylistElement, VideoPlaylistElementType, VideoPrivacy } from '@peertube/peertube-models'
 import { InternalEventEmitter } from '@server/lib/internal-event-emitter.js'
 import { PROTECTED_VIDEO_PRIVACIES } from '@server/lib/video-privacy.js'
 import { MUserAccountId } from '@server/types/models/index.js'
@@ -11,7 +17,7 @@ import {
   MVideoPlaylistElementVideoUrl,
   MVideoPlaylistElementVideoUrlPlaylistPrivacy
 } from '@server/types/models/video/video-playlist-element.js'
-import { FindOptions, Op, QueryTypes, ScopeOptions, Transaction, literal } from 'sequelize'
+import { FindOptions, Op, QueryTypes, Transaction, literal } from 'sequelize'
 import {
   AfterCreate,
   AfterDestroy,
@@ -33,10 +39,11 @@ import validator from 'validator'
 import { isActivityPubUrlValid } from '../../helpers/custom-validators/activitypub/misc.js'
 import { CONSTRAINTS_FIELDS, USER_EXPORT_MAX_ITEMS } from '../../initializers/constants.js'
 import { AccountModel } from '../account/account.js'
-import { SequelizeModel, getSort, throwIfNotValid } from '../shared/index.js'
+import { SequelizeModel, buildSQLAttributes, getSort, throwIfNotValid } from '../shared/index.js'
 import { getNextPositionOf, increasePositionOf, reassignPositionOf } from '../shared/position.js'
+import { VideoPlaylistElementListQueryBuilder } from './sql/playlist/video-playlist-element-list-query-builder.js'
 import { VideoPlaylistModel } from './video-playlist.js'
-import { ForAPIOptions, VideoModel, ScopeNames as VideoScopeNames } from './video.js'
+import { VideoModel, ScopeNames as VideoScopeNames } from './video.js'
 
 @Table({
   tableName: 'videoPlaylistElement',
@@ -129,6 +136,16 @@ export class VideoPlaylistElementModel extends SequelizeModel<VideoPlaylistEleme
 
   // ---------------------------------------------------------------------------
 
+  static getSQLAttributes (tableName: string, aliasPrefix = '') {
+    return buildSQLAttributes({
+      model: this,
+      tableName,
+      aliasPrefix
+    })
+  }
+
+  // ---------------------------------------------------------------------------
+
   static deleteAllOf (videoPlaylistId: number, transaction?: Transaction) {
     const query = {
       where: {
@@ -147,60 +164,24 @@ export class VideoPlaylistElementModel extends SequelizeModel<VideoPlaylistEleme
     serverAccount: AccountModel
     user?: MUserAccountId
   }) {
-    const accountIds = [ options.serverAccount.id ]
-    const videoScope: (ScopeOptions | string)[] = [
-      VideoScopeNames.WITH_BLACKLISTED
-    ]
+    const { start, count, videoPlaylistId, serverAccount, user } = options
 
-    if (options.user) {
-      accountIds.push(options.user.Account.id)
-      videoScope.push({ method: [ VideoScopeNames.WITH_USER_HISTORY, options.user.id ] })
-    }
+    const queryOptions = {
+      start,
+      count,
+      sort: 'position',
 
-    const forApiOptions: ForAPIOptions = { withAccountBlockerIds: accountIds }
-    videoScope.push({
-      method: [
-        VideoScopeNames.FOR_API,
-        forApiOptions
-      ]
-    })
-
-    const findQuery = {
-      offset: options.start,
-      limit: options.count,
-      order: getSort('position'),
-      where: {
-        videoPlaylistId: options.videoPlaylistId
-      },
-      include: [
-        {
-          model: VideoModel.scope(videoScope),
-          required: false
-        }
-      ]
-    }
-
-    const countQuery = {
-      where: {
-        videoPlaylistId: options.videoPlaylistId
-      }
+      videoPlaylistId,
+      userId: user?.id,
+      blockerAccountIds: user
+        ? [ serverAccount.id, user.Account.id ]
+        : [ serverAccount.id ]
     }
 
     return Promise.all([
-      VideoPlaylistElementModel.count(countQuery),
-      VideoPlaylistElementModel.findAll(findQuery)
+      new VideoPlaylistElementListQueryBuilder(this.sequelize, queryOptions).count(),
+      new VideoPlaylistElementListQueryBuilder(this.sequelize, queryOptions).list<MVideoPlaylistElementFormattable>()
     ]).then(([ total, data ]) => ({ total, data }))
-  }
-
-  static loadByPlaylistAndVideo (videoPlaylistId: number, videoId: number): Promise<MVideoPlaylistElement> {
-    const query = {
-      where: {
-        videoPlaylistId,
-        videoId
-      }
-    }
-
-    return VideoPlaylistElementModel.findOne(query)
   }
 
   static loadByPlaylistAndElement (options: {
@@ -338,6 +319,41 @@ export class VideoPlaylistElementModel extends SequelizeModel<VideoPlaylistEleme
       ],
       order: getSort('position'),
       limit: USER_EXPORT_MAX_ITEMS
+    })
+  }
+
+  // Elements of these videos, in the playlists of the account or of the channels it collaborates on
+  static listElementsOfVideos (options: {
+    accountId: number
+    videoIds: number[]
+  }) {
+    const { accountId, videoIds } = options
+
+    if (videoIds.length === 0) return []
+
+    const query = 'SELECT "element"."id", "element"."videoId", "element"."startTimestamp", "element"."stopTimestamp", ' +
+      '"videoPlaylist"."id" AS "playlistId", "videoPlaylist"."name" AS "playlistName", "videoPlaylist"."uuid" AS "playlistUUID" ' +
+      'FROM "videoPlaylistElement" "element" ' +
+      'INNER JOIN "videoPlaylist" ON "videoPlaylist"."id" = "element"."videoPlaylistId" ' +
+      'WHERE "element"."videoId" IN (:videoIds) AND (' +
+      '  "videoPlaylist"."ownerAccountId" = :accountId OR ' +
+      '  "videoPlaylist"."videoChannelId" IN (' +
+      '    SELECT "channelId" FROM "videoChannelCollaborator" WHERE "accountId" = :accountId AND "state" = :state' +
+      '  )' +
+      ') ' +
+      'ORDER BY "videoPlaylist"."id", "element"."position", "element"."id"'
+
+    return VideoPlaylistElementModel.sequelize.query<{
+      id: number
+      videoId: number
+      startTimestamp: number
+      stopTimestamp: number
+      playlistId: number
+      playlistName: string
+      playlistUUID: string
+    }>(query, {
+      type: QueryTypes.SELECT,
+      replacements: { accountId, videoIds, state: VideoChannelCollaboratorState.ACCEPTED }
     })
   }
 

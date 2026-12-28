@@ -171,6 +171,15 @@ export class ThumbnailModel extends SequelizeModel<ThumbnailModel> {
     })
   }
 
+  static getSQLAttributesJSON () {
+    return buildSQLAttributes({
+      model: this,
+      tableName: '',
+      aliasPrefix: '',
+      jsonMode: true
+    })
+  }
+
   // ---------------------------------------------------------------------------
 
   static loadByFilename (filename: string): Promise<MThumbnail> {

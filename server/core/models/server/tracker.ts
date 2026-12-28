@@ -33,22 +33,6 @@ export class TrackerModel extends SequelizeModel<TrackerModel> {
   })
   declare Videos: Awaited<VideoModel>[]
 
-  static listUrlsByVideoId (videoId: number) {
-    const query = {
-      include: [
-        {
-          attributes: [ 'id' ],
-          model: VideoModel.unscoped(),
-          required: true,
-          where: { id: videoId }
-        }
-      ]
-    }
-
-    return TrackerModel.findAll(query)
-      .then(rows => rows.map(rows => rows.url))
-  }
-
   static async findOrCreateTrackers (trackers: string[], transaction: Transaction): Promise<MTracker[]> {
     if (trackers === null) return []
 

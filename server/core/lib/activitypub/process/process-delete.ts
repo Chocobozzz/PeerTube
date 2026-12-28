@@ -16,7 +16,7 @@ import {
   MChannelActor,
   MCommentOwnerVideo,
   MVideoAccountLightBlacklistAllFiles,
-  MVideoPlaylistAccountThumbnail
+  MVideoPlaylistFullSummary
 } from '../../../types/models/index.js'
 import { runWithAPObjectLock } from '../ap-object-lock.js'
 import { forwardVideoRelatedActivity } from '../send/shared/send-utils.js'
@@ -78,7 +78,7 @@ async function processDelete (byActor: MActorSignature, activity: ActivityDelete
   }
 
   {
-    const videoPlaylist = await VideoPlaylistModel.loadByUrlAndPopulateAccount(objectUrl)
+    const videoPlaylist = await VideoPlaylistModel.loadByUrlWithAccountAndChannelSummary(objectUrl)
     if (videoPlaylist) {
       if (videoPlaylist.isLocal()) throw new Error(`Remote instance cannot delete owned playlist ${videoPlaylist.url}.`)
 
@@ -103,7 +103,7 @@ async function processDeleteVideo (actor: MActor, videoToDelete: MVideoAccountLi
   logger.info('Remote video with uuid %s removed.', videoToDelete.uuid)
 }
 
-async function processDeleteVideoPlaylist (actor: MActor, playlistToDelete: MVideoPlaylistAccountThumbnail) {
+async function processDeleteVideoPlaylist (actor: MActor, playlistToDelete: MVideoPlaylistFullSummary) {
   logger.debug('Removing remote video playlist "%s".', playlistToDelete.uuid)
 
   await runTransaction(async t => {
