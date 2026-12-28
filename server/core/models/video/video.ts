@@ -41,7 +41,7 @@ import { peertubeTruncate, uuidToShort } from '@peertube/peertube-node-utils'
 import { AttributesOnly } from '@peertube/peertube-typescript-utils'
 import { afterCommitIfTransaction } from '@server/helpers/database-utils.js'
 import { Memoize } from '@server/helpers/memoize.js'
-import { getPrivaciesForFederation } from '@server/helpers/video.js'
+import { getPrivaciesForFederation, getStatesForFederation } from '@server/helpers/video.js'
 import { MVideoToFederate, isPrivacyForFederation } from '@server/lib/activitypub/videos/federate.js'
 import { InternalEventEmitter } from '@server/lib/internal-event-emitter.js'
 import { LiveManager } from '@server/lib/live/live-manager.js'
@@ -943,6 +943,7 @@ export class VideoModel extends SequelizeModel<VideoModel> {
     const options = {
       actorId,
       privacyOneOf: getPrivaciesForFederation().map(p => p.privacy),
+      stateOneOf: getStatesForFederation(),
       start,
       count,
       sort: '-createdAt'
