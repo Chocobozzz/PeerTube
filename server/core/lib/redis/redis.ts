@@ -119,8 +119,12 @@ export class Redis {
 
   /* ************ Login failures ************ */
 
-  addLoginFailure (userId: number, ip: string) {
-    return loginFailures.addLoginFailure(userId, ip)
+  reserveLoginAttempt (userId: number, ip: string) {
+    return loginFailures.reserveLoginAttempt(userId, ip)
+  }
+
+  releaseLoginAttempt (userId: number, ip: string) {
+    return loginFailures.releaseLoginAttempt(userId, ip)
   }
 
   getLoginFailures (userId: number) {

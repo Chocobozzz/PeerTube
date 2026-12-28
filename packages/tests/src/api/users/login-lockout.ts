@@ -84,6 +84,30 @@ describe('Test login lockout', function () {
     expectGenericInvalidGrant(body)
   }
 
+  async function getMedianFailedLoginDuration (username: string) {
+    const durations: number[] = []
+
+    for (let i = 0; i < 9; i++) {
+      const start = performance.now()
+
+      await server.login.loginAndGetResponse({
+        user: { username, password: 'invalid password' },
+        expectedStatus: HttpStatusCode.BAD_REQUEST_400
+      })
+
+      durations.push(performance.now() - start)
+    }
+
+    return durations.sort((a, b) => a - b)[4]
+  }
+
+  async function expectSameFailedLoginDuration (username: string, existingUsername: string) {
+    const existing = await getMedianFailedLoginDuration(existingUsername)
+    const tested = await getMedianFailedLoginDuration(username)
+
+    expect(tested, `${username}: ${tested}ms, ${existingUsername}: ${existing}ms`).to.be.greaterThan(existing / 2)
+  }
+
   before(async function () {
     this.timeout(30000)
 
@@ -152,6 +176,13 @@ describe('Test login lockout', function () {
     expectLockedAccountEmailsCount(0)
   })
 
+  it('Should not reveal that an account does not exist with the response time', async function () {
+    this.timeout(30000)
+
+    await expectSameFailedLoginDuration('a-username-that-does-not-exist', 'root')
+    await expectSameFailedLoginDuration('does-not-exist@example.com', 'root')
+  })
+
   it('Should lock the account after too many failures without leaking it over HTTP', async function () {
     this.timeout(30000)
 
@@ -181,6 +212,8 @@ describe('Test login lockout', function () {
     expectGenericInvalidGrant(unknownUserProblem)
     expectGenericInvalidGrant(lockedProblem)
     expect(lockedProblem.detail).to.equal(unknownUserProblem.detail)
+
+    await expectSameFailedLoginDuration(userUsername, 'root')
 
     await waitJobs(server)
 
@@ -233,6 +266,23 @@ describe('Test login lockout', function () {
     expectLockedAccountEmailsCount(2)
   })
 
+  it('Should not exceed the failure threshold with parallel requests', async function () {
+    this.timeout(30000)
+
+    await wait(lifetimeMs + 2000)
+
+    await Promise.all(
+      Array.from({ length: maxFailures * 2 }, (_, i) => failLogin('invalid password', undefined, xForwardedForAt(i * maxFailuresPerIP)))
+    )
+
+    await waitJobs(server)
+
+    // Every failure above the threshold would send another email
+    expectLockedAccountEmailsCount(3)
+
+    await wait(lifetimeMs + 2000)
+  })
+
   // Login lockout is disabled by default
   describe('When login lockout is disabled', function () {
     it('Should never lock an account however many failures it gets', async function () {
@@ -274,7 +324,11 @@ describe('Test login lockout', function () {
 
       const { userId: otherUserId, token: otherUserToken, password: otherUserPassword } = await server.users.generate('user_otp')
 
-      const { otpRequest } = await server.twoFactor.request({ userId: otherUserId, token: otherUserToken, currentPassword: otherUserPassword })
+      const { otpRequest } = await server.twoFactor.request({
+        userId: otherUserId,
+        token: otherUserToken,
+        currentPassword: otherUserPassword
+      })
       await server.twoFactor.confirmRequest({
         userId: otherUserId,
         token: otherUserToken,
@@ -339,6 +393,8 @@ describe('Test login lockout', function () {
 
         expectGenericInvalidGrant(body)
       }
+
+      await expectSameFailedLoginDuration('root', userUsername)
 
       // Can't use waitJobs because root tokens were invalidated
       await wait(2000)

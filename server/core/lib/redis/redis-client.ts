@@ -19,6 +19,8 @@ export type IoRedisWithScripts = IoRedis & {
   releaseLock: (...args: (string | number)[]) => Promise<number>
   extendLock: (...args: (string | number)[]) => Promise<number>
   incrementRateLimit: (...args: (string | number)[]) => Promise<[number, number]>
+  reserveLoginAttempt: (...args: (string | number)[]) => Promise<number>
+  releaseLoginAttempt: (...args: (string | number)[]) => Promise<number>
 }
 
 // ---------------------------------------------------------------------------
@@ -63,6 +65,8 @@ export function initRedisClient () {
   client.defineCommand('releaseLock', { numberOfKeys: 1, lua: readLuaScript('release-lock') })
   client.defineCommand('extendLock', { numberOfKeys: 1, lua: readLuaScript('extend-lock') })
   client.defineCommand('incrementRateLimit', { numberOfKeys: 1, lua: readLuaScript('increment-rate-limit') })
+  client.defineCommand('reserveLoginAttempt', { numberOfKeys: 1, lua: readLuaScript('reserve-login-attempt') })
+  client.defineCommand('releaseLoginAttempt', { numberOfKeys: 1, lua: readLuaScript('release-login-attempt') })
 
   client.on('error', err => logger.error('Redis failed to connect', { err }))
   client.on('connect', () => {
@@ -386,6 +390,25 @@ export function runIncrementRateLimit (options: {
   windowMs: number
 }) {
   return getScriptedRedisClient().incrementRateLimit(prefix + options.key, options.hits, options.windowMs)
+}
+
+export function runReserveLoginAttempt (options: {
+  key: string
+  field: string
+  maxFailures: number
+  maxPerIP: number
+  windowMs: number
+}) {
+  const { key, field, maxFailures, maxPerIP, windowMs } = options
+
+  return getScriptedRedisClient().reserveLoginAttempt(prefix + key, field, maxFailures, maxPerIP, windowMs)
+}
+
+export function runReleaseLoginAttempt (options: {
+  key: string
+  field: string
+}) {
+  return getScriptedRedisClient().releaseLoginAttempt(prefix + options.key, options.field)
 }
 
 // ---------------------------------------------------------------------------

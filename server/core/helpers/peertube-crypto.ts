@@ -70,6 +70,14 @@ async function comparePassword (plainPassword: string, hashPassword: string) {
   return runInCryptoQueue(() => compare(plainPassword, hashPassword), CRYPTO_PRIORITY.PASSWORD_CHECK)
 }
 
+// Same cost as the hash of a real password, but doesn't match any password
+const FAKE_PASSWORD_HASH = `$2b$${BCRYPT_SALT_SIZE.toString().padStart(2, '0')}$` + '.'.repeat(53)
+
+// Use it when we reject a login without checking the password
+async function simulatePasswordCheck (plainPassword: string) {
+  await comparePassword(plainPassword, FAKE_PASSWORD_HASH)
+}
+
 function cryptPassword (password: string) {
   return runInCryptoQueue(() => hashPassword(password), CRYPTO_PRIORITY.DEFAULT)
 }
@@ -175,5 +183,6 @@ export {
   isHTTPSignatureDigestValid,
   isHTTPSignatureVerified,
   isSecretEqual,
-  parseHTTPSignature
+  parseHTTPSignature,
+  simulatePasswordCheck
 }

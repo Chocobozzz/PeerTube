@@ -1,4 +1,4 @@
-import { VideoPrivacy } from '@peertube/peertube-models'
+import { VideoPrivacy, VideoState, VideoStateType } from '@peertube/peertube-models'
 import { CONFIG } from '@server/initializers/config.js'
 import { isStreamingPlaylist, MStreamingPlaylistVideo, MVideo } from '@server/types/models/index.js'
 import express from 'express'
@@ -28,6 +28,10 @@ export function getPrivaciesForFederation () {
   return (CONFIG.FEDERATION.VIDEOS.FEDERATE_UNLISTED === true)
     ? [ { privacy: VideoPrivacy.PUBLIC }, { privacy: VideoPrivacy.UNLISTED } ]
     : [ { privacy: VideoPrivacy.PUBLIC } ]
+}
+
+export function getStatesForFederation (): VideoStateType[] {
+  return [ VideoState.PUBLISHED, VideoState.WAITING_FOR_LIVE, VideoState.LIVE_ENDED ]
 }
 
 export function getExtFromMimetype (mimeTypes: { [id: string]: string | string[] }, mimeType: string) {

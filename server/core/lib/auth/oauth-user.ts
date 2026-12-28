@@ -3,6 +3,7 @@ import { pick } from '@peertube/peertube-core-utils'
 import { UserRegistrationState } from '@peertube/peertube-models'
 import { isUserPasswordTooLong } from '@server/helpers/custom-validators/users.js'
 import { isOTPValid } from '@server/helpers/otp.js'
+import { simulatePasswordCheck } from '@server/helpers/peertube-crypto.js'
 import { UserRegistrationModel } from '@server/models/user/user-registration.js'
 import { AuthenticatedResultUpdaterFieldName, RegisterServerAuthenticatedResult } from '@server/types/index.js'
 import { MUser, MUserDefault } from '@server/types/models/user/user.js'
@@ -45,6 +46,13 @@ export async function getUserOrThrow (options: {
     throw new InvalidGrantError(req.t('Invalid grant: user credentials are invalid'))
   }
 
+  // Take the same time as a wrong password, to not reveal if the account exists
+  const throwInvalidGrantErrorWithoutCheck = async () => {
+    await simulatePasswordCheck(password)
+
+    throwInvalidGrantError()
+  }
+
   // Special treatment coming from a plugin
   if (bypassLogin?.bypass === true) {
     const user = await handleGetUserBypass({ bypassLogin, req, oauthHeaders })
@@ -69,7 +77,9 @@ export async function getUserOrThrow (options: {
   if (!user) {
     const registrations = await UserRegistrationModel.listByEmailCaseInsensitiveOrUsername(usernameOrEmail)
 
-    if (registrations.length === 1 && await registrations[0].isPasswordMatch(password) === true) {
+    if (registrations.length !== 1 || !registrations[0].password) await throwInvalidGrantErrorWithoutCheck()
+
+    if (await registrations[0].isPasswordMatch(password) === true) {
       if (registrations[0].state === UserRegistrationState.REJECTED) {
         throw new RegistrationApprovalRejected(req.t('Registration approval for this account has been rejected'))
       } else if (registrations[0].state === UserRegistrationState.PENDING) {
@@ -81,21 +91,13 @@ export async function getUserOrThrow (options: {
   }
 
   // If we don't find the user, or if the user belongs to a plugin -> error
-  if (user?.pluginAuth !== null || !password) throwInvalidGrantError()
+  if (user?.pluginAuth !== null || !password) await throwInvalidGrantErrorWithoutCheck()
 
-  if (isRootAuthDisabled(user)) throwInvalidGrantError()
+  if (isRootAuthDisabled(user)) await throwInvalidGrantErrorWithoutCheck()
 
-  await checkLoginNotLockedOrThrow(user, req)
-
-  const passwordMatch = await user.isPasswordMatch(password)
-  if (passwordMatch !== true) {
-    if (CONFIG.RATES_LIMIT.LOGIN_LOCKOUT.ENABLED) {
-      const failures = await Redis.Instance.addLoginFailure(user.id, req.ip)
-      await notifyAccountLockedIfNeeded(user, failures, req.ip)
-    }
-
-    throwInvalidGrantError()
-  }
+  const passwordCheck = await runLoginCheck({ user, req, check: async () => user.isPasswordMatch(password) })
+  if (passwordCheck === 'locked') await throwInvalidGrantErrorWithoutCheck()
+  if (passwordCheck !== 'valid') throwInvalidGrantError()
 
   checkUserNotBlockedOrThrow(user, req)
 
@@ -110,10 +112,52 @@ export async function getUserOrThrow (options: {
   return user
 }
 
+// Check a password or an OTP token, and count the failures that lock the account
+async function runLoginCheck (options: {
+  user: MUserDefault
+  req: express.Request
+  check: () => Promise<boolean>
+}): Promise<'valid' | 'invalid' | 'locked'> {
+  const { user, req, check } = options
+
+  if (!CONFIG.RATES_LIMIT.LOGIN_LOCKOUT.ENABLED) {
+    return await check() === true ? 'valid' : 'invalid'
+  }
+
+  // Before the check, so parallel requests cannot exceed the limit
+  const { locked, failures } = await Redis.Instance.reserveLoginAttempt(user.id, req.ip)
+  if (locked) return 'locked'
+
+  let valid: boolean
+
+  try {
+    valid = await check()
+  } catch (err) {
+    // Not a failure of the user (server is too busy...)
+    await Redis.Instance.releaseLoginAttempt(user.id, req.ip)
+
+    throw err
+  }
+
+  if (valid !== true) {
+    await notifyAccountLockedIfNeeded(user, failures, req.ip)
+
+    return 'invalid'
+  }
+
+  await Redis.Instance.releaseLoginAttempt(user.id, req.ip)
+
+  return 'valid'
+}
+
 async function checkLoginNotLockedOrThrow (user: MUserDefault, req: express.Request) {
   if (!CONFIG.RATES_LIMIT.LOGIN_LOCKOUT.ENABLED) return
   if (await Redis.Instance.getLoginFailures(user.id) < CONFIG.RATES_LIMIT.LOGIN_LOCKOUT.MAX) return
 
+  throwLockedError(req)
+}
+
+function throwLockedError (req: express.Request) {
   // Prevent a username-enumeration oracle
   throw new InvalidGrantError(req.t('Invalid grant: user credentials are invalid'))
 }
@@ -133,15 +177,18 @@ async function checkTwoFactorOrThrow (user: MUserDefault, oauthHeaders: Record<s
     throw new InvalidTwoFactorError(req.t('Too many invalid two factor codes, please retry later'))
   }
 
-  if (await isOTPValid({ encryptedSecret: user.otpSecret, token: oauthHeaders[OTP.HEADER_NAME] }) === true) {
+  const otpCheck = await runLoginCheck({
+    user,
+    req,
+    check: () => isOTPValid({ encryptedSecret: user.otpSecret, token: oauthHeaders[OTP.HEADER_NAME] })
+  })
+
+  if (otpCheck === 'valid') {
     await Redis.Instance.resetRateLimit(attemptsKey)
     return
   }
 
-  if (CONFIG.RATES_LIMIT.LOGIN_LOCKOUT.ENABLED) {
-    const failures = await Redis.Instance.addLoginFailure(user.id, req.ip)
-    await notifyAccountLockedIfNeeded(user, failures, req.ip)
-  }
+  if (otpCheck === 'locked') throwLockedError(req)
 
   throw new InvalidTwoFactorError(req.t('Invalid two factor header'))
 }
