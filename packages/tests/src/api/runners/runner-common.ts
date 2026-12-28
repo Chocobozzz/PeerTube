@@ -701,6 +701,48 @@ describe('Test runner common actions', function () {
 
         expect(refreshedJob1.state.id).to.equal(RunnerJobState.PROCESSING)
         expect(refreshedStalledJob.state.id).to.equal(RunnerJobState.PENDING)
+        expect(refreshedStalledJob.failures).to.equal(1)
+      })
+
+      it('Should error a stalled job once it reached the max failures', async function () {
+        this.timeout(120000)
+
+        await server.videos.quickUpload({ name: 'video' })
+        await waitJobs([ server ])
+
+        // The job may already carry failures from a previous test, so compare against the value we saw before the stall
+        const waitForStall = async (uuid: string, previousFailures: number) => {
+          // The watchdog runs on its own interval: poll until it counts the stall or the job is errored
+          for (let i = 0; i < 40; i++) {
+            const job = await server.runnerJobs.getJob({ uuid })
+            if (job.failures > previousFailures || job.state.id === RunnerJobState.ERRORED) return job
+
+            await wait(1000)
+          }
+
+          return server.runnerJobs.getJob({ uuid })
+        }
+
+        // Accept the job and never update it: each stall is counted by the watchdog until the job errors
+        const { job } = await server.runnerJobs.autoAccept({ runnerToken, type: 'vod-web-video-transcoding' })
+        const stalledUUID = job.uuid
+
+        let previousFailures = (await server.runnerJobs.getJob({ uuid: stalledUUID })).failures
+        let stalled = await waitForStall(stalledUUID, previousFailures)
+
+        while (stalled.state.id !== RunnerJobState.ERRORED) {
+          expect(stalled.failures).to.be.greaterThan(previousFailures)
+          expect(stalled.state.id).to.equal(RunnerJobState.PENDING)
+
+          previousFailures = stalled.failures
+          await server.runnerJobs.accept({ runnerToken, jobUUID: stalledUUID })
+
+          stalled = await waitForStall(stalledUUID, previousFailures)
+        }
+
+        // 5 = RUNNER_JOBS.MAX_FAILURES
+        expect(stalled.failures).to.equal(5)
+        expect(stalled.state.id).to.equal(RunnerJobState.ERRORED)
       })
     })
 
