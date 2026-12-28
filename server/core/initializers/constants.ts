@@ -70,6 +70,14 @@ import { buildInstanceHost, buildRemoteHttpScheme, buildRemoteWsScheme } from '.
 
 export const LAST_MIGRATION_VERSION = 1230
 
+export const MIN_MIGRATION_VERSION = {
+  SCHEMA: 865,
+  // First PeerTube release that uses this schema version
+  PEERTUBE: 'v6.3.0',
+  // Release that still includes the removed migrations
+  INTERMEDIATE_PEERTUBE: 'v9.0.1'
+}
+
 // ---------------------------------------------------------------------------
 
 export const API_VERSION = 'v1'

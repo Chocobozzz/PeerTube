@@ -4,7 +4,7 @@ import { readdir } from 'fs/promises'
 import { join } from 'path'
 import { QueryTypes } from 'sequelize'
 import { createLogger } from '../helpers/logger.js'
-import { LAST_MIGRATION_VERSION } from './constants.js'
+import { LAST_MIGRATION_VERSION, MIN_MIGRATION_VERSION } from './constants.js'
 import { runTransaction } from '../helpers/database-utils.js'
 import { sequelizeTypescript } from './database.js'
 
@@ -34,6 +34,17 @@ async function migrate () {
       'Cannot find migration version. The database is corrupted or incomplete. ' +
         ' If it is a new install, the first run of PeerTube may have resulted in an error: check your previous logs to find it. ' +
         ' Then, restart PeerTube with an empty database'
+    )
+    process.exit(-1)
+  }
+
+  if (actualVersion < MIN_MIGRATION_VERSION.SCHEMA) {
+    logger.error(
+      `Cannot migrate the database: its schema version (${actualVersion}) is too old. ` +
+        `This PeerTube version can only upgrade from PeerTube >= ${MIN_MIGRATION_VERSION.PEERTUBE} ` +
+        `(schema version ${MIN_MIGRATION_VERSION.SCHEMA}). ` +
+        `Upgrade to PeerTube ${MIN_MIGRATION_VERSION.INTERMEDIATE_PEERTUBE} and start it first, then upgrade to this version. ` +
+        `The database has not been modified.`
     )
     process.exit(-1)
   }

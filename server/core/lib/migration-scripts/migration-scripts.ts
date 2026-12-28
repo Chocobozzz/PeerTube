@@ -9,9 +9,6 @@ export type { MigrationScriptLogger }
 
 // In the order they must be run
 const MIGRATION_SCRIPTS: { name: string, run?: (logger: MigrationScriptLogger) => Promise<void> }[] = [
-  { name: 'peertube-4.0' },
-  { name: 'peertube-4.2' },
-  { name: 'peertube-5.0' },
   { name: 'peertube-6.3' },
   { name: 'peertube-7.2' },
   { name: 'peertube-8.0' },
