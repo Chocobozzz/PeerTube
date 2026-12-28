@@ -363,6 +363,22 @@ describe('SVG sanitization', function () {
     expect(result).to.contain('circle')
   })
 
+  it('Should keep the text of CDATA sections but not their markup', async function () {
+    const result = await sanitize(
+      '<svg xmlns="http://www.w3.org/2000/svg">' +
+        '<text><![CDATA[a < b & c]]></text>' +
+        '<text><![CDATA[<script>alert(1)</script><circle onload="alert(1)"/>]]></text>' +
+        '<style><![CDATA[.a > .b{fill:#f00}]]></style>' +
+        '</svg>'
+    )
+
+    expect(result).to.contain('<text>a &lt; b &amp; c</text>')
+    expect(result).to.not.contain('<script')
+    expect(result).to.not.contain('<circle')
+    expect(result).to.not.contain('CDATA')
+    expect(result).to.not.contain('fill:#f00')
+  })
+
   it('Should remove event handler attributes', async function () {
     const result = await sanitize(
       '<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"><rect width="10" height="10" onclick="alert(2)"/></svg>'
@@ -570,6 +586,8 @@ describe('SVG to PNG conversion', function () {
   })
 
   it('Should not load external resources referenced by CSS', async function () {
+    this.timeout(120000)
+
     const png = (await sharp({ create: { width: 10, height: 10, channels: 3, background: '#f00' } }).png().toBuffer()).toString('base64')
     const pattern = '<pattern id="p" width="100" height="100" patternUnits="userSpaceOnUse">' +
       `<image href="data:image/png;base64,${png}" width="100" height="100"/>` +
@@ -589,6 +607,12 @@ describe('SVG to PNG conversion', function () {
         `<style>.a{fill:\\75 rl(${dataSVG}#p)}</style><rect class="a" width="100" height="100"/>`,
         `<style>.a{fill:&#117;rl(${dataSVG}#p)}</style><rect class="a" width="100" height="100"/>`,
         `<style>.a{fill:url("\\64 ata${dataSVG.substring(4)}#p")}</style><rect class="a" width="100" height="100"/>`,
+        `<style><![CDATA[.a{fill:url(${dataSVG}#p)}]]></style><rect class="a" width="100" height="100"/>`,
+        `<style>.a{fill:u<![CDATA[rl(${dataSVG}#p)]]>}</style><rect class="a" width="100" height="100"/>`,
+        `<style><![CDATA[.a{fill:&#117;rl(${dataSVG}#p)}]]></style><rect class="a" width="100" height="100"/>`,
+        `<style>.a{fill:url<desc>x</desc>(${dataSVG}#p)}</style><rect class="a" width="100" height="100"/>`,
+        `<style>.a{fill:url<desc/>(${dataSVG}#p)}</style><rect class="a" width="100" height="100"/>`,
+        `<style>.a{fill:url<unknown>x</unknown>(${dataSVG}#p)}</style><rect class="a" width="100" height="100"/>`,
         `<style>@import url("${dataCSS}");</style><rect class="a" width="100" height="100"/>`,
         `<style>@\\69mport "${dataCSS}";</style><rect class="a" width="100" height="100"/>`
       ]

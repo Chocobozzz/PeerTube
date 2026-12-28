@@ -236,7 +236,7 @@ describe('Test the inbox of a secondary server process', function () {
 
     before(async function () {
       const app = express()
-      app.get('/*', (_req, res) => setTimeout(() => res.sendStatus(HttpStatusCode.NOT_FOUND_404), 3000))
+      app.get('/{*path}', (_req, res) => setTimeout(() => res.sendStatus(HttpStatusCode.NOT_FOUND_404), 3000))
 
       slowServer = await randomListen(app)
       slowServerUrl = 'http://127.0.0.1:' + getPort(slowServer)

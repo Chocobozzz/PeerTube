@@ -8,7 +8,7 @@ import {
   type VideoStreamingPlaylistType_Type
 } from '@peertube/peertube-models'
 import { generateP2PMediaLoaderHash } from '@peertube/peertube-node-utils'
-import { runTransaction } from '@server/helpers/database-utils.js'
+import { retryTransactionWrapper, runTransaction } from '@server/helpers/database-utils.js'
 import { createLogger } from '@server/helpers/logger.js'
 import { CONFIG } from '@server/initializers/config.js'
 import {
@@ -276,7 +276,7 @@ export class VideoStreamingPlaylistModel extends SequelizeModel<VideoStreamingPl
     // Keep the delete + insert atomic even when the caller has no transaction
     const infoHashes = transaction
       ? await replace(transaction)
-      : await runTransaction(replace)
+      : await retryTransactionWrapper(() => runTransaction(replace))
 
     this.InfoHashes = infoHashes
   }

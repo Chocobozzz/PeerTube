@@ -9,10 +9,18 @@ export function exists (value: any) {
 }
 
 export function isSafePath (p: string) {
-  return exists(p) &&
-    (p + '').split(sep).every(part => {
+  return typeof p === 'string' &&
+    p.split(sep).every(part => {
       return [ '..' ].includes(part) === false
     })
+}
+
+// Compat for plugins due to a breaking change in Express 5
+// Provides an array of decoded path segments for wildcard params (/*param)
+export function wildcardParamToPath (value: string | string[]) {
+  return Array.isArray(value)
+    ? value.join('/')
+    : value
 }
 
 export function isSafeFilename (filename: string, extension?: string) {

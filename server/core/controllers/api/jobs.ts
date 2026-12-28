@@ -40,7 +40,7 @@ jobsRouter.post(
 )
 
 jobsRouter.get(
-  '/:state?',
+  '{/:state}',
   openapiOperationDoc({ operationId: 'getJobs' }),
   authenticate,
   ensureUserHasRight(UserRight.MANAGE_JOBS),

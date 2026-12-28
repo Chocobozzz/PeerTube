@@ -84,9 +84,17 @@ const svgRasterizeSanitizeOptions = {
       tagName,
       attribs: Object.fromEntries(Object.entries(attribs).filter(([ _, value ]) => !hasExternalCSSReference(value)))
     })
-  },
+  }
+}
 
-  exclusiveFilter: (frame: { tag: string, text: string }) => frame.tag === 'style' && hasExternalCSSReference(frame.text)
+// Expects a sanitized SVG
+function removeUnsafeStyles (svg: string) {
+  return svg.replace(/<style[^>]*>(.*?)<\/style>/gs, (style, css: string) => {
+    // librsvg ignores tags inside <style>, so they can be used to hide a reference: url<desc>x</desc>(data:...)
+    if (css.includes('<') || hasExternalCSSReference(css)) return ''
+
+    return style
+  })
 }
 
 // librsvg loads `data:` URLs referenced by CSS: only allow url(#fragment)
@@ -116,7 +124,7 @@ export async function convertSVGToPNG (options: {
   logger.debug('Converting SVG %s to %s.', path, destination)
 
   const svg = await readFile(path, 'utf-8')
-  const sanitized = sanitizeHtml(svg, svgRasterizeSanitizeOptions)
+  const sanitized = removeUnsafeStyles(sanitizeHtml(svg, svgRasterizeSanitizeOptions))
 
   const processPath = fileURLToPath(
     // .ts for tests, .js for production

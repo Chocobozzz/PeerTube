@@ -55,14 +55,14 @@ downloadRouter.use(
 // ---------------------------------------------------------------------------
 
 downloadRouter.use(
-  DOWNLOAD_PATHS.WEB_VIDEOS + ':id-:resolution([0-9]+).:extension',
+  DOWNLOAD_PATHS.WEB_VIDEOS + ':id-:resolution.:extension',
   optionalAuthenticate,
   asyncMiddleware(videosDownloadValidator),
   asyncMiddleware(downloadWebVideoFile)
 )
 
 downloadRouter.use(
-  DOWNLOAD_PATHS.HLS_VIDEOS + ':id-:resolution([0-9]+)-fragmented.:extension',
+  DOWNLOAD_PATHS.HLS_VIDEOS + ':id-:resolution-fragmented.:extension',
   optionalAuthenticate,
   asyncMiddleware(videosDownloadValidator),
   asyncMiddleware(downloadHLSVideoFile)
@@ -146,7 +146,7 @@ async function downloadTorrent (req: express.Request, res: express.Response) {
       return redirectTorrentToObjectStorage({ res, file, downloadFilename })
     }
 
-    return res.download(path, downloadFilename)
+    return res.download(path, downloadFilename, { dotfiles: 'allow' })
   }
 
   // Proxify remote request without cache
@@ -499,7 +499,7 @@ async function downloadLocalFileWithOptionalThrottle (options: {
   const totalBytesPerSecond = CONFIG.DOWNLOAD.MAX_TOTAL_BYTES_PER_SECOND
   const bytesPerIpPerSecond = CONFIG.DOWNLOAD.MAX_BYTES_PER_IP_PER_SECOND
 
-  if (!totalBytesPerSecond && !bytesPerIpPerSecond) return res.download(path, downloadFilename)
+  if (!totalBytesPerSecond && !bytesPerIpPerSecond) return res.download(path, downloadFilename, { dotfiles: 'allow' })
 
   let size: number
 

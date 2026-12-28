@@ -60,7 +60,7 @@ const privateHLSStaticMiddlewares = CONFIG.STATIC_FILES.PRIVATE_FILES_REQUIRE_AU
   : []
 
 staticRouter.use(
-  STATIC_PATHS.STREAMING_PLAYLISTS.PRIVATE_HLS + ':videoUUID/:playlistNameWithoutExtension([a-z0-9-]+).m3u8',
+  STATIC_PATHS.STREAMING_PLAYLISTS.PRIVATE_HLS + ':videoUUID/:playlistNameWithoutExtension.m3u8',
   privateM3U8PlaylistValidator,
   ...privateHLSStaticMiddlewares,
   asyncMiddleware(servePrivateM3U8),
@@ -69,10 +69,8 @@ staticRouter.use(
 
 // segments-sha256.json is frequently rewritten (on every new live segment), so we can't rely on express.static/sendFile
 // (stat + range read) that could read a truncated file if it's overwritten between the stat and the read
-// Use {0,} and not * in the filename pattern: path-to-regexp (express 4) replaces every * by (.*), which would turn
-// [a-z0-9-]* into [a-z0-9-](.*) and so would not match the live 'segments-sha256.json' file that has no prefix
 staticRouter.use(
-  STATIC_PATHS.STREAMING_PLAYLISTS.PRIVATE_HLS + ':videoUUID/:filename([a-z0-9-]{0,}segments-sha256\\.json)',
+  buildSha256SegmentsRoute(STATIC_PATHS.STREAMING_PLAYLISTS.PRIVATE_HLS),
   hlsFileValidator,
   ...privateHLSStaticMiddlewares,
   asyncMiddleware(serveSha256Segments(DIRECTORIES.HLS_STREAMING_PLAYLIST.PRIVATE)),
@@ -90,7 +88,7 @@ staticRouter.use(
 
 // Same as above: avoid express.static for this frequently rewritten file to prevent serving truncated content
 staticRouter.use(
-  STATIC_PATHS.STREAMING_PLAYLISTS.HLS + '/:videoUUID/:filename([a-z0-9-]{0,}segments-sha256\\.json)',
+  buildSha256SegmentsRoute(STATIC_PATHS.STREAMING_PLAYLISTS.HLS),
   hlsFileValidator,
   asyncMiddleware(serveSha256Segments(DIRECTORIES.HLS_STREAMING_PLAYLIST.PUBLIC)),
   handleStaticError
@@ -129,6 +127,13 @@ export {
 
 // ---------------------------------------------------------------------------
 
+// Live playlists don't have a prefix before "segments-sha256.json"
+function buildSha256SegmentsRoute (basePath: string) {
+  const base = basePath.replace(/\/$/, '')
+
+  return new RegExp(`^${base}/(?<videoUUID>[^/]+)/(?<filename>[a-z0-9-]*segments-sha256\\.json)(?=/|$)`, 'i')
+}
+
 function refusePrivateDirectory (req: express.Request, res: express.Response, next: express.NextFunction) {
   let path: string
 
@@ -159,7 +164,7 @@ async function redirectUploadImageToObjectStorage (req: express.Request, res: ex
 function servePrivateHLSFile (req: express.Request, res: express.Response) {
   const path = join(DIRECTORIES.HLS_STREAMING_PLAYLIST.PRIVATE, req.params.videoUUID, req.params.filename)
 
-  return res.sendFile(path)
+  return res.sendFile(path, { dotfiles: 'allow' })
 }
 
 function serveSha256Segments (baseDirectory: string) {

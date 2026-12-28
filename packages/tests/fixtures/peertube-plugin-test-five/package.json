@@ -13,8 +13,15 @@
   "author": "Chocobozzz",
   "bugs": "https://github.com/Chocobozzz/PeerTube/issues",
   "library": "./main.js",
-  "staticDirs": {},
+  "staticDirs": {
+    "files": "./files"
+  },
   "css": [],
-  "clientScripts": [],
+  "clientScripts": [
+    {
+      "script": ".client/common-client-plugin.js",
+      "scopes": [ "common" ]
+    }
+  ],
   "translations": {}
 }

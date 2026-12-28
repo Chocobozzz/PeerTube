@@ -270,11 +270,9 @@ export function getSanitizeSVGOptions () {
     allowedSchemes: getDefaultSanitizedSchemes(),
     allowedSchemesAppliedToAttributes: [ 'href', 'xlink:href' ],
 
-    // SVG tags and attributes are case sensitive (e.g. viewBox, linearGradient) and use self-closing tags
+    // Parse SVG as XML: case sensitive tags and attributes, self-closing tags, CDATA sections...
     parser: {
-      lowerCaseTags: false,
-      lowerCaseAttributeNames: false,
-      recognizeSelfClosing: true
+      xmlMode: true
     }
   }
 }

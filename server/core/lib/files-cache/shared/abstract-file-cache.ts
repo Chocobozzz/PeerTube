@@ -193,7 +193,7 @@ export abstract class AbstractFileCache<M extends FileModel> {
       return this.redirectToCachedObject(filename, res)
     }
 
-    return res.sendFile(location.path, { maxAge: STATIC_MAX_AGE.LAZY_SERVER }, (err: any) => {
+    return res.sendFile(location.path, { maxAge: STATIC_MAX_AGE.LAZY_SERVER, dotfiles: 'allow' }, (err: any) => {
       if (!err || this.isClientAbortError(err)) return
 
       if (err.status === HttpStatusCode.NOT_FOUND_404 && !res.headersSent) {

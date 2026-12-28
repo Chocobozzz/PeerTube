@@ -68,9 +68,19 @@ import {
 import { MRunner, MRunnerJobRunner, MRunnerRegistrationToken } from './models/runners/index.js'
 import { MVideoSource } from './models/video/video-source.js'
 
+import { ParamsDictionary, Query as ParsedQs } from 'express-serve-static-core'
+
 declare module 'express' {
-  export interface Request {
+  // Type parameters must be the same as in @types/express
+  export interface Request<
+    P = ParamsDictionary,
+    ResBody = any,
+    ReqBody = any,
+    ReqQuery = ParsedQs,
+    Locals extends Record<string, any> = Record<string, any>
+  > {
     query: any
+    params: Record<string, string> // Wildcard params are converted to a string by our validators
     method: HttpMethodType
     rawBody: Buffer // Allow plugin routes to access the raw body
 
@@ -133,7 +143,7 @@ declare module 'express' {
   }
 
   // Extends Response with added functions and potential variables passed by middlewares
-  interface Response {
+  interface Response<ResBody = any, Locals extends Record<string, any> = Record<string, any>> {
     fail: (options: {
       message: string
 

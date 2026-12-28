@@ -139,7 +139,10 @@ async function getTorrent (req: express.Request, res: express.Response) {
       return pipelineToResponse({ streams: [ stream ], res, logLabel: `torrent download of ${file.torrentFilename}` })
     }
 
-    return res.sendFile(join(CONFIG.STORAGE.TORRENTS_DIR, file.torrentFilename), { maxAge: STATIC_MAX_AGE.LAZY_SERVER })
+    return res.sendFile(join(CONFIG.STORAGE.TORRENTS_DIR, file.torrentFilename), {
+      maxAge: STATIC_MAX_AGE.LAZY_SERVER,
+      dotfiles: 'allow'
+    })
   }
 
   return proxifyRemoteTorrent({ res, remoteUrl: file.getRemoteTorrentUrl(file.getVideo()), downloadFilename: file.torrentFilename })

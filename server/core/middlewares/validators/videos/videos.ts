@@ -371,6 +371,10 @@ export const videoFileMetadataGetValidator = [
 export const videosDownloadValidator = [
   isValidVideoIdParam('id'),
 
+  param('resolution')
+    .optional()
+    .isInt({ min: 0 }),
+
   async (req: express.Request, res: express.Response, next: express.NextFunction) => {
     if (areValidationErrors(req, res)) return
     if (!await doesVideoExist(req.params.id, res, 'full')) return

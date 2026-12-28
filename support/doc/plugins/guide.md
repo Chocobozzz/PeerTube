@@ -244,7 +244,7 @@ function register ({
 
 #### Add custom routes
 
-You can create custom routes using an [express Router](https://expressjs.com/en/4x/api.html#router) for your plugin:
+You can create custom routes using an [express Router](https://expressjs.com/en/5x/api.html#router) for your plugin:
 
 ```js
 function register ({
@@ -283,6 +283,26 @@ function register ({
 The `ping` route can be accessed using:
  * `/plugins/:pluginName/:pluginVersion/router/ping`
  * Or `/plugins/:pluginName/router/ping`
+
+**PeerTube >= 9.1**
+
+PeerTube uses [express 5](https://expressjs.com/en/guide/migrating-5.html) instead of express 4. Your plugin **cannot be loaded** if it registers a string path that uses a syntax removed by express 5:
+
+| Express 4 | Express 5 | Compatible with both versions |
+|---|---|---|
+| `/files/*` | `/files/*path` (`req.params.path` is an array of path segments) | `/^\/files\/(.*)$/` (`req.params[0]` is a string) |
+| `/:type?/connect` | `{/:type}/connect` | `[ '/connect', '/:type/connect' ]` |
+| `/videos/:id(\\d+)` | `/videos/:id` and check `id` in your handler | Same as express 5 |
+
+Some methods of `req` and `res` objects, that are also provided by hooks and external auth, have been removed or changed:
+
+ * Use `res.sendStatus(404)` instead of `res.send(404)`
+ * Use `res.status(400).json(obj)` instead of `res.json(obj, 400)`, and `res.redirect(301, url)` instead of `res.redirect(url, 301)`
+ * `res.redirect('back')` and `req.param('name')` have been removed
+ * `res.status()` throws if the status is not a valid integer
+ * `res.sendFile()` answers a 404 if the path contains a directory or a file starting with a dot. Use the `root` or the `dotfiles` option to change this behaviour
+
+Files of your `staticDirs` are not served anymore if they are in a subdirectory starting with a dot. `clientScripts` and `css` files are not affected.
 
 **PeerTube >= 9.0**
 

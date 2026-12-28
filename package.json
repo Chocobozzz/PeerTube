@@ -84,10 +84,6 @@
     "tsx": "tsx",
     "update-host": "node ./dist/scripts/update-host.js"
   },
-  "resolutions": {
-    "@types/express": "4.17.9",
-    "@types/express-serve-static-core": "4.19.5"
-  },
   "optionalDependencies": {
     "webtorrent": "^3.0.21"
   },
@@ -146,7 +142,7 @@
     "create-torrent": "^6.1.3",
     "email-templates": "^13.0.1",
     "execa": "^10.2.1",
-    "express": "^4.22.3",
+    "express": "^5.3.0",
     "express-rate-limit": "^8.7.6",
     "express-validator": "^7.3.2",
     "fluent-ffmpeg": "^2.1.3",
@@ -187,6 +183,7 @@
     "prompts": "^2.4.2",
     "proxy-addr": "^2.0.8",
     "pug": "^3.0.4",
+    "qs": "^6.17.2",
     "reflect-metadata": "^0.2.2",
     "sanitize-html": "~2.18.2",
     "sequelize": "~6.37.8",
@@ -217,8 +214,8 @@
     "@types/chai-json-schema": "^1.4.10",
     "@types/chai-xml": "^0.3.6",
     "@types/create-torrent": "^6.1.1",
-    "@types/express": "4.17.9",
-    "@types/express-serve-static-core": "4.19.5",
+    "@types/express": "^5.0.6",
+    "@types/express-serve-static-core": "^5.1.5",
     "@types/fluent-ffmpeg": "^2.1.28",
     "@types/fs-extra": "^11.0.4",
     "@types/jsonld": "^1.5.15",
@@ -233,6 +230,7 @@
     "@types/node": "22.20.8",
     "@types/prompts": "^2.4.9",
     "@types/pug": "^2.0.10",
+    "@types/qs": "^6.15.1",
     "@types/validator": "^13.15.11",
     "@types/webtorrent": "^3.0.0",
     "@types/ws": "^8.18.2",

@@ -730,7 +730,10 @@ describe('Test live', function () {
       const masterPlaylist = video.streamingPlaylists[0].playlistUrl
       const probe = await ffprobePromise(masterPlaylist, { disableFormatWhitelist: true })
 
-      const bitrates = probe.streams.map(s => parseInt(s.tags.variant_bitrate))
+      const videoStreams = probe.streams.filter(s => s.codec_type === 'video')
+      expect(videoStreams).to.have.lengthOf(3)
+
+      const bitrates = videoStreams.map(s => parseInt(s.tags.variant_bitrate))
       for (const bitrate of bitrates) {
         expect(bitrate).to.exist
         expect(isNaN(bitrate)).to.be.false

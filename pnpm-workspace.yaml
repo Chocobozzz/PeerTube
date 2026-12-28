@@ -30,8 +30,6 @@ blockExoticSubdeps: false
 minimumReleaseAge: 1440
 
 overrides:
-  '@types/express': 4.17.9
-  '@types/express-serve-static-core': 4.19.5
   # Security fixes for transitive deps pinned to vulnerable majors by their parent
   'basic-ftp@<6.2.4': ^6.2.4
   'nodemailer@<10.1.4': ^10.3.1

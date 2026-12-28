@@ -137,6 +137,9 @@ const app = express().disable('x-powered-by')
 // Trust our proxy (IP forwarding...)
 app.set('trust proxy', CONFIG.TRUST_PROXY)
 
+import { defaultBody, parseQueryString, writableQuery } from './core/middlewares/express-compat.js'
+app.set('query parser', parseQueryString)
+
 import { cacheRequestIp } from './core/middlewares/request-ip-cache.js'
 app.use(cacheRequestIp)
 
@@ -287,6 +290,8 @@ if (CONFIG.LOG.LOG_HTTP_REQUESTS) {
 // Add .fail() helper to response
 app.use(apiFailMiddleware)
 
+app.use(writableQuery)
+
 // For body requests
 app.use(express.urlencoded({ extended: false }))
 app.use(express.json({
@@ -299,6 +304,7 @@ app.use(express.json({
     }
   }
 }))
+app.use(defaultBody)
 
 // W3C DNT Tracking Status
 app.use(advertiseDoNotTrack)
@@ -365,7 +371,12 @@ app.use((err, req, res: express.Response, _next) => {
   // Remove too big metadata and alter original error to keep type
   err.body = undefined
 
-  const status = err.status || getMulterErrorStatus(err) || HttpStatusCode.INTERNAL_SERVER_ERROR_500
+  // err.status may come from a library or a plugin, and res.status() throws if this is not a valid HTTP code
+  const errStatus = Number.isInteger(err.status) && err.status >= 400 && err.status <= 599
+    ? err.status
+    : undefined
+
+  const status = errStatus || getMulterErrorStatus(err) || HttpStatusCode.INTERNAL_SERVER_ERROR_500
 
   // Internal errors can contain SQL queries, paths... Only send an id that admins can find in the logs
   const hideDetails = status >= HttpStatusCode.INTERNAL_SERVER_ERROR_500 && !isTestOrDevInstance()

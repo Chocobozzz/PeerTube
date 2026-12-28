@@ -64,7 +64,7 @@ clientsRouter.use('/video-playlists/embed/:id', ...embedMiddlewares, asyncMiddle
 // ---------------------------------------------------------------------------
 
 const testEmbedPath = join(distPath, 'standalone', 'videos', 'test-embed.html')
-const testEmbedController = (req: express.Request, res: express.Response) => res.sendFile(testEmbedPath)
+const testEmbedController = (req: express.Request, res: express.Response) => res.sendFile(testEmbedPath, { dotfiles: 'allow' })
 
 clientsRouter.use('/videos/test-embed', clientsRateLimiter, testEmbedController)
 clientsRouter.use('/video-playlists/test-embed', clientsRateLimiter, testEmbedController)
@@ -93,13 +93,13 @@ clientsRouter.use('/client/locales/:locale/:file.json', serveServerTranslations)
 clientsRouter.use('/client', express.static(distPath, { maxAge: STATIC_MAX_AGE.CLIENT }))
 
 // 404 for static files not found
-clientsRouter.use('/client/*', (req: express.Request, res: express.Response) => {
+clientsRouter.use('/client', (req: express.Request, res: express.Response) => {
   res.status(HttpStatusCode.NOT_FOUND_404).end()
 })
 
 // Always serve index client page (the client is a single page application, let it handle routing)
 // Try to provide the right language index.html
-clientsRouter.use('/(:language)?', clientsRateLimiter, asyncMiddleware(serveIndexHTML))
+clientsRouter.use('/{:language}', clientsRateLimiter, asyncMiddleware(serveIndexHTML))
 
 // ---------------------------------------------------------------------------
 
@@ -118,7 +118,7 @@ function serveServerTranslations (req: express.Request, res: express.Response) {
     const completeFileLocale = buildFileLocale(completeLocale)
 
     const path = join(currentDir(import.meta.url), `../../../client/dist/locale/${file}.${completeFileLocale}.json`)
-    return res.sendFile(path, { maxAge: STATIC_MAX_AGE.SERVER })
+    return res.sendFile(path, { maxAge: STATIC_MAX_AGE.SERVER, dotfiles: 'allow' })
   }
 
   return res.status(HttpStatusCode.NOT_FOUND_404).end()
@@ -247,7 +247,7 @@ function serveClientOverride (path: string) {
     try {
       await fs.access(path, constants.F_OK)
       // Serve override client
-      res.sendFile(path, { maxAge: STATIC_MAX_AGE.SERVER })
+      res.sendFile(path, { maxAge: STATIC_MAX_AGE.SERVER, dotfiles: 'allow' })
     } catch {
       // Serve dist client
       next()

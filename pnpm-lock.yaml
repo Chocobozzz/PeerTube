@@ -163,8 +163,6 @@ settings:
   excludeLinksFromLockfile: false
 
 overrides:
-  '@types/express': 4.17.9
-  '@types/express-serve-static-core': 4.19.5
   basic-ftp@<6.2.4: ^6.2.4
   nodemailer@<10.1.4: ^10.3.1
   uuid@<11.1.1: ^11.1.1
@@ -345,11 +343,11 @@ importers:
         specifier: ^10.2.1
         version: 10.2.1
       express:
-        specifier: ^4.22.3
-        version: 4.22.3(supports-color@8.1.1)
+        specifier: ^5.3.0
+        version: 5.3.0(supports-color@8.1.1)
       express-rate-limit:
         specifier: ^8.7.6
-        version: 8.7.6(express@4.22.3(supports-color@8.1.1))(supports-color@8.1.1)
+        version: 8.7.6(express@5.3.0(supports-color@8.1.1))(supports-color@8.1.1)
       express-validator:
         specifier: ^7.3.2
         version: 7.3.2
@@ -467,6 +465,9 @@ importers:
       pug:
         specifier: ^3.0.4
         version: 3.0.4
+      qs:
+        specifier: ^6.17.2
+        version: 6.17.2
       reflect-metadata:
         specifier: ^0.2.2
         version: 0.2.2
@@ -553,11 +554,11 @@ importers:
         specifier: ^6.1.1
         version: 6.1.1
       '@types/express':
-        specifier: 4.17.9
-        version: 4.17.9
+        specifier: ^5.0.6
+        version: 5.0.6
       '@types/express-serve-static-core':
-        specifier: 4.19.5
-        version: 4.19.5
+        specifier: ^5.1.5
+        version: 5.1.5
       '@types/fluent-ffmpeg':
         specifier: ^2.1.28
         version: 2.1.28
@@ -600,6 +601,9 @@ importers:
       '@types/pug':
         specifier: ^2.0.10
         version: 2.0.10
+      '@types/qs':
+        specifier: ^6.15.1
+        version: 6.15.1
       '@types/validator':
         specifier: ^13.15.11
         version: 13.15.11
@@ -4375,11 +4379,11 @@ packages:
   '@types/events@3.0.3':
     resolution: {integrity: sha512-trOc4AAUThEz9hapPtSd7wf5tiQKvTtu5b371UxXdTuqzIh0ArcRspRP0i0Viu+LXstIQ1z96t1nsPxT9ol01g==}
 
-  '@types/express-serve-static-core@4.19.5':
-    resolution: {integrity: sha512-y6W03tvrACO72aijJ5uF02FRq5cgDR9lUxddQ8vyF+GvmjJQqbzDcJngEjURc+ZsG31VI3hODNZJ2URj86pzmg==}
+  '@types/express-serve-static-core@5.1.5':
+    resolution: {integrity: sha512-vsgs5l0MlHl43fH/q0GQ4lBU0NigaeQG2ojxaxA4moG/bIUIR4MytMMUCZ+zopYF0DFJFLP1ZaIriUbym0674A==}
 
-  '@types/express@4.17.9':
-    resolution: {integrity: sha512-SDzEIZInC4sivGIFY4Sz1GG6J9UObPwCInYJjko2jzOf/Imx/dlpume6Xxwj1ORL82tBbmN4cPDIDkLbWHk9hw==}
+  '@types/express@5.0.6':
+    resolution: {integrity: sha512-sKYVuV7Sv9fbPIt/442koC7+IIwK5olP1KWeD88e/idgoJqDm3JV/YUiPwkoKK92ylff2MGxSz1CSjsXelx0YA==}
 
   '@types/fluent-ffmpeg@2.1.28':
     resolution: {integrity: sha512-5ovxsDwBcPfJ+eYs1I/ZpcYCnkce7pvH9AHSvrZllAp1ZPpTRDZAFjF3TRFbukxSgIYTTNYePbS0rKUmaxVbXw==}
@@ -14479,7 +14483,7 @@ snapshots:
   '@types/cookies@0.9.2':
     dependencies:
       '@types/connect': 3.4.38
-      '@types/express': 4.17.9
+      '@types/express': 5.0.6
       '@types/keygrip': 1.0.6
       '@types/node': 22.20.8
 
@@ -14505,18 +14509,17 @@ snapshots:
 
   '@types/events@3.0.3': {}
 
-  '@types/express-serve-static-core@4.19.5':
+  '@types/express-serve-static-core@5.1.5':
     dependencies:
       '@types/node': 22.20.8
       '@types/qs': 6.15.1
       '@types/range-parser': 1.2.7
       '@types/send': 1.2.1
 
-  '@types/express@4.17.9':
+  '@types/express@5.0.6':
     dependencies:
       '@types/body-parser': 1.19.6
-      '@types/express-serve-static-core': 4.19.5
-      '@types/qs': 6.15.1
+      '@types/express-serve-static-core': 5.1.5
       '@types/serve-static': 2.2.0
 
   '@types/fluent-ffmpeg@2.1.28':
@@ -14619,7 +14622,7 @@ snapshots:
 
   '@types/multer@2.3.0':
     dependencies:
-      '@types/express': 4.17.9
+      '@types/express': 5.0.6
 
   '@types/node@22.20.8':
     dependencies:
@@ -17652,14 +17655,6 @@ snapshots:
       jest-message-util: 30.5.1
       jest-mock: 30.5.2
       jest-util: 30.5.1
-
-  express-rate-limit@8.7.6(express@4.22.3(supports-color@8.1.1))(supports-color@8.1.1):
-    dependencies:
-      debug: 4.4.3(supports-color@8.1.1)
-      express: 4.22.3(supports-color@8.1.1)
-      ip-address: 10.7.7
-    transitivePeerDependencies:
-      - supports-color
 
   express-rate-limit@8.7.6(express@5.3.0(supports-color@8.1.1))(supports-color@8.1.1):
     dependencies:

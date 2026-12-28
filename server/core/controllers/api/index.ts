@@ -62,7 +62,7 @@ apiRouter.use('/automatic-tags', automaticTagRouter)
 apiRouter.use('/client-config', clientConfigRouter)
 
 apiRouter.use('/ping', pong)
-apiRouter.use('/*', badRequest)
+apiRouter.use(badRequest)
 
 // ---------------------------------------------------------------------------
 
