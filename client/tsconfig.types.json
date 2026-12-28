@@ -10,6 +10,9 @@
     "rootDir": "./src/",
     "tsBuildInfoFile": "../packages/types-generator/dist-tmp/tsconfig.client.tsbuildinfo"
   },
+  "references": [
+    { "path": "../packages/models" }
+  ],
   "files": [ "./src/types/index.ts" ],
   "include": [
     "./src/types/**/*"
