@@ -2,6 +2,7 @@ import { CONSTRAINTS_FIELDS } from '@server/initializers/constants.js'
 import { MTracker } from '@server/types/models/server/tracker.js'
 import { Transaction } from 'sequelize'
 import { AllowNull, BelongsToMany, Column, CreatedAt, DataType, Table, UpdatedAt } from 'sequelize-typescript'
+import { findOrCreateMultiple } from '../shared/bulk.js'
 import { SequelizeModel } from '../shared/sequelize-type.js'
 import { VideoModel } from '../video/video.js'
 import { VideoTrackerModel } from './video-tracker.js'
@@ -33,26 +34,7 @@ export class TrackerModel extends SequelizeModel<TrackerModel> {
   })
   declare Videos: Awaited<VideoModel>[]
 
-  static async findOrCreateTrackers (trackers: string[], transaction: Transaction): Promise<MTracker[]> {
-    if (trackers === null) return []
-
-    const result: MTracker[] = []
-
-    for (const tracker of new Set(trackers)) {
-      // Sequentially: concurrent queries are not supported in a transaction
-      const [ trackerInstance ] = await TrackerModel.findOrCreate<MTracker>({
-        where: {
-          url: tracker
-        },
-        defaults: {
-          url: tracker
-        },
-        transaction
-      })
-
-      result.push(trackerInstance)
-    }
-
-    return result
+  static findOrCreateTrackers (trackers: string[], transaction: Transaction): Promise<MTracker[]> {
+    return findOrCreateMultiple({ model: TrackerModel, uniqueColumn: 'url', values: trackers ?? [], transaction })
   }
 }

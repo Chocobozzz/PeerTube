@@ -1,5 +1,4 @@
 import { createLogger } from '@server/helpers/logger.js'
-import { VideoFileModel } from '@server/models/video/video-file.js'
 import { remove } from 'fs-extra'
 import { join } from 'path'
 import * as Sequelize from 'sequelize'
@@ -16,21 +15,20 @@ async function up (utils: {
   const { transaction } = utils
 
   {
-    const query = 'SELECT "videoFileId" FROM "videoRedundancy" WHERE "strategy" IS NOT NULL AND "videoFileId" IS NOT NULL'
+    const query = 'SELECT "videoFile"."filename" FROM "videoRedundancy" ' +
+      'INNER JOIN "videoFile" ON "videoFile"."id" = "videoRedundancy"."videoFileId" ' +
+      'WHERE "videoRedundancy"."strategy" IS NOT NULL'
 
-    const rows = await utils.sequelize.query<{ videoFileId: number }>(query, {
+    const rows = await utils.sequelize.query<{ filename: string }>(query, {
       transaction,
       type: QueryTypes.SELECT
     })
 
-    for (const { videoFileId } of rows) {
+    for (const { filename } of rows) {
       try {
-        const videoFile = await VideoFileModel.loadWithVideo(videoFileId, transaction)
-        const filePath = join(CONFIG.STORAGE.REDUNDANCY_DIR, videoFile.filename)
-
-        await remove(filePath)
+        await remove(join(CONFIG.STORAGE.REDUNDANCY_DIR, filename))
       } catch (err) {
-        logger.error(`Cannot delete redundancy file (videoFileId: ${videoFileId}).`, { err })
+        logger.error(`Cannot delete redundancy file ${filename}.`, { err })
       }
     }
   }

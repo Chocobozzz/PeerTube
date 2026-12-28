@@ -414,10 +414,6 @@ export class AbstractVideoQueryBuilder extends AbstractRunQuery {
     return this.buildAttributesObject(prefixKey, this.tables.getActorAttributes())
   }
 
-  protected buildAvatarInclude (prefixKey: string) {
-    return this.buildAttributesObject(prefixKey, this.tables.getAvatarAttributes())
-  }
-
   protected buildServerInclude (prefixKey: string) {
     return this.buildAttributesObject(prefixKey, this.tables.getServerAttributes())
   }

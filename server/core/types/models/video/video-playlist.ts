@@ -35,15 +35,6 @@ export type MVideoPlaylistThumbnail =
 
 // ############################################################################
 
-// With channel
-
-export type MVideoPlaylistAccountChannelDefault =
-  & MVideoPlaylist
-  & Use<'OwnerAccount', MAccountDefault>
-  & Use<'VideoChannel', MChannelDefault>
-
-// ############################################################################
-
 // With all associations
 
 export type MVideoPlaylistFull =
@@ -55,11 +46,6 @@ export type MVideoPlaylistFull =
 // ############################################################################
 
 // For API
-
-export type MVideoPlaylistAccountChannelSummary =
-  & MVideoPlaylist
-  & Use<'OwnerAccount', MAccountSummary>
-  & Use<'VideoChannel', MChannelSummary>
 
 export type MVideoPlaylistFullSummary =
   & MVideoPlaylistVideosLength

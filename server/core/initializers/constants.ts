@@ -62,7 +62,7 @@ import { readJsonSync } from 'fs-extra/esm'
 import invert from 'lodash-es/invert.js'
 import { join } from 'path'
 // Do not use barrels, remain constants as independent as possible
-import { availableParallelism, cpus } from 'os'
+import { availableParallelism } from 'os'
 import { CONFIG, registerConfigChangedHandler } from './config.js'
 import { buildInstanceHost, buildRemoteHttpScheme, buildRemoteWsScheme } from './config/shared-config.js'
 
@@ -413,7 +413,6 @@ export const JOB_STALLED_DETECTION = {
   STALLED_INTERVAL: 30000 // BullMQ default
 }
 
-export const VIDEO_IMPORT_TIMEOUT = Math.floor(JOB_TTL['video-import'] * 0.9)
 export const VIDEO_REDUNDANCY_TIMEOUT = Math.floor(JOB_TTL['video-redundancy'] * 0.9)
 export const SEARCH_URI_AUTOMATIC_TAGS_WAIT = 1000 * 10 // 10 seconds
 
@@ -548,7 +547,8 @@ export const CONSTRAINTS_FIELDS = {
     VIDEO_QUOTA_DAILY: { min: -1 },
     VIDEO_LANGUAGES: { max: 500 }, // Array length
     VIDEO_CATEGORIES: { max: 500 }, // Array length
-    BLOCKED_REASON: { min: 3, max: 250 } // Length
+    BLOCKED_REASON: { min: 3, max: 250 }, // Length
+    SESSION_DEVICE: { max: 500 } // Length
   },
   ABUSES: {
     REASON: { min: 2, max: 3000 }, // Length
@@ -675,7 +675,6 @@ export const CONSTRAINTS_FIELDS = {
     URL: { min: 3, max: 2000 } // Length
   },
   CONTACT_FORM: {
-    FROM_NAME: { min: 1, max: 120 }, // Length
     BODY: { min: 3, max: 5000 } // Length
   },
   PLUGINS: {
@@ -1510,8 +1509,6 @@ export const MEMOIZE_LENGTH = {
   VIDEO_SEO: 200,
   EMBED_HTML: 500
 }
-
-export const totalCPUs = Math.max(cpus().length, 1)
 
 export const WORKER_THREADS = {
   IDLE_TIMEOUT: 1000 * 10, // 10 seconds

@@ -1,4 +1,5 @@
 export * from './abstract-run-query.js'
+export * from './bulk.js'
 export * from './model-builder.js'
 export * from './model-cache.js'
 export * from './query.js'

@@ -29,7 +29,7 @@ import {
   MVideoUUID
 } from '@server/types/models/index.js'
 import { join } from 'path'
-import { Op, Transaction } from 'sequelize'
+import { Op, QueryTypes, Transaction } from 'sequelize'
 import { AllowNull, BelongsTo, Column, CreatedAt, DataType, Default, ForeignKey, HasMany, Table, UpdatedAt } from 'sequelize-typescript'
 import { CONSTRAINTS_FIELDS, P2P_MEDIA_LOADER_PEER_VERSION, STATIC_PATHS, WEBSERVER } from '../../initializers/constants.js'
 import { VideoRedundancyModel } from '../redundancy/video-redundancy.js'
@@ -165,19 +165,10 @@ export class VideoStreamingPlaylistModel extends SequelizeModel<VideoStreamingPl
   }
 
   static async listIdsLocals () {
-    const rows = await VideoStreamingPlaylistModel.unscoped().findAll({
-      raw: true,
-      attributes: [ 'id' ],
-      include: [
-        {
-          model: VideoModel.unscoped(),
-          required: true,
-          where: {
-            remote: false
-          }
-        }
-      ]
-    })
+    const query = 'SELECT "videoStreamingPlaylist"."id" FROM "videoStreamingPlaylist" ' +
+      'INNER JOIN "video" ON "video"."id" = "videoStreamingPlaylist"."videoId" AND "video"."remote" = false'
+
+    const rows = await this.sequelize.query<{ id: number }>(query, { type: QueryTypes.SELECT })
 
     return rows.map(r => r.id)
   }

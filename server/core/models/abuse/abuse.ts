@@ -19,18 +19,9 @@ import invert from 'lodash-es/invert.js'
 import { Model, QueryTypes } from 'sequelize'
 import { AllowNull, BelongsTo, Column, CreatedAt, DataType, Default, ForeignKey, HasOne, Is, Table, UpdatedAt } from 'sequelize-typescript'
 import { ABUSE_STATES, CONSTRAINTS_FIELDS } from '../../initializers/constants.js'
-import {
-  MAbuseAP,
-  MAbuseAdminFormattable,
-  MAbuseFull,
-  MAbuseReporter,
-  MAbuseUserFormattable,
-  MUserAccountId
-} from '../../types/models/index.js'
-import { AccountModel, ScopeNames as AccountScopeNames } from '../account/account.js'
+import { MAbuseAP, MAbuseAdminFormattable, MAbuseSummary, MAbuseUserFormattable, MUserAccountId } from '../../types/models/index.js'
+import { AccountModel } from '../account/account.js'
 import { SequelizeModel, parseAggregateResult, throwIfNotValid } from '../shared/index.js'
-import { VideoCommentModel } from '../video/video-comment.js'
-import { VideoModel, ScopeNames as VideoScopeNames } from '../video/video.js'
 import { AbuseListQueryBuilder, ListAbusesOptions } from './sql/abuse-list-query-builder.js'
 import { VideoAbuseModel } from './video-abuse.js'
 import { VideoCommentAbuseModel } from './video-comment-abuse.js'
@@ -126,67 +117,8 @@ export class AbuseModel extends SequelizeModel<AbuseModel> {
   })
   declare VideoAbuse: Awaited<VideoAbuseModel>
 
-  static loadByIdWithReporter (id: number): Promise<MAbuseReporter> {
-    const query = {
-      where: {
-        id
-      },
-      include: [
-        {
-          model: AccountModel,
-          as: 'ReporterAccount'
-        }
-      ]
-    }
-
-    return AbuseModel.findOne(query)
-  }
-
-  static loadFull (id: number): Promise<MAbuseFull> {
-    const query = {
-      where: {
-        id
-      },
-      include: [
-        {
-          model: AccountModel.scope(AccountScopeNames.SUMMARY),
-          required: false,
-          as: 'ReporterAccount'
-        },
-        {
-          model: AccountModel.scope(AccountScopeNames.SUMMARY),
-          as: 'FlaggedAccount'
-        },
-        {
-          model: VideoAbuseModel,
-          required: false,
-          include: [
-            {
-              model: VideoModel.scope([ VideoScopeNames.WITH_ACCOUNT_DETAILS ])
-            }
-          ]
-        },
-        {
-          model: VideoCommentAbuseModel,
-          required: false,
-          include: [
-            {
-              model: VideoCommentModel,
-              include: [
-                {
-                  model: AccountModel
-                },
-                {
-                  model: VideoModel
-                }
-              ]
-            }
-          ]
-        }
-      ]
-    }
-
-    return AbuseModel.findOne(query)
+  static load (id: number): Promise<MAbuseSummary> {
+    return new AbuseListQueryBuilder(this.sequelize, { id: id ?? null, includeReportCounts: false }).get<MAbuseSummary>()
   }
 
   static listForAdminApi (parameters: {

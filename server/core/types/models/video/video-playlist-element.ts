@@ -1,6 +1,6 @@
 import { VideoPlaylistElementModel } from '@server/models/video/video-playlist-element.js'
 import { PickWith } from '@peertube/peertube-typescript-utils'
-import { MVideo, MVideoFormattable, MVideoThumbnails, MVideoUrl } from './video.js'
+import { MVideo, MVideoFormattable, MVideoUrl } from './video.js'
 import { MVideoPlaylistPrivacy } from './video-playlist.js'
 
 type Use<K extends keyof VideoPlaylistElementModel, M> = PickWith<VideoPlaylistElementModel, K, M>
@@ -10,14 +10,6 @@ type Use<K extends keyof VideoPlaylistElementModel, M> = PickWith<VideoPlaylistE
 export type MVideoPlaylistElement = Omit<VideoPlaylistElementModel, 'VideoPlaylist' | 'Video'>
 
 // ############################################################################
-
-export type MVideoPlaylistElementId = Pick<MVideoPlaylistElement, 'id'>
-
-// ############################################################################
-
-export type MVideoPlaylistElementVideoThumbnail =
-  & MVideoPlaylistElement
-  & Use<'Video', MVideoThumbnails>
 
 export type MVideoPlaylistElementVideoUrl =
   & MVideoPlaylistElement

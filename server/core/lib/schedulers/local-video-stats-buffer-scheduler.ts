@@ -28,8 +28,8 @@ export class LocalVideoStatsBufferScheduler extends AbstractScheduler {
 
     for (const videoId of videoIds) {
       try {
-        const views = await Redis.Instance.getLocalVideoStatCounters('views', videoId)
-        const downloads = await Redis.Instance.getLocalVideoStatCounters('downloads', videoId)
+        const views = await Redis.Instance.getLocalVideoStatCounters('views', videoId) ?? 0
+        const downloads = await Redis.Instance.getLocalVideoStatCounters('downloads', videoId) ?? 0
 
         await Redis.Instance.deleteLocalVideoStatCounters(videoId)
 
@@ -45,15 +45,9 @@ export class LocalVideoStatsBufferScheduler extends AbstractScheduler {
           logger.info(`Processing local video ${video.uuid} stats buffer.`)
 
           // If this is a remote video, the origin instance will send us an update
-          if (views) {
-            video.views += views
-            await VideoModel.incrementStats('views', videoId, views)
-          }
-
-          if (downloads) {
-            video.downloads += downloads
-            await VideoModel.incrementStats('downloads', videoId, downloads)
-          }
+          video.views += views
+          video.downloads += downloads
+          await VideoModel.incrementStats(videoId, { views, downloads })
 
           // Send video update
           scheduleVideoFederation({ video })

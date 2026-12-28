@@ -5,11 +5,11 @@ import { MChangeOwnershipFull } from '@server/types/models/video/change-ownershi
 import { AbstractNotification } from '../common/abstract-notification.js'
 import { buildChangeOwnershipNotification } from './change-ownership-utils.js'
 
-export abstract class AbstractChannelChangeOwnershipResponse extends AbstractNotification<MChangeOwnershipFull> {
+export abstract class AbstractChangeOwnershipResponse extends AbstractNotification<MChangeOwnershipFull> {
   protected users: MUserWithNotificationSetting[] = []
 
   async prepare () {
-    this.users = await UserModel.listOwnerAndAcceptedCollaboratorsOfChannel(this.payload.videoChannelId)
+    this.users = await UserModel.listOwnerAndAcceptedCollaboratorsOfChannel(this.payload.Video?.channelId ?? this.payload.videoChannelId)
   }
 
   isDisabled () {

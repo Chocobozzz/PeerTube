@@ -3,8 +3,8 @@ import { VideoCommentAbuseModel } from '@server/models/abuse/video-comment-abuse
 import { VideoCommentModel } from '@server/models/video/video-comment.js'
 import { PickWith } from '@peertube/peertube-typescript-utils'
 import { AbuseModel } from '../../../models/abuse/abuse.js'
-import { MAccountDefault, MAccountFormattable, MAccountLight, MAccountUrl } from '../account/index.js'
-import { MComment, MCommentOwner, MCommentUrl, MCommentVideo, MVideoUrl } from '../video/index.js'
+import { MAccountFormattable, MAccountLight, MAccountSummary, MAccountUrl } from '../account/index.js'
+import { MComment, MCommentOwner, MCommentVideo } from '../video/index.js'
 import { MVideo, MVideoAccountLightBlacklist } from '../video/video.js'
 
 type Use<K extends keyof AbuseModel, M> = PickWith<AbuseModel, K, M>
@@ -19,19 +19,11 @@ export type MVideoAbuse = Omit<VideoAbuseModel, 'Abuse' | 'Video'>
 
 export type MCommentAbuse = Omit<VideoCommentAbuseModel, 'Abuse' | 'VideoComment'>
 
-export type MAbuseReporter =
-  & MAbuse
-  & Use<'ReporterAccount', MAccountDefault>
-
 // ############################################################################
 
 export type MVideoAbuseVideo =
   & MVideoAbuse
   & UseVideoAbuse<'Video', MVideo>
-
-export type MVideoAbuseVideoUrl =
-  & MVideoAbuse
-  & UseVideoAbuse<'Video', MVideoUrl>
 
 export type MVideoAbuseVideoFull =
   & MVideoAbuse
@@ -66,33 +58,15 @@ export type MCommentAbuseAccountVideo =
   & MCommentAbuse
   & UseCommentAbuse<'VideoComment', MCommentOwner & PickWith<VideoCommentModel, 'Video', MVideo>>
 
-export type MCommentAbuseUrl =
-  & MCommentAbuse
-  & UseCommentAbuse<'VideoComment', MCommentUrl>
-
 export type MCommentAbuseFormattable =
   & MCommentAbuse
   & UseCommentAbuse<'VideoComment', MComment & PickWith<MCommentVideo, 'Video', Pick<MVideo, 'id' | 'uuid' | 'name'>>>
 
 // ############################################################################
 
+type MAbuseVideoSummary = Pick<MVideo, 'id' | 'uuid' | 'url' | 'name' | 'state'>
+
 export type MAbuseId = Pick<AbuseModel, 'id'>
-
-export type MAbuseVideo =
-  & MAbuse
-  & Pick<AbuseModel, 'toActivityPubObject'>
-  & Use<'VideoAbuse', MVideoAbuseVideo>
-
-export type MAbuseUrl =
-  & MAbuse
-  & Use<'VideoAbuse', MVideoAbuseVideoUrl>
-  & Use<'VideoCommentAbuse', MCommentAbuseUrl>
-
-export type MAbuseAccountVideo =
-  & MAbuse
-  & Pick<AbuseModel, 'toActivityPubObject'>
-  & Use<'VideoAbuse', MVideoAbuseVideoFull>
-  & Use<'ReporterAccount', MAccountDefault>
 
 export type MAbuseFull =
   & MAbuse
@@ -101,6 +75,21 @@ export type MAbuseFull =
   & Use<'FlaggedAccount', MAccountLight>
   & Use<'VideoAbuse', MVideoAbuseVideoFull>
   & Use<'VideoCommentAbuse', MCommentAbuseAccountVideo>
+
+export type MAbuseSummary =
+  & MAbuse
+  & Use<'ReporterAccount', MAccountSummary>
+  & Use<'FlaggedAccount', MAccountSummary>
+  & Use<'VideoAbuse', MVideoAbuse & UseVideoAbuse<'Video', MAbuseVideoSummary>>
+  & Use<
+    'VideoCommentAbuse',
+    & MCommentAbuse
+    & UseCommentAbuse<
+      'VideoComment',
+      & Pick<MComment, 'id' | 'url' | 'text' | 'originCommentId' | 'getThreadId'>
+      & PickWith<VideoCommentModel, 'Video', MAbuseVideoSummary>
+    >
+  >
 
 // ############################################################################
 

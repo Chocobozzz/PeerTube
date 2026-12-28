@@ -294,9 +294,7 @@ async function rebuildVideoPlaylistElements (options: {
 
   await VideoPlaylistElementModel.deleteAllOf(playlistId, transaction)
 
-  for (const element of elementsToCreate) {
-    await VideoPlaylistElementModel.create(element, { transaction })
-  }
+  await VideoPlaylistElementModel.bulkCreateOfPlaylist(elementsToCreate, transaction)
 
   return elementsToCreate.length
 }

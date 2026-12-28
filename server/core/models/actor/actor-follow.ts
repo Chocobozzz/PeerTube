@@ -1,3 +1,4 @@
+import { pick } from '@peertube/peertube-core-utils'
 import { ActorFollow, type FollowState } from '@peertube/peertube-models'
 import { isTestInstance } from '@peertube/peertube-node-utils'
 import { isActivityPubUrlValid } from '@server/helpers/custom-validators/activitypub/misc.js'
@@ -8,12 +9,11 @@ import {
   MActorFollowActors,
   MActorFollowActorsDefault,
   MActorFollowActorsDefaultSubscription,
-  MActorFollowFollowingHost,
   MActorFollowFormattable,
   MActorFollowSubscriptions
 } from '@server/types/models/index.js'
 import difference from 'lodash-es/difference.js'
-import { Attributes, FindOptions, IncludeOptions, Includeable, Op, QueryTypes, Transaction, WhereAttributeHash } from 'sequelize'
+import { Op, QueryTypes, Transaction } from 'sequelize'
 import {
   AfterCreate,
   AfterDestroy,
@@ -37,18 +37,17 @@ import {
   CONSTRAINTS_FIELDS,
   FOLLOW_STATES,
   SERVER_ACTOR_NAME,
-  SORTABLE_COLUMNS,
-  USER_EXPORT_MAX_ITEMS
+  USER_EXPORT_MAX_ITEMS,
+  WEBSERVER
 } from '../../initializers/constants.js'
-import { AccountModel } from '../account/account.js'
-import { ServerModel } from '../server/server.js'
-import { SequelizeModel, buildSQLAttributes, createSafeIn, getSubscriptionSort, searchAttribute, throwIfNotValid } from '../shared/index.js'
+import { SequelizeModel, buildSQLAttributes, createSafeIn, throwIfNotValid } from '../shared/index.js'
 import { doesExist } from '../shared/query.js'
-import { VideoChannelModel } from '../video/video-channel.js'
 import { ActorFollowerInboxesCache } from './actor-follower-inboxes-cache.js'
-import { ActorModel, unusedActorAttributesForAPI } from './actor.js'
+import { ActorModel } from './actor.js'
+import { ActorFollowLoadQueryBuilder } from './sql/actor-follow-load-query-builder.js'
 import { InstanceListFollowersQueryBuilder, ListFollowersOptions } from './sql/instance-list-followers-query-builder.js'
 import { InstanceListFollowingQueryBuilder, ListFollowingOptions } from './sql/instance-list-following-query-builder.js'
+import { ListSubscriptionsOptions, SubscriptionListQueryBuilder } from './sql/subscription-list-query-builder.js'
 
 const logger = createLogger()
 
@@ -147,14 +146,7 @@ export class ActorFollowModel extends SequelizeModel<ActorFollowModel> {
 
     if (instance.state === 'accepted') by = 1
 
-    return afterCommitIfTransaction(options.transaction, () => {
-      if (by !== 0) ActorFollowerInboxesCache.Instance.invalidate(instance.targetActorId)
-
-      return Promise.all([
-        ActorModel.recalculateFollowsCount({ ofId: instance.actorId, type: 'following', by }),
-        ActorModel.recalculateFollowsCount({ ofId: instance.targetActorId, type: 'followers', by })
-      ])
-    })
+    return updateFollowsCount(instance, by, options.transaction)
   }
 
   @AfterUpdate
@@ -164,14 +156,7 @@ export class ActorFollowModel extends SequelizeModel<ActorFollowModel> {
     if (instance.previous('state') !== 'accepted' && instance.state === 'accepted') by = 1
     else if (instance.previous('state') === 'accepted' && instance.state !== 'accepted') by = -1
 
-    return afterCommitIfTransaction(options.transaction, () => {
-      if (by !== 0) ActorFollowerInboxesCache.Instance.invalidate(instance.targetActorId)
-
-      return Promise.all([
-        ActorModel.recalculateFollowsCount({ ofId: instance.actorId, type: 'following', by }),
-        ActorModel.recalculateFollowsCount({ ofId: instance.targetActorId, type: 'followers', by })
-      ])
-    })
+    return updateFollowsCount(instance, by, options.transaction)
   }
 
   @AfterDestroy
@@ -180,14 +165,7 @@ export class ActorFollowModel extends SequelizeModel<ActorFollowModel> {
 
     if (instance.state === 'accepted') by = -1
 
-    return afterCommitIfTransaction(options.transaction, () => {
-      if (by !== 0) ActorFollowerInboxesCache.Instance.invalidate(instance.targetActorId)
-
-      return Promise.all([
-        ActorModel.recalculateFollowsCount({ ofId: instance.actorId, type: 'following', by }),
-        ActorModel.recalculateFollowsCount({ ofId: instance.targetActorId, type: 'followers', by })
-      ])
-    })
+    return updateFollowsCount(instance, by, options.transaction)
   }
 
   // ---------------------------------------------------------------------------
@@ -280,51 +258,12 @@ export class ActorFollowModel extends SequelizeModel<ActorFollowModel> {
     return doesExist({ sequelize: this.sequelize, query, bind: { host } })
   }
 
-  static loadByActorAndTarget (actorId: number, targetActorId: number, t?: Transaction): Promise<MActorFollowActorsDefault> {
-    const query = {
-      where: {
-        actorId,
-        targetActorId
-      },
-      include: [
-        {
-          model: ActorModel,
-          required: true,
-          as: 'ActorFollower'
-        },
-        {
-          model: ActorModel,
-          required: true,
-          as: 'ActorFollowing'
-        }
-      ],
-      transaction: t
-    }
-
-    return ActorFollowModel.findOne(query)
+  static loadByActorAndTarget (actorId: number, targetActorId: number, transaction?: Transaction): Promise<MActorFollowActorsDefault> {
+    return new ActorFollowLoadQueryBuilder(this.sequelize).queryOne({ actorId, targetActorId, transaction })
   }
 
-  static loadByUrl (url: string, t?: Transaction): Promise<MActorFollowActorsDefault> {
-    const query = {
-      where: {
-        url
-      },
-      include: [
-        {
-          model: ActorModel,
-          required: true,
-          as: 'ActorFollower'
-        },
-        {
-          model: ActorModel,
-          required: true,
-          as: 'ActorFollowing'
-        }
-      ],
-      transaction: t
-    }
-
-    return ActorFollowModel.findOne(query)
+  static loadByUrl (url: string, transaction?: Transaction): Promise<MActorFollowActorsDefault> {
+    return new ActorFollowLoadQueryBuilder(this.sequelize).queryOne({ url, transaction })
   }
 
   static loadByActorAndTargetNameAndHostForAPI (options: {
@@ -334,103 +273,34 @@ export class ActorFollowModel extends SequelizeModel<ActorFollowModel> {
     state?: FollowState
     transaction?: Transaction
   }): Promise<MActorFollowActorsDefaultSubscription> {
-    const { actorId, targetHost, targetName, state, transaction } = options
+    const { targetName, targetHost } = options
 
-    const actorFollowingPartInclude: IncludeOptions = {
-      model: ActorModel,
-      required: true,
-      as: 'ActorFollowing',
-      where: ActorModel.wherePreferredUsername(targetName),
-      include: [
-        {
-          model: VideoChannelModel.unscoped(),
-          required: false
-        }
-      ]
-    }
+    return new ActorFollowLoadQueryBuilder(this.sequelize).queryOne({
+      ...pick(options, [ 'actorId', 'state', 'transaction' ]),
 
-    if (targetHost === null) {
-      actorFollowingPartInclude.where['serverId'] = null
-    } else {
-      actorFollowingPartInclude.include.push({
-        model: ServerModel,
-        required: true,
-        where: {
-          host: targetHost
-        }
-      })
-    }
-
-    const where: WhereAttributeHash<Attributes<ActorFollowModel>> = { actorId }
-    if (state) where.state = state
-
-    const query: FindOptions<Attributes<ActorFollowModel>> = {
-      where,
-      include: [
-        actorFollowingPartInclude,
-        {
-          model: ActorModel,
-          required: true,
-          as: 'ActorFollower'
-        }
-      ],
-      transaction
-    }
-
-    return ActorFollowModel.findOne(query)
+      targetNameAndHost: { name: targetName, host: targetHost }
+    })
   }
 
-  static listSubscriptionsOf (actorId: number, targets: { name: string, host?: string }[]): Promise<MActorFollowFollowingHost[]> {
-    const whereTab = targets
-      .map(t => {
-        if (t.host) {
-          return {
-            [Op.and]: [
-              ActorModel.wherePreferredUsername(t.name),
-              { $host$: t.host }
-            ]
-          }
-        }
+  // Returned host is null for local actors
+  static listSubscriptionsOf (
+    actorId: number,
+    targets: { name: string, host?: string }[]
+  ): Promise<{ name: string, host: string | null }[]> {
+    if (targets.length === 0) return Promise.resolve([])
 
-        return {
-          [Op.and]: [
-            ActorModel.wherePreferredUsername(t.name),
-            { $serverId$: null }
-          ]
-        }
-      })
+    const query = 'SELECT "following"."preferredUsername" AS "name", "server"."host" ' +
+      'FROM "actorFollow" ' +
+      'INNER JOIN "actor" "following" ON "following"."id" = "actorFollow"."targetActorId" ' +
+      'LEFT JOIN "server" ON "server"."id" = "following"."serverId" ' +
+      `WHERE "actorFollow"."actorId" = :actorId AND "actorFollow"."state" = 'accepted' ` +
+      // Local actors don't have a host
+      'AND (lower("following"."preferredUsername"), COALESCE("server"."host", \'\')) IN (:targets)'
 
-    const query = {
-      attributes: [ 'id' ],
-      where: {
-        [Op.and]: [
-          {
-            [Op.or]: whereTab
-          },
-          {
-            state: 'accepted',
-            actorId
-          }
-        ]
-      },
-      include: [
-        {
-          attributes: [ 'preferredUsername' ],
-          model: ActorModel.unscoped(),
-          required: true,
-          as: 'ActorFollowing',
-          include: [
-            {
-              attributes: [ 'host' ],
-              model: ServerModel.unscoped(),
-              required: false
-            }
-          ]
-        }
-      ]
-    }
-
-    return ActorFollowModel.findAll(query)
+    return this.sequelize.query(query, {
+      replacements: { actorId, targets: targets.map(t => [ t.name.toLowerCase(), t.host || '' ]) },
+      type: QueryTypes.SELECT
+    })
   }
 
   static listInstanceFollowingForApi (options: ListFollowingOptions) {
@@ -447,86 +317,10 @@ export class ActorFollowModel extends SequelizeModel<ActorFollowModel> {
     ]).then(([ total, data ]) => ({ total, data }))
   }
 
-  static listSubscriptionsForApi (options: {
-    actorId: number
-    start: number
-    count: number
-    sort: string
-    search?: string
-  }) {
-    const { actorId, start, count, sort } = options
-    const where = {
-      state: 'accepted',
-      actorId
-    }
-
-    if (options.search) {
-      Object.assign(where, {
-        [Op.or]: [
-          searchAttribute(options.search, '$ActorFollowing.preferredUsername$'),
-          searchAttribute(options.search, '$ActorFollowing.VideoChannel.name$')
-        ]
-      })
-    }
-
-    const getQuery = (forCount: boolean) => {
-      let channelInclude: Includeable[] = []
-
-      if (forCount !== true) {
-        channelInclude = [
-          {
-            attributes: {
-              exclude: unusedActorAttributesForAPI
-            },
-            model: ActorModel,
-            required: true
-          },
-          {
-            model: AccountModel.unscoped(),
-            required: true,
-            include: [
-              {
-                attributes: {
-                  exclude: unusedActorAttributesForAPI
-                },
-                model: ActorModel,
-                required: true
-              }
-            ]
-          }
-        ]
-      }
-
-      return {
-        attributes: forCount === true
-          ? []
-          : SORTABLE_COLUMNS.USER_SUBSCRIPTIONS.filter(s => s !== 'channelUpdatedAt'),
-        distinct: true,
-        offset: start,
-        limit: count,
-        order: getSubscriptionSort(sort),
-        where,
-        include: [
-          {
-            attributes: [ 'id' ],
-            model: ActorModel.unscoped(),
-            as: 'ActorFollowing',
-            required: true,
-            include: [
-              {
-                model: VideoChannelModel.unscoped(),
-                required: true,
-                include: channelInclude
-              }
-            ]
-          }
-        ]
-      }
-    }
-
+  static listSubscriptionsForApi (options: ListSubscriptionsOptions) {
     return Promise.all([
-      ActorFollowModel.count(getQuery(true)),
-      ActorFollowModel.findAll<MActorFollowSubscriptions>(getQuery(false))
+      new SubscriptionListQueryBuilder(this.sequelize, options).count(),
+      new SubscriptionListQueryBuilder(this.sequelize, options).list<ActorFollowModel>() as Promise<MActorFollowSubscriptions[]>
     ]).then(([ total, rows ]) => ({
       total,
       data: rows.map(r => r.ActorFollowing.VideoChannel)
@@ -534,42 +328,19 @@ export class ActorFollowModel extends SequelizeModel<ActorFollowModel> {
   }
 
   static async keepUnfollowedInstance (hosts: string[]) {
-    const followerId = (await getServerActor()).id
+    if (hosts.length === 0) return []
 
-    const query = {
-      attributes: [ 'id' ],
-      where: {
-        actorId: followerId
-      },
-      include: [
-        {
-          attributes: [ 'id' ],
-          model: ActorModel.unscoped(),
-          required: true,
-          as: 'ActorFollowing',
-          where: {
-            preferredUsername: SERVER_ACTOR_NAME
-          },
-          include: [
-            {
-              attributes: [ 'host' ],
-              model: ServerModel.unscoped(),
-              required: true,
-              where: {
-                host: {
-                  [Op.in]: hosts
-                }
-              }
-            }
-          ]
-        }
-      ]
-    }
+    const query = 'SELECT "server"."host" FROM "actorFollow" ' +
+      'INNER JOIN "actor" "following" ON "following"."id" = "actorFollow"."targetActorId" ' +
+      'INNER JOIN "server" ON "server"."id" = "following"."serverId" ' +
+      'WHERE "actorFollow"."actorId" = :followerId AND "following"."preferredUsername" = :serverActorName AND "server"."host" IN (:hosts)'
 
-    const res = await ActorFollowModel.findAll(query)
-    const followedHosts = res.map(row => row.ActorFollowing.Server.host)
+    const rows = await this.sequelize.query<{ host: string }>(query, {
+      replacements: { followerId: (await getServerActor()).id, serverActorName: SERVER_ACTOR_NAME, hosts },
+      type: QueryTypes.SELECT
+    })
 
-    return difference(hosts, followedHosts)
+    return difference(hosts, rows.map(r => r.host))
   }
 
   static listOutgoingStaleForResend (options: {
@@ -638,35 +409,29 @@ export class ActorFollowModel extends SequelizeModel<ActorFollowModel> {
     }, t)
   }
 
-  static async listAcceptedFollowersForExport (targetActorId: number) {
-    const data = await ActorFollowModel.findAll({
-      where: {
-        state: 'accepted',
-        targetActorId
-      },
-      include: [
-        {
-          attributes: [ 'preferredUsername', 'url' ],
-          model: ActorModel.unscoped(),
-          required: true,
-          as: 'ActorFollower',
-          include: [
-            {
-              attributes: [ 'host' ],
-              model: ServerModel.unscoped(),
-              required: false
-            }
-          ]
-        }
-      ],
-      limit: USER_EXPORT_MAX_ITEMS
+  static invalidateFollowerInboxesCache (followedActorIds: number[]) {
+    for (const actorId of followedActorIds) {
+      ActorFollowerInboxesCache.Instance.invalidate(actorId)
+    }
+  }
+
+  static async listAcceptedFollowedActorIds (followerActorId: number, transaction?: Transaction) {
+    const query = 'SELECT "targetActorId" FROM "actorFollow" ' +
+      `WHERE "actorId" = $followerActorId AND "state" = 'accepted'`
+
+    const rows = await this.sequelize.query<{ targetActorId: number }>(query, {
+      bind: { followerActorId },
+      type: QueryTypes.SELECT,
+      transaction
     })
 
-    return data.map(f => ({
-      createdAt: f.createdAt,
-      followerHandle: f.ActorFollower.getFullIdentifier(),
-      followerUrl: f.ActorFollower.url
-    }))
+    return rows.map(r => r.targetActorId)
+  }
+
+  static async listAcceptedFollowersForExport (targetActorId: number) {
+    const rows = await this.listAcceptedForExport({ actorId: targetActorId, type: 'followers' })
+
+    return rows.map(r => ({ createdAt: r.createdAt, followerHandle: r.handle, followerUrl: r.url }))
   }
 
   // ---------------------------------------------------------------------------
@@ -677,34 +442,33 @@ export class ActorFollowModel extends SequelizeModel<ActorFollowModel> {
   }
 
   static async listAcceptedFollowingForExport (actorId: number) {
-    const data = await ActorFollowModel.findAll({
-      where: {
-        state: 'accepted',
-        actorId
-      },
-      include: [
-        {
-          attributes: [ 'preferredUsername', 'url' ],
-          model: ActorModel.unscoped(),
-          required: true,
-          as: 'ActorFollowing',
-          include: [
-            {
-              attributes: [ 'host' ],
-              model: ServerModel.unscoped(),
-              required: false
-            }
-          ]
-        }
-      ],
-      limit: USER_EXPORT_MAX_ITEMS
-    })
+    const rows = await this.listAcceptedForExport({ actorId, type: 'following' })
 
-    return data.map(f => ({
-      createdAt: f.createdAt,
-      followingHandle: f.ActorFollowing.getFullIdentifier(),
-      followingUrl: f.ActorFollowing.url
-    }))
+    return rows.map(r => ({ createdAt: r.createdAt, followingHandle: r.handle, followingUrl: r.url }))
+  }
+
+  private static listAcceptedForExport (options: {
+    actorId: number
+    type: 'followers' | 'following'
+  }) {
+    const { actorId, type } = options
+
+    const [ actorColumn, listedActorColumn ] = type === 'followers'
+      ? [ 'targetActorId', 'actorId' ]
+      : [ 'actorId', 'targetActorId' ]
+
+    const query = 'SELECT "actorFollow"."createdAt", "actor"."url", ' +
+      `"actor"."preferredUsername" || '@' || COALESCE("server"."host", :localHost) AS "handle" ` +
+      'FROM "actorFollow" ' +
+      `INNER JOIN "actor" ON "actor"."id" = "actorFollow"."${listedActorColumn}" ` +
+      'LEFT JOIN "server" ON "server"."id" = "actor"."serverId" ' +
+      `WHERE "actorFollow"."${actorColumn}" = :actorId AND "actorFollow"."state" = 'accepted' ` +
+      'LIMIT :limit'
+
+    return this.sequelize.query<{ createdAt: Date, handle: string, url: string }>(query, {
+      replacements: { actorId, localHost: WEBSERVER.HOST, limit: USER_EXPORT_MAX_ITEMS },
+      type: QueryTypes.SELECT
+    })
   }
 
   // ---------------------------------------------------------------------------
@@ -732,20 +496,16 @@ export class ActorFollowModel extends SequelizeModel<ActorFollowModel> {
     }
   }
 
-  static updateScore (inboxUrl: string, value: number, t?: Transaction) {
-    const query = 'UPDATE "actorFollow" SET "score" = LEAST("score" + $value, $maxScore) ' +
-      'WHERE id IN (' +
-      'SELECT "actorFollow"."id" FROM "actorFollow" ' +
-      'INNER JOIN "actor" ON "actor"."id" = "actorFollow"."actorId" ' +
-      'WHERE "actor"."inboxUrl" = $inboxUrl OR "actor"."sharedInboxUrl" = $inboxUrl' +
+  static async updateScoreByFollowerInboxes (inboxUrls: string[], scoreValue: number, t?: Transaction) {
+    if (inboxUrls.length === 0) return
+
+    const query = 'UPDATE "actorFollow" SET "score" = LEAST("score" + :scoreValue, :maxScore) ' +
+      'WHERE "actorId" IN (' +
+      'SELECT "id" FROM "actor" WHERE "inboxUrl" IN (:inboxUrls) OR "sharedInboxUrl" IN (:inboxUrls)' +
       ')'
 
     const options = {
-      bind: {
-        inboxUrl,
-        maxScore: ACTOR_FOLLOW_SCORE.MAX,
-        value
-      },
+      replacements: { inboxUrls, scoreValue, maxScore: ACTOR_FOLLOW_SCORE.MAX },
       type: QueryTypes.BULKUPDATE,
       transaction: t
     }
@@ -854,4 +614,17 @@ export class ActorFollowModel extends SequelizeModel<ActorFollowModel> {
       updatedAt: this.updatedAt
     }
   }
+}
+
+// ---------------------------------------------------------------------------
+
+function updateFollowsCount (instance: ActorFollowModel, by: number, transaction: Transaction) {
+  return afterCommitIfTransaction(transaction, () => {
+    if (by !== 0) ActorFollowerInboxesCache.Instance.invalidate(instance.targetActorId)
+
+    return Promise.all([
+      ActorModel.recalculateFollowsCount({ ofId: instance.actorId, type: 'following', by }),
+      ActorModel.recalculateFollowsCount({ ofId: instance.targetActorId, type: 'followers', by })
+    ])
+  })
 }

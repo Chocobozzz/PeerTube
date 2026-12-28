@@ -7,6 +7,7 @@ import { UserNotificationModel } from '@server/models/user/user-notification.js'
 import { UserModel } from '@server/models/user/user.js'
 import { VideoChannelModel } from '@server/models/video/video-channel.js'
 import {
+  MChannelAccountDefault,
   MUserDefault,
   MUserWithNotificationSetting,
   MVideoBlacklistLightVideo,
@@ -18,9 +19,11 @@ const logger = createLogger()
 
 export class NewAutoBlacklistForModerators extends AbstractNotification<MVideoBlacklistLightVideo> {
   private moderators: MUserDefault[]
+  private channel: MChannelAccountDefault
 
   async prepare () {
     this.moderators = await UserModel.listWithRight(UserRight.MANAGE_VIDEO_BLACKLIST)
+    this.channel = await VideoChannelModel.loadAndPopulateAccount(this.payload.Video.channelId)
   }
 
   log () {
@@ -46,9 +49,8 @@ export class NewAutoBlacklistForModerators extends AbstractNotification<MVideoBl
     return notification
   }
 
-  async createEmail (user: MUserWithNotificationSetting) {
+  createEmail (user: MUserWithNotificationSetting) {
     const video = this.payload.Video
-    const channel = await VideoChannelModel.loadAndPopulateAccount(video.channelId)
 
     return {
       template: 'video-auto-blacklist-new',
@@ -59,8 +61,8 @@ export class NewAutoBlacklistForModerators extends AbstractNotification<MVideoBl
         url: videoAutoBlacklistUrl
       },
       locals: {
-        channelDisplayName: channel.getDisplayName(),
-        channelUrl: channel.getClientUrl(),
+        channelDisplayName: this.channel.getDisplayName(),
+        channelUrl: this.channel.getClientUrl(),
         videoUrl: WEBSERVER.URL + video.getWatchStaticPath(),
         videoName: video.name
       }

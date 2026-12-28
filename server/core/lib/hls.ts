@@ -136,7 +136,7 @@ function updateMasterHLSPlaylist (
 ): Promise<MStreamingPlaylistFilesVideo> {
   return playlistFilesQueue.add(async () => {
     const playlist = await VideoStreamingPlaylistModel.loadWithVideoAndFiles(playlistArg.id)
-    const captions = await VideoCaptionModel.listVideoCaptions(video.id)
+    const captions = await VideoCaptionModel.listVideoCaptions(video)
 
     const extMediaAudio: string[] = []
     const extMediaSubtitle: string[] = []

@@ -1,7 +1,7 @@
 import { MAutomaticTag } from '@server/types/models/index.js'
 import { Transaction, col, fn } from 'sequelize'
 import { AllowNull, Column, HasMany, Table } from 'sequelize-typescript'
-import { SequelizeModel } from '../shared/index.js'
+import { findOrCreateMultiple, SequelizeModel } from '../shared/index.js'
 import { AccountAutomaticTagPolicyModel } from './account-automatic-tag-policy.js'
 import { CommentAutomaticTagModel } from './comment-automatic-tag.js'
 import { VideoAutomaticTagModel } from './video-automatic-tag.js'
@@ -46,23 +46,12 @@ export class AutomaticTagModel extends SequelizeModel<AutomaticTagModel> {
   })
   declare AccountAutomaticTagPolicies: Awaited<AccountAutomaticTagPolicyModel>[]
 
-  static findOrCreateAutomaticTag (options: {
-    tag: string
+  static findOrCreateMultiple (options: {
+    tags: string[]
     transaction?: Transaction
-  }): Promise<MAutomaticTag> {
-    const { tag, transaction } = options
+  }): Promise<MAutomaticTag[]> {
+    const { tags, transaction } = options
 
-    const query = {
-      where: {
-        name: tag
-      },
-      defaults: {
-        name: tag
-      },
-      transaction
-    }
-
-    return this.findOrCreate(query)
-      .then(([ tagInstance ]) => tagInstance)
+    return findOrCreateMultiple({ model: AutomaticTagModel, uniqueColumn: 'name', values: tags, transaction })
   }
 }

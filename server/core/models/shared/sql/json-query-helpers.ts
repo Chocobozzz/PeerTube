@@ -1,8 +1,8 @@
 import { ActorImageType } from '@peertube/peertube-models'
-import { accountSummaryAttributes } from '@server/models/account/account.js'
+import { AccountModel, accountSummaryAttributes } from '@server/models/account/account.js'
 import { ActorImageModel } from '@server/models/actor/actor-image.js'
-import { actorSummaryAttributes } from '@server/models/actor/actor.js'
-import { serverSummaryAttributes } from '@server/models/server/server.js'
+import { ActorModel, actorSummaryAttributes } from '@server/models/actor/actor.js'
+import { ServerModel, serverSummaryAttributes } from '@server/models/server/server.js'
 import { channelSummaryAttributes } from '@server/models/video/video-channel.js'
 
 /**
@@ -82,10 +82,32 @@ export function getActorJSONQuery (where: string): JSONQuery {
   }
 }
 
-export function getServerJSONQuery (): JSONQuery {
+export function getServerJSONQuery (attributes: readonly string[] = serverSummaryAttributes): JSONQuery {
   return {
     table: 'server',
-    attributes: serverSummaryAttributes,
+    attributes,
     where: '"server"."id" = "actor"."serverId"'
+  }
+}
+
+// ---------------------------------------------------------------------------
+
+export function getFullAccountJSONQuery (id: string): JSONQuery {
+  return {
+    ...getAccountJSONQuery(id),
+
+    attributes: Object.keys(AccountModel.getAttributes()),
+    required: { Actor: getFullActorJSONQuery('"actor"."accountId" = "account"."id"') }
+  }
+}
+
+export function getFullActorJSONQuery (where: string, optional: Record<string, JSONQuery> = {}): JSONQuery {
+  const query = getActorJSONQuery(where)
+
+  return {
+    ...query,
+
+    attributes: Object.keys(ActorModel.getAttributes()),
+    optional: { ...query.optional, Server: getServerJSONQuery(Object.keys(ServerModel.getAttributes())), ...optional }
   }
 }

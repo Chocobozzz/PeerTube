@@ -6,6 +6,7 @@ import { InternalEventEmitter } from '@server/lib/internal-event-emitter.js'
 import { getServerActor } from '@server/models/application/application.js'
 import { PlayerSettingModel } from '@server/models/video/player-setting.js'
 import { VideoChapterModel } from '@server/models/video/video-chapter.js'
+import { ActorModel } from '@server/models/actor/actor.js'
 import { VideoModel } from '@server/models/video/video.js'
 import { MAccountId, MActorId, MChannelId, MVideo } from '@server/types/models/index.js'
 import cors from 'cors'
@@ -355,7 +356,8 @@ async function videoAnnounceController (req: express.Request, res: express.Respo
 
   if (redirectIfNotOwned(share.url, res)) return
 
-  const activity = buildAnnounceWithVideoAudience(share.Actor, share, res.locals.videoWithBlacklist)
+  const actor = await ActorModel.load(share.actorId)
+  const activity = buildAnnounceWithVideoAudience(actor, share, res.locals.videoWithBlacklist)
 
   return activityPubResponse(activityPubContextify(activity, 'Announce', getContextFilter()), res)
 }

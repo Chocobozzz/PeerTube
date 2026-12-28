@@ -1,4 +1,13 @@
-import { buildVideoEmbedPath, buildVideoWatchPath, forceNumber, maxBy, minBy, pick, wait } from '@peertube/peertube-core-utils'
+import {
+  buildVideoEmbedPath,
+  buildVideoWatchPath,
+  forceNumber,
+  getAllPrivacies,
+  maxBy,
+  minBy,
+  pick,
+  wait
+} from '@peertube/peertube-core-utils'
 import {
   FileStorage,
   ResultList,
@@ -92,7 +101,6 @@ import { CONFIG } from '../../initializers/config.js'
 import { ACTIVITY_PUB, CONSTRAINTS_FIELDS, MEMOIZE_LENGTH, MEMOIZE_TTL, WEBSERVER } from '../../initializers/constants.js'
 import { sendDeleteVideo } from '../../lib/activitypub/send/index.js'
 import type {
-  MAccountId,
   MChannel,
   MChannelId,
   MStreamingPlaylist,
@@ -124,11 +132,7 @@ import { MThumbnail } from '../../types/models/video/thumbnail.js'
 import { MVideoFile, MVideoFileStreamingPlaylistVideo } from '../../types/models/video/video-file.js'
 import { VideoAbuseModel } from '../abuse/video-abuse.js'
 import { AccountVideoRateModel } from '../account/account-video-rate.js'
-import { AccountModel } from '../account/account.js'
-import { ActorImageModel } from '../actor/actor-image.js'
-import { ActorModel } from '../actor/actor.js'
 import { VideoAutomaticTagModel } from '../automatic-tag/video-automatic-tag.js'
-import { ServerModel } from '../server/server.js'
 import { TrackerModel } from '../server/tracker.js'
 import { VideoTrackerModel } from '../server/video-tracker.js'
 import {
@@ -138,14 +142,13 @@ import {
   buildWhereIdOrUUID,
   bumpUpdatedAt,
   doesExist,
-  getVideoSort,
+  parseRowCountResult,
   isOutdated,
   setAsUpdated,
   throwIfNotValid
 } from '../shared/index.js'
 import { VideoStatModel } from '../stat/video-stat.js'
 import { UserVideoHistoryModel } from '../user/user-video-history.js'
-import { UserModel } from '../user/user.js'
 import { videoModelToActivityPubObject } from './formatter/video-activity-pub-format.js'
 import {
   VideoFormattingJSONOptions,
@@ -158,7 +161,7 @@ import {
   BuildVideosListQueryOptions,
   QueryVideosListOptions,
   VideoModelGetQueryBuilder,
-  VideosFollowScope,
+  VideoOutboxListQueryBuilder,
   VideosIdListQueryBuilder,
   VideosModelListQueryBuilder
 } from './sql/video/index.js'
@@ -195,81 +198,71 @@ const videoSummaryAttributes = [
   'publishedAt'
 ] as const satisfies (keyof AttributesOnly<VideoModel>)[]
 
+const VIDEO_LIST_OPTIONS = [
+  'start',
+  'count',
+  'sort',
+  'nsfw',
+  'nsfwFlagsIncluded',
+  'nsfwFlagsExcluded',
+  'isLive',
+  'isLocal',
+  'include',
+  'includeScheduledLive',
+  'categoryOneOf',
+  'licenceOneOf',
+  'languageOneOf',
+  'aiUsageOneOf',
+  'tagsOneOf',
+  'tagsAllOf',
+  'autoTagOneOf',
+  'privacyOneOf',
+  'stateOneOf',
+  'isBlocked',
+  'host',
+  'followScope',
+  'user',
+  'hasHLSFiles',
+  'hasWebVideoFiles',
+  'search',
+  'excludeAlreadyWatched'
+] as const satisfies (keyof QueryVideosListOptions)[]
+
+const VIDEO_LIST_ONLY_OPTIONS = [
+  'hasFiles',
+  'accountId',
+  'includeCollaborations',
+  'videoChannelId',
+  'channelNameOneOf',
+  'videoPlaylistId',
+  'historyOfUser',
+  'excludeVideoIds',
+  'hasRedundancy',
+  'redundancyStrategy',
+  'includeRedundancy',
+  'localRedundancy',
+  'tableAttributes',
+  'idRange',
+  'trendingMaxVideosPerChannel'
+] as const satisfies (keyof QueryVideosListOptions)[]
+
+const VIDEO_SEARCH_ONLY_OPTIONS = [
+  'startDate',
+  'endDate',
+  'originallyPublishedStartDate',
+  'originallyPublishedEndDate',
+  'durationMin',
+  'durationMax',
+  'uuids'
+] as const satisfies (keyof QueryVideosListOptions)[]
+
 export enum ScopeNames {
-  WITH_ACCOUNT_DETAILS = 'WITH_ACCOUNT_DETAILS',
-  WITH_TAGS = 'WITH_TAGS',
-  WITH_IMMUTABLE_ATTRIBUTES = 'WITH_IMMUTABLE_ATTRIBUTES',
-  WITH_THUMBNAILS = 'WITH_THUMBNAILS'
+  WITH_IMMUTABLE_ATTRIBUTES = 'WITH_IMMUTABLE_ATTRIBUTES'
 }
 
 @Scopes(() => ({
   [ScopeNames.WITH_IMMUTABLE_ATTRIBUTES]: {
     attributes: [ 'id', 'url', 'uuid', 'remote' ]
-  },
-  [ScopeNames.WITH_THUMBNAILS]: {
-    include: [
-      {
-        model: ThumbnailModel,
-        required: false
-      }
-    ]
-  },
-  [ScopeNames.WITH_ACCOUNT_DETAILS]: {
-    include: [
-      {
-        model: VideoChannelModel.unscoped(),
-        required: true,
-        include: [
-          {
-            attributes: {
-              exclude: [ 'privateKey', 'publicKey' ]
-            },
-            model: ActorModel.unscoped(),
-            required: true,
-            include: [
-              {
-                attributes: [ 'host' ],
-                model: ServerModel.unscoped(),
-                required: false
-              },
-              {
-                model: ActorImageModel,
-                as: 'Avatars',
-                required: false
-              }
-            ]
-          },
-          {
-            model: AccountModel.unscoped(),
-            required: true,
-            include: [
-              {
-                model: ActorModel.unscoped(),
-                attributes: {
-                  exclude: [ 'privateKey', 'publicKey' ]
-                },
-                required: true,
-                include: [
-                  {
-                    attributes: [ 'host' ],
-                    model: ServerModel.unscoped(),
-                    required: false
-                  },
-                  {
-                    model: ActorImageModel,
-                    as: 'Avatars',
-                    required: false
-                  }
-                ]
-              }
-            ]
-          }
-        ]
-      }
-    ]
-  },
-  [ScopeNames.WITH_TAGS]: {
-    include: [ TagModel ]
   }
 }))
 @Table({
@@ -943,101 +936,22 @@ export class VideoModel extends SequelizeModel<VideoModel> {
 
   // Returns partially loaded videos: only what is needed to build outbox activities
   static listAllAndSharedByActorForOutbox (
-    actorIdArg: number,
+    actorId: number,
     start: number,
     count: number
   ): Promise<{ data: MVideoOutbox[], total: number }> {
-    const actorId = forceNumber(actorIdArg)
-
-    function getRawQuery (select: string) {
-      const queryVideo = 'SELECT ' + select + ' FROM "video" AS "Video" ' +
-        'INNER JOIN "videoChannel" AS "VideoChannel" ON "VideoChannel"."id" = "Video"."channelId" ' +
-        'INNER JOIN "account" AS "Account" ON "Account"."id" = "VideoChannel"."accountId" ' +
-        'INNER JOIN "actor" AS "Actor" ON "Actor"."accountId" = "Account"."id" ' +
-        'WHERE "Actor"."id" = ' + actorId
-      const queryVideoShare = 'SELECT ' + select + ' FROM "videoShare" AS "VideoShare" ' +
-        'INNER JOIN "video" AS "Video" ON "Video"."id" = "VideoShare"."videoId" ' +
-        'WHERE "VideoShare"."actorId" = ' + actorId
-
-      return { queryVideo, queryVideoShare }
-    }
-
-    const rawQuery = getRawQuery('"Video"."id"')
-    const rawCountQuery = getRawQuery('COUNT("Video"."id") as "total"')
-
-    // Outbox activities only reference the video URL: only include what is needed to build them (audience, actor, share URL)
-    const query = {
-      distinct: true,
-      offset: start,
-      limit: count,
-      order: getVideoSort('-createdAt'),
-      where: {
-        id: {
-          [Op.in]: Sequelize.literal(`((${rawQuery.queryVideo}) UNION (${rawQuery.queryVideoShare}))`)
-        },
-        [Op.or]: getPrivaciesForFederation()
-      },
-      include: [
-        {
-          attributes: [ 'id', 'url' ],
-          model: VideoShareModel.unscoped(),
-          required: false,
-          // We only want videos shared by this actor
-          where: {
-            [Op.and]: [
-              {
-                id: {
-                  [Op.not]: null
-                }
-              },
-              {
-                actorId
-              }
-            ]
-          }
-        },
-        {
-          model: VideoChannelModel.unscoped(),
-          required: true,
-          include: [
-            {
-              attributes: [ 'name' ],
-              model: AccountModel.unscoped(),
-              required: true,
-              include: [
-                {
-                  attributes: [ 'id', 'url', 'followersUrl' ],
-                  model: ActorModel.unscoped(),
-                  required: true
-                }
-              ]
-            },
-            {
-              attributes: [ 'id', 'url', 'followersUrl' ],
-              model: ActorModel.unscoped(),
-              required: true
-            }
-          ]
-        }
-      ]
+    const options = {
+      actorId,
+      privacyOneOf: getPrivaciesForFederation().map(p => p.privacy),
+      start,
+      count,
+      sort: '-createdAt'
     }
 
     return Promise.all([
-      VideoModel.findAll(query),
-      // UNION ALL to not merge the 2 count rows if they have the same total
-      VideoModel.sequelize.query<{ total: string }>(
-        `(${rawCountQuery.queryVideo}) UNION ALL (${rawCountQuery.queryVideoShare})`,
-        { type: QueryTypes.SELECT }
-      )
-    ]).then(([ rows, totals ]) => {
-      // Sum of the videos and video shares counts
-      const total = totals.reduce((acc, r) => acc + parseInt(r.total, 10), 0)
-
-      return {
-        data: rows,
-        total
-      }
-    })
+      new VideoOutboxListQueryBuilder(this.sequelize, options).list<VideoModel>(),
+      new VideoOutboxListQueryBuilder(this.sequelize, options).count()
+    ]).then(([ data, total ]) => ({ data, total }))
   }
 
   static async listPublishedLiveUUIDs () {
@@ -1056,244 +970,61 @@ export class VideoModel extends SequelizeModel<VideoModel> {
   }
 
   static async listStreamableLiveUUIDsOfAccount (accountId: number) {
-    const options = {
-      attributes: [ 'uuid' ],
-      where: {
-        isLive: true,
-        remote: false,
-        state: {
-          [Op.in]: [ VideoState.WAITING_FOR_LIVE, VideoState.PUBLISHED ]
-        }
-      },
-      include: [
-        {
-          attributes: [],
-          required: true,
-          model: VideoChannelModel.unscoped(),
-          where: {
-            accountId
-          }
-        }
-      ]
-    }
+    const query = 'SELECT "video"."uuid" FROM "video" ' +
+      'INNER JOIN "videoChannel" ON "videoChannel"."id" = "video"."channelId" AND "videoChannel"."accountId" = $accountId ' +
+      'WHERE "video"."isLive" = true AND "video"."remote" = false AND "video"."state" IN ($waitingState, $publishedState)'
 
-    const result = await VideoModel.unscoped().findAll(options)
+    const rows = await this.sequelize.query<{ uuid: string }>(query, {
+      bind: { accountId, waitingState: VideoState.WAITING_FOR_LIVE, publishedState: VideoState.PUBLISHED },
+      type: QueryTypes.SELECT
+    })
 
-    return result.map(v => v.uuid)
+    return rows.map(r => r.uuid)
   }
 
   static async listForApi (
     options:
+      & Pick<QueryVideosListOptions, typeof VIDEO_LIST_OPTIONS[number] | typeof VIDEO_LIST_ONLY_OPTIONS[number]>
       & {
-        start: number
-        count: number
-        sort: string
-
         nsfw: boolean
 
         countVideos?: boolean
 
         skipPrivateIncludeCheck?: boolean
       }
-      & Pick<
-        QueryVideosListOptions,
-        | 'nsfwFlagsIncluded'
-        | 'nsfwFlagsExcluded'
-        | 'isLive'
-        | 'categoryOneOf'
-        | 'licenceOneOf'
-        | 'languageOneOf'
-        | 'aiUsageOneOf'
-        | 'host'
-        | 'autoTagOneOf'
-        | 'stateOneOf'
-        | 'isBlocked'
-        | 'tagsOneOf'
-        | 'tagsAllOf'
-        | 'privacyOneOf'
-        | 'isLocal'
-        | 'include'
-        | 'includeScheduledLive'
-        | 'followScope'
-        | 'hasFiles'
-        | 'accountId'
-        | 'includeCollaborations'
-        | 'videoChannelId'
-        | 'channelNameOneOf'
-        | 'videoPlaylistId'
-        | 'user'
-        | 'historyOfUser'
-        | 'hasHLSFiles'
-        | 'hasWebVideoFiles'
-        | 'search'
-        | 'excludeAlreadyWatched'
-        | 'excludeVideoIds'
-        | 'hasRedundancy'
-        | 'redundancyStrategy'
-        | 'includeRedundancy'
-        | 'localRedundancy'
-        | 'tableAttributes'
-        | 'idRange'
-        | 'trendingMaxVideosPerChannel'
-      >
   ) {
     if (options.skipPrivateIncludeCheck !== true) {
       VideoModel.throwIfPrivateIncludeWithoutUser(options)
       VideoModel.throwIfPrivacyOneOfWithoutUser(options)
     }
 
-    const serverActor = await getServerActor()
-
-    const queryOptions = {
-      ...pick(options, [
-        'start',
-        'count',
-        'sort',
-        'nsfw',
-        'nsfwFlagsIncluded',
-        'nsfwFlagsExcluded',
-        'isLive',
-        'categoryOneOf',
-        'licenceOneOf',
-        'languageOneOf',
-        'aiUsageOneOf',
-        'host',
-        'autoTagOneOf',
-        'stateOneOf',
-        'isBlocked',
-        'tagsOneOf',
-        'tagsAllOf',
-        'privacyOneOf',
-        'isLocal',
-        'include',
-        'includeScheduledLive',
-        'followScope',
-        'hasFiles',
-        'accountId',
-        'includeCollaborations',
-        'videoChannelId',
-        'channelNameOneOf',
-        'videoPlaylistId',
-        'user',
-        'historyOfUser',
-        'hasHLSFiles',
-        'hasWebVideoFiles',
-        'search',
-        'excludeAlreadyWatched',
-        'excludeVideoIds',
-        'redundancyStrategy',
-        'hasRedundancy',
-        'localRedundancy',
-        'includeRedundancy',
-        'tableAttributes',
-        'idRange',
-        'trendingMaxVideosPerChannel'
-      ]),
-
-      serverAccountIdForBlock: serverActor.Account.id,
-      trendingDays: CONFIG.TRENDING.VIDEOS.INTERVAL_DAYS
-    }
-
-    return VideoModel.getAvailableForApi(queryOptions, options.countVideos)
+    return VideoModel.getAvailableForApi({
+      ...pick(options, [ ...VIDEO_LIST_OPTIONS, ...VIDEO_LIST_ONLY_OPTIONS ]),
+      ...await VideoModel.buildCommonListOptions()
+    }, options.countVideos)
   }
 
-  static async searchAndPopulateAccountAndServer (options: {
-    start: number
-    count: number
-    sort: string
-
-    nsfw?: boolean
-    nsfwFlagsIncluded?: number
-    nsfwFlagsExcluded?: number
-
-    isLive?: boolean
-    isLocal?: boolean
-    include?: VideoIncludeType
-
-    categoryOneOf?: number[]
-    licenceOneOf?: number[]
-    languageOneOf?: string[]
-    aiUsageOneOf?: VideoAIUsageType[]
-    tagsOneOf?: string[]
-    tagsAllOf?: string[]
-    privacyOneOf?: VideoPrivacyType[]
-    stateOneOf?: VideoStateType[]
-    isBlocked?: boolean
-    includeScheduledLive?: boolean
-
-    followScope: VideosFollowScope | null
-
-    user?: MUserAccountId
-
-    hasWebVideoFiles?: boolean
-
-    hasHLSFiles?: boolean
-
-    search?: string
-
-    host?: string
-    startDate?: string // ISO 8601
-    endDate?: string // ISO 8601
-    originallyPublishedStartDate?: string
-    originallyPublishedEndDate?: string
-
-    durationMin?: number // seconds
-    durationMax?: number // seconds
-    uuids?: string[]
-
-    excludeAlreadyWatched?: boolean
-
-    countVideos?: boolean
-
-    autoTagOneOf?: string[]
-  }) {
+  static async searchAndPopulateAccountAndServer (
+    options:
+      & Pick<QueryVideosListOptions, typeof VIDEO_LIST_OPTIONS[number] | typeof VIDEO_SEARCH_ONLY_OPTIONS[number]>
+      & { countVideos?: boolean }
+  ) {
     VideoModel.throwIfPrivateIncludeWithoutUser(options)
     VideoModel.throwIfPrivacyOneOfWithoutUser(options)
 
+    return VideoModel.getAvailableForApi({
+      ...pick(options, [ ...VIDEO_LIST_OPTIONS, ...VIDEO_SEARCH_ONLY_OPTIONS ]),
+      ...await VideoModel.buildCommonListOptions()
+    }, options.countVideos)
+  }
+
+  private static async buildCommonListOptions () {
     const serverActor = await getServerActor()
 
-    const queryOptions = {
-      ...pick(options, [
-        'include',
-        'nsfw',
-        'nsfwFlagsIncluded',
-        'nsfwFlagsExcluded',
-        'isLive',
-        'categoryOneOf',
-        'licenceOneOf',
-        'languageOneOf',
-        'aiUsageOneOf',
-        'autoTagOneOf',
-        'tagsOneOf',
-        'tagsAllOf',
-        'stateOneOf',
-        'isBlocked',
-        'privacyOneOf',
-        'user',
-        'isLocal',
-        'host',
-        'start',
-        'count',
-        'sort',
-        'startDate',
-        'endDate',
-        'originallyPublishedStartDate',
-        'originallyPublishedEndDate',
-        'durationMin',
-        'durationMax',
-        'hasHLSFiles',
-        'hasWebVideoFiles',
-        'uuids',
-        'search',
-        'followScope',
-        'excludeAlreadyWatched'
-      ]),
-
-      trendingDays: CONFIG.TRENDING.VIDEOS.INTERVAL_DAYS,
-      serverAccountIdForBlock: serverActor.Account.id
+    return {
+      serverAccountIdForBlock: serverActor.Account.id,
+      trendingDays: CONFIG.TRENDING.VIDEOS.INTERVAL_DAYS
     }
-
-    return VideoModel.getAvailableForApi(queryOptions, options.countVideos)
   }
 
   static countLives (options: {
@@ -1313,60 +1044,28 @@ export class VideoModel extends SequelizeModel<VideoModel> {
     return VideoModel.count(query)
   }
 
-  static countVideosUploadedByUserSince (userId: number, since: Date) {
-    const options = {
-      include: [
-        {
-          model: VideoChannelModel.unscoped(),
-          required: true,
-          include: [
-            {
-              model: AccountModel.unscoped(),
-              required: true,
-              include: [
-                {
-                  model: UserModel.unscoped(),
-                  required: true,
-                  where: {
-                    id: userId
-                  }
-                }
-              ]
-            }
-          ]
-        }
-      ],
-      where: {
-        createdAt: {
-          [Op.gte]: since
-        }
-      }
-    }
+  static async countVideosUploadedByUserSince (userId: number, since: Date): Promise<number> {
+    const query = 'SELECT COUNT(*) AS "total" FROM "video" ' +
+      'INNER JOIN "videoChannel" ON "videoChannel"."id" = "video"."channelId" ' +
+      'INNER JOIN "account" ON "account"."id" = "videoChannel"."accountId" AND "account"."userId" = $userId ' +
+      'WHERE "video"."createdAt" >= $since'
 
-    return VideoModel.unscoped().count(options)
+    const rows = await this.sequelize.query(query, { bind: { userId, since }, type: QueryTypes.SELECT })
+
+    return parseRowCountResult(rows)
   }
 
-  static countLivesOfAccount (accountId: number) {
-    const options = {
-      where: {
-        remote: false,
-        isLive: true,
-        state: {
-          [Op.ne]: VideoState.LIVE_ENDED
-        }
-      },
-      include: [
-        {
-          required: true,
-          model: VideoChannelModel.unscoped(),
-          where: {
-            accountId
-          }
-        }
-      ]
-    }
+  static async countLivesOfAccount (accountId: number): Promise<number> {
+    const query = 'SELECT COUNT(*) AS "total" FROM "video" ' +
+      'INNER JOIN "videoChannel" ON "videoChannel"."id" = "video"."channelId" AND "videoChannel"."accountId" = $accountId ' +
+      'WHERE "video"."remote" = false AND "video"."isLive" = true AND "video"."state" != $endedState'
 
-    return VideoModel.count(options)
+    const rows = await this.sequelize.query(query, {
+      bind: { accountId, endedState: VideoState.LIVE_ENDED },
+      type: QueryTypes.SELECT
+    })
+
+    return parseRowCountResult(rows)
   }
 
   static load (id: number | string, transaction?: Transaction): Promise<MVideo> {
@@ -1517,21 +1216,11 @@ export class VideoModel extends SequelizeModel<VideoModel> {
   static async getStats () {
     const serverActor = await getServerActor()
 
-    let totalLocalVideoViews = await VideoModel.sum('views', {
-      where: {
-        remote: false
-      }
-    })
-
-    let totalLocalVideoDownloads = await VideoModel.sum('downloads', {
-      where: {
-        remote: false
-      }
-    })
-
-    // Sequelize can return null
-    if (!totalLocalVideoViews) totalLocalVideoViews = 0
-    if (!totalLocalVideoDownloads) totalLocalVideoDownloads = 0
+    // SUM() returns a bigint, as a string
+    const [ { views, downloads } ] = await VideoModel.sequelize.query<{ views: string, downloads: string }>(
+      'SELECT COALESCE(SUM("views"), 0) AS "views", COALESCE(SUM("downloads"), 0) AS "downloads" FROM "video" WHERE "remote" = false',
+      { type: QueryTypes.SELECT }
+    )
 
     const baseOptions = {
       start: 0,
@@ -1546,29 +1235,39 @@ export class VideoModel extends SequelizeModel<VideoModel> {
 
     const { total: totalVideos } = await VideoModel.listForApi(baseOptions)
 
-    const totalLocalVideos = await VideoModel.getTotalLocalVideosByPrivacy(VideoPrivacy.PUBLIC)
+    const totalLocalVideos = await VideoModel.countLocalVideosByPrivacy()
 
     return {
-      totalLocalVideos,
-      totalLocalVideoViews,
-      totalLocalVideoDownloads,
+      totalLocalVideos: totalLocalVideos[VideoPrivacy.PUBLIC] ?? 0,
+      totalLocalVideoViews: parseInt(views, 10),
+      totalLocalVideoDownloads: parseInt(downloads, 10),
       totalVideos
     }
   }
 
-  static async getTotalLocalVideosByPrivacy (videoPrivacy: VideoPrivacyType) {
-    const { total } = await VideoModel.listForApi({
-      start: 0,
-      count: 0,
-      sort: '-publishedAt',
+  // Privacies without local videos are not returned
+  static async countLocalVideosByPrivacy (): Promise<{ [privacy in VideoPrivacyType]?: number }> {
+    const serverActor = await getServerActor()
+
+    const rows = await new VideosIdListQueryBuilder(VideoModel.sequelize).queryVideoIds({
+      attributes: [ '"video"."privacy"', 'COUNT(*) AS "total"' ],
+      group: 'GROUP BY "video"."privacy"',
+      isCount: true,
+
+      start: undefined,
+      count: undefined,
+      sort: undefined,
+
       nsfw: null,
       isLocal: true,
       followScope: null,
-      privacyOneOf: [ videoPrivacy ],
-      skipPrivateIncludeCheck: true
+      privacyOneOf: getAllPrivacies(),
+
+      serverAccountIdForBlock: serverActor.Account.id,
+      trendingDays: CONFIG.TRENDING.VIDEOS.INTERVAL_DAYS
     })
 
-    return total
+    return Object.fromEntries(rows.map(r => [ r.privacy, forceNumber(r.total) ]))
   }
 
   // ---------------------------------------------------------------------------
@@ -1582,13 +1281,8 @@ export class VideoModel extends SequelizeModel<VideoModel> {
     })
   }
 
-  static incrementStats (column: 'views' | 'downloads', id: number, by: number) {
-    return VideoModel.increment(column, {
-      by,
-      where: {
-        id
-      }
-    })
+  static incrementStats (id: number, by: { views: number, downloads: number }) {
+    return VideoModel.increment(by, { where: { id } })
   }
 
   static updateRatesOf (videoId: number, type: VideoRateType, count: number, t: Transaction) {
@@ -1689,30 +1383,18 @@ export class VideoModel extends SequelizeModel<VideoModel> {
     })
   }
 
-  static async getAllIdsByAccount (options: {
-    account: MAccountId
-    start: number
-    count: number
-  }): Promise<number[]> {
-    const { account, start, count } = options
+  static async batchListIdsOfAccount (options: {
+    accountId: number
+    lastId: number
+    batchSize: number
+  }) {
+    const query = 'SELECT "video"."id" FROM "video" ' +
+      'INNER JOIN "videoChannel" ON "videoChannel"."id" = "video"."channelId" AND "videoChannel"."accountId" = $accountId ' +
+      'WHERE "video"."id" > $lastId ORDER BY "video"."id" ASC LIMIT $batchSize'
 
-    const videos = await VideoModel.findAll({
-      attributes: [ 'id' ],
-      include: [
-        {
-          attributes: [ 'accountId' ],
-          model: VideoChannelModel.unscoped(),
-          required: true,
-          where: {
-            accountId: account.id
-          }
-        }
-      ],
-      offset: start,
-      limit: count
-    })
+    const rows = await this.sequelize.query<{ id: number }>(query, { bind: options, type: QueryTypes.SELECT })
 
-    return videos.map(v => v.id)
+    return rows.map(r => r.id)
   }
 
   // ---------------------------------------------------------------------------
@@ -1784,21 +1466,6 @@ export class VideoModel extends SequelizeModel<VideoModel> {
     return rows
       .map(r => ({ page: forceNumber(r.page), lastUpdatedAt: new Date(r.lastUpdatedAt) }))
       .sort((a, b) => a.page - b.page)
-  }
-
-  static buildTrendingQuery (trendingDays: number) {
-    return {
-      attributes: [],
-      subQuery: false,
-      model: VideoStatModel,
-      required: false,
-      where: {
-        startDate: {
-          // FIXME: ts error
-          [Op.gte as any]: new Date(new Date().getTime() - (24 * 3600 * 1000) * trendingDays)
-        }
-      }
-    }
   }
 
   // ---------------------------------------------------------------------------
@@ -2284,7 +1951,7 @@ export class VideoModel extends SequelizeModel<VideoModel> {
     }
 
     if (deleteCaptionPlaylists) {
-      const captions = await VideoCaptionModel.listVideoCaptions(playlist.videoId)
+      const captions = await VideoCaptionModel.listVideoCaptions(this)
 
       // Remove playlist files associated to captions
       for (const caption of captions) {

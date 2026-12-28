@@ -49,7 +49,7 @@ async function doCreateAction (payload: ManageVideoTorrentPayload & { action: 'c
         return runTransaction(async transaction => {
           // Refresh videoFile because the createTorrentAndSetInfoHash could be long
           // Also reload on every attempt: after a rollback the previous instance has no changed attribute left to save
-          const refreshedFile = await VideoFileModel.loadWithVideo(file.id, transaction)
+          const refreshedFile = await VideoFileModel.load(file.id, transaction)
           if (!refreshedFile) return false
 
           refreshedFile.torrentFilename = torrentFilename

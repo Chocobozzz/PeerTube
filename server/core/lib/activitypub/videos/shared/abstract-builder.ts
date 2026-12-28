@@ -7,6 +7,7 @@ import { removeRedundanciesOfStreamingPlaylist } from '@server/lib/redundancy.js
 import { updateRemoteVideoThumbnail } from '@server/lib/thumbnail.js'
 import { replaceChapters } from '@server/lib/video-chapters.js'
 import { setVideoTags } from '@server/lib/video.js'
+import { bulkSaveInstances } from '@server/models/shared/index.js'
 import { StoryboardModel } from '@server/models/video/storyboard.js'
 import { VideoCaptionModel } from '@server/models/video/video-caption.js'
 import { VideoFileModel } from '@server/models/video/video-file.js'
@@ -94,7 +95,7 @@ export abstract class APVideoAbstractBuilder {
   }
 
   protected async insertOrReplaceCaptions (video: MVideoFull, t: Transaction) {
-    const existingCaptions = await VideoCaptionModel.listVideoCaptions(video.id, t)
+    const existingCaptions = await VideoCaptionModel.listVideoCaptions(video, t)
 
     let captionsToCreate = getCaptionAttributesFromObject(video, this.videoObject)
       .map(a => new VideoCaptionModel(a) as MVideoCaption)
@@ -113,9 +114,7 @@ export abstract class APVideoAbstractBuilder {
       await existingCaption.destroy({ transaction: t })
     }
 
-    for (const captionToCreate of captionsToCreate) {
-      await captionToCreate.save({ transaction: t })
-    }
+    await bulkSaveInstances({ model: VideoCaptionModel, instances: captionsToCreate, transaction: t })
   }
 
   protected async insertOrReplaceStoryboard (video: MVideoFull, t: Transaction) {
@@ -269,17 +268,14 @@ export abstract class APVideoAbstractBuilder {
       await removeRedundanciesOfStreamingPlaylist(toDelete[0].videoStreamingPlaylistId, t)
     }
 
-    // Update or add other one, sequentially: concurrent queries are not supported in a transaction
-    const newFiles: MVideoFile[] = []
+    // Update or add the other ones
+    const newFiles = await VideoFileModel.customUpsertMultiple(toCreate.map(({ file }) => file), mode, t)
 
-    for (const { file, infoHash } of toCreate) {
-      const newFile = await VideoFileModel.customUpsert(file, mode, t)
+    const infoHashes = await VideoInfohashModel.replaceFileInfohashes(
+      newFiles.map((file, i) => ({ fileId: file.id, infohashHex: toCreate[i].infoHash })),
+      t
+    )
 
-      newFile.InfoHash = await VideoInfohashModel.replaceFileInfohash(newFile.id, infoHash, t)
-
-      newFiles.push(newFile)
-    }
-
-    return newFiles
+    return newFiles.map(file => Object.assign(file, { InfoHash: infoHashes.get(file.id) }))
   }
 }

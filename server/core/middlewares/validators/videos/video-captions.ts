@@ -89,7 +89,7 @@ export const generateVideoCaptionValidator = [
     }
 
     // Check the video has not already a caption
-    const captions = await VideoCaptionModel.listVideoCaptions(video.id)
+    const captions = await VideoCaptionModel.listVideoCaptions(video)
     if (captions.length !== 0) {
       return res.fail({
         status: HttpStatusCode.BAD_REQUEST_400,

@@ -48,7 +48,6 @@ import {
 } from '../../types/models/video/index.js'
 import { VideoCommentAbuseModel } from '../abuse/video-comment-abuse.js'
 import { AccountModel } from '../account/account.js'
-import { ActorModel } from '../actor/actor.js'
 import { CommentAutomaticTagModel } from '../automatic-tag/comment-automatic-tag.js'
 import { buildLocalAccountIdsIn, buildSQLAttributes, SequelizeModel, throwIfNotValid } from '../shared/index.js'
 import { ListVideoCommentsOptions, VideoCommentListQueryBuilder } from './sql/comment/video-comment-list-query-builder.js'
@@ -628,34 +627,20 @@ export class VideoCommentModel extends SequelizeModel<VideoCommentModel> {
   // ---------------------------------------------------------------------------
 
   static async getStats () {
-    const where = {
-      deletedAt: null,
-      heldForReview: false
-    }
+    const query = 'SELECT COUNT(*) AS "total", ' +
+      'COUNT(*) FILTER (WHERE "actor"."id" IS NOT NULL AND "actor"."serverId" IS NULL) AS "local" ' +
+      'FROM "videoComment" ' +
+      // Comments may not have an account anymore
+      'LEFT JOIN "actor" ON "actor"."accountId" = "videoComment"."accountId" ' +
+      'WHERE "videoComment"."deletedAt" IS NULL AND "videoComment"."heldForReview" = false'
 
-    const totalLocalVideoComments = await VideoCommentModel.count({
-      where,
-      include: [
-        {
-          model: AccountModel.unscoped(),
-          required: true,
-          include: [
-            {
-              model: ActorModel.unscoped(),
-              required: true,
-              where: {
-                serverId: null
-              }
-            }
-          ]
-        }
-      ]
+    const [ { total, local } ] = await VideoCommentModel.sequelize.query<{ total: string, local: string }>(query, {
+      type: QueryTypes.SELECT
     })
-    const totalVideoComments = await VideoCommentModel.count({ where })
 
     return {
-      totalLocalVideoComments,
-      totalVideoComments
+      totalLocalVideoComments: parseInt(local, 10),
+      totalVideoComments: parseInt(total, 10)
     }
   }
 

@@ -19,7 +19,7 @@ import {
 } from '@server/types/models/index.js'
 import { remove } from 'fs-extra/esm'
 import { join } from 'path'
-import { Op, OrderItem, Transaction } from 'sequelize'
+import { Op, Transaction } from 'sequelize'
 import {
   AllowNull,
   BeforeDestroy,
@@ -30,7 +30,6 @@ import {
   Default,
   ForeignKey,
   Is,
-  Scopes,
   Table,
   UpdatedAt
 } from 'sequelize-typescript'
@@ -38,29 +37,12 @@ import { isVideoCaptionLanguageValid } from '../../helpers/custom-validators/vid
 import { createLogger } from '../../helpers/logger.js'
 import { CONFIG } from '../../initializers/config.js'
 import { CONSTRAINTS_FIELDS, FILES_CACHE, LAZY_STATIC_PATHS, VIDEO_TEXT_LANGUAGES, WEBSERVER } from '../../initializers/constants.js'
-import { SequelizeModel, buildWhereIdOrUUID, doesExist, throwIfNotValid } from '../shared/index.js'
+import { SequelizeModel, doesExist, throwIfNotValid } from '../shared/index.js'
 import { VideoStreamingPlaylistModel } from './video-streaming-playlist.js'
 import { VideoModel } from './video.js'
 
 const logger = createLogger()
 
-export enum ScopeNames {
-  CAPTION_WITH_VIDEO = 'CAPTION_WITH_VIDEO'
-}
-
-const videoAttributes = [ 'id', 'name', 'remote', 'uuid', 'url', 'state', 'privacy' ]
-
-@Scopes(() => ({
-  [ScopeNames.CAPTION_WITH_VIDEO]: {
-    include: [
-      {
-        attributes: videoAttributes,
-        model: VideoModel.unscoped(),
-        required: true
-      }
-    ]
-  }
-}))
 @Table({
   tableName: 'videoCaption',
   indexes: [
@@ -160,35 +142,12 @@ export class VideoCaptionModel extends SequelizeModel<VideoCaptionModel> {
 
   // ---------------------------------------------------------------------------
 
-  static loadWithVideo (captionId: number, transaction?: Transaction): Promise<MVideoCaptionVideo> {
-    const query = {
-      where: { id: captionId },
-      include: [
-        {
-          model: VideoModel.unscoped(),
-          attributes: videoAttributes
-        }
-      ],
-      transaction
-    }
-
-    return VideoCaptionModel.findOne(query)
+  static load (id: number): Promise<MVideoCaption> {
+    return VideoCaptionModel.findByPk(id)
   }
 
-  static loadByVideoIdAndLanguage (videoId: string | number, language: string, transaction?: Transaction): Promise<MVideoCaptionVideo> {
-    const videoInclude = {
-      model: VideoModel.unscoped(),
-      attributes: videoAttributes,
-      where: buildWhereIdOrUUID(videoId)
-    }
-
-    const query = {
-      where: { language },
-      include: [ videoInclude ],
-      transaction
-    }
-
-    return VideoCaptionModel.findOne(query)
+  static loadByVideoIdAndLanguage (videoId: number, language: string, transaction?: Transaction): Promise<MVideoCaption> {
+    return VideoCaptionModel.findOne({ where: { videoId, language }, transaction })
   }
 
   static loadByFilename (filename: string): Promise<MVideoCaption> {
@@ -210,36 +169,32 @@ export class VideoCaptionModel extends SequelizeModel<VideoCaptionModel> {
       }
     }
 
-    const result = await VideoCaptionModel.unscoped().findOne(query)
+    const result = await VideoCaptionModel.findOne(query)
 
     return !!result
   }
 
-  static listVideoCaptions (videoId: number, transaction?: Transaction): Promise<MVideoCaptionVideo[]> {
-    const query = {
-      order: [ [ 'language', 'ASC' ] ] as OrderItem[],
-      where: {
-        videoId
-      },
+  static async listVideoCaptions (video: MVideoCaptionVideo['Video'], transaction?: Transaction): Promise<MVideoCaptionVideo[]> {
+    const captions = await VideoCaptionModel.findAll({
+      where: { videoId: video.id },
+      order: [ [ 'language', 'ASC' ] ],
       transaction
-    }
+    })
 
-    return VideoCaptionModel.scope(ScopeNames.CAPTION_WITH_VIDEO).findAll(query)
+    return captions.map(c => Object.assign(c, { Video: video }))
   }
 
-  static async listCaptionsOfMultipleVideos (videoIds: number[], transaction?: Transaction) {
-    const query = {
-      order: [ [ 'language', 'ASC' ] ] as OrderItem[],
+  static async listCaptionsOfMultipleVideos (videoIds: number[]) {
+    const captions = await VideoCaptionModel.findAll<MVideoCaption>({
       where: {
         videoId: {
           [Op.in]: videoIds
         }
       },
-      transaction
-    }
+      order: [ [ 'language', 'ASC' ] ]
+    })
 
-    const captions = await VideoCaptionModel.scope(ScopeNames.CAPTION_WITH_VIDEO).findAll<MVideoCaptionVideo>(query)
-    const result: { [id: number]: MVideoCaptionVideo[] } = {}
+    const result: { [id: number]: MVideoCaption[] } = {}
 
     for (const id of videoIds) {
       result[id] = []

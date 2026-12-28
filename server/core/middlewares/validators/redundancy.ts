@@ -110,7 +110,7 @@ const addVideoRedundancyValidator = [
       return res.fail({ message: 'Cannot create a redundancy of a live video' })
     }
 
-    const alreadyExists = await VideoRedundancyModel.isLocalByVideoUUIDExists(res.locals.videoWithBlacklist.uuid)
+    const alreadyExists = await VideoRedundancyModel.doesLocalExistForVideo(res.locals.videoWithBlacklist.id)
     if (alreadyExists) {
       return res.fail({
         status: HttpStatusCode.CONFLICT_409,

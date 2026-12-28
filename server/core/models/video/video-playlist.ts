@@ -55,7 +55,6 @@ import {
   type MVideoPlaylist
 } from '../../types/models/video/video-playlist.js'
 import { AccountModel } from '../account/account.js'
-import { ActorModel } from '../actor/actor.js'
 import {
   SequelizeModel,
   buildSQLAttributes,
@@ -63,6 +62,7 @@ import {
   buildWhereIdOrUUID,
   bumpUpdatedAt,
   isOutdated,
+  parseRowCountResult,
   setAsUpdated,
   throwIfNotValid
 } from '../shared/index.js'
@@ -297,29 +297,15 @@ export class VideoPlaylistModel extends SequelizeModel<VideoPlaylistModel> {
   }
 
   static async listLocalIds (): Promise<number[]> {
-    const rows = await VideoPlaylistModel.unscoped().findAll({
-      attributes: [ 'id' ],
-      raw: true,
-      include: [
-        {
-          attributes: [],
-          model: AccountModel.unscoped(),
-          required: true,
-          include: [
-            {
-              attributes: [],
-              model: ActorModel.unscoped(),
-              required: true,
-              where: {
-                serverId: null
-              }
-            }
-          ]
-        }
-      ]
-    })
+    const query = 'SELECT "videoPlaylist"."id" FROM "videoPlaylist" ' + VideoPlaylistModel.buildLocalOwnerJoin()
+
+    const rows = await this.sequelize.query<{ id: number }>(query, { type: QueryTypes.SELECT })
 
     return rows.map(r => r.id)
+  }
+
+  private static buildLocalOwnerJoin () {
+    return 'INNER JOIN "actor" ON "actor"."accountId" = "videoPlaylist"."ownerAccountId" AND "actor"."serverId" IS NULL '
   }
 
   // ---------------------------------------------------------------------------
@@ -604,30 +590,12 @@ export class VideoPlaylistModel extends SequelizeModel<VideoPlaylistModel> {
   }
 
   static async getStats () {
-    const totalLocalPlaylists = await VideoPlaylistModel.count({
-      include: [
-        {
-          model: AccountModel.unscoped(),
-          required: true,
-          include: [
-            {
-              model: ActorModel.unscoped(),
-              required: true,
-              where: {
-                serverId: null
-              }
-            }
-          ]
-        }
-      ],
-      where: {
-        privacy: VideoPlaylistPrivacy.PUBLIC
-      }
-    })
+    const query = 'SELECT COUNT(*) AS "total" FROM "videoPlaylist" ' + VideoPlaylistModel.buildLocalOwnerJoin() +
+      'WHERE "videoPlaylist"."privacy" = $privacy'
 
-    return {
-      totalLocalPlaylists
-    }
+    const rows = await this.sequelize.query(query, { bind: { privacy: VideoPlaylistPrivacy.PUBLIC }, type: QueryTypes.SELECT })
+
+    return { totalLocalPlaylists: parseRowCountResult(rows) }
   }
 
   setAsRefreshed () {

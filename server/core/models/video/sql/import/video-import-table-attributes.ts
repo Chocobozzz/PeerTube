@@ -44,7 +44,7 @@ export class VideoImportTableAttributes {
 
   @Memoize()
   getChannelActorAttributes () {
-    return ActorModel.getSQLSummaryAttributes('Video->VideoChannel->Actor', `Video.VideoChannel.Actor.`).join(', ')
+    return ActorModel.getSQLAPIAttributes('Video->VideoChannel->Actor', `Video.VideoChannel.Actor.`).join(', ')
   }
 
   @Memoize()
@@ -61,12 +61,12 @@ export class VideoImportTableAttributes {
 
   @Memoize()
   getAccountAttributes () {
-    return AccountModel.getSQLSummaryAttributes('Video->VideoChannel->Account', 'Video.VideoChannel.Account.').join(', ')
+    return AccountModel.getSQLAttributes('Video->VideoChannel->Account', 'Video.VideoChannel.Account.').join(', ')
   }
 
   @Memoize()
   getAccountActorAttributes () {
-    return ActorModel.getSQLSummaryAttributes('Video->VideoChannel->Account->Actor', `Video.VideoChannel.Account.Actor.`).join(', ')
+    return ActorModel.getSQLAPIAttributes('Video->VideoChannel->Account->Actor', `Video.VideoChannel.Account.Actor.`).join(', ')
   }
 
   @Memoize()

@@ -8,6 +8,9 @@ export interface LoadAccountOptions {
   id?: number
   url?: string
 
+  // Account of the instance
+  isServerAccount?: true
+
   // Case insensitive. host === null for a local account
   nameAndHost?: { name: string, host: string | null }
 
@@ -68,6 +71,10 @@ export class AccountLoadQueryBuilder extends AbstractRunQuery {
     if (options.url !== undefined) {
       this.where.push('"Actor"."url" = :url')
       this.replacements.url = options.url
+    }
+
+    if (options.isServerAccount) {
+      this.where.push('"AccountModel"."applicationId" IS NOT NULL')
     }
 
     if (options.nameAndHost) {

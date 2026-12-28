@@ -6,7 +6,7 @@ import {
   VideoChannelActivityAction
 } from '@peertube/peertube-models'
 import { getAuthUser } from '@server/helpers/express-utils.js'
-import { auditLog, buildOwnershipChangeAuditEntity, buildVideoBlockAuditEntity, getAuditActorFromRes } from '@server/lib/audit-log/index.js'
+import { auditLog, buildVideoBlockAuditEntity, getAuditActorFromRes } from '@server/lib/audit-log/index.js'
 import { releaseAutoBlacklistOnOwnershipChangeIfNeeded } from '@server/lib/video-blacklist.js'
 import { UserModel } from '@server/models/user/user.js'
 import { VideoBlacklistModel } from '@server/models/video/video-blacklist.js'
@@ -36,6 +36,13 @@ import {
 import { ChangeOwnershipModel } from '../../../models/video/change-ownership.js'
 import { VideoChannelModel } from '../../../models/video/video-channel.js'
 import { VideoModel } from '../../../models/video/video.js'
+import {
+  createOwnershipChange,
+  deleteOwnershipChange,
+  refuseOwnershipChange,
+  snapshotOwnershipChange,
+  updateOwnershipChangeState
+} from '../../shared/ownership-change.js'
 
 const logger = createLogger()
 
@@ -79,14 +86,14 @@ ownershipChannelRouter.post(
   '/ownership/:id/refuse',
   authenticate,
   asyncMiddleware(acceptOrRejectChangeOwnershipValidatorFactory('channel')),
-  asyncRetryTransactionMiddleware(refuseOwnershipChange)
+  asyncRetryTransactionMiddleware(refuseChannelOwnershipChange)
 )
 
 ownershipChannelRouter.delete(
   '/ownership/:id',
   authenticate,
   asyncMiddleware(deleteChangeChannelOwnershipValidator),
-  asyncRetryTransactionMiddleware(deleteOwnershipChange)
+  asyncRetryTransactionMiddleware(deleteChannelOwnershipChange)
 )
 
 // ---------------------------------------------------------------------------
@@ -99,34 +106,9 @@ export {
 
 async function createChangeOwnershipRequest (req: express.Request, res: express.Response) {
   const channel = res.locals.videoChannel
-  // The initiator is the current owner of the channel, not necessarily the user who made the request (for example a moderator)
-  const initiatorAccountId = channel.accountId
-  const nextOwner = res.locals.changeOwnershipNextOwner
+  const ownershipChange = await createOwnershipChange({ res, channel })
 
-  const ownershipChange = await runTransaction(async t => {
-    const ownershipChange = await ChangeOwnershipModel.create({
-      initiatorAccountId,
-      nextOwnerAccountId: nextOwner.id,
-      videoChannelId: channel.id,
-      state: ChangeOwnershipState.PENDING
-    }, { transaction: t })
-
-    await VideoChannelActivityModel.addChannelOwnershipChangeActivity({
-      action: VideoChannelActivityAction.SEND_OWNERSHIP_REQUEST,
-      user: res.locals.oauth.token.User,
-      channel: channel,
-      targetAccount: nextOwner,
-      transaction: t
-    })
-
-    return ownershipChange
-  })
-
-  const ownershipChangeFull = await ChangeOwnershipModel.load(ownershipChange.id)
-
-  auditLog.create(getAuditActorFromRes(res), () => buildOwnershipChangeAuditEntity(ownershipChangeFull.toFormattedJSON()))
-
-  Notifier.Instance.notifyOfRequestedChannelOwnershipChange(ownershipChangeFull)
+  Notifier.Instance.notifyOfRequestedChannelOwnershipChange(ownershipChange)
 
   logger.info('Ownership change for channel %s created.', channel.Actor.preferredUsername)
 
@@ -162,9 +144,7 @@ async function listAccountChannelOwnershipChanges (req: express.Request, res: ex
 }
 
 async function acceptOwnershipChange (req: express.Request, res: express.Response) {
-  const oldOwnershipChangeAuditEntity = auditLog.snapshot(() =>
-    buildOwnershipChangeAuditEntity(res.locals.changeOwnership.toFormattedJSON())
-  )
+  const oldAuditEntity = snapshotOwnershipChange(res)
 
   await runTransaction(async t => {
     const changeOwnership = res.locals.changeOwnership
@@ -183,8 +163,8 @@ async function acceptOwnershipChange (req: express.Request, res: express.Respons
     })
 
     // Remove collaborator if the next owner is a collaborator of the channel
-    const collaborator = await VideoChannelCollaboratorModel.loadByCollaboratorAccountName({
-      accountName: changeOwnership.NextOwner.Actor.preferredUsername,
+    const collaborator = await VideoChannelCollaboratorModel.loadByAccountAndChannel({
+      accountId: changeOwnership.NextOwner.id,
       channelId: channel.id,
       transaction: t
     })
@@ -214,15 +194,7 @@ async function acceptOwnershipChange (req: express.Request, res: express.Respons
       }
     }
 
-    changeOwnership.state = ChangeOwnershipState.ACCEPTED
-    await changeOwnership.save({ transaction: t })
-
-    auditLog.update(
-      getAuditActorFromRes(res),
-      () => buildOwnershipChangeAuditEntity(changeOwnership.toFormattedJSON()),
-      oldOwnershipChangeAuditEntity,
-      { transaction: t }
-    )
+    await updateOwnershipChangeState({ res, state: ChangeOwnershipState.ACCEPTED, oldAuditEntity, transaction: t })
 
     await VideoChannelActivityModel.addChannelOwnershipChangeActivity({
       action: VideoChannelActivityAction.ACCEPT_OWNERSHIP_REQUEST,
@@ -238,59 +210,18 @@ async function acceptOwnershipChange (req: express.Request, res: express.Respons
   return res.sendStatus(HttpStatusCode.NO_CONTENT_204)
 }
 
-async function refuseOwnershipChange (req: express.Request, res: express.Response) {
-  const oldOwnershipChangeAuditEntity = auditLog.snapshot(() =>
-    buildOwnershipChangeAuditEntity(res.locals.changeOwnership.toFormattedJSON())
-  )
+async function refuseChannelOwnershipChange (req: express.Request, res: express.Response) {
+  const changeOwnership = await refuseOwnershipChange(res)
 
-  await runTransaction(async t => {
-    const changeOwnership = res.locals.changeOwnership
-
-    changeOwnership.state = ChangeOwnershipState.REJECTED
-    await changeOwnership.save({ transaction: t })
-
-    auditLog.update(
-      getAuditActorFromRes(res),
-      () => buildOwnershipChangeAuditEntity(changeOwnership.toFormattedJSON()),
-      oldOwnershipChangeAuditEntity,
-      { transaction: t }
-    )
-
-    const channel = await VideoChannelModel.loadAndPopulateAccount(changeOwnership.videoChannelId, t)
-
-    await VideoChannelActivityModel.addChannelOwnershipChangeActivity({
-      action: VideoChannelActivityAction.REFUSE_OWNERSHIP_REQUEST,
-      user: res.locals.oauth.token.User,
-      channel,
-      targetAccount: changeOwnership.NextOwner,
-      transaction: t
-    })
-
-    Notifier.Instance.notifyOfRejectedChannelOwnershipChange(changeOwnership)
-  })
+  Notifier.Instance.notifyOfRejectedChannelOwnershipChange(changeOwnership)
 
   return res.sendStatus(HttpStatusCode.NO_CONTENT_204)
 }
 
-async function deleteOwnershipChange (req: express.Request, res: express.Response) {
-  await runTransaction(async t => {
-    const changeOwnership = res.locals.changeOwnership
-    const channel = await VideoChannelModel.loadAndPopulateAccount(changeOwnership.videoChannelId, t)
+async function deleteChannelOwnershipChange (req: express.Request, res: express.Response) {
+  await deleteOwnershipChange(res)
 
-    await changeOwnership.destroy({ transaction: t })
-
-    auditLog.delete(getAuditActorFromRes(res), () => buildOwnershipChangeAuditEntity(changeOwnership.toFormattedJSON()), { transaction: t })
-
-    await VideoChannelActivityModel.addChannelOwnershipChangeActivity({
-      action: VideoChannelActivityAction.DELETE_OWNERSHIP_REQUEST,
-      user: res.locals.oauth.token.User,
-      channel,
-      targetAccount: changeOwnership.NextOwner,
-      transaction: t
-    })
-
-    logger.info('Channel ownership change request %d deleted.', changeOwnership.id)
-  })
+  logger.info('Channel ownership change request %d deleted.', res.locals.changeOwnership.id)
 
   return res.sendStatus(HttpStatusCode.NO_CONTENT_204)
 }

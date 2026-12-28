@@ -11,6 +11,7 @@ import { VideoModel } from '../../../models/video/video.js'
 import {
   MAccountDefault,
   MActor,
+  MActorId,
   MActorLight,
   MChannelDefault,
   MVideoAP,
@@ -200,13 +201,13 @@ function buildUpdateActivity (
 }
 
 async function getToFollowersOfForActor (accountOrChannel: MChannelDefault | MAccountDefault, transaction?: Transaction) {
-  let actorsInvolved: MActor[]
+  let actorsInvolved: MActorId[]
   if (accountOrChannel instanceof AccountModel) {
     // Actors that shared my videos are involved too
-    actorsInvolved = await VideoShareModel.listActorsWhoSharedVideosOf({ actorOwnerId: accountOrChannel.Actor.id, transaction })
+    actorsInvolved = await VideoShareModel.listActorIdsWhoSharedVideosOf({ actorOwnerId: accountOrChannel.Actor.id, transaction })
   } else {
     // Actors that shared videos of my channel are involved too
-    actorsInvolved = await VideoShareModel.listActorsByVideoChannel({ channelId: accountOrChannel.id, transaction })
+    actorsInvolved = await VideoShareModel.listActorIdsByVideoChannel({ channelId: accountOrChannel.id, transaction })
   }
 
   actorsInvolved.push(accountOrChannel.Actor)

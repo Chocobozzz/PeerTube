@@ -6,6 +6,7 @@ import { body, param } from 'express-validator'
 import {
   areValidationErrors,
   checkCanManageAccount,
+  checkCanManageChannel,
   checkCanModerateChannelOwner,
   doesAccountHandleExist,
   doesChannelHandleExist
@@ -55,8 +56,8 @@ export const channelInviteCollaboratorsValidator = [
       return
     }
 
-    const collaborator = await VideoChannelCollaboratorModel.loadByCollaboratorAccountName({
-      accountName: req.body.accountHandle,
+    const collaborator = await VideoChannelCollaboratorModel.loadByAccountAndChannel({
+      accountId: res.locals.account.id,
       channelId: res.locals.videoChannel.id
     })
     res.locals.channelCollaborator = collaborator
@@ -98,9 +99,7 @@ export const channelAcceptOrRejectInviteCollaboratorsValidator = [
       return
     }
 
-    if (!await doesChannelCollaboratorExist({ collaboratorId: +req.params.collaboratorId, channelHandle: req.params.handle, req, res })) {
-      return
-    }
+    if (!await doesChannelCollaboratorExist({ collaboratorId: +req.params.collaboratorId, req, res })) return
 
     const channelCollaborator = res.locals.channelCollaborator
 
@@ -126,9 +125,13 @@ export const channelDeleteCollaboratorsValidator = [
   async (req: express.Request, res: express.Response, next: express.NextFunction) => {
     if (areValidationErrors(req, res)) return
 
-    if (!await doesChannelCollaboratorExist({ collaboratorId: +req.params.collaboratorId, channelHandle: req.params.handle, req, res })) {
+    if (
+      !await doesChannelHandleExist({ handle: req.params.handle, checkCanManage: false, checkIsLocal: true, checkIsOwner: false, req, res })
+    ) {
       return
     }
+
+    if (!await doesChannelCollaboratorExist({ collaboratorId: +req.params.collaboratorId, req, res })) return
 
     const user = res.locals.oauth.token.User
 
@@ -144,11 +147,7 @@ export const channelDeleteCollaboratorsValidator = [
     // Only the owner and the collaborator can delete the collaboration
     const checkIsOwner = !canManageCollaboratorAccount
 
-    if (
-      !await doesChannelHandleExist({ handle: req.params.handle, checkCanManage: true, checkIsLocal: true, checkIsOwner, req, res })
-    ) {
-      return
-    }
+    if (!await checkCanManageChannel({ user, channel: res.locals.videoChannel, checkCanManage: true, checkIsOwner, req, res })) return
 
     // A collaborator can always leave the channel
     if (
@@ -168,13 +167,15 @@ export const channelDeleteCollaboratorsValidator = [
 
 async function doesChannelCollaboratorExist (options: {
   collaboratorId: number
-  channelHandle: string
   req: express.Request
   res: express.Response
 }) {
-  const { collaboratorId, channelHandle, req, res } = options
+  const { collaboratorId, req, res } = options
 
-  const channelCollaborator = await VideoChannelCollaboratorModel.loadByChannelHandle(collaboratorId, channelHandle)
+  const channelCollaborator = await VideoChannelCollaboratorModel.loadByIdAndChannel({
+    id: collaboratorId,
+    channelId: res.locals.videoChannel.id
+  })
   if (!channelCollaborator) {
     res.fail({
       message: req.t('Channel collaborator does not exist'),

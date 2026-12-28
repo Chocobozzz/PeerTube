@@ -349,6 +349,19 @@ describe('Test live', function () {
       }
     })
 
+    it('Should search lives according to includeScheduledLive query param', async function () {
+      const { name } = await servers[0].videos.get({ id: liveVideoUUID })
+
+      for (const server of servers) {
+        for (const includeScheduledLive of [ true, false ]) {
+          const { total, data } = await server.search.advancedVideoSearch({ search: { search: name, includeScheduledLive } })
+
+          expect(total).to.equal(includeScheduledLive ? 1 : 0)
+          expect(data.map(v => v.uuid)).to.deep.equal(includeScheduledLive ? [ liveVideoUUID ] : [])
+        }
+      }
+    })
+
     it('Should update the live schedule', async function () {
       const newSchedule = new Date(Date.now() + 7200000).toISOString()
 

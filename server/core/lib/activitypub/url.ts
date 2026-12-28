@@ -1,7 +1,7 @@
 import { buildSUUID } from '@peertube/peertube-node-utils'
 import { REMOTE_SCHEME, WEBSERVER } from '../../initializers/constants.js'
 import {
-  MAbuseFull,
+  MAbuseSummary,
   MAbuseId,
   MActor,
   MActorFollow,
@@ -138,7 +138,7 @@ export function getDownloadsActivityPubUrl (byActor: MActorUrl, video: MVideoId)
 
 // Try to fetch target URL
 // If it doesn't exist anymore use abuse URL
-export function getAbuseIdentifier (abuse: MAbuseFull) {
+export function getAbuseIdentifier (abuse: MAbuseSummary) {
   return abuse.VideoAbuse?.Video?.url ||
     abuse.VideoCommentAbuse?.VideoComment?.url ||
     abuse.FlaggedAccount?.Actor?.url ||

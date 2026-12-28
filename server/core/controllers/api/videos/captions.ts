@@ -85,7 +85,7 @@ function createGenerateVideoCaption (req: express.Request, res: express.Response
 }
 
 async function listVideoCaptions (req: express.Request, res: express.Response) {
-  const data = await VideoCaptionModel.listVideoCaptions(res.locals.videoWithBlacklist.id)
+  const data = await VideoCaptionModel.listVideoCaptions(res.locals.videoWithBlacklist)
 
   return res.json(getFormattedObjects(data, data.length))
 }
@@ -118,19 +118,7 @@ function createVideoCaption (req: express.Request, res: express.Response) {
       videoFileMutexReleaser()
     }
 
-    await retryTransactionWrapper(() => {
-      return runTransaction(async t => {
-        await VideoChannelActivityModel.addVideoActivity({
-          action: VideoChannelActivityAction.UPDATE_CAPTIONS,
-          user: res.locals.oauth.token.User,
-          channel: video.VideoChannel,
-          video,
-          transaction: t
-        })
-
-        scheduleVideoFederation({ video, transaction: t })
-      })
-    })
+    await saveActivityAndFederate(res)
 
     auditLog.create(getAuditActorFromRes(res), () => buildVideoCaptionAuditEntity({ video, language: captionLanguage }))
 
@@ -166,24 +154,30 @@ async function deleteVideoCaption (req: express.Request, res: express.Response) 
       videoFileMutexReleaser()
     }
 
-    await retryTransactionWrapper(() => {
-      return runTransaction(async t => {
-        await VideoChannelActivityModel.addVideoActivity({
-          action: VideoChannelActivityAction.UPDATE_CAPTIONS,
-          user: res.locals.oauth.token.User,
-          channel: video.VideoChannel,
-          video,
-          transaction: t
-        })
-
-        scheduleVideoFederation({ video, transaction: t })
-      })
-    })
+    await saveActivityAndFederate(res)
 
     logger.info('Video caption %s of video %s deleted.', videoCaption.language, video.uuid)
 
     Hooks.runAction('action:api.video-caption.deleted', { caption: videoCaption, req, res })
 
     return res.type('json').status(HttpStatusCode.NO_CONTENT_204).end()
+  })
+}
+
+function saveActivityAndFederate (res: express.Response) {
+  const video = res.locals.videoFull
+
+  return retryTransactionWrapper(() => {
+    return runTransaction(async t => {
+      await VideoChannelActivityModel.addVideoActivity({
+        action: VideoChannelActivityAction.UPDATE_CAPTIONS,
+        user: res.locals.oauth.token.User,
+        channel: video.VideoChannel,
+        video,
+        transaction: t
+      })
+
+      scheduleVideoFederation({ video, transaction: t })
+    })
   })
 }

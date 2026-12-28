@@ -286,10 +286,6 @@ export abstract class AbstractJobHandler<C, UpdatePayload extends RunnerJobUpdat
     })
   }
 
-  protected setAbortState (runnerJob: MRunnerJob) {
-    runnerJob.resetToPending()
-  }
-
   protected abstract specificAbort (options: {
     runnerJob: MRunnerJob
   }): Promise<void> | void

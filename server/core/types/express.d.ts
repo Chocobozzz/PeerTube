@@ -10,7 +10,7 @@ import { SignupMode } from '@server/lib/signup.ts'
 import { RegisterServerAuthExternalOptions } from '@server/types/index.js'
 import {
   MAbuseMessage,
-  MAbuseReporter,
+  MAbuseSummary,
   MAccountBlocklist,
   MActorFollowActorsDefault,
   MActorUrl,
@@ -25,7 +25,6 @@ import {
   MUserAccountUrl,
   MUserExport,
   MVideoEmbedDomain,
-  MVideoFile,
   MVideoFormattableDetails,
   MVideoId,
   MVideoImmutable,
@@ -64,7 +63,7 @@ import {
   MVideoCaptionVideo,
   MVideoFull,
   MVideoRedundancyVideo,
-  MVideoShareActor
+  MVideoShare
 } from './models/index.js'
 import { MRunner, MRunnerJobRunner, MRunnerRegistrationToken } from './models/runners/index.js'
 import { MVideoSource } from './models/video/video-source.js'
@@ -183,11 +182,9 @@ declare module 'express' {
       videoLive?: MVideoLiveWithSettingSchedules
       videoLiveSession?: MVideoLiveSessionReplay
 
-      videoShare?: MVideoShareActor
+      videoShare?: MVideoShare
 
       videoSource?: MVideoSource
-
-      videoFile?: MVideoFile
 
       uploadVideoFileResumableMetadata?: {
         mimetype: string
@@ -213,7 +210,7 @@ declare module 'express' {
 
       videoCaption?: MVideoCaptionVideo
 
-      abuse?: MAbuseReporter
+      abuse?: MAbuseSummary
       abuseMessage?: MAbuseMessage
 
       videoStreamingPlaylist?: MStreamingPlaylist

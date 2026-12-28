@@ -149,6 +149,16 @@ describe('Test users subscriptions', function () {
       expect(body['user3_channel@' + servers[0].host]).to.be.false
     })
 
+    it('Should not mix up a local subscription with a remote channel that has the same name', async function () {
+      const local = 'root_channel@' + servers[0].host
+      const remote = 'root_channel@' + servers[1].host
+
+      const body = await command.exist({ token: users[0].accessToken, uris: [ local, remote ] })
+
+      expect(body[local]).to.be.true
+      expect(body[remote]).to.be.false
+    })
+
     it('Should search among subscriptions', async function () {
       {
         const body = await command.list({ token: users[0].accessToken, sort: '-createdAt', search: 'user3_channel' })

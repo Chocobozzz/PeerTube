@@ -253,10 +253,6 @@ class LiveManager {
     })
   }
 
-  hasSession (sessionId: string) {
-    return this.getContext().sessions.has(sessionId)
-  }
-
   hasSessionOfVideo (videoUUID: string) {
     return this.videoSessions.has(videoUUID)
   }

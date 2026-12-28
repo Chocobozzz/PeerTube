@@ -218,13 +218,7 @@ export async function checkCanSeePlaylist (options: {
 
   if (!await authenticateOrFail({ req, res })) return false
 
-  return checkCanManagePlaylist({
-    user: res.locals.oauth.token.User,
-    videoPlaylist,
-    right: UserRight.UPDATE_ANY_VIDEO_PLAYLIST,
-    req,
-    res
-  })
+  return checkCanUpdatePlaylist({ videoPlaylist, req, res })
 }
 
 export async function checkPlaylistOwnerMuteConstraints (req: express.Request, res: express.Response, next: express.NextFunction) {
@@ -299,17 +293,7 @@ export const videoPlaylistsAddVideoValidator = [
 
     const videoPlaylist = getPlaylist(res)
 
-    if (
-      !await checkCanManagePlaylist({
-        user: res.locals.oauth.token.User,
-        videoPlaylist,
-        right: UserRight.UPDATE_ANY_VIDEO_PLAYLIST,
-        req,
-        res
-      })
-    ) {
-      return
-    }
+    if (!await checkCanUpdatePlaylist({ videoPlaylist, req, res })) return
 
     if (!await checkCanSeeVideo({ req, res, video: res.locals.videoThumbnailsBlacklist, paramId: req.body.videoId })) return
 
@@ -337,15 +321,7 @@ export const videoPlaylistsUpdateOrRemoveVideoValidator = [
 
     const videoPlaylist = getPlaylist(res)
 
-    if (
-      !await checkCanManagePlaylist({
-        user: res.locals.oauth.token.User,
-        videoPlaylist,
-        right: UserRight.UPDATE_ANY_VIDEO_PLAYLIST,
-        req,
-        res
-      })
-    ) return
+    if (!await checkCanUpdatePlaylist({ videoPlaylist, req, res })) return
 
     const videoPlaylistElement = await VideoPlaylistElementModel.loadByPlaylistAndElement({
       videoPlaylistId: videoPlaylist.id,
@@ -461,15 +437,7 @@ export const videoPlaylistsReorderVideosValidator = [
     if (!await doesVideoPlaylistExist({ id: req.params.playlistId, req, res, fetchType: 'all' })) return
 
     const videoPlaylist = getPlaylist(res)
-    if (
-      !await checkCanManagePlaylist({
-        user: res.locals.oauth.token.User,
-        videoPlaylist,
-        right: UserRight.UPDATE_ANY_VIDEO_PLAYLIST,
-        req,
-        res
-      })
-    ) return
+    if (!await checkCanUpdatePlaylist({ videoPlaylist, req, res })) return
 
     const nextPosition = await VideoPlaylistElementModel.getNextPositionOf(videoPlaylist.id)
     const startPosition: number = req.body.startPosition
@@ -546,6 +514,19 @@ function getCommonPlaylistEditAttributes () {
       .optional()
       .customSanitizer(toIntOrNull)
   ] as (ValidationChain | ExpressPromiseHandler)[]
+}
+
+function checkCanUpdatePlaylist (options: {
+  videoPlaylist: MVideoPlaylistFullSummary
+  req: express.Request
+  res: express.Response
+}) {
+  return checkCanManagePlaylist({
+    ...options,
+
+    user: options.res.locals.oauth.token.User,
+    right: UserRight.UPDATE_ANY_VIDEO_PLAYLIST
+  })
 }
 
 export async function checkCanManagePlaylist (options: {

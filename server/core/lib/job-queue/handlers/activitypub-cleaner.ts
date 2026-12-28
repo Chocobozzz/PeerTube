@@ -160,7 +160,7 @@ function shareOptionsFactory () {
     bodyValidator: (body: any) => isAnnounceActivityValid(body),
 
     updater: async (url: string, newUrl: string) => {
-      const share = await VideoShareModel.loadByUrl(url, undefined)
+      const share = await VideoShareModel.loadByUrl(url)
       if (!share) return undefined
 
       share.url = newUrl
@@ -171,7 +171,7 @@ function shareOptionsFactory () {
     },
 
     deleter: async url => {
-      const share = await VideoShareModel.loadByUrl(url, undefined)
+      const share = await VideoShareModel.loadByUrl(url)
       if (!share) return undefined
 
       await share.destroy()

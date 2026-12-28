@@ -24,7 +24,6 @@ import {
   CreatedAt,
   DataType,
   Default,
-  DefaultScope,
   ForeignKey,
   HasMany,
   HasOne,
@@ -61,14 +60,6 @@ import { VideoModel } from './video.js'
 
 export const channelSummaryAttributes = [ 'id', 'name', 'description' ] as const satisfies (keyof AttributesOnly<AccountModel>)[]
 
-@DefaultScope(() => ({
-  include: [
-    {
-      model: ActorModel,
-      required: true
-    }
-  ]
-}))
 @Table({
   tableName: 'videoChannel',
   indexes: [

@@ -97,7 +97,7 @@ export class ChangeOwnershipModel extends SequelizeModel<ChangeOwnershipModel> {
   // ---------------------------------------------------------------------------
 
   static load (id: number): Promise<MChangeOwnershipFull> {
-    return new ChangeOwnershipListQueryBuilder(ChangeOwnershipModel.sequelize, { id }).get<MChangeOwnershipFull>()
+    return new ChangeOwnershipListQueryBuilder(ChangeOwnershipModel.sequelize, { id: id ?? null }).get<MChangeOwnershipFull>()
   }
 
   // ---------------------------------------------------------------------------

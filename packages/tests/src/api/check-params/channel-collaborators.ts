@@ -153,11 +153,13 @@ describe('Test video channel collaborators API validators', function () {
     })
 
     it('Should fail to re-invite the user', async function () {
-      await server.channelCollaborators.invite({
-        channel: 'root_channel',
-        target: 'collaborator',
-        expectedStatus: HttpStatusCode.CONFLICT_409
-      })
+      for (const target of [ 'collaborator', 'COLLABORATOR', 'collaborator@' + server.host ]) {
+        await server.channelCollaborators.invite({
+          channel: 'root_channel',
+          target,
+          expectedStatus: HttpStatusCode.CONFLICT_409
+        })
+      }
     })
 
     it('Should limit the number of collaborators', async function () {
@@ -216,11 +218,12 @@ describe('Test video channel collaborators API validators', function () {
           const options = {
             token: collaboratorToken,
             channel: 'root_channel',
-            id: 42,
+            id: 0,
             expectedStatus: HttpStatusCode.NOT_FOUND_404
           }
 
           await server.channelCollaborators.accept(options)
+          await server.channelCollaborators.accept({ ...options, id: 42 })
         }
       }
     })
@@ -300,7 +303,7 @@ describe('Test video channel collaborators API validators', function () {
     it('Should succeed with the correct params', async function () {
       await server.channelCollaborators.accept({
         token: collaboratorToken,
-        channel: 'root_channel',
+        channel: 'ROOT_channel@' + server.host,
         id: collaboratorId
       })
     })

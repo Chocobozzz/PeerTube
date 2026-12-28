@@ -3,7 +3,7 @@ import { MTag } from '@server/types/models/video/tag.js'
 import { col, fn, QueryTypes, Transaction } from 'sequelize'
 import { AllowNull, BelongsToMany, Column, Is, Table } from 'sequelize-typescript'
 import { isVideoTagValid } from '../../helpers/custom-validators/videos.js'
-import { buildSQLAttributes, SequelizeModel, throwIfNotValid } from '../shared/index.js'
+import { buildSQLAttributes, findOrCreateMultiple, SequelizeModel, throwIfNotValid } from '../shared/index.js'
 import { VideoTagModel } from './video-tag.js'
 import { VideoModel } from './video.js'
 
@@ -88,31 +88,12 @@ export class TagModel extends SequelizeModel<TagModel> {
       .then(data => data.map(d => d.name))
   }
 
-  static async findOrCreateMultiple (options: {
+  static findOrCreateMultiple (options: {
     tags: string[]
     transaction?: Transaction
   }): Promise<MTag[]> {
     const { tags, transaction } = options
 
-    if (tags === null) return []
-
-    const result: MTag[] = []
-
-    for (const tag of new Set(tags)) {
-      // Sequentially: concurrent queries are not supported in a transaction
-      const [ tagInstance ] = await this.findOrCreate({
-        where: {
-          name: tag
-        },
-        defaults: {
-          name: tag
-        },
-        transaction
-      })
-
-      result.push(tagInstance)
-    }
-
-    return result
+    return findOrCreateMultiple({ model: TagModel, uniqueColumn: 'name', values: tags ?? [], transaction })
   }
 }

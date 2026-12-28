@@ -13,11 +13,10 @@ import {
   type MVideoPlaylistElement,
   MVideoPlaylistElementAP,
   MVideoPlaylistElementFormattable,
-  MVideoPlaylistElementVideoThumbnail,
   MVideoPlaylistElementVideoUrl,
   MVideoPlaylistElementVideoUrlPlaylistPrivacy
 } from '@server/types/models/video/video-playlist-element.js'
-import { FindOptions, Op, QueryTypes, Transaction, literal } from 'sequelize'
+import { CreationAttributes, QueryTypes, Transaction } from 'sequelize'
 import {
   AfterCreate,
   AfterDestroy,
@@ -43,7 +42,7 @@ import { SequelizeModel, buildSQLAttributes, getSort, throwIfNotValid } from '..
 import { getNextPositionOf, increasePositionOf, reassignPositionOf } from '../shared/position.js'
 import { VideoPlaylistElementListQueryBuilder } from './sql/playlist/video-playlist-element-list-query-builder.js'
 import { VideoPlaylistModel } from './video-playlist.js'
-import { VideoModel, ScopeNames as VideoScopeNames } from './video.js'
+import { VideoModel } from './video.js'
 
 @Table({
   tableName: 'videoPlaylistElement',
@@ -146,6 +145,15 @@ export class VideoPlaylistElementModel extends SequelizeModel<VideoPlaylistEleme
 
   // ---------------------------------------------------------------------------
 
+  static async bulkCreateOfPlaylist (elements: CreationAttributes<VideoPlaylistElementModel>[], transaction: Transaction) {
+    const created = await VideoPlaylistElementModel.bulkCreate(elements, { validate: true, transaction })
+
+    // `bulkCreate` does not run the hooks
+    if (created.length !== 0) VideoPlaylistElementModel.notifyCreate(created[0])
+
+    return created
+  }
+
   static deleteAllOf (videoPlaylistId: number, transaction?: Transaction) {
     const query = {
       where: {
@@ -224,50 +232,31 @@ export class VideoPlaylistElementModel extends SequelizeModel<VideoPlaylistEleme
     return VideoPlaylistElementModel.findOne(query)
   }
 
-  // First element of the playlist that anyone can see, to generate the playlist thumbnail from its video
-  static loadFirstVisibleElementWithVideoThumbnail (videoPlaylistId: number): Promise<MVideoPlaylistElementVideoThumbnail> {
-    return VideoPlaylistElementModel.findOne(VideoPlaylistElementModel.buildFirstVisibleElementQuery(videoPlaylistId, true))
+  // First element of the playlist that anyone can see: its video is used to generate the playlist thumbnail
+  static async loadFirstVisibleElement (videoPlaylistId: number): Promise<{ id: number, videoId: number } | undefined> {
+    const query = 'SELECT "element"."id", "element"."videoId" FROM "videoPlaylistElement" "element" ' +
+      VideoPlaylistElementModel.buildVisibleVideoJoin('element') +
+      'WHERE "element"."videoPlaylistId" = $videoPlaylistId ' +
+      'ORDER BY "element"."position", "element"."id" LIMIT 1'
+
+    const rows = await VideoPlaylistElementModel.sequelize.query<{ id: number, videoId: number }>(query, {
+      type: QueryTypes.SELECT,
+      bind: { videoPlaylistId }
+    })
+
+    return rows[0]
   }
 
-  static loadFirstVisibleElementId (videoPlaylistId: number): Promise<Pick<MVideoPlaylistElement, 'id'>> {
-    return VideoPlaylistElementModel.findOne(VideoPlaylistElementModel.buildFirstVisibleElementQuery(videoPlaylistId, false))
-  }
-
-  private static buildFirstVisibleElementQuery (videoPlaylistId: number, withThumbnails: boolean): FindOptions {
-    return {
-      attributes: withThumbnails ? undefined : [ 'id' ],
-      order: getSort('position'),
-      where: {
-        videoPlaylistId,
-        videoId: {
-          [Op.notIn]: literal('(SELECT "videoId" FROM "videoBlacklist")')
-        }
-      },
-      include: [
-        {
-          model: withThumbnails ? VideoModel.scope(VideoScopeNames.WITH_THUMBNAILS) : VideoModel.unscoped(),
-          attributes: withThumbnails ? undefined : [],
-          required: true,
-          where: {
-            privacy: {
-              [Op.notIn]: [ ...PROTECTED_VIDEO_PRIVACIES ]
-            }
-          }
-        }
-      ]
-    }
-  }
-
+  // The video may not be visible anymore
   static async listLocalPlaylistIdsWithFirstVisibleVideo (videoId: number) {
     const query = 'SELECT DISTINCT "element"."videoPlaylistId" AS "id" FROM "videoPlaylistElement" "element" ' +
       'INNER JOIN "videoPlaylist" ON "videoPlaylist"."id" = "element"."videoPlaylistId" ' +
       'INNER JOIN "actor" ON "actor"."accountId" = "videoPlaylist"."ownerAccountId" AND "actor"."serverId" IS NULL ' +
       'WHERE "element"."videoId" = $videoId AND NOT EXISTS (' +
       'SELECT 1 FROM "videoPlaylistElement" "previous" ' +
-      'INNER JOIN "video" ON "video"."id" = "previous"."videoId" ' +
-      'WHERE "previous"."videoPlaylistId" = "element"."videoPlaylistId" AND "previous"."position" < "element"."position" ' +
-      'AND "video"."privacy" NOT IN (' + [ ...PROTECTED_VIDEO_PRIVACIES ].join(', ') + ') ' +
-      'AND NOT EXISTS (SELECT 1 FROM "videoBlacklist" WHERE "videoBlacklist"."videoId" = "video"."id")' +
+      VideoPlaylistElementModel.buildVisibleVideoJoin('previous') +
+      'WHERE "previous"."videoPlaylistId" = "element"."videoPlaylistId" ' +
+      'AND ("previous"."position", "previous"."id") < ("element"."position", "element"."id")' +
       ')'
 
     const rows = await VideoPlaylistElementModel.sequelize.query<{ id: number }>(query, {
@@ -276,6 +265,12 @@ export class VideoPlaylistElementModel extends SequelizeModel<VideoPlaylistEleme
     })
 
     return rows.map(r => r.id)
+  }
+
+  private static buildVisibleVideoJoin (elementAlias: string) {
+    return `INNER JOIN "video" ON "video"."id" = "${elementAlias}"."videoId" ` +
+      `AND "video"."privacy" NOT IN (${[ ...PROTECTED_VIDEO_PRIVACIES ].join(', ')}) ` +
+      'AND NOT EXISTS (SELECT 1 FROM "videoBlacklist" WHERE "videoBlacklist"."videoId" = "video"."id") '
   }
 
   // ---------------------------------------------------------------------------

@@ -1,22 +1,28 @@
-import { buildLikeSearch } from '@server/models/shared/query.js'
+import { exists } from '@peertube/peertube-core-utils'
 import { VideoChannelCollaboratorState, VideoImportStateType } from '@peertube/peertube-models'
 import { AbstractListQuery, AbstractListQueryOptions } from '@server/models/shared/abstract-list-query.js'
+import { buildLikeSearch } from '@server/models/shared/query.js'
 import { getAvatarsJSONJoin, getChannelJoin } from '@server/models/shared/sql/actor-helpers.js'
+import { buildJSONAssociation } from '@server/models/shared/sql/json-query-helpers.js'
 import { getThumbnailsJSONJoin } from '@server/models/shared/sql/thumbnail-helpers.js'
+import { UserModel } from '@server/models/user/user.js'
 import { Sequelize } from 'sequelize'
 import { VideoImportTableAttributes } from './video-import-table-attributes.js'
 
 export interface ListVideoImportsOptions extends AbstractListQueryOptions {
-  userId: number
-
   id?: number
   videoId?: number
+
+  // Imports of this user or in their channels
+  userId?: number
   search?: string
   targetUrl?: string
   videoChannelSyncId?: number
   stateOneOf?: VideoImportStateType[]
 
   collaborationAccountId?: number
+
+  includeUser?: boolean // default false
 }
 
 export class VideoImportListQueryBuilder extends AbstractListQuery {
@@ -57,7 +63,7 @@ export class VideoImportListQueryBuilder extends AbstractListQuery {
 
       this.replacements.collaborationAccountId = this.options.collaborationAccountId
       this.replacements.userId = this.options.userId
-    } else {
+    } else if (exists(this.options.userId)) {
       where.push(
         '(' +
           '"VideoImportModel"."userId" = :userId OR ' +
@@ -68,13 +74,13 @@ export class VideoImportListQueryBuilder extends AbstractListQuery {
       this.replacements.userId = this.options.userId
     }
 
-    if (this.options.id) {
+    if (this.options.id !== undefined) {
       where.push('"VideoImportModel"."id" = :id')
 
       this.replacements.id = this.options.id
     }
 
-    if (this.options.videoId) {
+    if (this.options.videoId !== undefined) {
       where.push('"VideoImportModel"."videoId" = :videoId')
 
       this.replacements.videoId = this.options.videoId
@@ -86,7 +92,7 @@ export class VideoImportListQueryBuilder extends AbstractListQuery {
       this.replacements.targetUrl = this.options.targetUrl
     }
 
-    if (this.options.videoChannelSyncId) {
+    if (this.options.videoChannelSyncId !== undefined) {
       where.push('"VideoImportModel"."videoChannelSyncId" = :videoChannelSyncId')
 
       this.replacements.videoChannelSyncId = this.options.videoChannelSyncId
@@ -227,6 +233,16 @@ export class VideoImportListQueryBuilder extends AbstractListQuery {
       this.tableAttributes.getThumbnailAttributes(),
       this.tableAttributes.getChannelSyncAttributes()
     ]
+
+    if (this.options.includeUser) {
+      this.attributes.push(
+        buildJSONAssociation('User', {
+          table: 'user',
+          attributes: Object.keys(UserModel.getAttributes()),
+          where: '"user"."id" = "VideoImportModel"."userId"'
+        })
+      )
+    }
   }
 
   protected buildSubQueryJoin () {

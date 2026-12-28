@@ -5,7 +5,6 @@ import {
   type FileStorageType,
   RedundancyInformation,
   VideoInclude,
-  VideoPrivacy,
   VideoRedundanciesTarget,
   VideoRedundancy,
   VideoRedundancyStrategy,
@@ -17,7 +16,6 @@ import { removeRedundancyObjects } from '@server/lib/object-storage/redundancy.j
 import { getHLSRedundancyDirectory } from '@server/lib/paths.js'
 import { getServerActor } from '@server/models/application/application.js'
 import {
-  MActor,
   MStreamingPlaylistVideo,
   MVideoForRedundancyAPI,
   MVideoRedundancy,
@@ -26,7 +24,7 @@ import {
 } from '@server/types/models/index.js'
 import { remove } from 'fs-extra/esm'
 import sample from 'lodash-es/sample.js'
-import { literal, Op, QueryTypes, Transaction } from 'sequelize'
+import { Op, QueryTypes, Transaction } from 'sequelize'
 import {
   AllowNull,
   BeforeDestroy,
@@ -46,9 +44,9 @@ import { CONFIG } from '../../initializers/config.js'
 import { CONSTRAINTS_FIELDS } from '../../initializers/constants.js'
 import { ActorModel } from '../actor/actor.js'
 import { ServerModel } from '../server/server.js'
-import { getVideoSort, parseAggregateResult, SequelizeModel, throwIfNotValid } from '../shared/index.js'
-import { ScheduleVideoUpdateModel } from '../video/schedule-video-update.js'
+import { doesExist, parseAggregateResult, SequelizeModel, throwIfNotValid } from '../shared/index.js'
 import { VideoChannelModel } from '../video/video-channel.js'
+import { BuildVideosListQueryOptions, VideosIdListQueryBuilder } from '../video/sql/video/index.js'
 import { VideoStreamingPlaylistModel } from '../video/video-streaming-playlist.js'
 import { VideoModel } from '../video/video.js'
 
@@ -285,162 +283,59 @@ export class VideoRedundancyModel extends SequelizeModel<VideoRedundancyModel> {
   // ---------------------------------------------------------------------------
 
   static async findMostViewToDuplicate (randomizedFactor: number) {
-    const peertubeActor = await getServerActor()
+    const rows = await this.listCandidatesToDuplicate({ sort: '-views', count: randomizedFactor })
 
-    // On VideoModel!
-    const query = {
-      attributes: [ 'id', 'views' ],
-      limit: randomizedFactor,
-      order: getVideoSort('-views'),
-      where: {
-        ...this.buildVideoCandidateWhere(),
-        ...this.buildVideoIdsForDuplication(peertubeActor)
-      },
-      include: [
-        VideoRedundancyModel.buildRedundancyAllowedInclude(),
-        VideoRedundancyModel.buildStreamingPlaylistRequiredInclude()
-      ]
-    }
-
-    return VideoRedundancyModel.getVideoSample(VideoModel.unscoped().findAll(query))
+    return this.getVideoSample(rows)
   }
 
   static async findTrendingToDuplicate (randomizedFactor: number) {
-    const peertubeActor = await getServerActor()
+    const rows = await this.listCandidatesToDuplicate({ sort: '-trending', count: randomizedFactor })
 
-    // On VideoModel!
-    const query = {
-      attributes: [ 'id', 'views' ],
-      subQuery: false,
-      group: 'VideoModel.id',
-      limit: randomizedFactor,
-      order: getVideoSort('-trending'),
-      where: {
-        ...this.buildVideoCandidateWhere(),
-        ...this.buildVideoIdsForDuplication(peertubeActor)
-      },
-      include: [
-        VideoRedundancyModel.buildRedundancyAllowedInclude(),
-        VideoRedundancyModel.buildStreamingPlaylistRequiredInclude(),
-
-        VideoModel.buildTrendingQuery(CONFIG.TRENDING.VIDEOS.INTERVAL_DAYS)
-      ]
-    }
-
-    return VideoRedundancyModel.getVideoSample(VideoModel.unscoped().findAll(query))
+    return this.getVideoSample(rows)
   }
 
   static async findRecentlyAddedToDuplicate (randomizedFactor: number, minViews: number) {
-    const peertubeActor = await getServerActor()
+    const rows = await this.listCandidatesToDuplicate({ sort: '-publishedAt', count: randomizedFactor, viewsMin: minViews })
 
-    // On VideoModel!
-    const query = {
-      attributes: [ 'id', 'publishedAt' ],
-      limit: randomizedFactor,
-      order: getVideoSort('-publishedAt'),
-      where: {
-        ...this.buildVideoCandidateWhere(),
-        ...this.buildVideoIdsForDuplication(peertubeActor),
-
-        views: {
-          [Op.gte]: minViews
-        }
-      },
-      include: [
-        VideoRedundancyModel.buildRedundancyAllowedInclude(),
-        VideoRedundancyModel.buildStreamingPlaylistRequiredInclude(),
-
-        // Required by publishedAt sort
-        {
-          model: ScheduleVideoUpdateModel.unscoped(),
-          required: false
-        }
-      ]
-    }
-
-    return VideoRedundancyModel.getVideoSample(VideoModel.unscoped().findAll(query))
+    return this.getVideoSample(rows)
   }
 
-  static async isLocalByVideoUUIDExists (uuid: string) {
-    const actor = await getServerActor()
+  private static async listCandidatesToDuplicate (
+    options: Pick<BuildVideosListQueryOptions, 'sort' | 'count' | 'viewsMin'>
+  ): Promise<{ id: number }[]> {
+    const serverActor = await getServerActor()
 
-    const query = {
-      raw: true,
-      attributes: [ 'id' ],
-      where: {
-        actorId: actor.id
-      },
-      include: [
-        {
-          model: VideoStreamingPlaylistModel.unscoped(),
-          required: true,
-          include: [
-            {
-              attributes: [],
-              model: VideoModel.unscoped(),
-              required: true,
-              where: {
-                uuid
-              }
-            }
-          ]
-        }
-      ]
-    }
+    return new VideosIdListQueryBuilder(this.sequelize).queryVideoIds({
+      ...options,
 
-    return VideoRedundancyModel.findOne(query)
-      .then(r => !!r)
+      start: 0,
+
+      isLocal: false,
+      isLive: false,
+      redundancyCandidateOfActorId: serverActor.id,
+
+      followScope: null,
+      serverAccountIdForBlock: null,
+
+      trendingDays: CONFIG.TRENDING.VIDEOS.INTERVAL_DAYS,
+      trendingTieBreakByViews: true
+    })
   }
 
-  static async getVideoSample (p: Promise<VideoModel[]>) {
-    const rows = await p
+  private static getVideoSample (rows: { id: number }[]) {
     if (rows.length === 0) return undefined
 
-    const ids = rows.map(r => r.id)
-    const id = sample(ids)
-
-    return VideoModel.loadWithFiles(id, undefined, !isTestInstance())
+    return VideoModel.loadWithFiles(sample(rows).id, undefined, !isTestInstance())
   }
 
-  private static buildVideoCandidateWhere () {
-    return {
-      privacy: VideoPrivacy.PUBLIC,
-      remote: true,
-      isLive: false
-    }
-  }
+  static async doesLocalExistForVideo (videoId: number) {
+    const actor = await getServerActor()
 
-  private static buildRedundancyAllowedInclude () {
-    return {
-      attributes: [],
-      model: VideoChannelModel.unscoped(),
-      required: true,
-      include: [
-        {
-          attributes: [],
-          model: ActorModel.unscoped(),
-          required: true,
-          include: [
-            {
-              attributes: [],
-              model: ServerModel.unscoped(),
-              required: true,
-              where: {
-                redundancyAllowed: true
-              }
-            }
-          ]
-        }
-      ]
-    }
-  }
+    const query = 'SELECT 1 FROM "videoRedundancy" ' +
+      'INNER JOIN "videoStreamingPlaylist" ON "videoStreamingPlaylist"."id" = "videoRedundancy"."videoStreamingPlaylistId" ' +
+      'WHERE "videoStreamingPlaylist"."videoId" = $videoId AND "videoRedundancy"."actorId" = $actorId LIMIT 1'
 
-  private static buildStreamingPlaylistRequiredInclude () {
-    return {
-      attributes: [],
-      required: true,
-      model: VideoStreamingPlaylistModel.unscoped()
-    }
+    return doesExist({ sequelize: this.sequelize, query, bind: { videoId, actorId: actor.id } })
   }
 
   // ---------------------------------------------------------------------------
@@ -670,23 +565,6 @@ export class VideoRedundancyModel extends SequelizeModel<VideoRedundancyModel> {
         type: 'Link',
         mediaType: 'application/x-mpegURL',
         href: this.fileUrl
-      }
-    }
-  }
-
-  // Don't include video files we already duplicated
-  private static buildVideoIdsForDuplication (peertubeActor: MActor) {
-    const notIn = literal(
-      '(' +
-        `SELECT "videoStreamingPlaylist"."videoId" AS "videoId" FROM "videoRedundancy" ` +
-        `INNER JOIN "videoStreamingPlaylist" ON "videoStreamingPlaylist"."id" = "videoRedundancy"."videoStreamingPlaylistId" ` +
-        `WHERE "videoRedundancy"."actorId" = ${peertubeActor.id} ` +
-        ')'
-    )
-
-    return {
-      id: {
-        [Op.notIn]: notIn
       }
     }
   }

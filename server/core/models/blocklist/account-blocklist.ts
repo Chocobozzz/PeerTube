@@ -2,13 +2,13 @@ import { AccountBlock } from '@peertube/peertube-models'
 import { handlesToNameAndHost } from '@server/helpers/actors.js'
 import { WEBSERVER } from '@server/initializers/constants.js'
 import { MAccountBlocklist, MAccountBlocklistFormattable } from '@server/types/models/index.js'
-import { FindOptions, Includeable, Op, QueryTypes, Transaction } from 'sequelize'
+import { Op, QueryTypes, Transaction } from 'sequelize'
 import { BelongsTo, Column, CreatedAt, ForeignKey, Table, UpdatedAt } from 'sequelize-typescript'
-import { ActorModel } from '../actor/actor.js'
-import { BlocklistSubscriptionModel } from './blocklist-subscription.js'
-import { ServerModel } from '../server/server.js'
-import { SequelizeModel, createSafeIn, getSort, searchAttribute } from '../shared/index.js'
 import { AccountModel } from '../account/account.js'
+import { SequelizeModel, createSafeIn } from '../shared/index.js'
+import { BlocklistSubscriptionModel } from './blocklist-subscription.js'
+import { buildMutedByHash } from './shared/muted-by-hash.js'
+import { AccountBlocklistListQueryBuilder, ListBlocklistOptions } from './sql/blocklist-list-query-builder.js'
 
 @Table({
   tableName: 'accountBlocklist',
@@ -79,29 +79,14 @@ export class AccountBlocklistModel extends SequelizeModel<AccountBlocklistModel>
   })
   declare BlocklistSubscription: Awaited<BlocklistSubscriptionModel>
 
-  static isAccountMutedByAccounts (accountIds: number[], targetAccountId: number) {
-    const query = {
-      attributes: [ 'accountId', 'id' ],
-      where: {
-        accountId: {
-          [Op.in]: accountIds
-        },
-        targetAccountId
-      },
+  static async isAccountMutedByAccounts (accountIds: number[], targetAccountId: number) {
+    const rows = await this.unscoped().findAll({
+      attributes: [ 'accountId' ],
+      where: { accountId: accountIds, targetAccountId },
       raw: true
-    }
+    })
 
-    return AccountBlocklistModel.unscoped()
-      .findAll(query)
-      .then(rows => {
-        const result: { [accountId: number]: boolean } = {}
-
-        for (const accountId of accountIds) {
-          result[accountId] = !!rows.find(r => r.accountId === accountId)
-        }
-
-        return result
-      })
+    return buildMutedByHash(accountIds, rows)
   }
 
   static loadByAccountAndTarget (accountId: number, targetAccountId: number, transaction?: Transaction): Promise<MAccountBlocklist> {
@@ -116,87 +101,10 @@ export class AccountBlocklistModel extends SequelizeModel<AccountBlocklistModel>
     return AccountBlocklistModel.findOne(query)
   }
 
-  static listForApi (parameters: {
-    start: number
-    count: number
-    sort: string
-    search?: string
-    subscriptionName?: string
-    accountId: number
-  }) {
-    const { start, count, sort, search, subscriptionName, accountId } = parameters
-
-    const getQuery = (forCount: boolean) => {
-      const query: FindOptions = {
-        offset: start,
-        limit: count,
-        order: getSort(sort),
-        where: { accountId }
-      }
-
-      const include: Includeable[] = []
-
-      if (search) {
-        Object.assign(query.where, {
-          [Op.or]: [
-            searchAttribute(search, '$BlockedAccount.name$'),
-            searchAttribute(search, '$BlockedAccount.Actor.url$')
-          ]
-        })
-      }
-
-      // Fetch more data for list
-      if (forCount !== true) {
-        include.push(
-          {
-            model: AccountModel,
-            required: true,
-            as: 'ByAccount'
-          },
-          {
-            model: AccountModel,
-            required: true,
-            as: 'BlockedAccount'
-          }
-        )
-      } else if (search) {
-        // For the where
-        include.push(
-          {
-            model: AccountModel.unscoped(),
-            required: true,
-            as: 'BlockedAccount',
-            include: [
-              {
-                model: ActorModel.unscoped(),
-                required: true
-              }
-            ]
-          }
-        )
-      }
-
-      if (subscriptionName) {
-        include.push({
-          model: BlocklistSubscriptionModel.unscoped(),
-          required: true,
-          where: { name: subscriptionName }
-        })
-      } else if (!forCount) {
-        include.push({
-          model: BlocklistSubscriptionModel,
-          required: false
-        })
-      }
-
-      query.include = include
-
-      return query
-    }
-
+  static listForApi (options: ListBlocklistOptions) {
     return Promise.all([
-      AccountBlocklistModel.count(getQuery(true)),
-      AccountBlocklistModel.findAll(getQuery(false))
+      new AccountBlocklistListQueryBuilder(this.sequelize, options).count(),
+      new AccountBlocklistListQueryBuilder(this.sequelize, options).list<AccountBlocklistModel>() as Promise<MAccountBlocklistFormattable[]>
     ]).then(([ total, data ]) => ({ total, data }))
   }
 
@@ -214,46 +122,19 @@ export class AccountBlocklistModel extends SequelizeModel<AccountBlocklistModel>
       .then(rows => rows.map(r => r.targetAccountId))
   }
 
-  static listHandlesBlockedBy (accountIds: number[]): Promise<string[]> {
-    const query = {
-      attributes: [ 'id' ],
-      where: {
-        accountId: {
-          [Op.in]: accountIds
-        }
-      },
-      include: [
-        {
-          attributes: [ 'id' ],
-          model: AccountModel.unscoped(),
-          required: true,
-          as: 'BlockedAccount',
-          include: [
-            {
-              attributes: [ 'preferredUsername' ],
-              model: ActorModel.unscoped(),
-              required: true,
-              include: [
-                {
-                  attributes: [ 'host' ],
-                  model: ServerModel.unscoped(),
-                  required: false
-                }
-              ]
-            }
-          ]
-        }
-      ]
-    }
+  static async listHandlesBlockedBy (accountIds: number[]): Promise<string[]> {
+    const query = `SELECT "actor"."preferredUsername" || '@' || COALESCE("server"."host", :localHost) AS "handle" ` +
+      'FROM "accountBlocklist" ' +
+      'INNER JOIN "actor" ON "actor"."accountId" = "accountBlocklist"."targetAccountId" ' +
+      'LEFT JOIN "server" ON "server"."id" = "actor"."serverId" ' +
+      `WHERE "accountBlocklist"."accountId" IN (${createSafeIn(this.sequelize, accountIds)})`
 
-    return AccountBlocklistModel.findAll(query)
-      .then(entries => {
-        return entries.map(e => {
-          const host = e.BlockedAccount.Actor.Server?.host ?? WEBSERVER.HOST
+    const rows = await this.sequelize.query<{ handle: string }>(query, {
+      replacements: { localHost: WEBSERVER.HOST },
+      type: QueryTypes.SELECT
+    })
 
-          return `${e.BlockedAccount.Actor.preferredUsername}@${host}`
-        })
-      })
+    return rows.map(r => r.handle)
   }
 
   static getBlockStatus (

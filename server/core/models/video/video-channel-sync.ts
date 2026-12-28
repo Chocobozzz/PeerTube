@@ -4,33 +4,13 @@ import { isVideoChannelSyncStateValid } from '@server/helpers/custom-validators/
 import { CONSTRAINTS_FIELDS, STREAM_SYNC_STATE } from '@server/initializers/constants.js'
 import { MChannelSync, MChannelSyncChannel, MChannelSyncFormattable } from '@server/types/models/index.js'
 import { Op } from 'sequelize'
-import {
-  AllowNull,
-  BelongsTo,
-  Column,
-  CreatedAt,
-  DataType,
-  Default,
-  DefaultScope,
-  ForeignKey,
-  Is,
-  Table,
-  UpdatedAt
-} from 'sequelize-typescript'
+import { AllowNull, BelongsTo, Column, CreatedAt, DataType, Default, ForeignKey, Is, Table, UpdatedAt } from 'sequelize-typescript'
 import { AccountModel } from '../account/account.js'
 import { SequelizeModel, buildSQLAttributes, throwIfNotValid } from '../shared/index.js'
 import { UserModel } from '../user/user.js'
 import { VideoChannelSyncListQueryBuilder } from './sql/video-channel-sync/video-channel-sync-list-query-builder.js'
 import { VideoChannelModel } from './video-channel.js'
 
-@DefaultScope(() => ({
-  include: [
-    {
-      model: VideoChannelModel, // Default scope includes avatar and server
-      required: true
-    }
-  ]
-}))
 @Table({
   tableName: 'videoChannelSync',
   indexes: [
@@ -146,7 +126,7 @@ export class VideoChannelSyncModel extends SequelizeModel<VideoChannelSyncModel>
   }
 
   static loadWithChannel (id: number): Promise<MChannelSyncChannel> {
-    return VideoChannelSyncModel.findByPk(id)
+    return new VideoChannelSyncListQueryBuilder(this.sequelize, { id: id ?? null }).get<MChannelSyncChannel>()
   }
 
   // ---------------------------------------------------------------------------

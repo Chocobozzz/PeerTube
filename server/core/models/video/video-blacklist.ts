@@ -1,6 +1,6 @@
 import { VideoBlacklist, type VideoBlacklistType_Type } from '@peertube/peertube-models'
 import { MVideoBlacklist, MVideoBlacklistFormattable } from '@server/types/models/index.js'
-import { Transaction } from 'sequelize'
+import { QueryTypes, Transaction } from 'sequelize'
 import { AllowNull, BelongsTo, Column, CreatedAt, DataType, Default, ForeignKey, Is, Table, UpdatedAt } from 'sequelize-typescript'
 import {
   isVideoBlacklistInternalNoteValid,
@@ -83,21 +83,17 @@ export class VideoBlacklistModel extends SequelizeModel<VideoBlacklistModel> {
   }): Promise<number[]> {
     const { channelId, type, transaction } = options
 
-    const rows = await VideoBlacklistModel.findAll({
-      attributes: [ 'videoId' ],
-      where: { type },
-      include: [
-        {
-          attributes: [],
-          model: VideoModel.unscoped(),
-          required: true,
-          where: { channelId }
-        }
-      ],
+    const query = 'SELECT "video"."id" FROM "video" ' +
+      'INNER JOIN "videoBlacklist" ON "videoBlacklist"."videoId" = "video"."id" AND "videoBlacklist"."type" = $type ' +
+      'WHERE "video"."channelId" = $channelId'
+
+    const rows = await this.sequelize.query<{ id: number }>(query, {
+      bind: { channelId, type },
+      type: QueryTypes.SELECT,
       transaction
     })
 
-    return rows.map(r => r.videoId)
+    return rows.map(r => r.id)
   }
 
   static loadByVideoId (id: number, transaction?: Transaction): Promise<MVideoBlacklist> {

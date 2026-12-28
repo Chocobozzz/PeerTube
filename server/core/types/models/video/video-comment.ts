@@ -36,10 +36,6 @@ export type MCommentVideo =
   & MComment
   & Use<'Video', MVideoAccountLight>
 
-export type MCommentReply =
-  & MComment
-  & Use<'InReplyToVideoComment', MComment>
-
 export type MCommentOwnerVideo =
   & MComment
   & Use<'Account', MAccountDefault>
@@ -54,10 +50,6 @@ export type MCommentOwnerVideoReply =
 export type MCommentOwnerVideoFeed =
   & MCommentOwner
   & Use<'Video', MVideoFeed>
-
-// ############################################################################
-
-export type MCommentAPI = MComment & { totalReplies: number }
 
 // ############################################################################
 

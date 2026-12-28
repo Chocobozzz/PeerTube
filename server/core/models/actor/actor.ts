@@ -1,19 +1,21 @@
-import { findAppropriateImage, forceNumber, maxBy } from '@peertube/peertube-core-utils'
+import { forceNumber, maxBy } from '@peertube/peertube-core-utils'
 import { ActivityIconObject, ActorImageType, ActorImageType_Type, type ActivityPubActorType } from '@peertube/peertube-models'
 import { AttributesOnly } from '@peertube/peertube-typescript-utils'
 import { activityPubContextify } from '@server/helpers/activity-pub-utils.js'
+import { afterCommitIfTransaction } from '@server/helpers/database-utils.js'
 import { createPrivateAndPublicKeys } from '@server/helpers/peertube-crypto.js'
 import { getContextFilter } from '@server/lib/activitypub/context.js'
 import { ModelCache } from '@server/models/shared/model-cache.js'
 import { Op, QueryTypes, Transaction, col, fn, literal, where } from 'sequelize'
 import {
+  AfterDestroy,
+  AfterUpdate,
   AllowNull,
   BeforeDestroy,
   BelongsTo,
   Column,
   CreatedAt,
   DataType,
-  DefaultScope,
   ForeignKey,
   HasMany,
   Is,
@@ -57,6 +59,9 @@ import { ActorImageModel } from './actor-image.js'
 import { ActorReservedModel } from './actor-reserved.js'
 import { ActorLoadQueryBuilder, LoadActorOptions } from './sql/actor-load-query-builder.js'
 
+// Follows are deleted by a database cascade, so we have to list them before the actor deletion
+const followedActorIdsOfDestroyed = new WeakMap<ActorModel, number[]>()
+
 export const actorSummaryAttributes = [
   'id',
   'preferredUsername',
@@ -76,19 +81,6 @@ export const unusedActorAttributesForAPI: (keyof AttributesOnly<ActorModel>)[] =
   'followingUrl'
 ]
 
-@DefaultScope(() => ({
-  include: [
-    {
-      model: ServerModel,
-      required: false
-    },
-    {
-      model: ActorImageModel,
-      as: 'Avatars',
-      required: false
-    }
-  ]
-}))
 @Table({
   tableName: 'actor',
   indexes: [
@@ -320,6 +312,39 @@ export class ActorModel extends SequelizeModel<ActorModel> {
 
     return undefined
   }
+
+  @AfterUpdate
+  static async invalidateInboxesCacheOnUpdate (instance: ActorModel, options: { transaction?: Transaction }) {
+    if (instance.isLocal()) return
+
+    const inboxChanged = instance.previous('inboxUrl') !== instance.inboxUrl ||
+      instance.previous('sharedInboxUrl') !== instance.sharedInboxUrl
+
+    if (!inboxChanged) return
+
+    const followedActorIds = await ActorFollowModel.listAcceptedFollowedActorIds(instance.id, options.transaction)
+
+    afterCommitIfTransaction(options.transaction, () => ActorFollowModel.invalidateFollowerInboxesCache(followedActorIds))
+  }
+
+  @BeforeDestroy
+  static async listFollowedActorsBeforeDestroy (instance: ActorModel, options: { transaction?: Transaction }) {
+    if (instance.isLocal()) return
+
+    followedActorIdsOfDestroyed.set(instance, await ActorFollowModel.listAcceptedFollowedActorIds(instance.id, options.transaction))
+  }
+
+  @AfterDestroy
+  static invalidateInboxesCacheOnDestroy (instance: ActorModel, options: { transaction?: Transaction }) {
+    const followedActorIds = followedActorIdsOfDestroyed.get(instance)
+    if (!followedActorIds) return
+
+    followedActorIdsOfDestroyed.delete(instance)
+
+    afterCommitIfTransaction(options.transaction, () => ActorFollowModel.invalidateFollowerInboxesCache(followedActorIds))
+  }
+
+  // ---------------------------------------------------------------------------
 
   // Reserved actors need keys to sign the Delete activity sent after the actor deletion
   private static async getOrCreateKeysForReservation (instance: ActorModel, transaction: Transaction) {
@@ -636,28 +661,6 @@ export class ActorModel extends SequelizeModel<ActorModel> {
     return activityPubContextify(json, 'Actor', getContextFilter())
   }
 
-  getFollowerSharedInboxUrls (t: Transaction) {
-    const query = {
-      attributes: [ 'sharedInboxUrl' ],
-      include: [
-        {
-          attribute: [],
-          model: ActorFollowModel.unscoped(),
-          required: true,
-          as: 'ActorFollowing',
-          where: {
-            state: 'accepted',
-            targetActorId: this.id
-          }
-        }
-      ],
-      transaction: t
-    }
-
-    return ActorModel.findAll(query)
-      .then(accounts => accounts.map(a => a.sharedInboxUrl))
-  }
-
   getFollowingUrl () {
     return this.url + '/following'
   }
@@ -672,10 +675,6 @@ export class ActorModel extends SequelizeModel<ActorModel> {
 
   isLocal (this: Pick<MActor, 'serverId'>) {
     return this.serverId === null
-  }
-
-  getWebfingerUrl (this: MActorHost) {
-    return 'acct:' + this.preferredUsername + '@' + this.getHost()
   }
 
   getIdentifier (this: MActorHost) {
@@ -712,16 +711,6 @@ export class ActorModel extends SequelizeModel<ActorModel> {
       : this.Banners
 
     return maxBy(images, 'height')
-  }
-
-  getAppropriateQualityImage (type: ActorImageType_Type, width: number) {
-    if (!this.hasImage(type)) return undefined
-
-    const images = type === ActorImageType.AVATAR
-      ? this.Avatars
-      : this.Banners
-
-    return findAppropriateImage(images, width)
   }
 
   isOutdated (this: MActorOutdated, refreshInterval = ACTIVITY_PUB.ACTOR_REFRESH_INTERVAL) {

@@ -223,7 +223,8 @@ const getAbuseValidator = [
 const checkAbuseValidForMessagesValidator = [
   (req: express.Request, res: express.Response, next: express.NextFunction) => {
     const abuse = res.locals.abuse
-    if (abuse.ReporterAccount.isLocal() === false) {
+    // The reporter account may have been deleted
+    if (abuse.ReporterAccount?.isLocal() === false) {
       return res.fail({ message: 'This abuse was not created by a user of your instance.' })
     }
 

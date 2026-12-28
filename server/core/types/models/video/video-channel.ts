@@ -1,7 +1,6 @@
 import { FunctionProperties, PickWith, PickWithOpt } from '@peertube/peertube-typescript-utils'
 import { VideoChannelModel } from '../../../models/video/video-channel.js'
 import {
-  MAccountAPI,
   MAccountActor,
   MAccountAudience,
   MAccountDefault,
@@ -9,7 +8,6 @@ import {
   MAccountId,
   MAccountIdActorId,
   MAccountLight,
-  MAccountSummaryBlocks,
   MAccountSummaryFormattable,
   MAccountUrl,
   MAccountUserId
@@ -17,7 +15,6 @@ import {
 import {
   MActor,
   MActorAPChannel,
-  MActorAPI,
   MActorAccountChannelId,
   MActorAudience,
   MActorDefault,
@@ -32,7 +29,6 @@ import {
   MActorSummaryFormattable,
   MActorUrl
 } from '../actor/index.js'
-import { MVideo } from './video.js'
 
 type Use<K extends keyof VideoChannelModel, M> = PickWith<VideoChannelModel, K, M>
 
@@ -79,10 +75,6 @@ export type MChannelDefault =
   & MChannel
   & Use<'Actor', MActorDefault>
 
-export type MChannelBannerDefault =
-  & MChannel
-  & Use<'Actor', MActorDefaultBanner>
-
 // ############################################################################
 
 // Not all association attributes
@@ -128,28 +120,12 @@ export type MChannelAccountDefault =
 
 // ############################################################################
 
-// Videos associations
-export type MChannelVideos =
-  & MChannel
-  & Use<'Videos', MVideo[]>
-
-// ############################################################################
-
 // For API
 
 export type MChannelSummary =
   & FunctionProperties<MChannel>
   & Pick<MChannel, 'id' | 'name' | 'description'>
   & Use<'Actor', MActorSummary>
-
-export type MChannelSummaryAccount =
-  & MChannelSummary
-  & Use<'Account', MAccountSummaryBlocks>
-
-export type MChannelAPI =
-  & MChannel
-  & Use<'Actor', MActorAPI>
-  & Use<'Account', MAccountAPI>
 
 // ############################################################################
 

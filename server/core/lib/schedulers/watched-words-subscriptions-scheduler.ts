@@ -12,6 +12,7 @@ import { WatchedWordsListModel } from '@server/models/watched-words/watched-word
 import { WatchedWordsSubscriptionModel } from '@server/models/watched-words/watched-words-subscription.js'
 import { MWatchedWordsSubscription } from '@server/types/models/index.js'
 import { createRebuildAutomaticTagsJob } from '../automatic-tags/automatic-tags.js'
+import { pickNewListActions } from '../list-subscriptions.js'
 import { AbstractScheduler } from './abstract-scheduler.js'
 
 const logger = createLogger('schedulers')
@@ -54,16 +55,7 @@ export class WatchedWordsSubscriptionsScheduler extends AbstractScheduler {
       subscription.lastActionCreatedAt
     )
 
-    const actions = body.actions
-      .map(action => ({ ...action, createdAtMs: Date.parse(action.createdAt) }))
-      .filter(action => {
-        if (Number.isNaN(action.createdAtMs)) return false
-
-        if (!subscription.lastActionCreatedAt) return true
-
-        return action.createdAtMs > subscription.lastActionCreatedAt.getTime()
-      })
-      .sort((a, b) => a.createdAtMs - b.createdAtMs)
+    const actions = pickNewListActions(body.actions, subscription.lastActionCreatedAt)
 
     const state = await this.handleActions({ actions, subscription, listName: body.name })
 

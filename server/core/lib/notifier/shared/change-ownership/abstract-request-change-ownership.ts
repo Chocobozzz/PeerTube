@@ -1,15 +1,21 @@
 import { UserNotificationSettingValue, UserNotificationType_Type } from '@peertube/peertube-models'
+import { AccountBlocklistModel } from '@server/models/blocklist/account-blocklist.js'
 import { UserModel } from '@server/models/user/user.js'
-import { MUserWithNotificationSetting } from '@server/types/models/index.js'
+import { MUserDefault, MUserWithNotificationSetting } from '@server/types/models/index.js'
 import { MChangeOwnershipFull } from '@server/types/models/video/change-ownership.js'
 import { AbstractNotification } from '../common/abstract-notification.js'
 import { buildChangeOwnershipNotification } from './change-ownership-utils.js'
 
-export abstract class AbstractVideoChangeOwnershipResponse extends AbstractNotification<MChangeOwnershipFull> {
-  protected users: MUserWithNotificationSetting[] = []
+export abstract class AbstractRequestChangeOwnership extends AbstractNotification<MChangeOwnershipFull> {
+  protected user: MUserDefault
+  private channelAccountMuted: boolean
 
   async prepare () {
-    this.users = await UserModel.listOwnerAndAcceptedCollaboratorsOfChannel(this.payload.Video.channelId)
+    this.user = await UserModel.loadByAccountId(this.payload.nextOwnerAccountId)
+    if (!this.user) return
+
+    const hash = await AccountBlocklistModel.isAccountMutedByAccounts([ this.user.Account.id ], this.payload.initiatorAccountId)
+    this.channelAccountMuted = hash[this.user.Account.id] === true
   }
 
   isDisabled () {
@@ -17,11 +23,15 @@ export abstract class AbstractVideoChangeOwnershipResponse extends AbstractNotif
   }
 
   getSetting (_user: MUserWithNotificationSetting) {
+    if (this.channelAccountMuted) return UserNotificationSettingValue.NONE
+
     return UserNotificationSettingValue.WEB | UserNotificationSettingValue.EMAIL
   }
 
   getTargetUsers () {
-    return this.users.filter(user => user.id !== this.payload.NextOwner.userId)
+    if (!this.user) return []
+
+    return [ this.user ]
   }
 
   createNotification (user: MUserWithNotificationSetting) {

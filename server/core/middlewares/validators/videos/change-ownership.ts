@@ -50,15 +50,7 @@ export const acceptOrRejectChangeOwnershipValidatorFactory = (type: 'video' | 'c
       const user = res.locals.oauth.token.User
       const videoChangeOwnership = res.locals.changeOwnership
 
-      if (type === 'video' && !videoChangeOwnership.Video) {
-        res.fail({ message: req.t('The ownership change request is not linked to a video') })
-        return
-      }
-
-      if (type === 'channel' && !videoChangeOwnership.VideoChannel) {
-        res.fail({ message: req.t('The ownership change request is not linked to a channel') })
-        return
-      }
+      if (!checkOwnershipChangeTarget(type, req, res)) return
 
       if (!checkCanManageAccount({ user, account: videoChangeOwnership.NextOwner, req, res: null, specialRight: UserRight.MANAGE_USERS })) {
         res.fail({
@@ -76,15 +68,7 @@ export const acceptOrRejectChangeOwnershipValidatorFactory = (type: 'video' | 'c
         if (!checkCanModerate({ authUser: user, onUser: nextOwnerUser, req, res })) return
       }
 
-      const changeOwnership = res.locals.changeOwnership
-
-      if (changeOwnership.state !== ChangeOwnershipState.PENDING) {
-        res.fail({
-          status: HttpStatusCode.BAD_REQUEST_400,
-          message: req.t('Ownership change request already accepted or refused')
-        })
-        return
-      }
+      if (!checkOwnershipChangeIsPending(req, res)) return
 
       return next()
     }
@@ -227,22 +211,10 @@ export const deleteChangeVideoOwnershipValidator = [
     if (areValidationErrors(req, res)) return
     if (!await doesChangeOwnershipExist(req.params.id, req, res)) return
 
-    const videoChangeOwnership = res.locals.changeOwnership
+    if (!checkOwnershipChangeIsPending(req, res)) return
+    if (!checkOwnershipChangeTarget('video', req, res)) return
 
-    if (videoChangeOwnership.state !== ChangeOwnershipState.PENDING) {
-      res.fail({
-        status: HttpStatusCode.BAD_REQUEST_400,
-        message: req.t('Ownership request already accepted or refused')
-      })
-      return
-    }
-
-    if (!videoChangeOwnership.Video) {
-      res.fail({ message: req.t('The ownership change request is not linked to a video') })
-      return
-    }
-
-    const video = await VideoModel.loadWithRights(videoChangeOwnership.Video.id)
+    const video = await VideoModel.loadWithRights(res.locals.changeOwnership.Video.id)
 
     if (
       !await checkCanManageVideo({
@@ -367,22 +339,10 @@ export const deleteChangeChannelOwnershipValidator = [
     if (areValidationErrors(req, res)) return
     if (!await doesChangeOwnershipExist(req.params.id, req, res)) return
 
-    const videoChangeOwnership = res.locals.changeOwnership
+    if (!checkOwnershipChangeIsPending(req, res)) return
+    if (!checkOwnershipChangeTarget('channel', req, res)) return
 
-    if (videoChangeOwnership.state !== ChangeOwnershipState.PENDING) {
-      res.fail({
-        status: HttpStatusCode.BAD_REQUEST_400,
-        message: req.t('Ownership request already accepted or refused')
-      })
-      return
-    }
-
-    if (!videoChangeOwnership.VideoChannel) {
-      res.fail({ message: req.t('The ownership change request is not linked to a channel') })
-      return
-    }
-
-    const channel = await VideoChannelModel.loadAndPopulateAccount(videoChangeOwnership.VideoChannel.id)
+    const channel = await VideoChannelModel.loadAndPopulateAccount(res.locals.changeOwnership.VideoChannel.id)
 
     if (
       !await checkCanManageChannel({
@@ -424,6 +384,32 @@ async function checkNextOwner (options: {
   }
 
   res.locals.changeOwnershipNextOwner = nextOwner
+
+  return true
+}
+
+function checkOwnershipChangeIsPending (req: express.Request, res: express.Response) {
+  if (res.locals.changeOwnership.state === ChangeOwnershipState.PENDING) return true
+
+  res.fail({
+    status: HttpStatusCode.BAD_REQUEST_400,
+    message: req.t('Ownership change request already accepted or refused')
+  })
+  return false
+}
+
+function checkOwnershipChangeTarget (type: 'video' | 'channel', req: express.Request, res: express.Response) {
+  const { Video: video, VideoChannel: channel } = res.locals.changeOwnership
+
+  if (type === 'video' && !video) {
+    res.fail({ message: req.t('The ownership change request is not linked to a video') })
+    return false
+  }
+
+  if (type === 'channel' && !channel) {
+    res.fail({ message: req.t('The ownership change request is not linked to a channel') })
+    return false
+  }
 
   return true
 }

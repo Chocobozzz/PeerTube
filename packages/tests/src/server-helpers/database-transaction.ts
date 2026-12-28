@@ -7,6 +7,7 @@ import {
   trackInstancesSavedInTransactions
 } from '@peertube/peertube-server/core/helpers/database-transaction.js'
 import { CONFIG } from '@peertube/peertube-server/core/initializers/config.js'
+import { bulkSaveInstances } from '@peertube/peertube-server/core/models/shared/bulk.js'
 import { expect } from 'chai'
 import { DataTypes, Model, ModelStatic } from 'sequelize'
 import { Sequelize } from 'sequelize-typescript'
@@ -86,6 +87,38 @@ describe('Database transaction helpers', function () {
     const fromDB = await TestModel.findByPk(instance.id)
     expect(fromDB.name).to.equal('name 2')
     expect(fromDB.state).to.equal(2)
+  })
+
+  it('Should restore instances inserted in bulk in a transaction that does not commit', async function () {
+    const count = await TestModel.count()
+    const instances = [ 'bulk 1', 'bulk 2' ].map((name, state) => TestModel.build({ name, state }))
+
+    await expectRejection(() => {
+      return runSequelizeTransaction(sequelize, {}, async transaction => {
+        await bulkSaveInstances({ model: TestModel, instances, transaction })
+        expect(instances.every(i => i.id && !i.isNewRecord)).to.be.true
+
+        throw new Error('rollback')
+      })
+    })
+
+    for (const instance of instances) {
+      expect(instance.isNewRecord).to.be.true
+      expect(instance.id).to.be.null
+      expect(instance.createdAt).to.be.undefined
+    }
+
+    await runSequelizeTransaction(sequelize, {}, transaction => bulkSaveInstances({ model: TestModel, instances, transaction }))
+
+    expect(await TestModel.count()).to.equal(count + 2)
+
+    for (const instance of instances) {
+      expect(instance.isNewRecord).to.be.false
+      expect(instance.changed()).to.be.false
+
+      const { name, state } = await TestModel.findByPk(instance.id)
+      expect({ name, state }).to.deep.equal({ name: instance.name, state: instance.state })
+    }
   })
 
   it('Should run after commit callbacks only after a successful commit', async function () {

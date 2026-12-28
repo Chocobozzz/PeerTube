@@ -10,7 +10,7 @@ import { createLogger } from '@server/helpers/logger.js'
 import { LRU_CACHE } from '@server/initializers/constants.js'
 import { VideoFileModel } from '@server/models/video/video-file.js'
 import { VideoModel } from '@server/models/video/video.js'
-import { MVideoFile, MVideoWithBlacklist } from '@server/types/models/index.js'
+import { MVideoWithBlacklist } from '@server/types/models/index.js'
 import express from 'express'
 import { param, query } from 'express-validator'
 import { LRUCache } from 'lru-cache'
@@ -22,7 +22,6 @@ const logger = createLogger()
 type LRUValue = {
   allowed: boolean
   video?: MVideoWithBlacklist
-  file?: MVideoFile
 }
 
 const webVideoFileAccessCache = new LRUCache<string, LRUValue>({
@@ -49,11 +48,10 @@ export const ensureCanAccessVideoPrivateWebVideoFiles = [
     const cacheKey = buildCacheKey(req, res, basename(req.path))
 
     if (webVideoFileAccessCache.has(cacheKey)) {
-      const { allowed, file, video } = webVideoFileAccessCache.get(cacheKey)
+      const { allowed, video } = webVideoFileAccessCache.get(cacheKey)
 
       if (allowed === true) {
         res.locals.videoWithBlacklist = video
-        res.locals.videoFile = file
 
         return next()
       }
@@ -68,7 +66,6 @@ export const ensureCanAccessVideoPrivateWebVideoFiles = [
     if (result.allowed !== true) return
 
     res.locals.videoWithBlacklist = result.video
-    res.locals.videoFile = result.file
 
     return next()
   }
@@ -135,11 +132,10 @@ export const ensureCanAccessPrivateVideoHLSFiles = [
     const cacheKey = buildCacheKey(req, res, videoUUID)
 
     if (hlsFileAccessCache.has(cacheKey)) {
-      const { allowed, file, video } = hlsFileAccessCache.get(cacheKey)
+      const { allowed, video } = hlsFileAccessCache.get(cacheKey)
 
       if (allowed === true) {
         res.locals.videoWithBlacklist = video
-        res.locals.videoFile = file
 
         return next()
       }
@@ -154,7 +150,6 @@ export const ensureCanAccessPrivateVideoHLSFiles = [
     if (result.allowed !== true) return
 
     res.locals.videoWithBlacklist = result.video
-    res.locals.videoFile = result.file
 
     return next()
   }
@@ -165,26 +160,23 @@ export const ensureCanAccessPrivateVideoHLSFiles = [
 async function isWebVideoAllowed (req: express.Request, res: express.Response) {
   const filename = basename(req.path)
 
-  const file = await VideoFileModel.loadWithVideoByFilename(filename)
-  if (!file) {
+  const file = await VideoFileModel.loadByFilename(filename)
+  if (!file?.videoId) {
     logger.debug('Unknown static file %s to serve', req.originalUrl, { filename })
 
     res.sendStatus(HttpStatusCode.FORBIDDEN_403)
     return { allowed: false }
   }
 
-  const video = await VideoModel.loadWithBlacklist(file.getVideo().id)
+  const video = await VideoModel.loadWithBlacklist(file.videoId)
 
   return {
-    file,
     video,
     allowed: await checkCanAccessVideoStaticFiles({ req, res, video, paramId: video.uuid })
   }
 }
 
 async function isHLSAllowed (req: express.Request, res: express.Response, videoUUID: string) {
-  const filename = basename(req.path)
-
   const video = await VideoModel.loadWithBlacklist(videoUUID)
 
   if (!video) {
@@ -194,10 +186,7 @@ async function isHLSAllowed (req: express.Request, res: express.Response, videoU
     return { allowed: false }
   }
 
-  const file = await VideoFileModel.loadByFilename(filename)
-
   return {
-    file,
     video,
     allowed: await checkCanAccessVideoStaticFiles({ req, res, video, paramId: video.uuid })
   }

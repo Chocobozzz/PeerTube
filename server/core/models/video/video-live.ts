@@ -2,12 +2,7 @@ import { LiveVideo, VideoState, type LiveVideoLatencyModeType } from '@peertube/
 import { CONFIG } from '@server/initializers/config.js'
 import { WEBSERVER } from '@server/initializers/constants.js'
 import { buildUUID } from '@peertube/peertube-node-utils'
-import {
-  MVideoLive,
-  MVideoLiveVideoWithSetting,
-  MVideoLiveVideoWithSettingSchedules,
-  MVideoLiveWithSettingSchedules
-} from '@server/types/models/index.js'
+import { MVideoLive, MVideoLiveVideoWithSetting, MVideoLiveWithSettingSchedules } from '@server/types/models/index.js'
 import { Transaction } from 'sequelize'
 import { AllowNull, BeforeDestroy, BelongsTo, Column, CreatedAt, ForeignKey, HasMany, Table, UpdatedAt } from 'sequelize-typescript'
 import { SequelizeModel } from '../shared/index.js'
@@ -137,7 +132,7 @@ export class VideoLiveModel extends SequelizeModel<VideoLiveModel> {
       transaction
     }
 
-    return VideoLiveModel.findOne<MVideoLiveWithSettingSchedules>(query)
+    return VideoLiveModel.findOne<MVideoLive>(query)
   }
 
   static async regenerateStreamKeysOfChannel (channelId: number, transaction: Transaction) {
@@ -176,7 +171,7 @@ export class VideoLiveModel extends SequelizeModel<VideoLiveModel> {
       ]
     }
 
-    return VideoLiveModel.findOne<MVideoLiveVideoWithSettingSchedules>(query)
+    return VideoLiveModel.findOne<MVideoLiveWithSettingSchedules>(query)
   }
 
   toFormattedJSON (this: MVideoLiveWithSettingSchedules, options: {

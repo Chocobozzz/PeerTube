@@ -1,42 +1,14 @@
 import { runQueryTasks } from '@server/helpers/database-utils.js'
-import { forceNumber } from '@peertube/peertube-core-utils'
-import { literal, Op, QueryTypes, Transaction } from 'sequelize'
-import { AllowNull, BelongsTo, Column, CreatedAt, DataType, ForeignKey, Is, Scopes, Table, UpdatedAt } from 'sequelize-typescript'
+import { Op, QueryTypes, Transaction } from 'sequelize'
+import { AllowNull, BelongsTo, Column, CreatedAt, DataType, ForeignKey, Is, Table, UpdatedAt } from 'sequelize-typescript'
 import { isActivityPubUrlValid } from '../../helpers/custom-validators/activitypub/misc.js'
 import { CONSTRAINTS_FIELDS } from '../../initializers/constants.js'
-import { MActorDefault, MActorFollowersUrl, MActorId } from '../../types/models/index.js'
-import { MVideoShareActor, MVideoShareFull } from '../../types/models/video/index.js'
+import { MActorFollowersUrl, MActorId } from '../../types/models/index.js'
+import { MVideoShare } from '../../types/models/video/index.js'
 import { ActorModel } from '../actor/actor.js'
 import { buildLocalActorIdsIn, SequelizeModel, throwIfNotValid } from '../shared/index.js'
 import { VideoModel } from './video.js'
 
-enum ScopeNames {
-  FULL = 'FULL',
-  WITH_ACTOR = 'WITH_ACTOR'
-}
-
-@Scopes(() => ({
-  [ScopeNames.FULL]: {
-    include: [
-      {
-        model: ActorModel,
-        required: true
-      },
-      {
-        model: VideoModel,
-        required: true
-      }
-    ]
-  },
-  [ScopeNames.WITH_ACTOR]: {
-    include: [
-      {
-        model: ActorModel,
-        required: true
-      }
-    ]
-  }
-}))
 @Table({
   tableName: 'videoShare',
   indexes: [
@@ -88,23 +60,12 @@ export class VideoShareModel extends SequelizeModel<VideoShareModel> {
   })
   declare Video: Awaited<VideoModel>
 
-  static load (actorId: number | string, videoId: number | string, t?: Transaction): Promise<MVideoShareActor> {
-    return VideoShareModel.scope(ScopeNames.WITH_ACTOR).findOne({
-      where: {
-        actorId,
-        videoId
-      },
-      transaction: t
-    })
+  static load (actorId: number | string, videoId: number | string, transaction?: Transaction): Promise<MVideoShare> {
+    return VideoShareModel.findOne({ where: { actorId, videoId }, transaction })
   }
 
-  static loadByUrl (url: string, t: Transaction): Promise<MVideoShareFull> {
-    return VideoShareModel.scope(ScopeNames.FULL).findOne({
-      where: {
-        url
-      },
-      transaction: t
-    })
+  static loadByUrl (url: string, transaction?: Transaction): Promise<MVideoShare> {
+    return VideoShareModel.findOne({ where: { url }, transaction })
   }
 
   static listActorIdsAndFollowerUrlsByShare (videoId: number, t: Transaction) {
@@ -122,59 +83,40 @@ export class VideoShareModel extends SequelizeModel<VideoShareModel> {
     return VideoShareModel.sequelize.query<MActorId & MActorFollowersUrl>(query, options)
   }
 
-  static listActorsWhoSharedVideosOf (options: {
+  static listActorIdsWhoSharedVideosOf (options: {
     actorOwnerId: number
     transaction: Transaction
-  }): Promise<MActorDefault[]> {
-    const safeOwnerId = forceNumber(options.actorOwnerId)
+  }) {
+    const { actorOwnerId, transaction } = options
 
-    // /!\ On actor model
-    const query = {
-      where: {
-        [Op.and]: [
-          literal(
-            `EXISTS (` +
-              `  SELECT 1 FROM "videoShare" ` +
-              `  INNER JOIN "video" ON "videoShare"."videoId" = "video"."id" ` +
-              `  INNER JOIN "videoChannel" ON "videoChannel"."id" = "video"."channelId" ` +
-              `  INNER JOIN "account" ON "account"."id" = "videoChannel"."accountId" ` +
-              `  INNER JOIN "actor" ON "actor"."accountId" = "account"."id" ` +
-              `  WHERE "videoShare"."actorId" = "ActorModel"."id" AND "actor"."id" = ${safeOwnerId} ` +
-              `  LIMIT 1` +
-              `)`
-          )
-        ]
-      },
-      transaction: options.transaction
-    }
+    const query = `SELECT DISTINCT "videoShare"."actorId" AS "id" FROM "videoShare" ` +
+      `INNER JOIN "video" ON "video"."id" = "videoShare"."videoId" ` +
+      `INNER JOIN "videoChannel" ON "videoChannel"."id" = "video"."channelId" ` +
+      `INNER JOIN "actor" ON "actor"."accountId" = "videoChannel"."accountId" ` +
+      `WHERE "actor"."id" = :actorOwnerId`
 
-    return ActorModel.findAll(query)
+    return VideoShareModel.sequelize.query<MActorId>(query, {
+      type: QueryTypes.SELECT,
+      replacements: { actorOwnerId },
+      transaction
+    })
   }
 
-  static listActorsByVideoChannel (options: {
+  static listActorIdsByVideoChannel (options: {
     channelId: number
     transaction: Transaction
-  }): Promise<MActorDefault[]> {
-    const safeChannelId = forceNumber(options.channelId)
+  }) {
+    const { channelId, transaction } = options
 
-    // /!\ On actor model
-    const query = {
-      where: {
-        [Op.and]: [
-          literal(
-            `EXISTS (` +
-              `  SELECT 1 FROM "videoShare" ` +
-              `  INNER JOIN "video" ON "videoShare"."videoId" = "video"."id" ` +
-              `  WHERE "videoShare"."actorId" = "ActorModel"."id" AND "video"."channelId" = ${safeChannelId} ` +
-              `  LIMIT 1` +
-              `)`
-          )
-        ]
-      },
-      transaction: options.transaction
-    }
+    const query = `SELECT DISTINCT "videoShare"."actorId" AS "id" FROM "videoShare" ` +
+      `INNER JOIN "video" ON "video"."id" = "videoShare"."videoId" ` +
+      `WHERE "video"."channelId" = :channelId`
 
-    return ActorModel.findAll(query)
+    return VideoShareModel.sequelize.query<MActorId>(query, {
+      type: QueryTypes.SELECT,
+      replacements: { channelId },
+      transaction
+    })
   }
 
   static listAndCountByVideoId (videoId: number, start: number, count: number, t?: Transaction) {

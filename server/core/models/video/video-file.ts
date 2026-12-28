@@ -12,6 +12,7 @@ import { createLogger } from '@server/helpers/logger.js'
 import { extractVideo } from '@server/helpers/video.js'
 import { CONFIG } from '@server/initializers/config.js'
 import { buildRemoteUrl } from '@server/lib/activitypub/url.js'
+import { buildCommonFileObjectStorageUrl, removeCommonFileObjectStorage } from '@server/lib/object-storage/common-files.js'
 import {
   buildObjectStorageHLSPrivateFileUrl,
   buildObjectStoragePublicFileUrl,
@@ -19,13 +20,12 @@ import {
   generateCommonFileObjectStorageKey,
   generateHLSObjectStorageKey
 } from '@server/lib/object-storage/index.js'
-import { buildCommonFileObjectStorageUrl, removeCommonFileObjectStorage } from '@server/lib/object-storage/common-files.js'
 import { getVideoFileMimeType } from '@server/lib/video-file.js'
 import { isVideoInPrivateDirectory } from '@server/lib/video-privacy.js'
 import { MStreamingPlaylistVideo, MVideo, MVideoWithHost, isStreamingPlaylist } from '@server/types/models/index.js'
 import { remove } from 'fs-extra/esm'
 import { join } from 'path'
-import { FindOptions, Op, QueryTypes, Transaction, WhereOptions } from 'sequelize'
+import { Op, QueryTypes, Transaction } from 'sequelize'
 import {
   AllowNull,
   BelongsTo,
@@ -37,7 +37,6 @@ import {
   ForeignKey,
   HasOne,
   Is,
-  Scopes,
   Table,
   UpdatedAt
 } from 'sequelize-typescript'
@@ -50,59 +49,17 @@ import {
 } from '../../helpers/custom-validators/videos.js'
 import { DOWNLOAD_PATHS, LAZY_STATIC_PATHS, STATIC_PATHS, WEBSERVER } from '../../initializers/constants.js'
 import { MVideoFile, MVideoFileInfoHash, MVideoFileStreamingPlaylistVideo, MVideoFileVideo } from '../../types/models/video/video-file.js'
-import { SequelizeModel, doesExist, parseAggregateResult, throwIfNotValid } from '../shared/index.js'
+import { SequelizeModel, bulkSaveInstances, doesExist, parseAggregateResult, throwIfNotValid } from '../shared/index.js'
+import { VideoFileLoadQueryBuilder } from './sql/video-file/video-file-load-query-builder.js'
 import { VideoInfohashModel } from './video-infohash.js'
 import { VideoStreamingPlaylistModel } from './video-streaming-playlist.js'
 import { VideoModel } from './video.js'
 
 const logger = createLogger()
 
-export enum ScopeNames {
-  WITH_VIDEO = 'WITH_VIDEO',
-  WITH_METADATA = 'WITH_METADATA',
-  WITH_VIDEO_OR_PLAYLIST = 'WITH_VIDEO_OR_PLAYLIST'
-}
-
 @DefaultScope(() => ({
   attributes: {
     exclude: [ 'metadata' ]
-  }
-}))
-@Scopes(() => ({
-  [ScopeNames.WITH_VIDEO]: {
-    include: [
-      {
-        model: VideoModel.unscoped(),
-        required: true
-      }
-    ]
-  },
-  [ScopeNames.WITH_VIDEO_OR_PLAYLIST]: (options: { whereVideo?: WhereOptions } = {}) => {
-    return {
-      include: [
-        {
-          model: VideoModel.unscoped(),
-          required: false,
-          where: options.whereVideo
-        },
-        {
-          model: VideoStreamingPlaylistModel.unscoped(),
-          required: false,
-          include: [
-            {
-              model: VideoModel.unscoped(),
-              required: true,
-              where: options.whereVideo
-            }
-          ]
-        }
-      ]
-    }
-  },
-  [ScopeNames.WITH_METADATA]: {
-    attributes: {
-      include: [ 'metadata' ]
-    }
   }
 }))
 @Table({
@@ -251,19 +208,30 @@ export class VideoFileModel extends SequelizeModel<VideoFileModel> {
   })
   declare InfoHash: Awaited<VideoInfohashModel>
 
-  static async doesVideoExistForVideoFile (id: number, videoIdOrUUID: number | string) {
-    const videoFile = await VideoFileModel.loadWithVideoOrPlaylist(id, videoIdOrUUID)
+  // Join the video of a web video file or of a HLS file
+  static buildVideoJoin (tableName = 'videoFile') {
+    return `LEFT JOIN "videoStreamingPlaylist" ON "videoStreamingPlaylist"."id" = "${tableName}"."videoStreamingPlaylistId" ` +
+      `INNER JOIN "video" ON "video"."id" = COALESCE("${tableName}"."videoId", "videoStreamingPlaylist"."videoId") `
+  }
 
-    return !!videoFile
+  static buildVideoIdOrUUIDWhere (videoIdOrUUID: number | string, placeholder: string) {
+    const column = validator.default.isUUID(videoIdOrUUID + '')
+      ? 'uuid'
+      : 'id'
+
+    return `"video"."${column}" = ${placeholder}`
+  }
+
+  static doesVideoExistForVideoFile (id: number, videoIdOrUUID: number | string) {
+    const query = 'SELECT 1 FROM "videoFile" ' + VideoFileModel.buildVideoJoin() +
+      `WHERE "videoFile"."id" = $id AND ${VideoFileModel.buildVideoIdOrUUIDWhere(videoIdOrUUID, '$videoIdOrUUID')} LIMIT 1`
+
+    return doesExist({ sequelize: this.sequelize, query, bind: { id, videoIdOrUUID } })
   }
 
   static async doesOwnedTorrentFileExist (filename: string, storage: FileStorageType) {
-    const query = 'SELECT 1 FROM "videoFile" ' +
-      'LEFT JOIN "video" "webvideo" ON "webvideo"."id" = "videoFile"."videoId" AND "webvideo"."remote" = false ' +
-      'LEFT JOIN "videoStreamingPlaylist" ON "videoStreamingPlaylist"."id" = "videoFile"."videoStreamingPlaylistId" ' +
-      'LEFT JOIN "video" "hlsVideo" ON "hlsVideo"."id" = "videoStreamingPlaylist"."videoId" AND "hlsVideo"."remote" = false ' +
-      'WHERE "torrentFilename" = $filename AND "torrentStorage" = $storage ' +
-      'AND ("hlsVideo"."id" IS NOT NULL OR "webvideo"."id" IS NOT NULL) LIMIT 1'
+    const query = 'SELECT 1 FROM "videoFile" ' + VideoFileModel.buildVideoJoin() +
+      'WHERE "torrentFilename" = $filename AND "torrentStorage" = $storage AND "video"."remote" = false LIMIT 1'
 
     return doesExist({ sequelize: this.sequelize, query, bind: { filename, storage } })
   }
@@ -273,11 +241,8 @@ export class VideoFileModel extends SequelizeModel<VideoFileModel> {
     batchSize: number
   }): Promise<{ id: number, videoId: number | null, videoStreamingPlaylistId: number | null }[]> {
     const query = 'SELECT "videoFile"."id", "videoFile"."videoId", "videoFile"."videoStreamingPlaylistId" FROM "videoFile" ' +
-      'LEFT JOIN "video" "webvideo" ON "webvideo"."id" = "videoFile"."videoId" AND "webvideo"."remote" = false ' +
-      'LEFT JOIN "videoStreamingPlaylist" ON "videoStreamingPlaylist"."id" = "videoFile"."videoStreamingPlaylistId" ' +
-      'LEFT JOIN "video" "hlsVideo" ON "hlsVideo"."id" = "videoStreamingPlaylist"."videoId" AND "hlsVideo"."remote" = false ' +
-      'WHERE "videoFile"."id" > $lastId AND "videoFile"."torrentFilename" IS NOT NULL ' +
-      'AND ("hlsVideo"."id" IS NOT NULL OR "webvideo"."id" IS NOT NULL) ' +
+      VideoFileModel.buildVideoJoin() +
+      'WHERE "videoFile"."id" > $lastId AND "videoFile"."torrentFilename" IS NOT NULL AND "video"."remote" = false ' +
       'ORDER BY "videoFile"."id" ASC LIMIT $batchSize'
 
     return this.sequelize.query(query, { bind: options, type: QueryTypes.SELECT })
@@ -310,118 +275,45 @@ export class VideoFileModel extends SequelizeModel<VideoFileModel> {
     return VideoFileModel.findOne(query)
   }
 
-  static loadWithVideoByFilename (filename: string): Promise<MVideoFileVideo | MVideoFileStreamingPlaylistVideo> {
-    const query = {
-      where: {
-        filename
-      }
+  static loadWithVideoOrPlaylistByTorrentFilename (torrentFilename: string) {
+    return new VideoFileLoadQueryBuilder(this.sequelize, { torrentFilename: torrentFilename ?? null })
+      .get<MVideoFileVideo | MVideoFileStreamingPlaylistVideo>()
+  }
+
+  static loadWithVideoOrPlaylist (id: number, videoIdOrUUID: number | string) {
+    return new VideoFileLoadQueryBuilder(this.sequelize, { id: id ?? null, videoId: videoIdOrUUID ?? null })
+      .get<MVideoFileVideo | MVideoFileStreamingPlaylistVideo>()
+  }
+
+  static load (id: number, transaction?: Transaction): Promise<MVideoFile> {
+    return VideoFileModel.findByPk(id, { transaction })
+  }
+
+  // The default scope excludes the metadata
+  static loadWithMetadata (id: number): Promise<MVideoFile> {
+    return VideoFileModel.unscoped().findByPk(id)
+  }
+
+  static listByStreamingPlaylist (videoStreamingPlaylistId: number, transaction?: Transaction): Promise<MVideoFile[]> {
+    return VideoFileModel.findAll({ where: { videoStreamingPlaylistId }, transaction })
+  }
+
+  static async getStats () {
+    // Separate sub queries so PostgreSQL can start from the local videos in both cases
+    const query = 'SELECT (' +
+      '  SELECT SUM("videoFile"."size") FROM "videoFile" ' +
+      '  INNER JOIN "video" ON "video"."id" = "videoFile"."videoId" AND "video"."remote" = false' +
+      ') AS "webVideo", (' +
+      '  SELECT SUM("videoFile"."size") FROM "videoFile" ' +
+      '  INNER JOIN "videoStreamingPlaylist" ON "videoStreamingPlaylist"."id" = "videoFile"."videoStreamingPlaylistId" ' +
+      '  INNER JOIN "video" ON "video"."id" = "videoStreamingPlaylist"."videoId" AND "video"."remote" = false' +
+      ') AS "hls"'
+
+    const [ { webVideo, hls } ] = await this.sequelize.query<{ webVideo: string, hls: string }>(query, { type: QueryTypes.SELECT })
+
+    return {
+      totalLocalVideoFilesSize: parseAggregateResult(webVideo) + parseAggregateResult(hls)
     }
-
-    return VideoFileModel.scope(ScopeNames.WITH_VIDEO_OR_PLAYLIST).findOne(query)
-  }
-
-  static loadWithVideoOrPlaylistByTorrentFilename (filename: string) {
-    const query = {
-      where: {
-        torrentFilename: filename
-      }
-    }
-
-    return VideoFileModel.scope(ScopeNames.WITH_VIDEO_OR_PLAYLIST).findOne(query)
-  }
-
-  static load (id: number): Promise<MVideoFile> {
-    return VideoFileModel.findByPk(id)
-  }
-
-  static loadWithMetadata (id: number) {
-    return VideoFileModel.scope(ScopeNames.WITH_METADATA).findByPk<MVideoFile>(id)
-  }
-
-  static loadWithVideo (id: number, transaction?: Transaction) {
-    return VideoFileModel.scope(ScopeNames.WITH_VIDEO).findByPk<MVideoFileVideo>(id, { transaction })
-  }
-
-  static loadWithVideoOrPlaylist (id: number, videoIdOrUUID: number | string): Promise<MVideoFileVideo | MVideoFileStreamingPlaylistVideo> {
-    const whereVideo = validator.default.isUUID(videoIdOrUUID + '')
-      ? { uuid: videoIdOrUUID }
-      : { id: videoIdOrUUID }
-
-    const options = {
-      where: {
-        id
-      }
-    }
-
-    return VideoFileModel.scope({ method: [ ScopeNames.WITH_VIDEO_OR_PLAYLIST, { whereVideo } ] })
-      .findOne(options)
-      .then(file => {
-        if (!file) return null
-
-        // We used `required: false` so check we have at least a video or a streaming playlist
-        if (!file.Video && !file.VideoStreamingPlaylist) return null
-
-        return file
-      })
-  }
-
-  static listByStreamingPlaylist (streamingPlaylistId: number, transaction?: Transaction) {
-    const query = {
-      include: [
-        {
-          model: VideoStreamingPlaylistModel.unscoped(),
-          required: true,
-          where: {
-            id: streamingPlaylistId
-          }
-        }
-      ],
-      transaction
-    }
-
-    return VideoFileModel.findAll<MVideoFile>(query)
-  }
-
-  static getStats () {
-    const webVideoFilesQuery: FindOptions = {
-      include: [
-        {
-          attributes: [],
-          required: true,
-          model: VideoModel.unscoped(),
-          where: {
-            remote: false
-          }
-        }
-      ]
-    }
-
-    const hlsFilesQuery: FindOptions = {
-      include: [
-        {
-          attributes: [],
-          required: true,
-          model: VideoStreamingPlaylistModel.unscoped(),
-          include: [
-            {
-              attributes: [],
-              model: VideoModel.unscoped(),
-              required: true,
-              where: {
-                remote: false
-              }
-            }
-          ]
-        }
-      ]
-    }
-
-    return Promise.all([
-      VideoFileModel.aggregate('size', 'SUM', webVideoFilesQuery),
-      VideoFileModel.aggregate('size', 'SUM', hlsFilesQuery)
-    ]).then(([ webVideoResult, hlsResult ]) => ({
-      totalLocalVideoFilesSize: parseAggregateResult(webVideoResult) + parseAggregateResult(hlsResult)
-    }))
   }
 
   // Redefine upsert because sequelize does not use an appropriate where clause in the update query with 2 unique indexes
@@ -446,11 +338,51 @@ export class VideoFileModel extends SequelizeModel<VideoFileModel> {
       return videoFile.save({ transaction })
     }
 
-    for (const k of Object.keys(videoFile.toJSON())) {
-      element.set(k, videoFile[k])
+    return element.updateFrom(videoFile, transaction)
+  }
+
+  // Same as `customUpsert`, for multiple files that belong to the same video or to the same streaming playlist
+  static async customUpsertMultiple (
+    videoFiles: MVideoFile[],
+    mode: 'streaming-playlist' | 'video',
+    transaction: Transaction
+  ): Promise<MVideoFile[]> {
+    if (videoFiles.length === 0) return []
+
+    const { videoId, videoStreamingPlaylistId } = videoFiles[0]
+
+    const existingFiles = await VideoFileModel.findAll({
+      where: mode === 'streaming-playlist'
+        ? { videoStreamingPlaylistId }
+        : { videoId },
+      transaction
+    })
+
+    const result: MVideoFile[] = []
+    const toInsert: MVideoFile[] = []
+
+    for (const videoFile of videoFiles) {
+      const existing = existingFiles.find(f => f.hasSameUniqueKeysThan(videoFile))
+
+      if (existing) {
+        result.push(await existing.updateFrom(videoFile, transaction))
+      } else {
+        toInsert.push(videoFile)
+        result.push(videoFile)
+      }
     }
 
-    return element.save({ transaction })
+    await bulkSaveInstances({ model: VideoFileModel, instances: toInsert, transaction })
+
+    return result
+  }
+
+  private updateFrom (videoFile: MVideoFile, transaction: Transaction) {
+    for (const k of Object.keys(videoFile.toJSON())) {
+      this.set(k as any, videoFile[k])
+    }
+
+    return this.save({ transaction })
   }
 
   static async loadWebVideoFile (options: {

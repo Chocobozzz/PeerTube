@@ -11,12 +11,10 @@ import {
   CreatedAt,
   DataType,
   Default,
-  DefaultScope,
   ForeignKey,
   HasMany,
   HasOne,
   Is,
-  Scopes,
   Table,
   UpdatedAt
 } from 'sequelize-typescript'
@@ -32,14 +30,12 @@ import {
   MAccountSummaryFormattable,
   MChannelIdHost
 } from '../../types/models/index.js'
-import { ActorImageModel } from '../actor/actor-image.js'
-import { ActorModel, actorSummaryAttributes } from '../actor/actor.js'
+import { ActorModel } from '../actor/actor.js'
 import { ApplicationModel } from '../application/application.js'
 import { AccountAutomaticTagPolicyModel } from '../automatic-tag/account-automatic-tag-policy.js'
 import { CommentAutomaticTagModel } from '../automatic-tag/comment-automatic-tag.js'
 import { VideoAutomaticTagModel } from '../automatic-tag/video-automatic-tag.js'
 import { AccountBlocklistModel } from '../blocklist/account-blocklist.js'
-import { ServerModel, serverSummaryAttributes } from '../server/server.js'
 import { SequelizeModel, buildSQLAttributes, buildTrigramSearchIndex, throwIfNotValid } from '../shared/index.js'
 import { UserModel } from '../user/user.js'
 import { VideoChannelCollaboratorModel } from '../video/video-channel-collaborator.js'
@@ -50,44 +46,8 @@ import { VideoModel } from '../video/video.js'
 import { AccountListQueryBuilder } from './sql/account-list-query-builder.js'
 import { AccountLoadQueryBuilder } from './sql/account-load-query-builder.js'
 
-export enum ScopeNames {
-  SUMMARY = 'SUMMARY'
-}
-
 export const accountSummaryAttributes = [ 'id', 'name' ] as const satisfies (keyof AttributesOnly<AccountModel>)[]
 
-@DefaultScope(() => ({
-  include: [
-    {
-      model: ActorModel, // Default scope includes avatar and server
-      required: true
-    }
-  ]
-}))
-@Scopes(() => ({
-  [ScopeNames.SUMMARY]: {
-    attributes: accountSummaryAttributes,
-    include: [
-      {
-        attributes: actorSummaryAttributes,
-        model: ActorModel.unscoped(),
-        required: true,
-        include: [
-          {
-            attributes: serverSummaryAttributes,
-            model: ServerModel.unscoped(),
-            required: false
-          },
-          {
-            model: ActorImageModel,
-            as: 'Avatars',
-            required: false
-          }
-        ]
-      }
-    ]
-  }
-}))
 @Table({
   tableName: 'account',
   indexes: [
@@ -256,6 +216,10 @@ export class AccountModel extends SequelizeModel<AccountModel> {
 
   static load (id: number, transaction?: Transaction): Promise<MAccountDefault> {
     return new AccountLoadQueryBuilder(AccountModel.sequelize).queryOne({ id, transaction })
+  }
+
+  static loadServerAccount (): Promise<MAccountDefault> {
+    return new AccountLoadQueryBuilder(AccountModel.sequelize).queryOne({ isServerAccount: true })
   }
 
   static loadByHandle (handle: string): Promise<MAccountDefault> {

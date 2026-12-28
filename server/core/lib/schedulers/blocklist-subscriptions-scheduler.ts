@@ -16,6 +16,7 @@ import { BlocklistSubscriptionModel } from '@server/models/blocklist/blocklist-s
 import { ServerBlocklistModel } from '@server/models/blocklist/server-blocklist.js'
 import { ServerModel } from '@server/models/server/server.js'
 import { MBlocklistSubscription } from '@server/types/models/index.js'
+import { pickNewListActions } from '../list-subscriptions.js'
 import { Notifier } from '../notifier/notifier.js'
 import { AbstractScheduler } from './abstract-scheduler.js'
 
@@ -76,16 +77,7 @@ export class BlocklistSubscriptionsScheduler extends AbstractScheduler {
       actionsCount: body.actions.length
     })
 
-    const actions = body.actions
-      .map(action => ({ ...action, createdAtMs: Date.parse(action.createdAt) }))
-      .filter(action => {
-        if (Number.isNaN(action.createdAtMs)) return false
-
-        if (!subscription.lastActionCreatedAt) return true
-
-        return action.createdAtMs > subscription.lastActionCreatedAt.getTime()
-      })
-      .sort((a, b) => a.createdAtMs - b.createdAtMs)
+    const actions = pickNewListActions(body.actions, subscription.lastActionCreatedAt)
 
     const blockedAccounts = new Set<string>()
     const blockedHosts = new Set<string>()

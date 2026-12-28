@@ -1,9 +1,9 @@
 import { Response } from 'express'
 import { VideoCaptionModel } from '@server/models/video/video-caption.js'
-import { MVideoId } from '@server/types/models/index.js'
+import { MVideoCaptionVideo } from '@server/types/models/index.js'
 import { HttpStatusCode } from '@peertube/peertube-models'
 
-async function doesVideoCaptionExist (video: MVideoId, language: string, res: Response) {
+async function doesVideoCaptionExist (video: MVideoCaptionVideo['Video'], language: string, res: Response) {
   const videoCaption = await VideoCaptionModel.loadByVideoIdAndLanguage(video.id, language)
 
   if (!videoCaption) {
@@ -14,7 +14,7 @@ async function doesVideoCaptionExist (video: MVideoId, language: string, res: Re
     return false
   }
 
-  res.locals.videoCaption = videoCaption
+  res.locals.videoCaption = Object.assign(videoCaption, { Video: video })
   return true
 }
 

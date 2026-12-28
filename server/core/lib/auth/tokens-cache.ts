@@ -46,10 +46,6 @@ export class TokensCache {
     })
   }
 
-  hasToken (token: string) {
-    return this.accessTokenCache.has(token)
-  }
-
   getToken (token: string) {
     return this.accessTokenCache.get(token)
   }

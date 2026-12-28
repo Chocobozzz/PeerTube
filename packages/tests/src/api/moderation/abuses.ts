@@ -883,6 +883,43 @@ describe('Test abuses', function () {
     })
   })
 
+  describe('Abuse of a deleted reporter', function () {
+    let abuseId: number
+
+    before(async function () {
+      const { token, userId } = await servers[0].users.generate('deleted_reporter')
+      const { id: videoId } = await servers[0].videos.quickUpload({ name: 'video reported by a deleted user' })
+
+      const { abuse } = await commands[0].report({ token, videoId, reason: 'reporter will be deleted' })
+      abuseId = abuse.id
+
+      await commands[0].addMessage({ token, abuseId, message: 'message of the reporter' })
+
+      await servers[0].users.remove({ userId })
+    })
+
+    it('Should still be able to manage the messages', async function () {
+      await commands[0].addMessage({ abuseId, message: 'message of the moderator' })
+
+      const { data } = await commands[0].listMessages({ abuseId })
+      expect(data.map(m => m.message)).to.deep.equal([ 'message of the reporter', 'message of the moderator' ])
+
+      expect(data[0].account).to.be.null
+      expect(data[1].account.name).to.equal('root')
+    })
+
+    it('Should still be able to update and delete the abuse', async function () {
+      await commands[0].update({ abuseId, body: { state: AbuseState.ACCEPTED } })
+
+      const { data } = await commands[0].getAdminList({ id: abuseId })
+      expect(data).to.have.lengthOf(1)
+      expect(data[0].state.id).to.equal(AbuseState.ACCEPTED)
+      expect(data[0].reporterAccount).to.be.null
+
+      await commands[0].delete({ abuseId })
+    })
+  })
+
   // We had a bug where hooks and DB cascade removal hooks threw an exception
   describe('User with abuses removal', function () {
     let userToken: string

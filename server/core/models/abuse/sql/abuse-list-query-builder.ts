@@ -74,7 +74,7 @@ export class AbuseListQueryBuilder extends AbstractListQuery {
       this.replacements.reporterAccountId = options.reporterAccountId
     }
 
-    if (options.id) {
+    if (options.id !== undefined) {
       addWhere('"AbuseModel"."id" = :id')
       this.replacements.id = options.id
     }
@@ -176,12 +176,12 @@ export class AbuseListQueryBuilder extends AbstractListQuery {
         optional: {
           VideoComment: {
             table: 'videoComment',
-            attributes: [ 'id', 'originCommentId', 'text', 'deletedAt' ],
+            attributes: [ 'id', 'url', 'originCommentId', 'text', 'deletedAt' ],
             where: '"videoComment"."id" = "commentAbuse"."videoCommentId"',
             required: {
               Video: {
                 table: 'video',
-                attributes: [ 'id', 'uuid', 'name' ],
+                attributes: [ 'id', 'uuid', 'url', 'name', 'state' ],
                 where: '"video"."id" = "videoComment"."videoId"'
               }
             }
@@ -196,7 +196,7 @@ export class AbuseListQueryBuilder extends AbstractListQuery {
         optional: {
           Video: {
             table: 'video',
-            attributes: [ 'id', 'uuid', 'name', 'nsfw' ],
+            attributes: [ 'id', 'uuid', 'url', 'name', 'nsfw', 'state' ],
             where: '"video"."id" = "videoAbuse"."videoId"',
             required: {
               VideoChannel: getChannelJSONQuery('"video"."channelId"')

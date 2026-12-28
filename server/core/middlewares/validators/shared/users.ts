@@ -23,18 +23,6 @@ export function checkUserEmailExistPermissive (email: string, res: express.Respo
   )
 }
 
-export function checkUserPendingEmailExistPermissive (email: string, res: express.Response, abortResponse = true) {
-  return checkUserExist(
-    async () => {
-      const users = await UserModel.loadByPendingEmailCaseInsensitive(email)
-
-      return getByEmailPermissive(users, email)
-    },
-    res,
-    abortResponse
-  )
-}
-
 export async function checkUsernameOrEmailDoNotAlreadyExist (options: {
   username: string
   email: string

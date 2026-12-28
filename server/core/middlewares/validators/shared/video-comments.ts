@@ -1,4 +1,6 @@
+import { isBooleanValid, toBooleanOrNull } from '@server/helpers/custom-validators/misc.js'
 import express from 'express'
+import { query } from 'express-validator'
 import { VideoCommentModel } from '@server/models/video/video-comment.js'
 import { MVideoId } from '@server/types/models/index.js'
 import { forceNumber } from '@peertube/peertube-core-utils'
@@ -77,4 +79,13 @@ export {
   doesVideoCommentThreadExist,
   doesVideoCommentExist,
   doesCommentIdExist
+}
+
+export function getLocalCommentsValidators () {
+  return [ 'isLocal', 'onLocalVideo' ].map(name =>
+    query(name)
+      .optional()
+      .customSanitizer(toBooleanOrNull)
+      .custom(isBooleanValid).withMessage(`Should have a valid ${name} boolean`)
+  )
 }

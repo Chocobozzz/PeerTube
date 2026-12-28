@@ -1,4 +1,4 @@
-import { literal, OrderItem, Sequelize } from 'sequelize'
+import { OrderItem, Sequelize } from 'sequelize'
 
 // Translate for example "-name" to [ [ 'name', 'DESC' ], [ 'id', 'ASC' ] ]
 export function getSort (value: string, lastSort: OrderItem = [ 'id', 'ASC' ]): OrderItem[] {
@@ -53,43 +53,6 @@ export function getPlaylistSort (value: string, lastSort: OrderItem = [ 'id', 'A
   return getSort(value, lastSort)
 }
 
-export function getVideoSort (value: string, lastSort: OrderItem = [ 'id', 'ASC' ]): OrderItem[] {
-  const { direction, field } = buildSortDirectionAndField(value)
-
-  if (field.toLowerCase() === 'trending') { // Sort by aggregation
-    return [
-      [ Sequelize.fn('COALESCE', Sequelize.fn('SUM', Sequelize.col('VideoStats.views')), '0'), direction ],
-
-      [ Sequelize.col('VideoModel.views'), direction ],
-
-      lastSort
-    ]
-  } else if (field === 'publishedAt') {
-    return [
-      [ 'ScheduleVideoUpdate', 'updateAt', direction + ' NULLS LAST' ],
-
-      [ Sequelize.col('VideoModel.publishedAt'), direction ],
-
-      lastSort
-    ]
-  }
-
-  let finalField: string | ReturnType<typeof Sequelize.col>
-
-  // Alias
-  if (field.toLowerCase() === 'match') { // Search
-    finalField = Sequelize.col('similarity')
-  } else {
-    finalField = field
-  }
-
-  const firstSort: OrderItem = typeof finalField === 'string'
-    ? finalField.split('.').concat([ direction ]) as OrderItem
-    : [ finalField, direction ]
-
-  return [ firstSort, lastSort ]
-}
-
 export function getInstanceFollowsSort (value: string, lastSort: OrderItem = [ 'id', 'ASC' ]): OrderItem[] {
   const { direction, field } = buildSortDirectionAndField(value)
 
@@ -108,17 +71,6 @@ export function getChannelSyncSort (value: string): OrderItem[] {
   if (field.toLowerCase() === 'videochannel') {
     return [
       [ 'VideoChannel.name', direction ]
-    ]
-  }
-  return [ [ field, direction ] ]
-}
-
-export function getSubscriptionSort (value: string): OrderItem[] {
-  const { direction, field } = buildSortDirectionAndField(value)
-
-  if (field === 'channelUpdatedAt') {
-    return [
-      [ literal('"ActorFollowing.VideoChannel.updatedAt"'), direction ]
     ]
   }
   return [ [ field, direction ] ]

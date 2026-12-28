@@ -14,6 +14,8 @@ type Options = {
   proxy: string
 }
 
+type ConnectionCallback = (err: Error, socket: Duplex) => void
+
 export class HttpProxyAgent extends http.Agent {
   // JS private field: not serialized when an error that references the agent is logged
   readonly #proxy: URL
@@ -25,59 +27,11 @@ export class HttpProxyAgent extends http.Agent {
     super(opts)
 
     this.keepAlive = options.keepAlive
-
-    this.#proxy = typeof proxy === 'string'
-      ? new URL(proxy)
-      : proxy
+    this.#proxy = new URL(proxy)
   }
 
-  createConnection (options: http.ClientRequestArgs, callback?: (err: Error, socket: Duplex) => void): undefined {
-    const requestOptions = {
-      method: 'CONNECT',
-      host: this.#proxy.hostname,
-      port: this.#proxy.port,
-      path: `${options.host}:${options.port}`,
-      setHost: false,
-      headers: { connection: this.keepAlive ? 'keep-alive' : 'close', host: `${options.host}:${options.port}` },
-      agent: false,
-      timeout: options.timeout || 0,
-      servername: undefined as string
-    }
-
-    if (this.#proxy.username || this.#proxy.password) {
-      const base64 = Buffer.from(
-        `${decodeURIComponent(this.#proxy.username || '')}:${decodeURIComponent(this.#proxy.password || '')}`
-      ).toString('base64')
-
-      requestOptions.headers['proxy-authorization'] = `Basic ${base64}`
-    }
-
-    if (this.#proxy.protocol === 'https:') {
-      requestOptions.servername = this.#proxy.hostname
-    }
-
-    const request = (this.#proxy.protocol === 'http:' ? http : https).request(requestOptions)
-    request.once('connect', (response, socket, head) => {
-      request.removeAllListeners()
-      socket.removeAllListeners()
-      if (response.statusCode === 200) {
-        callback(null, socket)
-      } else {
-        socket.destroy()
-        callback(new Error(`Bad response: ${response.statusCode}`), null)
-      }
-    })
-
-    request.once('timeout', () => {
-      request.destroy(new Error('Proxy timeout'))
-    })
-
-    request.once('error', err => {
-      request.removeAllListeners()
-      callback(err, null)
-    })
-
-    request.end()
+  createConnection (options: http.ClientRequestArgs, callback?: ConnectionCallback): undefined {
+    connectToProxy({ proxy: this.#proxy, keepAlive: this.keepAlive, options, callback, onConnect: socket => socket })
   }
 }
 
@@ -92,69 +46,89 @@ export class HttpsProxyAgent extends https.Agent {
     super(opts)
 
     this.keepAlive = options.keepAlive
-
-    this.#proxy = typeof proxy === 'string'
-      ? new URL(proxy)
-      : proxy
+    this.#proxy = new URL(proxy)
   }
 
-  createConnection (options: https.RequestOptions, callback?: (err: Error, socket: Duplex) => void): undefined {
-    const requestOptions = {
-      method: 'CONNECT',
-      host: this.#proxy.hostname,
-      port: this.#proxy.port,
-      path: `${options.host}:${options.port}`,
-      setHost: false,
-      headers: { connection: this.keepAlive ? 'keep-alive' : 'close', host: `${options.host}:${options.port}` },
-      agent: false,
-      timeout: options.timeout || 0,
-      servername: undefined as string
-    }
+  createConnection (options: https.RequestOptions, callback?: ConnectionCallback): undefined {
+    connectToProxy({
+      proxy: this.#proxy,
+      keepAlive: this.keepAlive,
+      options,
+      callback,
 
-    if (this.#proxy.username || this.#proxy.password) {
-      const base64 = Buffer.from(
-        `${decodeURIComponent(this.#proxy.username || '')}:${decodeURIComponent(this.#proxy.password || '')}`
-      ).toString('base64')
-
-      requestOptions.headers['proxy-authorization'] = `Basic ${base64}`
-    }
-
-    // Necessary for the TLS check with the proxy to succeed.
-    if (this.#proxy.protocol === 'https:') {
-      requestOptions.servername = this.#proxy.hostname
-    }
-
-    const request = (this.#proxy.protocol === 'http:' ? http : https).request(requestOptions)
-    request.once('connect', (response, socket, head) => {
-      request.removeAllListeners()
-      socket.removeAllListeners()
-
-      if (response.statusCode === 200) {
-        try {
-          // FIXME: typings doesn't include createConnection type in HTTP agent
-          // oxlint-disable-next-line @typescript-eslint/ban-ts-comment
-          // @ts-expect-error
-          const secureSocket = super.createConnection({ ...options, socket })
-          callback(null, secureSocket)
-        } catch (err) {
-          socket.destroy()
-          callback(err, null)
-        }
-      } else {
-        socket.destroy()
-        callback(new Error(`Bad response: ${response.statusCode}`), null)
-      }
+      // FIXME: typings doesn't include createConnection type in HTTP agent
+      // oxlint-disable-next-line @typescript-eslint/ban-ts-comment
+      // @ts-expect-error
+      onConnect: socket => super.createConnection({ ...options, socket })
     })
+  }
+}
 
-    request.once('timeout', () => {
-      request.destroy(new Error('Proxy timeout'))
-    })
+// ---------------------------------------------------------------------------
+// Private
+// ---------------------------------------------------------------------------
 
-    request.once('error', err => {
-      request.removeAllListeners()
+function connectToProxy (config: {
+  proxy: URL
+  keepAlive: boolean
+  options: http.ClientRequestArgs
+  callback: ConnectionCallback
+  onConnect: (socket: Duplex) => Duplex
+}) {
+  const { proxy, keepAlive, options, callback, onConnect } = config
+
+  const requestOptions = {
+    method: 'CONNECT',
+    host: proxy.hostname,
+    port: proxy.port,
+    path: `${options.host}:${options.port}`,
+    setHost: false,
+    headers: { connection: keepAlive ? 'keep-alive' : 'close', host: `${options.host}:${options.port}` },
+    agent: false,
+    timeout: options.timeout || 0,
+    servername: undefined as string
+  }
+
+  if (proxy.username || proxy.password) {
+    const base64 = Buffer.from(
+      `${decodeURIComponent(proxy.username || '')}:${decodeURIComponent(proxy.password || '')}`
+    ).toString('base64')
+
+    requestOptions.headers['proxy-authorization'] = `Basic ${base64}`
+  }
+
+  // Necessary for the TLS check with the proxy to succeed.
+  if (proxy.protocol === 'https:') {
+    requestOptions.servername = proxy.hostname
+  }
+
+  const request = (proxy.protocol === 'http:' ? http : https).request(requestOptions)
+  request.once('connect', (response, socket) => {
+    request.removeAllListeners()
+    socket.removeAllListeners()
+
+    if (response.statusCode !== 200) {
+      socket.destroy()
+      callback(new Error(`Bad response: ${response.statusCode}`), null)
+      return
+    }
+
+    try {
+      callback(null, onConnect(socket))
+    } catch (err) {
+      socket.destroy()
       callback(err, null)
-    })
+    }
+  })
 
-    request.end()
-  }
+  request.once('timeout', () => {
+    request.destroy(new Error('Proxy timeout'))
+  })
+
+  request.once('error', err => {
+    request.removeAllListeners()
+    callback(err, null)
+  })
+
+  request.end()
 }
