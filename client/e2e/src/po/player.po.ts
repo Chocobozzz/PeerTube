@@ -159,6 +159,7 @@ export class PlayerPage {
     await button.click()
 
     await dialog.waitForDisplayed({ reverse: !opened })
+    if (opened) await dialog.waitForStable()
   }
 
   getPlayButton () {
