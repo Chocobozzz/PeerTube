@@ -71,12 +71,21 @@ async function deleteVideoLatestSourceFile (req: express.Request, res: express.R
   const videoSource = res.locals.videoSource
   const video = res.locals.videoWithRights
 
-  await video.removeOriginalFile(videoSource)
+  const videoFileMutexReleaser = await VideoPathManager.Instance.lockFiles(video.uuid)
 
-  videoSource.keptOriginalFilename = null
-  videoSource.storage = null
+  try {
+    await videoSource.reload()
+    if (!videoSource.keptOriginalFilename) return res.sendStatus(HttpStatusCode.NO_CONTENT_204)
 
-  await videoSource.save()
+    await video.removeOriginalFile(videoSource)
+
+    videoSource.keptOriginalFilename = null
+    videoSource.storage = null
+
+    await videoSource.save()
+  } finally {
+    videoFileMutexReleaser()
+  }
 
   auditLog.delete(getAuditActorFromRes(res), () => buildVideoSourceAuditEntity({ video, inputFilename: videoSource.inputFilename }))
 
