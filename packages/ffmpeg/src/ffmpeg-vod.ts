@@ -152,8 +152,7 @@ export class FFmpegVOD {
 
     presetCopy(this.commandWrapper)
 
-    command.outputOption('-map_metadata -1') // strip all metadata
-      .outputOption('-movflags faststart')
+    command.outputOption('-movflags faststart')
   }
 
   // ---------------------------------------------------------------------------

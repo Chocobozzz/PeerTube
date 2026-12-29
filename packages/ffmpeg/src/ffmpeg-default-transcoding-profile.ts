@@ -200,6 +200,14 @@ export async function canDoQuickVideoTranscode (
   return true
 }
 
+export function isMP4CompatibleContainer (probe: FfprobeData): boolean {
+  const formatName = probe?.format?.format_name
+  if (!formatName) return false
+
+  const formats = formatName.split(',')
+  return formats.includes('mp4') || formats.includes('mov')
+}
+
 // Copy codecs if the input file can be quick transcoded (appropriate bitrate, codecs, etc.)
 // And if the input resolution/fps are the same as the output resolution/fps
 export async function canCopyForHLS (options: {
@@ -211,6 +219,8 @@ export async function canCopyForHLS (options: {
   const { path, fps, resolution, reEncodeKeepsStereo3D } = options
 
   const inputProbe = probe ?? await ffprobePromise(path)
+  if (!isMP4CompatibleContainer(inputProbe)) return false
+
   const { resolution: inputResolution } = await getVideoStreamDimensionsInfo(path, inputProbe)
   const inputFPS = await getVideoStreamFPS(path, inputProbe)
 

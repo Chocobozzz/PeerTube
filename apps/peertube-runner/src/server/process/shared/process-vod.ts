@@ -125,7 +125,7 @@ export async function processHLSTranscoding (options: ProcessOptions<RunnerJobVO
       job
     })
 
-    const copyCodecs = await canCopyForHLS({
+    const copyCodecs = !separatedAudioInputPath && await canCopyForHLS({
       fps: payload.output.fps,
       resolution: payload.output.resolution,
       path: videoInputPath
