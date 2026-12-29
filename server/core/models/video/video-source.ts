@@ -5,7 +5,7 @@ import { getVideoFileMimeType } from '@server/lib/video-file.js'
 import { MVideoSource } from '@server/types/models/video/video-source.js'
 import { extname, join } from 'path'
 import { Transaction } from 'sequelize'
-import { AllowNull, BelongsTo, Column, CreatedAt, DataType, ForeignKey, Table, UpdatedAt } from 'sequelize-typescript'
+import { AllowNull, BelongsTo, Column, CreatedAt, DataType, Default, ForeignKey, Table, UpdatedAt } from 'sequelize-typescript'
 import { SequelizeModel, doesExist, getSort } from '../shared/index.js'
 import { VideoModel } from './video.js'
 
@@ -66,6 +66,13 @@ export class VideoSourceModel extends SequelizeModel<VideoSourceModel> {
   @AllowNull(true)
   @Column
   declare storage: FileStorageType
+
+  // True when the video was edited in-place (e.g. via Video Studio) after the original file was uploaded,
+  // so the kept original file no longer matches the current video content.
+  @AllowNull(false)
+  @Default(false)
+  @Column
+  declare outdated: boolean
 
   @ForeignKey(() => VideoModel)
   @Column
@@ -138,6 +145,8 @@ export class VideoSourceModel extends SequelizeModel<VideoSourceModel> {
       inputFilename: this.inputFilename,
 
       fileDownloadUrl: this.getFileDownloadUrl(),
+
+      outdated: Boolean(this.outdated),
 
       resolution: {
         id: this.resolution,

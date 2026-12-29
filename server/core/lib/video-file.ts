@@ -286,8 +286,8 @@ export async function moveAndSaveNewOriginalFileIfNeeded (options: {
 
   const videoSource = await VideoSourceModel.loadLatest(video.id)
 
-  // Already have saved an original file
-  if (!videoSource || videoSource.keptOriginalFilename) return
+  // Already have saved an original file, or source was marked outdated by an in-place edit (e.g. Video Studio)
+  if (!videoSource || videoSource.keptOriginalFilename || videoSource.outdated) return
   videoSource.keptOriginalFilename = webInputFile.filename
 
   logger.info(`Storing original video file ${videoSource.keptOriginalFilename} of video ${video.name}`)

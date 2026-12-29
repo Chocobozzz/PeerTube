@@ -68,7 +68,7 @@ import { buildInstanceHost, buildRemoteHttpScheme, buildRemoteWsScheme } from '.
 
 // ---------------------------------------------------------------------------
 
-export const LAST_MIGRATION_VERSION = 1235
+export const LAST_MIGRATION_VERSION = 1240
 
 export const MIN_MIGRATION_VERSION = {
   SCHEMA: 865,

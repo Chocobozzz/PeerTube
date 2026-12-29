@@ -20,6 +20,13 @@
     <ng-container ngbNavItem="original">
       <a ngbNavLink>
         <ng-container i18n>Original file</ng-container>
+        @if (originalVideoFile().outdated) {
+          <span
+            class="pt-badge badge-yellow ms-1"
+            i18n-ngbTooltip ngbTooltip="This video was edited in Video Studio after upload, so this original file no longer matches the current video"
+            i18n
+          >Outdated</span>
+        }
         <my-global-icon i18n-ngbTooltip ngbTooltip="Other users cannot download the original file" iconName="shield"></my-global-icon>
       </a>
       <ng-template ngbNavContent>

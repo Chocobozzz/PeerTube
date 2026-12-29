@@ -12480,6 +12480,9 @@ components:
         fileDownloadUrl:
           type: string
           description: "**PeerTube >= 6.1** If enabled by the admin, the video source file is kept on the server and can be downloaded by the owner"
+        outdated:
+          type: boolean
+          description: "Whether the kept original file is outdated (for example, because the video was edited in Video Studio after upload and the original file no longer matches the current video)"
         resolution:
           description: "**PeerTube >= 6.1**"
           allOf:
