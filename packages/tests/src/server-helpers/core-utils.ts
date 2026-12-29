@@ -82,7 +82,7 @@ describe('Time to int', function () {
     expect(timeToInt(undefined)).to.equal(0)
     expect(timeToInt('')).to.equal(0)
 
-    expect(timeToInt('1h02')).to.equal(3602)
+    expect(timeToInt('1h02')).to.equal(3720)
 
     expect(timeToInt('1:02')).to.equal(62)
     expect(timeToInt('01:2')).to.equal(62)
@@ -357,6 +357,13 @@ describe('Extract chapters', function () {
       { timecode: 90, title: 'chapter 1' },
       { timecode: 95, title: 'chapter 2' },
       { timecode: 100, title: 'chapter 4' }
+    ])
+  })
+
+  it('Should read a number without a unit after the hours as minutes', function () {
+    expect(parseChapters('00:00 Intro\n1h30 Topic', 100)).to.deep.equal([
+      { timecode: 0, title: 'Intro' },
+      { timecode: 5400, title: 'Topic' }
     ])
   })
 

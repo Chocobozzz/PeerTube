@@ -52,15 +52,19 @@ export function timeToInt (time: number | string) {
   if (typeof time === 'number') return Math.floor(time)
 
   // Try with 00h00m00s format first
-  const reg = new RegExp(`^((?<hours>\\d+)h)?((?<minutes>\\d+)m)?((?<seconds>\\d+)s?)?$`)
+  const reg = new RegExp(`^((?<hours>\\d+)h)?((?<minutes>\\d+)m)?((?<seconds>\\d+)s|(?<unknownUnit>\\d+))?$`)
   const matches = time.match(reg)
 
   if (matches) {
     const hours = parseInt(matches.groups['hours'] || '0', 10)
     const minutes = parseInt(matches.groups['minutes'] || '0', 10)
     const seconds = parseInt(matches.groups['seconds'] || '0', 10)
+    const unknownUnit = parseInt(matches.groups['unknownUnit'] || '0', 10)
 
-    return hours * 3600 + minutes * 60 + seconds
+    // Right after the hours, a number without a unit is minutes (1h30), otherwise it is seconds (1h30m15, 1m30, 90)
+    const unknownUnitMultiplier = matches.groups['hours'] && !matches.groups['minutes'] ? 60 : 1
+
+    return hours * 3600 + minutes * 60 + seconds + unknownUnit * unknownUnitMultiplier
   }
 
   // ':' format fallback
