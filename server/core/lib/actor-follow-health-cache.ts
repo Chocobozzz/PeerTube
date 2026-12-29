@@ -16,10 +16,10 @@ export class ActorFollowHealthCache {
   }
 
   async updateActorFollowsHealth (goodInboxes: string[], badInboxes: string[]) {
-    try {
-      await Redis.Instance.setLastBadInboxes(badInboxes)
+    if (goodInboxes.length === 0 && badInboxes.length === 0) return
 
-      if (goodInboxes.length === 0 && badInboxes.length === 0) return
+    try {
+      await Redis.Instance.updateLastBadInboxes({ goodInboxes, badInboxes })
 
       logger.info(
         'Updating %d good actor follows and %d bad actor follows.',

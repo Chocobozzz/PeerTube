@@ -235,13 +235,6 @@ export async function areSetMembers (key: string, values: string[]) {
   return results.map(r => r === 1)
 }
 
-export async function replaceSet (key: string, values: string[]) {
-  const multi = client.multi().del(prefix + key)
-  if (values.length !== 0) multi.sadd(prefix + key, ...values)
-
-  throwIfMultiFailed(await multi.exec())
-}
-
 // Read and delete in one atomic command
 export async function popSetMembers (key: string) {
   const results = await client.multi()
@@ -256,6 +249,10 @@ export async function popSetMembers (key: string) {
 
 export function deleteFromSet (key: string, value: string) {
   return client.srem(prefix + key, value)
+}
+
+export function deleteValuesFromSet (key: string, values: string[]) {
+  return client.srem(prefix + key, ...values)
 }
 
 export function deleteKey (key: string) {

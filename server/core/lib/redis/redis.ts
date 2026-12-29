@@ -459,8 +459,8 @@ export class Redis {
     return actorFollowHealth.popActorFollowHealth(kind)
   }
 
-  setLastBadInboxes (inboxes: string[]) {
-    return actorFollowHealth.setLastBadInboxes(inboxes)
+  updateLastBadInboxes (options: { goodInboxes: string[], badInboxes: string[] }) {
+    return actorFollowHealth.updateLastBadInboxes(options)
   }
 
   areLastBadInboxes (inboxes: string[]) {

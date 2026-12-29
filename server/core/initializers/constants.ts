@@ -471,6 +471,13 @@ export const AP_CLEANER = {
   PERIOD: parseDurationToMs('1 week') // /!\ Has to be sync with REPEAT_JOBS
 }
 
+export const HTTP_AGENT = {
+  // Must be below the keepalive timeout of our nginx template (10 seconds), because nginx doesn't announce it to clients
+  // Node.js already uses a lower value if the remote server announces a shorter timeout
+  FREE_SOCKET_TIMEOUT: 9000, // 9 seconds
+  MAX_FREE_SOCKETS_PER_HOST: 5
+}
+
 export const REQUEST_TIMEOUTS = {
   DEFAULT: 7000, // 7 seconds
   FILE: 30000, // 30 seconds

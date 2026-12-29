@@ -17,10 +17,10 @@ import got, {
   Response
 } from 'got'
 import http from 'http'
-import https from 'https'
 import { HttpProxyAgent, HttpsProxyAgent } from '../helpers/hpagent.js'
-import { ACTIVITY_PUB, BINARY_CONTENT_TYPES, PEERTUBE_VERSION, REQUEST_TIMEOUTS, WEBSERVER } from '../initializers/constants.js'
+import { ACTIVITY_PUB, BINARY_CONTENT_TYPES, HTTP_AGENT, PEERTUBE_VERSION, REQUEST_TIMEOUTS, WEBSERVER } from '../initializers/constants.js'
 import { buildUnicastOnlyLookup, getIPFromURLHostname, isResolvingToUnicastOnly, isUnicastIP } from './dns.js'
+import { LeakFreeHttpsAgent } from './https-agent.js'
 import { createLogger } from './logger.js'
 import { getProxy, isProxyEnabled } from './proxy.js'
 
@@ -67,6 +67,9 @@ export type PeerTubeRequestOptions = {
   // Support AbortSignal for request cancellation (e.g., on job timeout)
   signal?: AbortSignal
 } & Pick<OptionsInit, 'headers' | 'json' | 'method' | 'searchParams'>
+
+// Can be shared with an instance that is not protected against SSRF: sockets are not reused so there is always a DNS lookup
+const { agent: agentWithoutKeepAlive } = getProxyAgent({ keepAlive: false })
 
 const unsafeSSRFGot = got.extend({
   ...getProxyAgent(),
@@ -158,6 +161,9 @@ const unsafeSSRFGot = got.extend({
     beforeRetry: [
       (error: RequestError, retryCount: number) => {
         logger.debug('Retrying request to %s.', error.request.requestUrl, { retryCount, error: buildRequestError(error) })
+
+        // Other idle sockets of the agent may also have been closed by the remote server
+        if (error.request.reusedSocket) error.options.agent = agentWithoutKeepAlive
       }
     ]
   }
@@ -168,6 +174,10 @@ export const peertubeGot: Got = CONFIG.FEDERATION.PREVENT_SSRF
   : unsafeSSRFGot
 
 export function buildSSRFSafeGot (gotInstance: Got, dnsCache = new CacheableLookup()) {
+  // Agents keep sockets alive and a reused socket doesn't trigger a DNS lookup
+  // So never share agents with an instance that is not protected against SSRF
+  const { agent } = getProxyAgent()
+
   // Node doesn't call the DNS lookup for IP hostnames, they must be checked before the request
   const checkHost = async (options: NormalizedOptions) => {
     const hostname = buildUrl(options.url).hostname
@@ -186,6 +196,8 @@ export function buildSSRFSafeGot (gotInstance: Got, dnsCache = new CacheableLook
   }
 
   return gotInstance.extend({
+    agent,
+
     dnsLookup: buildUnicastOnlyLookup(dnsCache.lookup.bind(dnsCache)),
 
     hooks: {
@@ -243,7 +255,7 @@ export async function doRequestAndSaveToFile (url: string, destPath: string, opt
 
   try {
     await pipelinePromise(
-      peertubeGot.stream(url, gotOptions),
+      buildRequestStream(url, gotOptions),
       outFile
     )
   } catch (err) {
@@ -257,16 +269,29 @@ export async function doRequestAndSaveToFile (url: string, destPath: string, opt
 export function generateRequestStream (url: string, options: PeerTubeRequestOptions = {}) {
   const gotOptions = buildGotOptions({ ...options, timeout: options.timeout ?? REQUEST_TIMEOUTS.DEFAULT })
 
-  return peertubeGot.stream(url, gotOptions)
+  return buildRequestStream(url, gotOptions)
 }
 
-export function getProxyAgent () {
+export function getProxyAgent (options: {
+  keepAlive?: boolean // default true
+} = {}) {
+  const { keepAlive = true } = options
+
   if (!isProxyEnabled()) {
+    const agentOptions = keepAlive
+      ? {
+        keepAlive,
+        maxFreeSockets: HTTP_AGENT.MAX_FREE_SOCKETS_PER_HOST,
+        // Destroys idle sockets, but Node.js also applies it to connecting sockets
+        // So it conflicts with the `socket` timeout of got: don't use this agent with `idleTimeout`
+        timeout: HTTP_AGENT.FREE_SOCKET_TIMEOUT
+      }
+      : { keepAlive }
+
     return {
-      // keepAlive: false is required by the SSRF protection because they are shared with unsafeSSRFGot
       agent: {
-        http: new http.Agent({ keepAlive: false }),
-        https: new https.Agent({ keepAlive: false })
+        http: new http.Agent(agentOptions),
+        https: new LeakFreeHttpsAgent(agentOptions)
       }
     }
   }
@@ -276,7 +301,7 @@ export function getProxyAgent () {
   logger.info('Using proxy %s.', redactUrlCredentials(proxy))
 
   const proxyAgentOptions = {
-    keepAlive: true,
+    keepAlive,
     keepAliveMsecs: 1000,
     maxSockets: 256,
     maxFreeSockets: 256,
@@ -326,6 +351,13 @@ export function buildRequestError (error: RequestError) {
 function getUserAgent () {
   return `PeerTube/${PEERTUBE_VERSION} (+${WEBSERVER.URL})`
 }
+
+function buildRequestStream (url: string, gotOptions: OptionsOfUnknownResponseBodyWrapped) {
+  // got doesn't retry streams, so don't take the risk of reusing an idle socket closed by the remote server
+  return peertubeGot.stream(url, { ...gotOptions, agent: agentWithoutKeepAlive })
+}
+
+const STALE_SOCKET_ERROR_CODES = new Set([ 'ECONNRESET', 'EPIPE' ])
 
 const SENSITIVE_REQUEST_HEADERS = new Set([ 'authorization', 'proxy-authorization', 'cookie' ])
 
@@ -379,7 +411,16 @@ function buildGotOptions (options: PeerTubeRequestOptions): OptionsOfUnknownResp
     followRedirect: options.followRedirect,
     signal: options.signal,
     retry: {
-      limit: options.retryLimit ?? 2
+      limit: options.retryLimit ?? 2,
+      // Ensure `calculateDelay` is always called
+      enforceRetryRules: false,
+      calculateDelay: ({ attemptCount, error, computedValue }) => {
+        // The remote server probably closed the idle socket while we were reusing it
+        // got doesn't retry POST requests by default, but we don't want to consider this server as unavailable
+        if (attemptCount === 1 && error.request?.reusedSocket && STALE_SOCKET_ERROR_CODES.has(error.code)) return 1
+
+        return computedValue
+      }
     },
     headers,
     context

@@ -11,6 +11,10 @@ import type signJsonLDObject from './workers/sign-json-ld-object.js'
 
 const logger = createLogger()
 
+// By default an idle worker blocks its event loop to wait for the next task
+// HTTP workers keep sockets alive between tasks, so they need their event loop to detect the ones closed by remote servers
+const HTTP_WORKER_ATOMICS = 'disabled'
+
 // ---------------------------------------------------------------------------
 
 let parallelHTTPBroadcastWorker: Piscina
@@ -21,6 +25,7 @@ export function parallelHTTPBroadcastFromWorker (options: Parameters<typeof http
       filename: new URL(join('workers', 'http-broadcast.js'), import.meta.url).href,
       // Keep it sync with job concurrency so the worker will accept all the requests sent by the job
       concurrentTasksPerWorker: JOB_CONCURRENCY['activitypub-http-broadcast-parallel'],
+      atomics: HTTP_WORKER_ATOMICS,
       maxThreads: 1,
       minThreads: 1,
       idleTimeout: WORKER_THREADS.IDLE_TIMEOUT
@@ -44,6 +49,7 @@ export function sequentialHTTPBroadcastFromWorker (
       filename: new URL(join('workers', 'http-broadcast.js'), import.meta.url).href,
       // Keep it sync with job concurrency so the worker will accept all the requests sent by the job
       concurrentTasksPerWorker: JOB_CONCURRENCY['activitypub-http-broadcast'],
+      atomics: HTTP_WORKER_ATOMICS,
       maxThreads: 1,
       minThreads: 1,
       idleTimeout: WORKER_THREADS.IDLE_TIMEOUT
@@ -67,6 +73,7 @@ export function httpUnicastFromWorker (
       filename: new URL(join('workers', 'http-unicast.js'), import.meta.url).href,
       // Keep it sync with job concurrency so the worker will accept all the requests sent by the parallelized jobs
       concurrentTasksPerWorker: JOB_CONCURRENCY['activitypub-http-unicast'],
+      atomics: HTTP_WORKER_ATOMICS,
       maxThreads: 1,
       minThreads: 1,
       idleTimeout: WORKER_THREADS.IDLE_TIMEOUT
