@@ -23,6 +23,7 @@ module.exports = {
     ...mainConfig,
 
     runner: 'local',
+    autoXvfb: false,
 
     maxInstances: 1,
     specFileRetries: 0,
