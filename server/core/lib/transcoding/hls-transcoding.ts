@@ -46,7 +46,7 @@ export function generateHlsPlaylistResolution (options: {
   video: MVideo
 
   videoInputPath: string
-  separatedAudioInputPath: string
+  separatedAudioInputPath?: string
 
   resolution: number
   fps: number
@@ -258,6 +258,7 @@ async function generateHlsPlaylistCommon (options: {
     fps,
 
     copyCodecs: !separatedAudioInputPath &&
+      CONFIG.TRANSCODING.PROFILE === 'default' &&
       await canCopyForHLS({ fps, resolution, path: videoInputPath, reEncodeKeepsStereo3D: doesReEncodeKeepsStereo3D() }),
 
     separatedAudio,

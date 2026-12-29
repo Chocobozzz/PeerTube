@@ -11,6 +11,7 @@ import { CONFIG } from '@server/initializers/config.js'
 import { hasMissingHLSStreams } from '@server/lib/runners/job-handlers/shared/utils.js'
 import { onTranscodingEnded } from '@server/lib/transcoding/ended-transcoding.js'
 import { generateHlsPlaylistResolution } from '@server/lib/transcoding/hls-transcoding.js'
+import { getUsableKeptOriginalSource } from '@server/lib/transcoding/transcoding-original-file.js'
 import { mergeAudioVideofile, optimizeOriginalVideofile, transcodeNewWebVideoResolution } from '@server/lib/transcoding/web-transcoding.js'
 import { removeAllWebVideoFiles } from '@server/lib/video-file.js'
 import { VideoPathManager } from '@server/lib/video-path-manager.js'
@@ -181,19 +182,24 @@ async function handleHLSJob (options: {
   try {
     video = await VideoModel.loadFull(videoArg.uuid)
 
-    const { videoFile, separatedAudioFile } = video.getMaxQualityAudioAndVideoFiles()
+    const keptOriginalSource = await getUsableKeptOriginalSource(video)
     const webVideoFile = video.getWebVideoFileResolution(payload.resolution)
 
-    const videoFileInputs = webVideoFile
-      ? [ webVideoFile ]
-      : [ videoFile, separatedAudioFile ].filter(v => !!v)
+    // When both Web Video and HLS run during the same upload/transcoding flow, reuse the freshly
+    // created Web Video file (already transcoded from the original) so HLS can remux it without
+    // decoding/encoding the original file twice.
+    const isFreshWebVideoFile = Boolean(
+      webVideoFile &&
+      payload.transcodingRequestAt &&
+      new Date(webVideoFile.createdAt).getTime() >= new Date(payload.transcodingRequestAt).getTime()
+    )
 
-    await VideoPathManager.Instance.makeAvailableVideoFiles(videoFileInputs, ([ videoPath, separatedAudioPath ]) => {
+    const runHLS = (videoInputPath: string, separatedAudioInputPath?: string) => {
       return generateHlsPlaylistResolution({
         video,
 
-        videoInputPath: videoPath,
-        separatedAudioInputPath: separatedAudioPath,
+        videoInputPath,
+        separatedAudioInputPath,
 
         inputFileMutexReleaser,
         resolution: payload.resolution,
@@ -202,7 +208,25 @@ async function handleHLSJob (options: {
         job,
         abortSignal
       })
-    })
+    }
+
+    if (keptOriginalSource && !isFreshWebVideoFile) {
+      logger.info('Using kept original file %s as HLS transcoding source for %s.', keptOriginalSource.keptOriginalFilename, video.uuid)
+
+      await VideoPathManager.Instance.makeAvailableOriginalVideoFile(keptOriginalSource, videoPath => {
+        return runHLS(videoPath)
+      })
+    } else {
+      const { videoFile, separatedAudioFile } = video.getMaxQualityAudioAndVideoFiles()
+
+      const videoFileInputs = webVideoFile
+        ? [ webVideoFile ]
+        : [ videoFile, separatedAudioFile ].filter(v => !!v)
+
+      await VideoPathManager.Instance.makeAvailableVideoFiles(videoFileInputs, ([ videoPath, separatedAudioPath ]) => {
+        return runHLS(videoPath, separatedAudioPath)
+      })
+    }
   } finally {
     inputFileMutexReleaser()
   }

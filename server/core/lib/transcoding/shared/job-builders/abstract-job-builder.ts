@@ -5,6 +5,7 @@ import { CONFIG } from '@server/initializers/config.js'
 import { DEFAULT_AUDIO_MERGE_FPS, DEFAULT_AUDIO_MERGE_RESOLUTION } from '@server/initializers/constants.js'
 import { Hooks } from '@server/lib/plugins/hooks.js'
 import { MUserId, MVideoFile, MVideoFull } from '@server/types/models/index.js'
+import { getUsableKeptOriginalSource, videoSourceGetStreamTypes } from '../../transcoding-original-file.js'
 import { buildOriginalFileResolution, computeResolutionsToTranscode } from '../../transcoding-resolutions.js'
 
 const logger = createLogger('transcoding')
@@ -140,15 +141,30 @@ export abstract class AbstractJobBuilder<P extends { transcodingPriority: Transc
     user: MUserId | null
   }) {
     const { video, transcodingType, resolutions } = options
-    const separatedAudio = CONFIG.TRANSCODING.HLS.SPLIT_AUDIO_AND_VIDEO
     const transcodingRequestAt = new Date().toISOString()
 
-    const inputStreams = video.getStreamTypes()
+    const keptOriginalSource = await getUsableKeptOriginalSource(video)
+
+    const inputStreams = keptOriginalSource
+      ? videoSourceGetStreamTypes(keptOriginalSource, video)
+      : video.getStreamTypes()
+    const separatedAudio = CONFIG.TRANSCODING.HLS.SPLIT_AUDIO_AND_VIDEO && inputStreams.includes(VideoFileStream.AUDIO)
     const maxResolution = Math.max(...resolutions)
 
-    logger.info(`Manually creating transcoding jobs for ${transcodingType}`, { resolutions, maxResolution })
+    logger.info(`Manually creating transcoding jobs for ${transcodingType}`, {
+      resolutions,
+      maxResolution,
+      useKeptOriginalFile: !!keptOriginalSource
+    })
 
-    const inputFPS = video.getMaxFPS()
+    const rawInputFPS = keptOriginalSource
+      ? (keptOriginalSource.fps || video.getMaxFPS())
+      : video.getMaxFPS()
+
+    // Guard against malformed VideoSource metadata with missing/0 FPS when video resolutions are scheduled
+    const inputFPS = rawInputFPS > 0
+      ? rawInputFPS
+      : (maxResolution > VideoResolution.H_NOVIDEO ? Math.min(DEFAULT_AUDIO_MERGE_FPS, CONFIG.TRANSCODING.FPS.MAX) : 0)
 
     const children = resolutions
       .map(resolution => {
