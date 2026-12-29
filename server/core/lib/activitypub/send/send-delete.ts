@@ -12,6 +12,7 @@ import { MActorUrl } from '../../../types/models/index.js'
 import { MCommentOwnerVideo, MVideoAccountLight, MVideoPlaylistFullSummary } from '../../../types/models/video/index.js'
 import { audiencify, getCommentAudience } from '../audience.js'
 import { getDeleteActivityPubUrl } from '../url.js'
+import { canVideoBeFederated } from '../videos/federate.js'
 import {
   broadcastToActors,
   broadcastToFollowers,
@@ -71,10 +72,24 @@ async function sendDeleteActor (byActor: ActorModel, transaction: Transaction) {
   })
 }
 
-async function sendDeleteVideoComment (comment: MCommentOwnerVideo, transaction: Transaction) {
-  logger.info('Creating job to send delete of comment %s.', comment.url)
-
+async function sendDeleteVideoCommentIfNeeded (comment: MCommentOwnerVideo, transaction: Transaction) {
   const isVideoOrigin = comment.Video.isLocal()
+
+  if (isVideoOrigin) {
+    const videoWithBlacklist = await VideoModel.loadWithBlacklist(comment.Video.id, transaction)
+
+    if (!canVideoBeFederated(videoWithBlacklist)) {
+      logger.debug(`Do not send delete of comment ${comment.url} on a video that cannot be federated`)
+      return undefined
+    }
+
+    if (comment.isLocal() && comment.heldForReview) {
+      logger.debug(`Do not send delete of comment ${comment.url} that has not been approved`)
+      return undefined
+    }
+  }
+
+  logger.info('Creating job to send delete of comment %s.', comment.url)
 
   const url = getDeleteActivityPubUrl(comment.url)
 
@@ -164,7 +179,7 @@ async function sendDeleteVideoPlaylist (videoPlaylist: MVideoPlaylistFullSummary
 export {
   sendDeleteActor,
   sendDeleteVideo,
-  sendDeleteVideoComment,
+  sendDeleteVideoCommentIfNeeded,
   sendDeleteVideoPlaylist
 }
 
