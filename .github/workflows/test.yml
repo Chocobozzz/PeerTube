@@ -72,6 +72,7 @@ jobs:
           - transcription
           - cli-plugin
           - client
+          - e2e-audio-tracks
           - types-package
           - lint
           - external-plugins
