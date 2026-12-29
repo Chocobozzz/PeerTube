@@ -119,7 +119,7 @@ export async function proxifyHLS (options: {
 
 function handleObjectStorageFailure (res: express.Response, err: Error) {
   if (err.name === 'NoSuchKey') {
-    logger.debug('Could not find key in object storage to proxify private HLS video file.', { err })
+    logger.debug('Could not find key in object storage to proxify video file.', { err })
     return res.sendStatus(HttpStatusCode.NOT_FOUND_404)
   }
 

@@ -66,15 +66,51 @@ describe('Test remote runner VOD transcoding from kept original file', function 
 
     const fixtureBuffer = await readFile(buildAbsoluteFixturePath('video_short.mp4'))
 
+    // 1. Split-audio HLS: verify 0p parent audio job points to /original-file
+    await server.videos.runTranscoding({ videoId: videoUUID, transcodingType: 'hls', forceTranscoding: true })
+
+    const { availableJobs: splitHlsAvailable } = await server.runnerJobs.requestVOD({ runnerToken })
+    const splitHlsAudioJob = splitHlsAvailable.find(j => j.type === 'vod-hls-transcoding')
+    expect(splitHlsAudioJob).to.exist
+
+    const { job: hlsAudioJob } = await server.runnerJobs.accept<RunnerJobVODHLSTranscodingPayload>({
+      runnerToken,
+      jobUUID: splitHlsAudioJob.uuid
+    })
+    expect(hlsAudioJob.payload.output.resolution).to.equal(0)
+    expect(hlsAudioJob.payload.input.videoFileUrl).to.match(new RegExp(`/files/videos/${videoUUID}/original-file$`))
+    expect(hlsAudioJob.payload.input.separatedAudioFileUrl).to.deep.equal([])
+
+    const hlsAudioDownload = await makePostBodyRequest({
+      url: server.url,
+      path: new URL(hlsAudioJob.payload.input.videoFileUrl).pathname,
+      fields: { runnerToken, jobToken: hlsAudioJob.jobToken },
+      expectedStatus: HttpStatusCode.OK_200
+    })
+    expect(Buffer.isBuffer(hlsAudioDownload.body) && hlsAudioDownload.body.equals(fixtureBuffer)).to.be.true
+
+    await server.runnerJobs.cancelAllJobs()
+
+    // 2. Non-split HLS: verify all video resolution jobs (360p, 480p, 720p) are scheduled and point to /original-file
+    await server.config.updateExistingConfig({
+      newConfig: {
+        transcoding: {
+          hls: { splitAudioAndVideo: false }
+        }
+      }
+    })
+
     await server.videos.runTranscoding({ videoId: videoUUID, transcodingType: 'hls', forceTranscoding: true })
 
     const { availableJobs: hlsAvailable } = await server.runnerJobs.requestVOD({ runnerToken })
-    const hlsJobSummary = hlsAvailable.find(j => j.type === 'vod-hls-transcoding')
-    expect(hlsJobSummary).to.exist
+    const hlsJobs = hlsAvailable.filter(j => j.type === 'vod-hls-transcoding')
+    expect(hlsJobs.map(j => (j.payload as RunnerJobVODHLSTranscodingPayload).output.resolution).sort((a, b) => a - b))
+      .to.deep.equal([ 360, 480, 720 ])
 
+    const hls720Summary = hlsJobs.find(j => (j.payload as RunnerJobVODHLSTranscodingPayload).output.resolution === 720)
     const { job: hlsJob } = await server.runnerJobs.accept<RunnerJobVODHLSTranscodingPayload>({
       runnerToken,
-      jobUUID: hlsJobSummary.uuid
+      jobUUID: hls720Summary.uuid
     })
     expect(hlsJob.payload.input.videoFileUrl).to.match(new RegExp(`/files/videos/${videoUUID}/original-file$`))
     expect(hlsJob.payload.input.separatedAudioFileUrl).to.deep.equal([])
@@ -89,6 +125,7 @@ describe('Test remote runner VOD transcoding from kept original file', function 
 
     await server.runnerJobs.cancelAllJobs()
 
+    // 3. Web Video: verify all video resolutions (360p, 480p, 720p) point to /original-file + mid-queue delete -> 404
     await server.videos.runTranscoding({ videoId: videoUUID, transcodingType: 'web-video', forceTranscoding: true })
 
     const { availableJobs: webAvailable } = await server.runnerJobs.requestVOD({ runnerToken })
