@@ -24,3 +24,21 @@ export async function getUsableKeptOriginalSource (video: MVideoWithFile): Promi
 
   return videoSource
 }
+
+export async function resolveTranscodingOriginalSource (options: {
+  video: MVideoWithFile
+  requireKeptOriginal?: boolean
+}): Promise<MVideoSource | null> {
+  const { video, requireKeptOriginal } = options
+
+  if (requireKeptOriginal) {
+    const videoSource = await VideoSourceModel.loadLatest(video.id)
+    if (!isKeptOriginalSourceUsableForVideo(videoSource, video)) {
+      throw new Error(`Kept original video file of ${video.uuid} is no longer available for transcoding`)
+    }
+
+    return videoSource
+  }
+
+  return getUsableKeptOriginalSource(video)
+}

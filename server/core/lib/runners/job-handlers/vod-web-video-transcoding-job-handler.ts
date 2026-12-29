@@ -12,6 +12,7 @@ import { getUsableKeptOriginalSource } from '@server/lib/transcoding/transcoding
 import { VideoJobInfoModel } from '@server/models/video/video-job-info.js'
 import { MVideoWithFile } from '@server/types/models/index.js'
 import { MRunnerJob } from '@server/types/models/runners/index.js'
+import { MVideoSource } from '@server/types/models/video/video-source.js'
 import { generateRunnerTranscodingInputFileUrl } from '../runner-urls.js'
 import { AbstractVODTranscodingJobHandler } from './abstract-vod-transcoding-job-handler.js'
 import { loadRunnerVideo, onVODWebVideoOrAudioMergeTranscodingJob } from './shared/utils.js'
@@ -25,6 +26,7 @@ type CreateOptions = {
   priority: number
   deleteInputFileId: number | null
   canMoveVideoState: boolean
+  keptOriginalSource?: MVideoSource | null
   dependsOnRunnerJob?: MRunnerJob
 }
 
@@ -40,7 +42,9 @@ export class VODWebVideoTranscodingJobHandler
     return logger.withContext([ jobUUID, video.uuid ], async () => {
       const keptOriginalSource = options.deleteInputFileId
         ? null
-        : await getUsableKeptOriginalSource(video)
+        : (options.keptOriginalSource !== undefined
+          ? options.keptOriginalSource
+          : await getUsableKeptOriginalSource(video))
       const { separatedAudioFile } = keptOriginalSource
         ? { separatedAudioFile: undefined }
         : video.getMaxQualityAudioAndVideoFiles()

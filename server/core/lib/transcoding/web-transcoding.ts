@@ -25,7 +25,7 @@ import { buildNewFile, moveAndSaveNewOriginalFileIfNeeded, storeNewWebVideoFile 
 import { addLocalOrRemoteStoryboardJobIfNeeded } from '../video-jobs.js'
 import { VideoPathManager } from '../video-path-manager.js'
 import { buildFFmpegVOD } from './shared/index.js'
-import { getUsableKeptOriginalSource } from './transcoding-original-file.js'
+import { resolveTranscodingOriginalSource } from './transcoding-original-file.js'
 import { canDoQuickTranscode } from './transcoding-quick-transcode.js'
 import { buildOriginalFileResolution } from './transcoding-resolutions.js'
 
@@ -98,10 +98,11 @@ export async function transcodeNewWebVideoResolution (options: {
   video: MVideoFull
   resolution: number
   fps: number
+  useKeptOriginalFile?: boolean
   job: Job
   abortSignal: AbortSignal
 }) {
-  const { video: videoArg, resolution, fps, job, abortSignal } = options
+  const { video: videoArg, resolution, fps, useKeptOriginalFile, job, abortSignal } = options
 
   const transcodeDirectory = CONFIG.STORAGE.TMP_DIR
   const newExtname = '.mp4'
@@ -110,7 +111,10 @@ export async function transcodeNewWebVideoResolution (options: {
 
   try {
     const video = await VideoModel.loadFull(videoArg.uuid)
-    const keptOriginalSource = await getUsableKeptOriginalSource(video)
+    const keptOriginalSource = await resolveTranscodingOriginalSource({
+      video,
+      requireKeptOriginal: useKeptOriginalFile
+    })
 
     const transcodeFromInput = async ({ videoPath, separatedAudioPath }: { videoPath: string, separatedAudioPath?: string }) => {
       const filename = generateWebVideoFilename(resolution, newExtname)
@@ -141,7 +145,11 @@ export async function transcodeNewWebVideoResolution (options: {
     }
 
     if (keptOriginalSource) {
-      logger.info('Using kept original file %s as Web Video transcoding source for %s.', keptOriginalSource.keptOriginalFilename, video.uuid)
+      logger.info(
+        'Using kept original file %s as Web Video transcoding source for %s.',
+        keptOriginalSource.keptOriginalFilename,
+        video.uuid
+      )
     }
 
     const result = keptOriginalSource

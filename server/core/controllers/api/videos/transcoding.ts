@@ -110,6 +110,7 @@ async function createTranscodingWithLock (req: express.Request, res: express.Res
     video,
     resolutions,
     transcodingType: body.transcodingType,
+    keptOriginalSource,
     user: null // Don't specify priority since these transcoding jobs are fired by the admin
   })
 

@@ -11,7 +11,7 @@ import { CONFIG } from '@server/initializers/config.js'
 import { hasMissingHLSStreams } from '@server/lib/runners/job-handlers/shared/utils.js'
 import { onTranscodingEnded } from '@server/lib/transcoding/ended-transcoding.js'
 import { generateHlsPlaylistResolution } from '@server/lib/transcoding/hls-transcoding.js'
-import { getUsableKeptOriginalSource } from '@server/lib/transcoding/transcoding-original-file.js'
+import { resolveTranscodingOriginalSource } from '@server/lib/transcoding/transcoding-original-file.js'
 import { mergeAudioVideofile, optimizeOriginalVideofile, transcodeNewWebVideoResolution } from '@server/lib/transcoding/web-transcoding.js'
 import { removeAllWebVideoFiles } from '@server/lib/video-file.js'
 import { VideoPathManager } from '@server/lib/video-path-manager.js'
@@ -151,7 +151,14 @@ async function handleNewWebVideoResolutionJob (options: {
 
   logger.info('Handling Web Video transcoding job for %s.', video.uuid, { payload })
 
-  await transcodeNewWebVideoResolution({ video, resolution: payload.resolution, fps: payload.fps, job, abortSignal })
+  await transcodeNewWebVideoResolution({
+    video,
+    resolution: payload.resolution,
+    fps: payload.fps,
+    useKeptOriginalFile: payload.useKeptOriginalFile,
+    job,
+    abortSignal
+  })
 
   logger.info('Web Video transcoding job for %s ended.', video.uuid, { payload })
 
@@ -182,7 +189,6 @@ async function handleHLSJob (options: {
   try {
     video = await VideoModel.loadFull(videoArg.uuid)
 
-    const keptOriginalSource = await getUsableKeptOriginalSource(video)
     const webVideoFile = video.getWebVideoFileResolution(payload.resolution)
 
     // When both Web Video and HLS run during the same upload/transcoding flow, reuse the freshly
@@ -194,7 +200,14 @@ async function handleHLSJob (options: {
       new Date(webVideoFile.createdAt).getTime() >= new Date(payload.transcodingRequestAt).getTime()
     )
 
-    const runHLS = (videoInputPath: string, separatedAudioInputPath?: string) => {
+    const keptOriginalSource = isFreshWebVideoFile
+      ? null
+      : await resolveTranscodingOriginalSource({
+        video,
+        requireKeptOriginal: payload.useKeptOriginalFile
+      })
+
+    const runHLS = (videoInputPath: string, separatedAudioInputPath?: string, isOriginalFile = false) => {
       return generateHlsPlaylistResolution({
         video,
 
@@ -205,16 +218,21 @@ async function handleHLSJob (options: {
         resolution: payload.resolution,
         fps: payload.fps,
         separatedAudio: payload.separatedAudio,
+        isOriginalFile,
         job,
         abortSignal
       })
     }
 
-    if (keptOriginalSource && !isFreshWebVideoFile) {
-      logger.info('Using kept original file %s as HLS transcoding source for %s.', keptOriginalSource.keptOriginalFilename, video.uuid)
+    if (keptOriginalSource) {
+      logger.info(
+        'Using kept original file %s as HLS transcoding source for %s.',
+        keptOriginalSource.keptOriginalFilename,
+        video.uuid
+      )
 
       await VideoPathManager.Instance.makeAvailableOriginalVideoFile(keptOriginalSource, videoPath => {
-        return runHLS(videoPath)
+        return runHLS(videoPath, undefined, true)
       })
     } else {
       const { videoFile, separatedAudioFile } = video.getMaxQualityAudioAndVideoFiles()

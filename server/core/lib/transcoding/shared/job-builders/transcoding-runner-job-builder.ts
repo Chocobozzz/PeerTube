@@ -7,6 +7,7 @@ import {
 } from '@server/lib/runners/job-handlers/index.js'
 import { MUserId, MVideo, MVideoFile, MVideoFull } from '@server/types/models/index.js'
 import { MRunnerJob } from '@server/types/models/runners/runner-job.js'
+import { MVideoSource } from '@server/types/models/video/video-source.js'
 import { getTranscodingJobPriority } from '../../transcoding-priority.js'
 import { AbstractJobBuilder, TranscodingPriorityType } from './abstract-job-builder.js'
 
@@ -100,6 +101,7 @@ export class TranscodingRunnerJobBuilder extends AbstractJobBuilder<FullPayload>
     canMoveVideoState: boolean
     inputStreams: VideoFileStreamType[]
     transcodingRequestAt: string
+    keptOriginalSource?: MVideoSource | null
 
     deleteWebVideoFiles?: boolean // default false
   }): FullPayload {
@@ -116,7 +118,8 @@ export class TranscodingRunnerJobBuilder extends AbstractJobBuilder<FullPayload>
           'separatedAudio',
           'canMoveVideoState',
           'transcodingRequestAt',
-          'inputStreams'
+          'inputStreams',
+          'keptOriginalSource'
         ]),
 
         deleteWebVideoFiles
@@ -131,6 +134,8 @@ export class TranscodingRunnerJobBuilder extends AbstractJobBuilder<FullPayload>
     resolution: number
     fps: number
 
+    keptOriginalSource?: MVideoSource | null
+
     transcodingPriority: TranscodingPriorityType
     canMoveVideoState: boolean
   }): FullPayload {
@@ -144,7 +149,7 @@ export class TranscodingRunnerJobBuilder extends AbstractJobBuilder<FullPayload>
           'fps',
           'canMoveVideoState',
           'transcodingPriority',
-          'canMoveVideoState'
+          'keptOriginalSource'
         ]),
 
         deleteInputFileId: null

@@ -52,6 +52,7 @@ export function generateHlsPlaylistResolution (options: {
   fps: number
   inputFileMutexReleaser: MutexInterface.Releaser
   separatedAudio: boolean
+  isOriginalFile?: boolean
 
   job: Job
   abortSignal: AbortSignal
@@ -66,6 +67,7 @@ export function generateHlsPlaylistResolution (options: {
       'resolution',
       'fps',
       'separatedAudio',
+      'isOriginalFile',
       'inputFileMutexReleaser',
       'job',
       'abortSignal'
@@ -214,6 +216,7 @@ async function generateHlsPlaylistCommon (options: {
   preventInputFileLocking?: boolean
 
   separatedAudio?: boolean
+  isOriginalFile?: boolean
 
   isAAC?: boolean
 
@@ -228,6 +231,7 @@ async function generateHlsPlaylistCommon (options: {
     resolution,
     fps,
     separatedAudio,
+    isOriginalFile = false,
     isAAC,
     job,
     inputFileMutexReleaser,
@@ -258,7 +262,7 @@ async function generateHlsPlaylistCommon (options: {
     fps,
 
     copyCodecs: !separatedAudioInputPath &&
-      CONFIG.TRANSCODING.PROFILE === 'default' &&
+      (!isOriginalFile || CONFIG.TRANSCODING.PROFILE === 'default') &&
       await canCopyForHLS({ fps, resolution, path: videoInputPath, reEncodeKeepsStereo3D: doesReEncodeKeepsStereo3D() }),
 
     separatedAudio,
