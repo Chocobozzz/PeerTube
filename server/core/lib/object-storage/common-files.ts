@@ -174,11 +174,17 @@ export function makeCommonFileAvailable<T> (type: CommonObjectStorageType, filen
   })
 }
 
-export function makeCommonFileAvailableIn (type: CommonObjectStorageType, filename: string, destination: string) {
+export function makeCommonFileAvailableIn (
+  type: CommonObjectStorageType,
+  filename: string,
+  destination: string,
+  options: { signal?: AbortSignal } = {}
+) {
   return makeAvailable({
     key: generateCommonFileObjectStorageKey(type, filename),
     destination,
-    bucketInfo: getObjectStorageFileConfig(type)
+    bucketInfo: getObjectStorageFileConfig(type),
+    signal: options.signal
   })
 }
 

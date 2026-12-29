@@ -64,6 +64,12 @@ export class VideoDownload {
       const bytesPerIpPerSecond = options?.bytesPerIpPerSecond
       const ip = options?.ip
 
+      // The client may have aborted the download before we were called: the 'close' event has already been emitted
+      if (output.destroyed) {
+        logger.info(`Client already aborted download of video ${this.video.url}`)
+        return
+      }
+
       let rejectOnStreamError: (err: Error) => void
       const streamErrorPromise = new Promise<never>((_, rej) => {
         rejectOnStreamError = rej
@@ -308,11 +314,11 @@ export class VideoDownload {
     if (videoFile.hasAudio() && !videoFile.hasVideo()) {
       const destination = VideoPathManager.Instance.buildTMPDestination(videoFile.filename)
 
-      if (videoFile.isHLS()) {
-        await makeHLSFileAvailable(this.video, videoFile.filename, destination)
-      } else {
-        await makeWebVideoFileAvailable(videoFile.filename, destination)
-      }
+      await this.fetchFromObjectStorage(destination, signal => {
+        return videoFile.isHLS()
+          ? makeHLSFileAvailable(this.video, videoFile.filename, destination, { signal })
+          : makeWebVideoFileAvailable(videoFile.filename, destination, { signal })
+      })
 
       return { input: destination, isTmpDestination: true as const }
     }
@@ -346,7 +352,10 @@ export class VideoDownload {
 
       if (thumbnail.storage === FileStorage.OBJECT_STORAGE) {
         const destination = VideoPathManager.Instance.buildTMPDestination(thumbnail.filename)
-        await makeCommonFileAvailableIn('thumbnails', thumbnail.filename, destination)
+
+        await this.fetchFromObjectStorage(destination, signal => {
+          return makeCommonFileAvailableIn('thumbnails', thumbnail.filename, destination, { signal })
+        })
 
         return { coverPath: destination, isTmpDestination: true }
       }
@@ -363,6 +372,17 @@ export class VideoDownload {
     }
 
     return { coverPath: undefined }
+  }
+
+  private async fetchFromObjectStorage (destination: string, download: (signal: AbortSignal) => Promise<unknown>) {
+    try {
+      await download(this.abortController.signal)
+    } catch (err) {
+      await remove(destination)
+        .catch(err => logger.error('Cannot remove partial tmp destination', { err, destination }))
+
+      throw err
+    }
   }
 
   // ---------------------------------------------------------------------------

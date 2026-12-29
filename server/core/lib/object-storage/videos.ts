@@ -196,7 +196,12 @@ export function removeCaptionObjectStorage (videoCaption: MVideoCaption) {
 
 // ---------------------------------------------------------------------------
 
-export async function makeHLSFileAvailable (video: MVideoUUID, filename: string, destination: string) {
+export async function makeHLSFileAvailable (
+  video: MVideoUUID,
+  filename: string,
+  destination: string,
+  options: { signal?: AbortSignal } = {}
+) {
   const key = generateHLSObjectStorageKey(video, filename)
 
   logger.info('Fetching HLS file %s from object storage to %s.', key, destination)
@@ -204,7 +209,8 @@ export async function makeHLSFileAvailable (video: MVideoUUID, filename: string,
   await makeAvailable({
     key,
     destination,
-    bucketInfo: CONFIG.OBJECT_STORAGE.STREAMING_PLAYLISTS
+    bucketInfo: CONFIG.OBJECT_STORAGE.STREAMING_PLAYLISTS,
+    signal: options.signal
   })
 
   logger.debug('Fetched HLS file %s from object storage to %s.', key, destination)
@@ -214,8 +220,8 @@ export async function makeHLSFileAvailable (video: MVideoUUID, filename: string,
 
 // The 3 functions below return `destination`: some callers (e.g. VideoPathManager's MakeAvailableCreateMethod) rely on it
 
-export async function makeWebVideoFileAvailable (filename: string, destination: string) {
-  await makeCommonFileAvailableIn('web_videos', filename, destination)
+export async function makeWebVideoFileAvailable (filename: string, destination: string, options: { signal?: AbortSignal } = {}) {
+  await makeCommonFileAvailableIn('web_videos', filename, destination, options)
 
   return destination
 }
