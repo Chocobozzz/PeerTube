@@ -16,6 +16,7 @@ import { VideoPathManager } from '@server/lib/video-path-manager.js'
 import { buildNextVideoState } from '@server/lib/video-state.js'
 import { openapiOperationDoc } from '@server/middlewares/doc.js'
 import { VideoChannelActivityModel } from '@server/models/video/video-channel-activity.js'
+import { VideoSourceModel } from '@server/models/video/video-source.js'
 import { VideoModel } from '@server/models/video/video.js'
 import { MStreamingPlaylistFiles, MVideo, MVideoFile, MVideoFileInfoHash, MVideoFull } from '@server/types/models/index.js'
 import express from 'express'
@@ -74,15 +75,15 @@ async function deleteVideoLatestSourceFile (req: express.Request, res: express.R
   const videoFileMutexReleaser = await VideoPathManager.Instance.lockFiles(video.uuid)
 
   try {
-    await videoSource.reload()
-    if (!videoSource.keptOriginalFilename) return res.sendStatus(HttpStatusCode.NO_CONTENT_204)
+    const currentSource = await VideoSourceModel.findByPk(videoSource.id)
+    if (!currentSource?.keptOriginalFilename) return res.sendStatus(HttpStatusCode.NO_CONTENT_204)
 
-    await video.removeOriginalFile(videoSource)
+    await video.removeOriginalFile(currentSource)
 
-    videoSource.keptOriginalFilename = null
-    videoSource.storage = null
+    currentSource.keptOriginalFilename = null
+    currentSource.storage = null
 
-    await videoSource.save()
+    await currentSource.save()
   } finally {
     videoFileMutexReleaser()
   }
