@@ -4,13 +4,21 @@ import {
   HttpStatusCode,
   RunnerJobState,
   RunnerJobVideoStudioTranscodingPrivatePayload,
+  RunnerJobVODHLSTranscodingPayload,
+  RunnerJobVODHLSTranscodingPrivatePayload,
+  RunnerJobVODWebVideoTranscodingPayload,
+  RunnerJobVODWebVideoTranscodingPrivatePayload,
   VideoFileStream
 } from '@peertube/peertube-models'
 import { pipelineToResponse } from '@server/helpers/express-utils.js'
 import { createLogger } from '@server/helpers/logger.js'
 import { buildLocalCommonFileReadStream } from '@server/lib/object-storage/common-files.js'
-import { proxifyHLS, proxifyWebVideoFile } from '@server/lib/object-storage/index.js'
+import { proxifyHLS, proxifyOriginalVideoFile, proxifyWebVideoFile } from '@server/lib/object-storage/index.js'
 import { getStagingObjectReadStream } from '@server/lib/object-storage/staging.js'
+import {
+  getUsableKeptOriginalSource,
+  isKeptOriginalSourceUsableForVideo
+} from '@server/lib/transcoding/transcoding-original-file.js'
 import { VideoPathManager } from '@server/lib/video-path-manager.js'
 import { getStudioTaskFilePath } from '@server/lib/video-studio.js'
 import { apiRateLimiter, asyncMiddleware } from '@server/middlewares/index.js'
@@ -19,13 +27,24 @@ import {
   runnerJobGetVideoStudioTaskFileValidator,
   runnerJobGetVideoTranscodingFileValidator
 } from '@server/middlewares/validators/runners/job-files.js'
+import { VideoSourceModel } from '@server/models/video/video-source.js'
+import { MRunnerJob } from '@server/types/models/runners/index.js'
 import { MVideoFileStreamingPlaylistVideo, MVideoFileVideo, MVideoFull } from '@server/types/models/index.js'
+import { MVideoSource } from '@server/types/models/video/video-source.js'
 import express from 'express'
 import { basename, extname } from 'path'
 
 const logger = createLogger('api', 'runner')
 
 const runnerJobFilesRouter = express.Router()
+
+runnerJobFilesRouter.post(
+  '/jobs/:jobUUID/files/videos/:videoId/original-file',
+  apiRateLimiter,
+  asyncMiddleware(jobOfRunnerGetValidatorFactory([ RunnerJobState.PROCESSING ])),
+  asyncMiddleware(runnerJobGetVideoTranscodingFileValidator),
+  asyncMiddleware(getOriginalVideoFile)
+)
 
 runnerJobFilesRouter.post(
   '/jobs/:jobUUID/files/videos/:videoId/max-quality/audio',
@@ -69,12 +88,48 @@ export {
 
 // ---------------------------------------------------------------------------
 
+async function getOriginalVideoFile (req: express.Request, res: express.Response) {
+  const runnerJob = res.locals.runnerJob
+  const runner = runnerJob.Runner
+  const video = res.locals.videoFull
+
+  return logger.withContext([ runner.name, runnerJob.id, runnerJob.type ], async () => {
+    if (!isRunnerJobAuthorizedForOriginalFile(runnerJob, video)) {
+      return res.fail({
+        status: HttpStatusCode.FORBIDDEN_403,
+        message: 'This runner job is not allowed to download the original video file'
+      })
+    }
+
+    logger.info('Get kept original file of video %s of job %s for runner %s', video.uuid, runnerJob.uuid, runner.name)
+
+    const videoSource = await VideoSourceModel.loadLatest(video.id)
+    if (!isKeptOriginalSourceUsableForVideo(videoSource, video)) {
+      return res.fail({
+        status: HttpStatusCode.NOT_FOUND_404,
+        message: 'Original video file not found'
+      })
+    }
+
+    return serveOriginalVideoFile({ videoSource, req, res })
+  })
+}
+
 async function getMaxQualityAudioFile (req: express.Request, res: express.Response) {
   const runnerJob = res.locals.runnerJob
   const runner = runnerJob.Runner
   const video = res.locals.videoFull
 
-  return logger.withContext([ runner.name, runnerJob.id, runnerJob.type ], () => {
+  return logger.withContext([ runner.name, runnerJob.id, runnerJob.type ], async () => {
+    if (shouldUseKeptOriginalForMaxQualityRunnerJob(runnerJob)) {
+      const videoSource = await getUsableKeptOriginalSource(video)
+      if (videoSource) {
+        logger.info('Serving kept original file for VOD audio runner job %s of video %s to runner %s', runnerJob.uuid, video.uuid, runner.name)
+
+        return serveOriginalVideoFile({ videoSource, req, res })
+      }
+    }
+
     logger.info('Get max quality separated audio file of video %s of job %s for runner %s', video.uuid, runnerJob.uuid, runner.name)
 
     const file = video.getMaxQualityFile(VideoFileStream.AUDIO) || video.getMaxQualityFile(VideoFileStream.VIDEO)
@@ -88,13 +143,101 @@ async function getMaxQualityVideoFile (req: express.Request, res: express.Respon
   const runner = runnerJob.Runner
   const video = res.locals.videoFull
 
-  return logger.withContext([ runner.name, runnerJob.id, runnerJob.type ], () => {
+  return logger.withContext([ runner.name, runnerJob.id, runnerJob.type ], async () => {
+    if (shouldUseKeptOriginalForMaxQualityRunnerJob(runnerJob)) {
+      const freshWebVideoFile = getFreshWebVideoFileForRunnerHLSJob(runnerJob, video)
+      if (freshWebVideoFile) {
+        logger.info('Serving freshly transcoded Web Video file for HLS runner job %s of video %s to runner %s', runnerJob.uuid, video.uuid, runner.name)
+
+        return serveVideoFile({ video, file: freshWebVideoFile, req, res })
+      }
+
+      const videoSource = await getUsableKeptOriginalSource(video)
+      if (videoSource) {
+        logger.info('Serving kept original file for VOD runner job %s of video %s to runner %s', runnerJob.uuid, video.uuid, runner.name)
+
+        return serveOriginalVideoFile({ videoSource, req, res })
+      }
+    }
+
     logger.info('Get max quality file of video %s of job %s for runner %s', video.uuid, runnerJob.uuid, runner.name)
 
     const file = video.getMaxQualityFile(VideoFileStream.VIDEO) || video.getMaxQualityFile(VideoFileStream.AUDIO)
 
     return serveVideoFile({ video, file, req, res })
   })
+}
+
+function isRunnerJobAuthorizedForOriginalFile (runnerJob: MRunnerJob, video: MVideoFull): boolean {
+  if (!shouldUseKeptOriginalForRunnerJob(runnerJob)) return false
+
+  const payload = runnerJob.payload as RunnerJobVODHLSTranscodingPayload | RunnerJobVODWebVideoTranscodingPayload
+  const videoFileUrl = payload?.input?.videoFileUrl
+  if (!videoFileUrl) return false
+
+  try {
+    const expectedPath = `/api/v1/runners/jobs/${runnerJob.uuid}/files/videos/${video.uuid}/original-file`
+    return new URL(videoFileUrl).pathname === expectedPath
+  } catch {
+    return false
+  }
+}
+
+function shouldUseKeptOriginalForRunnerJob (runnerJob: MRunnerJob): boolean {
+  if (runnerJob.type === 'vod-hls-transcoding') return true
+
+  if (runnerJob.type === 'vod-web-video-transcoding') {
+    const privatePayload = runnerJob.privatePayload as RunnerJobVODWebVideoTranscodingPrivatePayload
+    return !privatePayload.deleteInputFileId
+  }
+
+  return false
+}
+
+function shouldUseKeptOriginalForMaxQualityRunnerJob (runnerJob: MRunnerJob): boolean {
+  if (!shouldUseKeptOriginalForRunnerJob(runnerJob)) return false
+
+  // Avoid serving the kept original twice if a queued split-audio job was created before the setting was enabled
+  const payload = runnerJob.payload as RunnerJobVODHLSTranscodingPayload | RunnerJobVODWebVideoTranscodingPayload
+  if (payload?.input?.separatedAudioFileUrl?.length) return false
+
+  return true
+}
+
+function getFreshWebVideoFileForRunnerHLSJob (runnerJob: MRunnerJob, video: MVideoFull): MVideoFileVideo | undefined {
+  if (runnerJob.type !== 'vod-hls-transcoding') return undefined
+
+  const payload = runnerJob.payload as RunnerJobVODHLSTranscodingPayload
+  const privatePayload = runnerJob.privatePayload as RunnerJobVODHLSTranscodingPrivatePayload
+  if (!privatePayload?.transcodingRequestAt || payload?.output?.resolution === undefined) return undefined
+
+  const webVideoFile = video.getWebVideoFileResolution(payload.output.resolution)
+  if (!webVideoFile) return undefined
+
+  if (new Date(webVideoFile.createdAt).getTime() < new Date(privatePayload.transcodingRequestAt).getTime()) return undefined
+
+  return webVideoFile
+}
+
+async function serveOriginalVideoFile (options: {
+  videoSource: MVideoSource
+  req: express.Request
+  res: express.Response
+}) {
+  const { videoSource, req, res } = options
+
+  if (videoSource.storage === FileStorage.OBJECT_STORAGE) {
+    return proxifyOriginalVideoFile({
+      req,
+      res,
+      keptOriginalFilename: videoSource.keptOriginalFilename
+    })
+  }
+
+  return res.sendFile(
+    VideoPathManager.Instance.getFSOriginalVideoFilePath(videoSource.keptOriginalFilename),
+    { dotfiles: 'allow' }
+  )
 }
 
 async function serveVideoFile (options: {

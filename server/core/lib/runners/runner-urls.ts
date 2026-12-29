@@ -3,9 +3,13 @@ import { WEBSERVER } from '@server/initializers/constants.js'
 export function generateRunnerTranscodingInputFileUrl (options: {
   jobUUID: string
   videoUUID: string
-  type: 'video' | 'audio'
+  type: 'video' | 'audio' | 'original'
 }) {
   const { jobUUID, videoUUID, type } = options
+
+  if (type === 'original') {
+    return WEBSERVER.URL + '/api/v1/runners/jobs/' + jobUUID + '/files/videos/' + videoUUID + '/original-file'
+  }
 
   if (type === 'video') {
     return WEBSERVER.URL + '/api/v1/runners/jobs/' + jobUUID + '/files/videos/' + videoUUID + '/max-quality'

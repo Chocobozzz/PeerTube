@@ -12,6 +12,7 @@ import { createLogger } from '@server/helpers/logger.js'
 import { CONFIG } from '@server/initializers/config.js'
 import { onTranscodingEnded } from '@server/lib/transcoding/ended-transcoding.js'
 import { onHLSVideoFileTranscoding } from '@server/lib/transcoding/hls-transcoding.js'
+import { getUsableKeptOriginalSource } from '@server/lib/transcoding/transcoding-original-file.js'
 import { removeAllWebVideoFiles } from '@server/lib/video-file.js'
 import { VideoJobInfoModel } from '@server/models/video/video-job-info.js'
 import { MVideoWithFile } from '@server/types/models/index.js'
@@ -47,16 +48,19 @@ export class VODHLSTranscodingJobHandler
     const jobUUID = buildUUID()
 
     return logger.withContext([ jobUUID, video.uuid ], async () => {
-      const { separatedAudioFile } = video.getMaxQualityAudioAndVideoFiles()
+      const keptOriginalSource = await getUsableKeptOriginalSource(video)
+      const { separatedAudioFile } = keptOriginalSource
+        ? { separatedAudioFile: undefined }
+        : video.getMaxQualityAudioAndVideoFiles()
 
       const payload: RunnerJobVODHLSTranscodingPayload = {
         input: {
           videoFileUrl: generateRunnerTranscodingInputFileUrl({
             jobUUID,
             videoUUID: video.uuid,
-            type: resolution === VideoResolution.H_NOVIDEO
-              ? 'audio'
-              : 'video'
+            type: keptOriginalSource
+              ? 'original'
+              : (resolution === VideoResolution.H_NOVIDEO ? 'audio' : 'video')
           }),
 
           separatedAudioFileUrl: separatedAudioFile
