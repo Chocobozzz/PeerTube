@@ -469,10 +469,14 @@ function checkLiveConfig () {
   }
 }
 
-// Original video files are only stored if the admin keeps them
+// Original video files are only used if the admin keeps them or uses them as transcoding source
 function getUsedObjectStorageSectionTypes () {
   return objectStorageSections
-    .filter(type => type !== 'original_video_files' || CONFIG.TRANSCODING.ORIGINAL_FILE.KEEP)
+    .filter(type =>
+      type !== 'original_video_files' ||
+      CONFIG.TRANSCODING.ORIGINAL_FILE.KEEP ||
+      CONFIG.TRANSCODING.ORIGINAL_FILE.USE_AS_TRANSCODING_SOURCE
+    )
 }
 
 function checkObjectStorageConfig () {

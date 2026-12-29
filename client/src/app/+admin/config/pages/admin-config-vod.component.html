@@ -63,16 +63,30 @@
                   </my-peertube-checkbox>
                 </div>
 
-                <div class="form-group" formGroupName="originalFile" [myDisabledFormSection]="!isTranscodingEnabled()">
-                  <my-peertube-checkbox
-                    inputName="transcodingOriginalFileKeep" formControlName="keep"
-                    i18n-labelText labelText="Keep a version of the input file"
-                    >
-                    <ng-container ngProjectAs="description">
-                      <div i18n>If enabled, the input file is not deleted after transcoding but moved in a dedicated folder or object storage</div>
-                    </ng-container>
-                  </my-peertube-checkbox>
-                </div>
+                <ng-container formGroupName="originalFile">
+                  <div class="form-group" [myDisabledFormSection]="!isTranscodingEnabled()">
+                    <my-peertube-checkbox
+                      inputName="transcodingOriginalFileKeep" formControlName="keep"
+                      i18n-labelText labelText="Keep a version of the input file"
+                      >
+                      <ng-container ngProjectAs="description">
+                        <div i18n>If enabled, the input file is not deleted after transcoding but moved in a dedicated folder or object storage</div>
+                      </ng-container>
+                    </my-peertube-checkbox>
+                  </div>
+
+                  <div class="form-group" [myDisabledFormSection]="!isTranscodingEnabled()">
+                    <my-peertube-checkbox
+                      inputName="transcodingOriginalFileUseAsTranscodingSource" formControlName="useAsTranscodingSource"
+                      i18n-labelText labelText="Use kept original file as transcoding source when available"
+                      >
+                      <ng-container ngProjectAs="description">
+                        <div i18n>If enabled, VOD transcoding uses the kept original file as source when available instead of an existing playable file. Videos edited in Video Studio are excluded because their original file is outdated.</div>
+                        <div i18n>⚠️ Videos edited in Video Studio before this feature was added to PeerTube are not recognized as outdated, so re-transcoding them may revert those edits.</div>
+                      </ng-container>
+                    </my-peertube-checkbox>
+                  </div>
+                </ng-container>
               </div>
 
               <div class="callout callout-light pt-2 mt-2 pb-0">

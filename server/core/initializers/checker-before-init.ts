@@ -100,6 +100,7 @@ export function checkMissedConfig () {
     'redundancy.videos.timeout',
     'transcoding.enabled',
     'transcoding.original_file.keep',
+    'transcoding.original_file.use_as_transcoding_source',
     'transcoding.threads',
     'transcoding.allow_additional_extensions',
     'transcoding.always_transcode_podcast_optimized_audio',

@@ -671,7 +671,8 @@ export const CONFIG = buildConfig({
   TRANSCODING: {
     ENABLED: dynamicKey<boolean>('transcoding.enabled'),
     ORIGINAL_FILE: {
-      KEEP: dynamicKey<boolean>('transcoding.original_file.keep')
+      KEEP: dynamicKey<boolean>('transcoding.original_file.keep'),
+      USE_AS_TRANSCODING_SOURCE: dynamicKey<boolean>('transcoding.original_file.use_as_transcoding_source')
     },
     ALLOW_ADDITIONAL_EXTENSIONS: dynamicKey<boolean>('transcoding.allow_additional_extensions'),
     ALLOW_AUDIO_FILES: dynamicKey<boolean>('transcoding.allow_audio_files'),

@@ -13413,6 +13413,9 @@ components:
               properties:
                 keep:
                   type: boolean
+                useAsTranscodingSource:
+                  type: boolean
+                  description: If true, VOD transcoding uses the kept original file as source when available instead of an existing playable file (excluding videos edited in Video Studio because their original file is outdated)
             allowAdditionalExtensions:
               type: boolean
               description: Allow your users to upload .mkv, .mov, .avi, .wmv, .flv, .f4v, .3g2, .3gp, .mts, m2ts, .mxf, .nut videos

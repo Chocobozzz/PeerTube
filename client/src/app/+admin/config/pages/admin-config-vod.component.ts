@@ -38,6 +38,7 @@ type Form = {
 
     originalFile: FormGroup<{
       keep: FormControl<boolean>
+      useAsTranscodingSource: FormControl<boolean>
     }>
 
     webVideos: FormGroup<{
@@ -149,7 +150,8 @@ export class AdminConfigVODComponent implements OnInit, OnDestroy, CanComponentD
         allowAudioFiles: null,
 
         originalFile: {
-          keep: null
+          keep: null,
+          useAsTranscodingSource: null
         },
 
         webVideos: {

@@ -156,6 +156,7 @@ export interface CustomConfig {
 
     originalFile: {
       keep: boolean
+      useAsTranscodingSource: boolean
     }
 
     allowAdditionalExtensions: boolean

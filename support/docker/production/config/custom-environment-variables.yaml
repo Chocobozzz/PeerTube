@@ -754,6 +754,9 @@ transcoding:
     keep:
       __name: PEERTUBE_TRANSCODING_ORIGINAL_FILE_KEEP
       __format: json
+    use_as_transcoding_source:
+      __name: PEERTUBE_TRANSCODING_ORIGINAL_FILE_USE_AS_TRANSCODING_SOURCE
+      __format: json
   allow_additional_extensions:
     __name: PEERTUBE_TRANSCODING_ALLOW_ADDITIONAL_EXTENSIONS
     __format: json

@@ -280,6 +280,7 @@ export class ConfigCommand extends AbstractCommand {
     webVideo?: boolean
     hls?: boolean
     keepOriginal?: boolean
+    useOriginalAsTranscodingSource?: boolean
     splitAudioAndVideo?: boolean
 
     resolutions?: 'min' | 'max' | number[]
@@ -296,6 +297,7 @@ export class ConfigCommand extends AbstractCommand {
       hls,
       with0p,
       keepOriginal,
+      useOriginalAsTranscodingSource,
       splitAudioAndVideo,
       alwaysTranscodeOriginalResolution,
       alwaysTranscodePodcastOptimizedAudio,
@@ -320,7 +322,8 @@ export class ConfigCommand extends AbstractCommand {
         transcoding: {
           enabled: true,
           originalFile: {
-            keep: keepOriginal
+            keep: keepOriginal,
+            useAsTranscodingSource: useOriginalAsTranscodingSource
           },
 
           allowAudioFiles: true,
@@ -361,15 +364,23 @@ export class ConfigCommand extends AbstractCommand {
     hls?: boolean // default true
     splitAudioAndVideo?: boolean // default false
     keepOriginal?: boolean // default false
+    useOriginalAsTranscodingSource?: boolean // default false
   } = {}) {
-    const { webVideo = true, hls = true, keepOriginal = false, splitAudioAndVideo = false } = options
+    const {
+      webVideo = true,
+      hls = true,
+      keepOriginal = false,
+      useOriginalAsTranscodingSource = false,
+      splitAudioAndVideo = false
+    } = options
 
     return this.updateExistingConfig({
       newConfig: {
         transcoding: {
           enabled: true,
           originalFile: {
-            keep: keepOriginal
+            keep: keepOriginal,
+            useAsTranscodingSource: useOriginalAsTranscodingSource
           },
 
           allowAudioFiles: true,

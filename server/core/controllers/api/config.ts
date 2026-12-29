@@ -429,7 +429,8 @@ function customConfig (): CustomConfig {
     transcoding: {
       enabled: CONFIG.TRANSCODING.ENABLED,
       originalFile: {
-        keep: CONFIG.TRANSCODING.ORIGINAL_FILE.KEEP
+        keep: CONFIG.TRANSCODING.ORIGINAL_FILE.KEEP,
+        useAsTranscodingSource: CONFIG.TRANSCODING.ORIGINAL_FILE.USE_AS_TRANSCODING_SOURCE
       },
       remoteRunners: {
         enabled: CONFIG.TRANSCODING.REMOTE_RUNNERS.ENABLED
