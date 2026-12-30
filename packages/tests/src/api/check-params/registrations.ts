@@ -599,6 +599,11 @@ describe('Test registrations API validators', function () {
       })
     })
 
+    it('Should succeed with emailVerified filter', async function () {
+      await server.registrations.list({ token: moderatorToken, emailVerified: true })
+      await server.registrations.list({ token: moderatorToken, emailVerified: false })
+    })
+
     it('Should succeed with stateOneOf filter', async function () {
       await server.registrations.list({
         token: moderatorToken,

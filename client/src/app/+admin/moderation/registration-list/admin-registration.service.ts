@@ -27,8 +27,9 @@ export class AdminRegistrationService {
     sort: SortMeta
     search?: string
     stateOneOf?: UserRegistrationStateType[]
+    emailVerified?: boolean
   }) {
-    const { pagination, sort, search, stateOneOf } = options
+    const { pagination, sort, search, stateOneOf, emailVerified } = options
 
     const url = AdminRegistrationService.BASE_REGISTRATION_URL
 
@@ -37,7 +38,7 @@ export class AdminRegistrationService {
 
     if (search) params = params.append('search', search)
 
-    params = this.restService.addObjectParams(params, { stateOneOf })
+    params = this.restService.addObjectParams(params, { stateOneOf, emailVerified })
 
     return this.authHttp.get<ResultList<UserRegistration>>(url, { params })
       .pipe(

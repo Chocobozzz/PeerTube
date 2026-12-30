@@ -104,6 +104,16 @@ export class RegistrationListComponent implements OnInit {
         { value: UserRegistrationState.REJECTED, label: $localize`Rejected registrations` },
         { value: UserRegistrationState.PENDING, label: $localize`Pending registrations` }
       ]
+    },
+    {
+      type: 'options',
+      key: 'emailVerified',
+      title: $localize`Email verification`,
+      options: [
+        { value: 'all', label: $localize`All` },
+        { value: true, label: $localize`Verified` },
+        { value: false, label: $localize`Not verified` }
+      ]
     }
   ]
 
@@ -183,7 +193,7 @@ export class RegistrationListComponent implements OnInit {
     return $localize`Filter by state: ${stateLabel}`
   }
 
-  private _dataLoader (options: DataLoaderOptionsBase & { state?: UserRegistrationStateType }) {
+  private _dataLoader (options: DataLoaderOptionsBase & { state?: UserRegistrationStateType, emailVerified?: boolean }) {
     const { state, ...restOptions } = options
 
     let stateOneOf: UserRegistrationStateType[]

@@ -223,8 +223,9 @@ export class UserRegistrationModel extends SequelizeModel<UserRegistrationModel>
     sort: string
     search?: string
     stateOneOf?: UserRegistrationStateType[]
+    emailVerified?: boolean
   }) {
-    const { start, count, sort, search, stateOneOf } = options
+    const { start, count, sort, search, stateOneOf, emailVerified } = options
 
     const where: WhereOptions = {}
 
@@ -250,6 +251,15 @@ export class UserRegistrationModel extends SequelizeModel<UserRegistrationModel>
         state: {
           [Op.in]: stateOneOf
         }
+      })
+    }
+
+    if (emailVerified !== undefined) {
+      Object.assign(where, {
+        // emailVerified is null when the registration was requested without email verification
+        emailVerified: emailVerified === true
+          ? { [Op.is]: true }
+          : { [Op.not]: true }
       })
     }
 

@@ -1,6 +1,6 @@
 /* oxlint-disable @typescript-eslint/no-unused-expressions,@typescript-eslint/require-await */
 
-import { HttpStatusCode, UserRole, UserSignupClient } from '@peertube/peertube-models'
+import { HttpStatusCode, UserRegistrationState, UserRole, UserSignupClient } from '@peertube/peertube-models'
 import {
   cleanupTests,
   ConfigCommand,
@@ -407,6 +407,50 @@ describe('Test users email verification', function () {
 
       expect(getLastEmailText()).to.contain(`${server.url}/login`)
       expect(getLastEmailText()).to.not.contain('signupClient')
+    })
+  })
+
+  describe('Registration requests', function () {
+    it('Should filter registrations by email verification status', async function () {
+      // Requested when it was required
+      await server.registrations.requestRegistration({ username: 'user_request_1', registrationReason: 'reason' })
+
+      await server.config.updateExistingConfig({
+        newConfig: {
+          signup: {
+            requiresEmailVerification: false
+          }
+        }
+      })
+
+      // Requested when it was not required
+      await server.registrations.requestRegistration({ username: 'user_request_2', registrationReason: 'reason' })
+
+      {
+        const { data, total } = await server.registrations.list({ sort: 'createdAt', emailVerified: true })
+        expect(total).to.equal(2)
+        expect(data.map(r => r.username)).to.deep.equal([ 'user_app_2', 'user_web_3' ])
+      }
+
+      {
+        const { data, total } = await server.registrations.list({ sort: 'createdAt', emailVerified: false })
+        expect(total).to.equal(2)
+        expect(data.map(r => r.username)).to.deep.equal([ 'user_request_1', 'user_request_2' ])
+
+        expect(data[0].emailVerified).to.be.false
+        expect(data[1].emailVerified).to.be.null
+      }
+
+      {
+        const { data, total } = await server.registrations.list({ emailVerified: false, search: 'request_1' })
+        expect(total).to.equal(1)
+        expect(data[0].username).to.equal('user_request_1')
+      }
+
+      {
+        const { total } = await server.registrations.list({ emailVerified: false, stateOneOf: [ UserRegistrationState.ACCEPTED ] })
+        expect(total).to.equal(0)
+      }
     })
   })
 

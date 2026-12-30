@@ -133,6 +133,7 @@ export class RegistrationsCommand extends AbstractCommand {
     sort?: string
     search?: string
     stateOneOf?: UserRegistrationStateType[]
+    emailVerified?: boolean
   } = {}) {
     const path = '/api/v1/users/registrations'
 
@@ -140,7 +141,7 @@ export class RegistrationsCommand extends AbstractCommand {
       ...options,
 
       path,
-      query: pick(options, [ 'start', 'count', 'sort', 'search', 'stateOneOf' ]),
+      query: pick(options, [ 'start', 'count', 'sort', 'search', 'stateOneOf', 'emailVerified' ]),
       implicitToken: true,
       defaultExpectedStatus: HttpStatusCode.OK_200
     })

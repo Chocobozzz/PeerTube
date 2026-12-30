@@ -235,6 +235,11 @@ const listRegistrationsValidator = [
     .customSanitizer(toArray)
     .custom(isRegistrationStateArrayValid),
 
+  query('emailVerified')
+    .optional()
+    .customSanitizer(toBooleanOrNull)
+    .isBoolean().withMessage('Should be a valid emailVerified boolean'),
+
   (req: express.Request, res: express.Response, next: express.NextFunction) => {
     if (areValidationErrors(req, res)) return
 

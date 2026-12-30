@@ -363,7 +363,8 @@ async function listRegistrations (req: express.Request, res: express.Response) {
     count: req.query.count,
     sort: req.query.sort,
     search: req.query.search,
-    stateOneOf: req.query.stateOneOf
+    stateOneOf: req.query.stateOneOf,
+    emailVerified: req.query.emailVerified
   })
 
   return res.json({

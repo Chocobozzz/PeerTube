@@ -3381,6 +3381,12 @@ paths:
             type: array
             items:
               $ref: '#/components/schemas/UserRegistrationState'
+        - name: emailVerified
+          in: query
+          required: false
+          description: Filter results down to registrations that have (or have not) a verified email. Registrations with a non verified email include registrations requested when email verification was not required
+          schema:
+            type: boolean
       responses:
         '200':
           description: successful operation
