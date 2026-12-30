@@ -10,6 +10,7 @@ import {
 import { CreateJobTypeAndPayload, JobQueue } from '@server/lib/job-queue/index.js'
 import { VideoJobInfoModel } from '@server/models/video/video-job-info.js'
 import { MUserId, MVideo } from '@server/types/models/index.js'
+import { MVideoSource } from '@server/types/models/video/video-source.js'
 import { getTranscodingJobPriority } from '../../transcoding-priority.js'
 import { AbstractJobBuilder, TranscodingPriorityType } from './abstract-job-builder.js'
 
@@ -107,10 +108,11 @@ export class TranscodingJobQueueBuilder extends AbstractJobBuilder<FullPayload> 
     transcodingRequestAt: string
     canMoveVideoState: boolean
     inputStreams: VideoFileStreamType[]
+    keptOriginalSource?: MVideoSource | null
 
     deleteWebVideoFiles?: boolean // default false
   }): HLSTranscodingPayload & { transcodingPriority: TranscodingPriorityType } {
-    const { video, deleteWebVideoFiles = false } = options
+    const { video, deleteWebVideoFiles = false, keptOriginalSource } = options
 
     return {
       type: 'new-resolution-to-hls',
@@ -126,7 +128,8 @@ export class TranscodingJobQueueBuilder extends AbstractJobBuilder<FullPayload> 
         'inputStreams'
       ]),
 
-      deleteWebVideoFiles
+      deleteWebVideoFiles,
+      ...(keptOriginalSource ? { useKeptOriginalFile: true } : {})
     }
   }
 
@@ -135,10 +138,12 @@ export class TranscodingJobQueueBuilder extends AbstractJobBuilder<FullPayload> 
     resolution: number
     fps: number
 
+    keptOriginalSource?: MVideoSource | null
+
     transcodingPriority: TranscodingPriorityType
     canMoveVideoState: boolean
   }): NewWebVideoResolutionTranscodingPayload & { transcodingPriority: TranscodingPriorityType } {
-    const { video } = options
+    const { video, keptOriginalSource } = options
 
     return {
       type: 'new-resolution-to-web-video',
@@ -149,7 +154,9 @@ export class TranscodingJobQueueBuilder extends AbstractJobBuilder<FullPayload> 
         'fps',
         'transcodingPriority',
         'canMoveVideoState'
-      ])
+      ]),
+
+      ...(keptOriginalSource ? { useKeptOriginalFile: true } : {})
     }
   }
 

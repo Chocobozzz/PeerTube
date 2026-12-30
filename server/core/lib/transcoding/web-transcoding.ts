@@ -9,6 +9,7 @@ import { FileStorage, VideoFileStream } from '@peertube/peertube-models'
 import { retryTransactionWrapper, runTransaction } from '@server/helpers/database-utils.js'
 import { computeOutputFPS } from '@server/helpers/ffmpeg/index.js'
 import { deleteFileAndCatch } from '@server/helpers/fs.js'
+import { createLogger } from '@server/helpers/logger.js'
 import { createTorrentForFileFromPath } from '@server/lib/webtorrent.js'
 import { VideoInfohashModel } from '@server/models/video/video-infohash.js'
 import { VideoModel } from '@server/models/video/video.js'
@@ -24,8 +25,11 @@ import { buildNewFile, moveAndSaveNewOriginalFileIfNeeded, storeNewWebVideoFile 
 import { addLocalOrRemoteStoryboardJobIfNeeded } from '../video-jobs.js'
 import { VideoPathManager } from '../video-path-manager.js'
 import { buildFFmpegVOD } from './shared/index.js'
+import { resolveTranscodingOriginalSource } from './transcoding-original-file.js'
 import { canDoQuickTranscode } from './transcoding-quick-transcode.js'
 import { buildOriginalFileResolution } from './transcoding-resolutions.js'
+
+const logger = createLogger('transcoding')
 
 // Optimize the original video file and replace it. The resolution is not changed.
 export async function optimizeOriginalVideofile (options: {
@@ -94,10 +98,11 @@ export async function transcodeNewWebVideoResolution (options: {
   video: MVideoFull
   resolution: number
   fps: number
+  useKeptOriginalFile?: boolean
   job: Job
   abortSignal: AbortSignal
 }) {
-  const { video: videoArg, resolution, fps, job, abortSignal } = options
+  const { video: videoArg, resolution, fps, useKeptOriginalFile, job, abortSignal } = options
 
   const transcodeDirectory = CONFIG.STORAGE.TMP_DIR
   const newExtname = '.mp4'
@@ -106,8 +111,12 @@ export async function transcodeNewWebVideoResolution (options: {
 
   try {
     const video = await VideoModel.loadFull(videoArg.uuid)
+    const keptOriginalSource = await resolveTranscodingOriginalSource({
+      video,
+      requireKeptOriginal: useKeptOriginalFile
+    })
 
-    const result = await VideoPathManager.Instance.makeAvailableMaxQualityFiles(video, async ({ videoPath, separatedAudioPath }) => {
+    const transcodeFromInput = async ({ videoPath, separatedAudioPath }: { videoPath: string, separatedAudioPath?: string }) => {
       const filename = generateWebVideoFilename(resolution, newExtname)
       const videoOutputPath = join(transcodeDirectory, filename)
 
@@ -133,7 +142,22 @@ export async function transcodeNewWebVideoResolution (options: {
         // Cleanup temporary files
         deleteFileAndCatch(videoOutputPath)
       }
-    })
+    }
+
+    if (keptOriginalSource) {
+      logger.info(
+        'Using kept original file %s as Web Video transcoding source for %s.',
+        keptOriginalSource.keptOriginalFilename,
+        video.uuid
+      )
+    }
+
+    const result = keptOriginalSource
+      ? await VideoPathManager.Instance.makeAvailableOriginalVideoFile(
+        keptOriginalSource,
+        videoPath => transcodeFromInput({ videoPath })
+      )
+      : await VideoPathManager.Instance.makeAvailableMaxQualityFiles(video, transcodeFromInput)
 
     return result
   } finally {

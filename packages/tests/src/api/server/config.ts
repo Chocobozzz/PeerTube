@@ -106,6 +106,7 @@ function checkInitialConfig (server: PeerTubeServer, data: CustomConfig) {
   expect(data.transcoding.hls.enabled).to.be.true
   expect(data.transcoding.hls.splitAudioAndVideo).to.be.false
   expect(data.transcoding.originalFile.keep).to.be.false
+  expect(data.transcoding.originalFile.useAsTranscodingSource).to.be.false
 
   expect(data.live.enabled).to.be.false
   expect(data.live.allowReplay).to.be.false
@@ -341,7 +342,8 @@ function buildNewCustomConfig (server: PeerTubeServer): CustomConfig {
         enabled: true
       },
       originalFile: {
-        keep: true
+        keep: true,
+        useAsTranscodingSource: true
       },
       allowAdditionalExtensions: true,
       allowAudioFiles: true,

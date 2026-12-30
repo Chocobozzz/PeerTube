@@ -16,6 +16,7 @@ import { VideoPathManager } from '@server/lib/video-path-manager.js'
 import { buildNextVideoState } from '@server/lib/video-state.js'
 import { openapiOperationDoc } from '@server/middlewares/doc.js'
 import { VideoChannelActivityModel } from '@server/models/video/video-channel-activity.js'
+import { VideoSourceModel } from '@server/models/video/video-source.js'
 import { VideoModel } from '@server/models/video/video.js'
 import { MStreamingPlaylistFiles, MVideo, MVideoFile, MVideoFileInfoHash, MVideoFull } from '@server/types/models/index.js'
 import express from 'express'
@@ -71,12 +72,22 @@ async function deleteVideoLatestSourceFile (req: express.Request, res: express.R
   const videoSource = res.locals.videoSource
   const video = res.locals.videoWithRights
 
-  await video.removeOriginalFile(videoSource)
+  const videoFileMutexReleaser = await VideoPathManager.Instance.lockFiles(video.uuid)
 
-  videoSource.keptOriginalFilename = null
-  videoSource.storage = null
+  try {
+    const currentSource = await VideoSourceModel.findByPk(videoSource.id)
 
-  await videoSource.save()
+    if (currentSource?.keptOriginalFilename) {
+      await video.removeOriginalFile(currentSource)
+
+      currentSource.keptOriginalFilename = null
+      currentSource.storage = null
+
+      await currentSource.save()
+    }
+  } finally {
+    videoFileMutexReleaser()
+  }
 
   auditLog.delete(getAuditActorFromRes(res), () => buildVideoSourceAuditEntity({ video, inputFilename: videoSource.inputFilename }))
 

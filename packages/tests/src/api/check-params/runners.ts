@@ -958,6 +958,64 @@ describe('Test managing runners', function () {
           })
         })
       })
+
+      describe('Original video file route', function () {
+        async function fetchOriginalFile (options: {
+          jobUUID: string
+          videoUUID: string
+          jobToken: string
+          expectedStatus: HttpStatusCodeType
+        }) {
+          const path = `/api/v1/runners/jobs/${options.jobUUID}/files/videos/${options.videoUUID}/original-file`
+
+          await makePostBodyRequest({
+            url: server.url,
+            path,
+            fields: { runnerToken, jobToken: options.jobToken },
+            expectedStatus: options.expectedStatus
+          })
+        }
+
+        it('Should fail with an invalid or unknown video id or mismatched job', async function () {
+          await fetchOriginalFile({
+            jobUUID,
+            videoUUID: 'a',
+            jobToken,
+            expectedStatus: HttpStatusCode.BAD_REQUEST_400
+          })
+
+          await fetchOriginalFile({
+            jobUUID,
+            videoUUID: '910ec12a-d9e6-458b-a274-0abb655f9464',
+            jobToken,
+            expectedStatus: HttpStatusCode.NOT_FOUND_404
+          })
+
+          await fetchOriginalFile({
+            jobUUID,
+            videoUUID: videoUUID2,
+            jobToken,
+            expectedStatus: HttpStatusCode.FORBIDDEN_403
+          })
+        })
+
+        it('Should fail with 403 for non-VOD or non-original-file runner jobs', async function () {
+          await fetchOriginalFile({
+            jobUUID: studioAcceptedJob.uuid,
+            videoUUID: videoStudioUUID,
+            jobToken: studioAcceptedJob.jobToken,
+            expectedStatus: HttpStatusCode.FORBIDDEN_403
+          })
+
+          // Optimize job whose payload references /max-quality (not /original-file) must also be rejected
+          await fetchOriginalFile({
+            jobUUID,
+            videoUUID,
+            jobToken,
+            expectedStatus: HttpStatusCode.FORBIDDEN_403
+          })
+        })
+      })
     })
   })
 

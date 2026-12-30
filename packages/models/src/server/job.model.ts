@@ -182,12 +182,16 @@ export interface HLSTranscodingPayload extends BaseTranscodingPayload {
   inputStreams: VideoFileStreamType[]
 
   transcodingRequestAt: string
+
+  useKeptOriginalFile?: boolean
 }
 
 export interface NewWebVideoResolutionTranscodingPayload extends BaseTranscodingPayload {
   type: 'new-resolution-to-web-video'
   resolution: number
   fps: number
+
+  useKeptOriginalFile?: boolean
 }
 
 export interface MergeAudioTranscodingPayload extends BaseTranscodingPayload {

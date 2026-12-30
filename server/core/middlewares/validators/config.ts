@@ -75,6 +75,7 @@ export const customConfigUpdateValidator = [
 
   body('transcoding.enabled').isBoolean(),
   body('transcoding.originalFile.keep').isBoolean(),
+  body('transcoding.originalFile.useAsTranscodingSource').isBoolean(),
   body('transcoding.allowAdditionalExtensions').isBoolean(),
   body('transcoding.threads').isInt(),
   body('transcoding.concurrency').isInt({ min: 1 }),

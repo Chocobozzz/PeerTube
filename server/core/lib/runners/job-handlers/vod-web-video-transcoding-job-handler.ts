@@ -8,9 +8,11 @@ import {
 } from '@peertube/peertube-models'
 import { buildUUID } from '@peertube/peertube-node-utils'
 import { createLogger } from '@server/helpers/logger.js'
+import { getUsableKeptOriginalSource } from '@server/lib/transcoding/transcoding-original-file.js'
 import { VideoJobInfoModel } from '@server/models/video/video-job-info.js'
 import { MVideoWithFile } from '@server/types/models/index.js'
 import { MRunnerJob } from '@server/types/models/runners/index.js'
+import { MVideoSource } from '@server/types/models/video/video-source.js'
 import { generateRunnerTranscodingInputFileUrl } from '../runner-urls.js'
 import { AbstractVODTranscodingJobHandler } from './abstract-vod-transcoding-job-handler.js'
 import { loadRunnerVideo, onVODWebVideoOrAudioMergeTranscodingJob } from './shared/utils.js'
@@ -24,6 +26,7 @@ type CreateOptions = {
   priority: number
   deleteInputFileId: number | null
   canMoveVideoState: boolean
+  keptOriginalSource?: MVideoSource | null
   dependsOnRunnerJob?: MRunnerJob
 }
 
@@ -37,16 +40,23 @@ export class VODWebVideoTranscodingJobHandler
     const jobUUID = buildUUID()
 
     return logger.withContext([ jobUUID, video.uuid ], async () => {
-      const { separatedAudioFile } = video.getMaxQualityAudioAndVideoFiles()
+      const keptOriginalSource = options.deleteInputFileId
+        ? null
+        : (options.keptOriginalSource !== undefined
+          ? options.keptOriginalSource
+          : await getUsableKeptOriginalSource(video))
+      const { separatedAudioFile } = keptOriginalSource
+        ? { separatedAudioFile: undefined }
+        : video.getMaxQualityAudioAndVideoFiles()
 
       const payload: RunnerJobVODWebVideoTranscodingPayload = {
         input: {
           videoFileUrl: generateRunnerTranscodingInputFileUrl({
             jobUUID,
             videoUUID: video.uuid,
-            type: resolution === VideoResolution.H_NOVIDEO
-              ? 'audio'
-              : 'video'
+            type: keptOriginalSource
+              ? 'original'
+              : (resolution === VideoResolution.H_NOVIDEO ? 'audio' : 'video')
           }),
 
           separatedAudioFileUrl: separatedAudioFile

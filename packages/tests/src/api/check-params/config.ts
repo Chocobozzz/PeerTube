@@ -214,6 +214,40 @@ describe('Test config API validators', function () {
       })
     })
 
+    it('Should fail with invalid or missing transcoding.originalFile.useAsTranscodingSource', async function () {
+      const invalidTypeParams = merge({}, updateParams, {
+        transcoding: {
+          originalFile: {
+            useAsTranscodingSource: 'yes' as any
+          }
+        }
+      })
+
+      await makePutBodyRequest({
+        url: server.url,
+        path,
+        fields: invalidTypeParams,
+        token: server.accessToken,
+        expectedStatus: HttpStatusCode.BAD_REQUEST_400
+      })
+
+      const missingFieldParams = {
+        ...updateParams,
+        transcoding: {
+          ...updateParams.transcoding,
+          originalFile: omit(updateParams.transcoding.originalFile, [ 'useAsTranscodingSource' ])
+        }
+      }
+
+      await makePutBodyRequest({
+        url: server.url,
+        path,
+        fields: missingFieldParams,
+        token: server.accessToken,
+        expectedStatus: HttpStatusCode.BAD_REQUEST_400
+      })
+    })
+
     it('Should fail with a disabled http upload & enabled sync', async function () {
       const newUpdateParams: CustomConfig = merge({}, {}, updateParams, {
         import: {

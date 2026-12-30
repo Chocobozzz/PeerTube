@@ -15,6 +15,7 @@ import { buildNonDuplicatedFederateVideoJob } from '@server/lib/activitypub/vide
 import { createTorrentForFileFromPath } from '@server/lib/webtorrent.js'
 import { RunnerJobModel } from '@server/models/runner/runner-job.js'
 import { VideoInfohashModel } from '@server/models/video/video-infohash.js'
+import { VideoSourceModel } from '@server/models/video/video-source.js'
 import { VideoModel } from '@server/models/video/video.js'
 import { MUserId, MVideoFull, MVideoWithAllFiles, MVideoWithFile } from '@server/types/models/index.js'
 import { move, remove } from 'fs-extra/esm'
@@ -264,6 +265,13 @@ export async function onVideoStudioEnded (options: {
         await newFile.save({ transaction: t })
 
         await VideoInfohashModel.replaceFileInfohash(newFile.id, infoHash, t)
+
+        // Mark any existing original source as outdated since the video content was edited in-place
+        const latestSource = await VideoSourceModel.loadLatest(video.id, t)
+        if (latestSource && !latestSource.outdated) {
+          latestSource.outdated = true
+          await latestSource.save({ transaction: t })
+        }
       })
     } catch (err) {
       // The file was not saved in database: also remove it from its storage, so it is not left orphaned

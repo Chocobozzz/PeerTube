@@ -12,6 +12,8 @@ export interface VideoSource {
 
   fileDownloadUrl: string
 
+  outdated?: boolean
+
   fps?: number
 
   metadata?: VideoFileMetadata

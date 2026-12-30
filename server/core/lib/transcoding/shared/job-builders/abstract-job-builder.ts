@@ -5,6 +5,8 @@ import { CONFIG } from '@server/initializers/config.js'
 import { DEFAULT_AUDIO_MERGE_FPS, DEFAULT_AUDIO_MERGE_RESOLUTION } from '@server/initializers/constants.js'
 import { Hooks } from '@server/lib/plugins/hooks.js'
 import { MUserId, MVideoFile, MVideoFull } from '@server/types/models/index.js'
+import { MVideoSource } from '@server/types/models/video/video-source.js'
+import { getUsableKeptOriginalSource, videoSourceGetStreamTypes } from '../../transcoding-original-file.js'
 import { buildOriginalFileResolution, computeResolutionsToTranscode } from '../../transcoding-resolutions.js'
 
 const logger = createLogger('transcoding')
@@ -138,17 +140,38 @@ export abstract class AbstractJobBuilder<P extends { transcodingPriority: Transc
     video: MVideoFull
     resolutions: number[]
     user: MUserId | null
+    keptOriginalSource?: MVideoSource | null
   }) {
     const { video, transcodingType, resolutions } = options
-    const separatedAudio = CONFIG.TRANSCODING.HLS.SPLIT_AUDIO_AND_VIDEO
     const transcodingRequestAt = new Date().toISOString()
 
-    const inputStreams = video.getStreamTypes()
+    const keptOriginalSource = options.keptOriginalSource !== undefined
+      ? options.keptOriginalSource
+      : await getUsableKeptOriginalSource(video)
+
+    const inputStreams = keptOriginalSource
+      ? videoSourceGetStreamTypes(keptOriginalSource, video)
+      : video.getStreamTypes()
+    const separatedAudio = CONFIG.TRANSCODING.HLS.SPLIT_AUDIO_AND_VIDEO && inputStreams.includes(VideoFileStream.AUDIO)
     const maxResolution = Math.max(...resolutions)
 
-    logger.info(`Manually creating transcoding jobs for ${transcodingType}`, { resolutions, maxResolution })
+    logger.info(`Manually creating transcoding jobs for ${transcodingType}`, {
+      resolutions,
+      maxResolution,
+      useKeptOriginalFile: !!keptOriginalSource
+    })
 
-    const inputFPS = video.getMaxFPS()
+    const rawInputFPS = keptOriginalSource
+      ? (keptOriginalSource.fps || video.getMaxFPS())
+      : video.getMaxFPS()
+
+    // Guard against malformed VideoSource metadata with missing/0 FPS when video resolutions are scheduled
+    const fallbackFPS = CONFIG.TRANSCODING.FPS.MAX
+      ? Math.min(DEFAULT_AUDIO_MERGE_FPS, CONFIG.TRANSCODING.FPS.MAX)
+      : DEFAULT_AUDIO_MERGE_FPS
+    const inputFPS = rawInputFPS > 0
+      ? rawInputFPS
+      : (maxResolution > VideoResolution.H_NOVIDEO ? fallbackFPS : 0)
 
     const children = resolutions
       .map(resolution => {
@@ -167,6 +190,7 @@ export abstract class AbstractJobBuilder<P extends { transcodingPriority: Transc
               canMoveVideoState: true,
               inputStreams,
               transcodingRequestAt,
+              keptOriginalSource,
               transcodingPriority: 'optional'
             })
           ]
@@ -179,6 +203,7 @@ export abstract class AbstractJobBuilder<P extends { transcodingPriority: Transc
               resolution,
               fps,
               canMoveVideoState: true,
+              keptOriginalSource,
               transcodingPriority: 'optional'
             })
           ]
@@ -200,6 +225,7 @@ export abstract class AbstractJobBuilder<P extends { transcodingPriority: Transc
         canMoveVideoState: true,
         transcodingRequestAt,
         inputStreams,
+        keptOriginalSource,
         transcodingPriority: 'optional'
       })
       : undefined
@@ -349,6 +375,7 @@ export abstract class AbstractJobBuilder<P extends { transcodingPriority: Transc
     inputStreams: VideoFileStreamType[]
     canMoveVideoState: boolean
     transcodingRequestAt: string
+    keptOriginalSource?: MVideoSource | null
 
     transcodingPriority: TranscodingPriorityType
   }): P
@@ -357,6 +384,8 @@ export abstract class AbstractJobBuilder<P extends { transcodingPriority: Transc
     video: MVideoFull
     resolution: number
     fps: number
+
+    keptOriginalSource?: MVideoSource | null
 
     transcodingPriority: TranscodingPriorityType
     canMoveVideoState: boolean

@@ -148,6 +148,10 @@ export function presetCopy (commandWrapper: FFmpegCommandWrapper, options: {
   const command = commandWrapper.getCommand()
 
   command.format('mp4')
+  command.outputOption('-map_metadata -1') // strip all metadata
+  command.outputOption('-map_chapters -1') // strip chapters
+  command.outputOption('-sn') // drop subtitle streams
+  command.outputOption('-dn') // drop data streams
 
   if (options.withAudio === false) command.noAudio()
   else command.audioCodec('copy')

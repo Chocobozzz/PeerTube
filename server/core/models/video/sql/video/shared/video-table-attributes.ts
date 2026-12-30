@@ -170,6 +170,7 @@ export class VideoTableAttributes {
       'id',
       'inputFilename',
       'keptOriginalFilename',
+      'outdated',
       'resolution',
       'size',
       'width',

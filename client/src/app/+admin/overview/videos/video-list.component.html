@@ -67,7 +67,15 @@
     @if (table.isColumnDisplayed('localVideoFilesSize')) {
       <td>
         @if (hasOriginalFile(video)) {
-          <span class="pt-badge badge-blue" i18n>Original file</span>
+          @if (hasOutdatedOriginalFile(video)) {
+            <span
+              class="pt-badge badge-yellow"
+              i18n-ngbTooltip ngbTooltip="This video was edited in Video Studio after upload, so this original file no longer matches the current video"
+              i18n
+            >Original file (outdated)</span>
+          } @else {
+            <span class="pt-badge badge-blue" i18n>Original file</span>
+          }
         }
         @if (hasHLS(video)) {
           <span class="pt-badge badge-blue" i18n>HLS</span>

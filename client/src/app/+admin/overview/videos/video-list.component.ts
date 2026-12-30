@@ -28,6 +28,7 @@ import {
   VideoStreamingPlaylistType
 } from '@peertube/peertube-models'
 import { videoRequiresFileToken } from '@root-helpers/video'
+import { NgbTooltip } from '@ng-bootstrap/ng-bootstrap'
 import { TableRowExpandEvent } from 'primeng/table'
 import { AdvancedFilterDef } from '../../../shared/shared-forms/advanced-input-filter.component'
 import { GlobalIconComponent } from '../../../shared/shared-icons/global-icon.component'
@@ -71,7 +72,8 @@ type ColumnName =
     VideoNSFWBadgeComponent,
     BulkUpdateVideosModalComponent,
     TableComponent,
-    NumberFormatterPipe
+    NumberFormatterPipe,
+    NgbTooltip
   ]
 })
 export class VideoListComponent implements OnInit {
@@ -346,6 +348,10 @@ export class VideoListComponent implements OnInit {
 
   hasOriginalFile (video: Video) {
     return !!video.videoSource?.fileDownloadUrl
+  }
+
+  hasOutdatedOriginalFile (video: Video) {
+    return this.hasOriginalFile(video) && video.videoSource.outdated === true
   }
 
   hasHLS (video: Video) {

@@ -1,11 +1,16 @@
-import { HttpStatusCode, ServerErrorCode, UserRight, VideoState, VideoTranscodingCreate } from '@peertube/peertube-models'
+import { HttpStatusCode, ServerErrorCode, UserRight, VideoResolution, VideoState, VideoTranscodingCreate } from '@peertube/peertube-models'
 import { auditLog, buildVideoTranscodingAuditEntity, getAuditActorFromRes } from '@server/lib/audit-log/index.js'
 import { createLogger } from '@server/helpers/logger.js'
 import { CONFIG } from '@server/initializers/config.js'
 import { acquireDistributedLock } from '@server/lib/distributed-lock.js'
 import { Hooks } from '@server/lib/plugins/hooks.js'
 import { createTranscodingJobs } from '@server/lib/transcoding/create-transcoding-job.js'
-import { computeResolutionsToTranscode } from '@server/lib/transcoding/transcoding-resolutions.js'
+import {
+  getUsableKeptOriginalSource,
+  videoSourceHasAudio,
+  videoSourceHasVideo
+} from '@server/lib/transcoding/transcoding-original-file.js'
+import { buildOriginalFileResolution, computeResolutionsToTranscode } from '@server/lib/transcoding/transcoding-resolutions.js'
 import { VideoJobInfoModel } from '@server/models/video/video-job-info.js'
 import express from 'express'
 import { asyncMiddleware, authenticate, createTranscodingValidator, ensureUserHasRight } from '../../../middlewares/index.js'
@@ -65,8 +70,17 @@ async function createTranscodingWithLock (req: express.Request, res: express.Res
 
   await VideoJobInfoModel.abortAllTasks(video.uuid, 'pendingTranscode')
 
-  const maxResolution = video.getMaxResolution()
-  const hasAudio = video.hasAudio()
+  const keptOriginalSource = await getUsableKeptOriginalSource(video)
+
+  const maxResolution = keptOriginalSource
+    ? (videoSourceHasVideo(keptOriginalSource)
+      ? buildOriginalFileResolution(keptOriginalSource.resolution)
+      : VideoResolution.H_NOVIDEO)
+    : video.getMaxResolution()
+
+  const hasAudio = keptOriginalSource
+    ? videoSourceHasAudio(keptOriginalSource, video)
+    : video.hasAudio()
 
   const resolutions = await Hooks.wrapObject(
     computeResolutionsToTranscode({
@@ -96,6 +110,7 @@ async function createTranscodingWithLock (req: express.Request, res: express.Res
     video,
     resolutions,
     transcodingType: body.transcodingType,
+    keptOriginalSource,
     user: null // Don't specify priority since these transcoding jobs are fired by the admin
   })
 

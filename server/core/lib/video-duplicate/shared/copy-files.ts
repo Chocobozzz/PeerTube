@@ -383,6 +383,7 @@ async function copyVideoSource (options: {
 
   const videoSource = new VideoSourceModel({
     inputFilename: sourceVideoSource.inputFilename,
+    outdated: sourceVideoSource.outdated,
     resolution: sourceVideoSource.resolution,
     width: sourceVideoSource.width,
     height: sourceVideoSource.height,

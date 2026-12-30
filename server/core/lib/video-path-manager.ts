@@ -14,10 +14,11 @@ import {
   MVideoPrivacy,
   MVideoWithFile
 } from '@server/types/models/index.js'
+import { MVideoSource } from '@server/types/models/video/video-source.js'
 import { remove } from 'fs-extra/esm'
 import { extname, join } from 'path'
 import { acquireDistributedLock } from './distributed-lock.js'
-import { makeHLSFileAvailable, makeWebVideoFileAvailable } from './object-storage/index.js'
+import { makeHLSFileAvailable, makeOriginalFileAvailable, makeWebVideoFileAvailable } from './object-storage/index.js'
 import { getHLSDirectory, getHLSResolutionPlaylistFilename } from './paths.js'
 import { isVideoInPrivateDirectory } from './video-privacy.js'
 
@@ -94,6 +95,32 @@ class VideoPathManager {
 
   async makeAvailableVideoFile<T> (videoFile: MVideoFileVideo | MVideoFileStreamingPlaylistVideo, cb: MakeAvailableCB<T>) {
     return this.makeAvailableVideoFiles([ videoFile ], paths => cb(paths[0]))
+  }
+
+  async makeAvailableOriginalVideoFile<T> (videoSource: MVideoSource, cb: MakeAvailableCB<T>) {
+    if (videoSource.storage === FileStorage.OBJECT_STORAGE) {
+      const destination = this.buildTMPDestination(videoSource.keptOriginalFilename)
+
+      return this.makeAvailableFactory({
+        createMethods: [
+          {
+            method: () => makeOriginalFileAvailable(videoSource.keptOriginalFilename, destination),
+            clean: true
+          }
+        ],
+        cbContext: paths => cb(paths[0])
+      })
+    }
+
+    return this.makeAvailableFactory({
+      createMethods: [
+        {
+          method: () => this.getFSOriginalVideoFilePath(videoSource.keptOriginalFilename),
+          clean: false
+        }
+      ],
+      cbContext: paths => cb(paths[0])
+    })
   }
 
   async makeAvailableMaxQualityFiles<T> (

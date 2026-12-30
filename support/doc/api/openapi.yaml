@@ -9033,6 +9033,43 @@ paths:
         '204':
           description: successful operation
 
+  /api/v1/runners/jobs/{jobUUID}/files/videos/{videoIdOrUUID}/original-file:
+    post:
+      summary: Download the kept original video file for a job video
+      operationId: downloadRunnerJobOriginalVideoFile
+      description: API used by PeerTube runners.
+      tags:
+        - Runner Jobs
+      parameters:
+        - $ref: '#/components/parameters/jobUUID'
+        - $ref: '#/components/parameters/videoIdOrUUID'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                runnerToken:
+                  type: string
+                jobToken:
+                  type: string
+              required:
+                - runnerToken
+                - jobToken
+      responses:
+        '200':
+          description: successful operation
+          content:
+            application/octet-stream:
+              schema:
+                type: string
+                format: binary
+        '403':
+          description: the job is not associated with this video or is not allowed to access the original file
+        '404':
+          description: the kept original video file is not available
+
   /api/v1/runners/jobs/{jobUUID}/files/videos/{videoIdOrUUID}/max-quality/audio:
     post:
       summary: Download the max-quality audio file for a job video
@@ -12480,6 +12517,9 @@ components:
         fileDownloadUrl:
           type: string
           description: "**PeerTube >= 6.1** If enabled by the admin, the video source file is kept on the server and can be downloaded by the owner"
+        outdated:
+          type: boolean
+          description: "Whether the kept original file is outdated (for example, because the video was edited in Video Studio after upload and the original file no longer matches the current video)"
         resolution:
           description: "**PeerTube >= 6.1**"
           allOf:
@@ -13410,6 +13450,9 @@ components:
               properties:
                 keep:
                   type: boolean
+                useAsTranscodingSource:
+                  type: boolean
+                  description: If true, VOD transcoding uses the kept original file as source when available instead of an existing playable file (excluding videos edited in Video Studio because their original file is outdated)
             allowAdditionalExtensions:
               type: boolean
               description: Allow your users to upload .mkv, .mov, .avi, .wmv, .flv, .f4v, .3g2, .3gp, .mts, m2ts, .mxf, .nut videos

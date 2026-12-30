@@ -796,6 +796,10 @@ transcoding:
     # If false the uploaded file is deleted after transcoding
     # If yes it is not deleted but moved in a dedicated folder or object storage
     keep: false
+    # If true, VOD transcoding uses the kept original file as source when available instead of an existing playable file.
+    # Videos edited in Video Studio are excluded because their original file is outdated
+    # (warning: videos edited in Video Studio before this feature was added to PeerTube are not recognized as outdated, so re-transcoding them may revert those edits).
+    use_as_transcoding_source: false
 
   # Allow your users to upload .mkv, .mov, .avi, .wmv, .flv, .f4v, .3g2, .3gp, .mts, m2ts, .mxf, .nut videos
   allow_additional_extensions: true
