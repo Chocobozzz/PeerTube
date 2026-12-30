@@ -33,6 +33,15 @@ export class SQLCommand {
     return rows[0]?.value
   }
 
+  getVideoSources (uuid: string) {
+    return this.selectQuery<{ id: number, keptOriginalFilename: string | null, storage: FileStorageType | null }>(
+      `SELECT "videoSource".id, "videoSource"."keptOriginalFilename", "videoSource".storage ` +
+        `FROM "videoSource" INNER JOIN video ON video.id = "videoSource"."videoId" ` +
+        `WHERE video.uuid = :uuid ORDER BY "videoSource".id ASC`,
+      { uuid }
+    )
+  }
+
   async getInternalFileUrl (fileId: number) {
     return this.selectQuery<{ fileUrl: string }>(`SELECT "fileUrl" FROM "videoFile" WHERE id = :fileId`, { fileId })
       .then(rows => rows[0].fileUrl)
