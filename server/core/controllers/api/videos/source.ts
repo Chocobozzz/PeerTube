@@ -10,7 +10,7 @@ import { regenerateLocalVideoThumbnailsFromVideoIfNeeded } from '@server/lib/thu
 import { regenerateTranscriptionTaskIfNeeded } from '@server/lib/transcription/video-transcription.js'
 import { cleanupUploadXAndEndSession, getUploadXFileInput, setupUploadResumableRoutes, videoUploadx } from '@server/lib/uploadx.js'
 import { autoBlacklistVideoIfNeeded } from '@server/lib/video-blacklist.js'
-import { buildNewFile, createVideoSource, storeNewWebVideoFile } from '@server/lib/video-file.js'
+import { buildNewFile, createVideoSource, removeOldOriginalVideoFiles, storeNewWebVideoFile } from '@server/lib/video-file.js'
 import { addRemoteStoryboardJobIfNeeded, buildLocalStoryboardJobIfNeeded, buildMoveVideoJob } from '@server/lib/video-jobs.js'
 import { VideoPathManager } from '@server/lib/video-path-manager.js'
 import { buildNextVideoState } from '@server/lib/video-state.js'
@@ -206,6 +206,8 @@ async function doReplaceVideoSourceResumable (req: express.Request, res: express
       video,
       createdAt: inputFileUpdatedAt
     })
+
+    await removeOldOriginalVideoFiles(video, source.id)
 
     await regenerateLocalVideoThumbnailsFromVideoIfNeeded(video, res.locals.ffprobe, localPath ?? ffmpegInput)
     await video.VideoChannel.setAsUpdated()

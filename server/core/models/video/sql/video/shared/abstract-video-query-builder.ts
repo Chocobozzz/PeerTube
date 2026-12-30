@@ -327,7 +327,12 @@ export class AbstractVideoQueryBuilder extends AbstractRunQuery {
 
   protected includeVideoSource () {
     this.addJoin(
-      'LEFT OUTER JOIN "videoSource" AS "VideoSource" ON "video"."id" = "VideoSource"."videoId"'
+      'LEFT JOIN LATERAL (' +
+        'SELECT * FROM "videoSource" ' +
+        'WHERE "videoSource"."videoId" = "video"."id" ' +
+        'ORDER BY "videoSource"."createdAt" DESC, "videoSource"."id" DESC ' +
+        'LIMIT 1' +
+        ') AS "VideoSource" ON TRUE'
     )
 
     this.attributes = {
