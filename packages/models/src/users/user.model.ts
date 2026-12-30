@@ -49,6 +49,7 @@ export interface User {
 
   videoQuota: number
   videoQuotaDaily: number
+  maxVideoChannels: number | null
   videoQuotaUsed?: number
   videoQuotaUsedDaily?: number
 

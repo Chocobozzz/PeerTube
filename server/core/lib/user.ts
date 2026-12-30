@@ -46,6 +46,7 @@ export function buildUser (options: {
 
   videoQuota?: number // Default to CONFIG.USER.VIDEO_QUOTA
   videoQuotaDaily?: number // Default to CONFIG.USER.VIDEO_QUOTA_DAILY
+  maxVideoChannels?: number | null // Default to null (use CONFIG.VIDEO_CHANNELS.MAX_PER_USER)
 
   language?: string // Default to null (instance default language is used)
 
@@ -60,6 +61,7 @@ export function buildUser (options: {
     emailVerified,
     videoQuota = CONFIG.USER.VIDEO_QUOTA,
     videoQuotaDaily = CONFIG.USER.VIDEO_QUOTA_DAILY,
+    maxVideoChannels = null,
     adminFlags = UserAdminFlag.NONE,
     language = null,
     pluginAuth,
@@ -84,6 +86,7 @@ export function buildUser (options: {
 
     videoQuota,
     videoQuotaDaily,
+    maxVideoChannels,
 
     pluginAuth,
     pluginAuthExternalId,

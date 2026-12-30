@@ -2132,7 +2132,7 @@
       "type": "object",
       "properties": {
         "max_per_user": {
-          "description": "Allows each user to create up to 20 video channels",
+          "description": "Allows each user to create up to 20 video channels (set to 0 to disable channel creation by default)",
           "type": "integer",
           "default": 20
         },

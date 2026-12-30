@@ -7,6 +7,7 @@ export interface UserCreate {
   email: string
   videoQuota: number
   videoQuotaDaily: number
+  maxVideoChannels?: number | null
   role: UserRoleType
   adminFlags?: UserAdminFlagType
   channelName?: string

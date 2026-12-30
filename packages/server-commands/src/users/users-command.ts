@@ -173,6 +173,7 @@ export class UsersCommand extends AbstractCommand {
       password?: string
       videoQuota?: number
       videoQuotaDaily?: number
+      maxVideoChannels?: number | null
       role?: UserRoleType
       adminFlags?: UserAdminFlagType
       email?: string
@@ -185,6 +186,7 @@ export class UsersCommand extends AbstractCommand {
       password = 'password',
       videoQuota,
       videoQuotaDaily,
+      maxVideoChannels,
       role = UserRole.USER,
       email = username + '@example.com'
     } = options
@@ -203,6 +205,7 @@ export class UsersCommand extends AbstractCommand {
         email,
         videoQuota,
         videoQuotaDaily,
+        maxVideoChannels,
         currentPassword: this.buildCurrentPassword(options)
       },
       implicitToken: true,
@@ -425,6 +428,7 @@ export class UsersCommand extends AbstractCommand {
       emailVerified?: boolean
       videoQuota?: number
       videoQuotaDaily?: number
+      maxVideoChannels?: number | null
       password?: string
       adminFlags?: UserAdminFlagType
       pluginAuth?: string
@@ -440,6 +444,7 @@ export class UsersCommand extends AbstractCommand {
     if (options.emailVerified !== undefined && options.emailVerified !== null) toSend.emailVerified = options.emailVerified
     if (options.videoQuota !== undefined && options.videoQuota !== null) toSend.videoQuota = options.videoQuota
     if (options.videoQuotaDaily !== undefined && options.videoQuotaDaily !== null) toSend.videoQuotaDaily = options.videoQuotaDaily
+    if (options.maxVideoChannels !== undefined) toSend.maxVideoChannels = options.maxVideoChannels
     if (options.role !== undefined && options.role !== null) toSend.role = options.role
     if (options.adminFlags !== undefined && options.adminFlags !== null) toSend.adminFlags = options.adminFlags
     if (options.pluginAuth !== undefined) toSend.pluginAuth = options.pluginAuth

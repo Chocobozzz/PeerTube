@@ -14098,6 +14098,13 @@ components:
           type: integer
           description: The user daily video quota in bytes
           example: -1
+        maxVideoChannels:
+          type: integer
+          nullable: true
+          minimum: 0
+          maximum: 2147483647
+          description: Per-user maximum number of video channels (`null` uses the instance default)
+          example: null
 
         role:
           type: object
@@ -14195,6 +14202,13 @@ components:
           type: integer
           description: The user daily video quota in bytes
           example: -1
+        maxVideoChannels:
+          type: integer
+          nullable: true
+          minimum: 0
+          maximum: 2147483647
+          description: Per-user maximum number of video channels (`null` uses the instance default)
+          example: null
         channelName:
           $ref: '#/components/schemas/usernameChannel'
         role:
@@ -14225,6 +14239,12 @@ components:
         videoQuotaDaily:
           type: integer
           description: The updated daily video quota of the user in bytes
+        maxVideoChannels:
+          type: integer
+          nullable: true
+          minimum: 0
+          maximum: 2147483647
+          description: The updated maximum number of video channels for the user (`null` uses the instance default)
         pluginAuth:
           type: string
           nullable: true

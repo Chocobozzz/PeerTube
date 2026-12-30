@@ -178,7 +178,7 @@ async function createUser (req: express.Request, res: express.Response) {
 
   return logger.withContext([ body.username ], async () => {
     const userToCreate = buildUser({
-      ...pick(body, [ 'username', 'password', 'email', 'role', 'videoQuota', 'videoQuotaDaily', 'adminFlags' ]),
+      ...pick(body, [ 'username', 'password', 'email', 'role', 'videoQuota', 'videoQuotaDaily', 'maxVideoChannels', 'adminFlags' ]),
 
       emailVerified: null
     })
@@ -316,6 +316,7 @@ async function updateUser (req: express.Request, res: express.Response) {
       'emailVerified',
       'videoQuota',
       'videoQuotaDaily',
+      'maxVideoChannels',
       'role',
       'adminFlags',
       'pluginAuth'

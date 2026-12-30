@@ -51,6 +51,7 @@ export class User implements UserServerModel {
 
   videoQuota: number
   videoQuotaDaily: number
+  maxVideoChannels: number | null
   videoQuotaUsed?: number
   videoQuotaUsedDaily?: number
 

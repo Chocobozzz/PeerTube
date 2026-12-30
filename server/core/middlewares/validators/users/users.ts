@@ -18,6 +18,7 @@ import {
   isUserDisplayNameValid,
   isUserFeatureInfo,
   isUserLanguage,
+  isUserMaxVideoChannelsValid,
   isUserNoModal,
   isUserNSFWPolicyValid,
   isUserP2PEnabledValid,
@@ -95,6 +96,11 @@ export const usersAddValidator = [
   body('videoQuotaDaily')
     .optional()
     .custom(isUserVideoQuotaDailyValid),
+
+  body('maxVideoChannels')
+    .optional()
+    .custom(isUserMaxVideoChannelsValid)
+    .customSanitizer(toIntOrNull),
 
   body('role')
     .customSanitizer(toIntOrNull)
@@ -200,6 +206,10 @@ export const usersUpdateValidator = [
   body('videoQuotaDaily')
     .optional()
     .custom(isUserVideoQuotaDailyValid),
+  body('maxVideoChannels')
+    .optional()
+    .custom(isUserMaxVideoChannelsValid)
+    .customSanitizer(toIntOrNull),
   body('pluginAuth')
     .optional()
     .exists(),

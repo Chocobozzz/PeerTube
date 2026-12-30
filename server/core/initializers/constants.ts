@@ -68,7 +68,7 @@ import { buildInstanceHost, buildRemoteHttpScheme, buildRemoteWsScheme } from '.
 
 // ---------------------------------------------------------------------------
 
-export const LAST_MIGRATION_VERSION = 1235
+export const LAST_MIGRATION_VERSION = 1240
 
 export const MIN_MIGRATION_VERSION = {
   SCHEMA: 865,
@@ -564,6 +564,7 @@ export const CONSTRAINTS_FIELDS = {
     PASSWORD: { min: CONFIG.USER.PASSWORD_CONSTRAINTS.MIN_LENGTH, max: 50, maxBytes: 72 }, // Limited by bcrypt algorithm
     VIDEO_QUOTA: { min: -1 },
     VIDEO_QUOTA_DAILY: { min: -1 },
+    MAX_VIDEO_CHANNELS: { min: 0, max: 2147483647 },
     VIDEO_LANGUAGES: { max: 500 }, // Array length
     VIDEO_CATEGORIES: { max: 500 }, // Array length
     BLOCKED_REASON: { min: 3, max: 250 }, // Length
