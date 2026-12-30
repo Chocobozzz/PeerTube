@@ -170,6 +170,8 @@ overrides:
   ws@<8.23.0: ^8.23.0
   '@maildev/mcp>zod': ^4.6.7
 
+pnpmfileChecksum: sha256-qHdTv9SKPoLfn4XpxQh/6dxewDupMmUPkfs3VTtfmec=
+
 patchedDependencies:
   node-media-server: 44332d754691bc46768006541f90c923cd34ddf847c6f7ed2736890ae3ab4e0a
   sequelize: 7411497075cefacd79dd57019257e2d0fc22bd11d070711305dd7ba77f6a429d
