@@ -28,7 +28,7 @@ import { readFile } from 'fs/promises'
 import { basename, join } from 'path'
 import { ConfigManager } from '../../../shared/config-manager.js'
 import { logger } from '../../../shared/index.js'
-import { buildFFmpegLive, ProcessOptions } from './common.js'
+import { buildFFmpegLive, ProcessOptions, sendJobError } from './common.js'
 
 type CustomLiveRTMPHLSTranscodingUpdatePayload = Omit<LiveRTMPHLSTranscodingUpdatePayload, 'resolutionPlaylistFile'> & {
   resolutionPlaylistFile?: [Buffer, string] | Blob | string
@@ -245,9 +245,9 @@ export class ProcessLiveRTMPHLSTranscoding {
   }
 
   private async sendError (err: Error) {
-    await this.options.server.runnerJobs.error({
-      jobToken: this.options.job.jobToken,
-      jobUUID: this.options.job.uuid,
+    await sendJobError({
+      server: this.options.server,
+      job: this.options.job,
       runnerToken: this.options.runnerToken,
       message: err.message
     })

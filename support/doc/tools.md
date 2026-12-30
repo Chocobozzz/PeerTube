@@ -217,6 +217,11 @@ model = "small"
 # Optional path to a custom model, used instead of the "model" setting
 # modelPath = "/path/to/custom/model"
 
+# Optional source cache (downloaded video sources reused across jobs of the same video)
+# Default: 50 GiB. Least recently used files are removed above this size
+# [sourceCache]
+# maxBytes = 10737418240
+
 # Registered instances are saved in the config file
 [[registeredInstances]]
 url = "..." # URL of the instance

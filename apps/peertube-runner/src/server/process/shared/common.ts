@@ -12,7 +12,8 @@ import { buildUUID } from '@peertube/peertube-node-utils'
 import { PeerTubeServer } from '@peertube/peertube-server-commands'
 import { remove } from 'fs-extra/esm'
 import { join } from 'path'
-import { ConfigManager, downloadFile, logger } from '../../../shared/index.js'
+import { ConfigManager, logger } from '../../../shared/index.js'
+import { downloadSourceFile } from './source-cache.js'
 import { getWinstonLogger } from './winston-logger.js'
 
 export type JobWithToken<T extends RunnerJobPayload = RunnerJobPayload> = RunnerJob<T> & { jobToken: string }
@@ -21,6 +22,35 @@ export type ProcessOptions<T extends RunnerJobPayload = RunnerJobPayload> = {
   server: PeerTubeServer
   job: JobWithToken<T>
   runnerToken: string
+}
+
+// The server rejects longer error messages: the report would fail and the job would stay processing
+const JOB_ERROR_MESSAGE_MAX_LENGTH = 5000
+const GENERIC_JOB_ERROR_MESSAGE = 'The runner failed to process this job, check the runner logs'
+
+export async function sendJobError (options: {
+  server: PeerTubeServer
+  job: JobWithToken
+  runnerToken: string
+  message: string
+}) {
+  const { server, job, runnerToken } = options
+
+  const send = (message: string) => server.runnerJobs.error({
+    jobToken: job.jobToken,
+    jobUUID: job.uuid,
+    runnerToken,
+    message
+  })
+
+  try {
+    await send(String(options.message).slice(0, JOB_ERROR_MESSAGE_MAX_LENGTH))
+  } catch (err) {
+    // Without a report the job is reset to pending by the server watchdog and fails the same way again
+    logger.error({ err }, 'Cannot send job error, retrying with a generic message')
+
+    await send(GENERIC_JOB_ERROR_MESSAGE)
+  }
 }
 
 export async function downloadInputFile (options: {
@@ -33,7 +63,12 @@ export async function downloadInputFile (options: {
   const destination = join(ConfigManager.Instance.getTranscodingDirectory(), buildUUID())
 
   try {
-    await downloadFile({ url: buildSafeJobFileUrl({ server, url, job }), jobToken: job.jobToken, runnerToken, destination })
+    await downloadSourceFile({
+      url: buildSafeJobFileUrl({ server, url, job }),
+      destination,
+      jobToken: job.jobToken,
+      runnerToken
+    })
   } catch (err) {
     remove(destination)
       .catch(err => logger.error({ err }, `Cannot remove ${destination}`))

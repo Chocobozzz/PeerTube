@@ -4,17 +4,24 @@ import { RequestOptions } from 'https'
 import { http, https } from 'follow-redirects'
 import { logger } from './logger.js'
 
+export type DownloadFileResult = {
+  notModified: boolean
+  etag?: string
+}
+
+// When ifNoneMatch is set and the server answers 304, nothing is written to destination
 export function downloadFile (options: {
   url: string
   destination: string
   runnerToken: string
   jobToken: string
+  ifNoneMatch?: string
 }) {
-  const { url, destination, runnerToken, jobToken } = options
+  const { url, destination, runnerToken, jobToken, ifNoneMatch } = options
 
   logger.debug(`Downloading file ${url}`)
 
-  return new Promise<void>((res, rej) => {
+  return new Promise<DownloadFileResult>((res, rej) => {
     const parsed = new URL(url)
 
     const body = JSON.stringify({
@@ -29,7 +36,8 @@ export function downloadFile (options: {
       path: parsed.pathname,
       headers: {
         'Content-Type': 'application/json',
-        'Content-Length': Buffer.byteLength(body, 'utf-8')
+        'Content-Length': Buffer.byteLength(body, 'utf-8'),
+        ...(ifNoneMatch ? { 'If-None-Match': ifNoneMatch } : {})
       },
       // Our tokens are in the body, that is sent again on 307/308 redirects
       beforeRedirect: (redirectOptions: RequestOptions & { protocol?: string }) => {
@@ -41,6 +49,12 @@ export function downloadFile (options: {
 
     const request = getRequest(url)(getOptions, response => {
       const code = response.statusCode ?? 0
+
+      if (code === 304) {
+        response.resume()
+
+        return res({ notModified: true })
+      }
 
       if (code >= 400) {
         return rej(new Error(response.statusMessage))
@@ -55,7 +69,9 @@ export function downloadFile (options: {
         return rej(err)
       })
 
-      file.on('finish', () => res())
+      const etag = response.headers.etag
+
+      file.on('finish', () => res({ notModified: false, etag }))
 
       response.pipe(file)
     })
