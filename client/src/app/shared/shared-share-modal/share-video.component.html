@@ -47,6 +47,8 @@
             [show]="true"
             [readonly]="true"
           ></my-input-text>
+
+          <my-web-share-button class="mt-3" [url]="videoUrl" [title]="video().name" i18n>Share via…</my-web-share-button>
         </div>
       </ng-template>
     </ng-container>
