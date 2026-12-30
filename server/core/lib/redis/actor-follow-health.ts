@@ -15,13 +15,13 @@ export function popActorFollowHealth (kind: ActorFollowHealthKind) {
 // ---------------------------------------------------------------------------
 
 export async function updateLastBadInboxes (options: {
-  goodInboxes: string[]
+  reachableInboxes: string[]
   badInboxes: string[]
 }) {
-  const { goodInboxes, badInboxes } = options
+  const { reachableInboxes, badInboxes } = options
   const key = buildKey('last-bad-inboxes')
 
-  if (goodInboxes.length !== 0) await deleteValuesFromSet(key, goodInboxes)
+  if (reachableInboxes.length !== 0) await deleteValuesFromSet(key, reachableInboxes)
   if (badInboxes.length !== 0) await addValuesToSet(key, badInboxes)
 }
 

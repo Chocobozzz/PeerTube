@@ -221,20 +221,16 @@ export class Redis {
 
   /* ************ Video stats ************ */
 
-  incrementVideoStatCounter (kind: StatKind, videoId: number) {
-    return videoStatCounters.incrementVideoStatCounter(kind, videoId)
-  }
-
-  getVideoStatCounters (kind: StatKind, videoId: number, hour: number) {
-    return videoStatCounters.getVideoStatCounters(kind, videoId, hour)
+  incrementVideoStatCounter (kind: StatKind, videoId: number, by?: number) {
+    return videoStatCounters.incrementVideoStatCounter(kind, videoId, by)
   }
 
   listVideosStatCounters (hour: number) {
     return videoStatCounters.listVideosStatCounters(hour)
   }
 
-  deleteVideoStatCounters (videoId: number, hour: number) {
-    return videoStatCounters.deleteVideoStatCounters(videoId, hour)
+  getAndDeleteVideoStatCounters (videoId: number, hour: number) {
+    return videoStatCounters.getAndDeleteVideoStatCounters(videoId, hour)
   }
 
   /* ************ Remote video stats de-duplication ************ */
@@ -247,8 +243,20 @@ export class Redis {
     return remoteVideoStats.markRemoteDownloadAsProcessed(downloadId)
   }
 
-  incrementRemoteDownloadsOfHost (options: { host: string, videoId: number }) {
+  incrementRemoteDownloadsOfHost (options: { host: string, videoId: number, by?: number }) {
     return remoteVideoStats.incrementRemoteDownloadsOfHost(options)
+  }
+
+  incrementRemoteViewsOfHost (options: { host: string, videoId: number, by: number }) {
+    return remoteVideoStats.incrementRemoteViewsOfHost(options)
+  }
+
+  markRemoteVideoCountersAsProcessed (activityId: string) {
+    return remoteVideoStats.markRemoteVideoCountersAsProcessed(activityId)
+  }
+
+  markRemoteVideoCountersAsLast (options: { kind: 'totals' | 'viewers', videoId: number, updated: Date }) {
+    return remoteVideoStats.markRemoteVideoCountersAsLast(options)
   }
 
   /* ************ Remote abuses ************ */
@@ -259,20 +267,16 @@ export class Redis {
 
   /* ************ Local video stats buffer ************ */
 
-  incrementLocalVideoStatCounter (kind: StatKind, videoId: number) {
-    return localVideoStatCounters.incrementLocalVideoStatCounter(kind, videoId)
-  }
-
-  getLocalVideoStatCounters (kind: StatKind, videoId: number) {
-    return localVideoStatCounters.getLocalVideoStatCounters(kind, videoId)
+  incrementLocalVideoStatCounter (kind: StatKind, videoId: number, by?: number) {
+    return localVideoStatCounters.incrementLocalVideoStatCounter(kind, videoId, by)
   }
 
   listLocalVideoIdsWithStatCounters () {
     return localVideoStatCounters.listLocalVideoIdsWithStatCounters()
   }
 
-  deleteLocalVideoStatCounters (videoId: number) {
-    return localVideoStatCounters.deleteLocalVideoStatCounters(videoId)
+  getAndDeleteLocalVideoStatCounters (videoId: number) {
+    return localVideoStatCounters.getAndDeleteLocalVideoStatCounters(videoId)
   }
 
   /* ************ Video viewers stats ************ */
@@ -375,6 +379,14 @@ export class Redis {
     return videoViewerCounters.deleteAllVideoViewerCounters(videoId)
   }
 
+  addLocalViewerOfRemoteVideo (options: { videoId: number, viewerId: string, expires: number }) {
+    return videoViewerCounters.addLocalViewerOfRemoteVideo(options)
+  }
+
+  countLocalViewersOfRemoteVideo (videoId: number) {
+    return videoViewerCounters.countLocalViewersOfRemoteVideo(videoId)
+  }
+
   /* ************ Resumable uploads final responses ************ */
 
   startUploadSession (uploadId: string) {
@@ -459,7 +471,7 @@ export class Redis {
     return actorFollowHealth.popActorFollowHealth(kind)
   }
 
-  updateLastBadInboxes (options: { goodInboxes: string[], badInboxes: string[] }) {
+  updateLastBadInboxes (options: { reachableInboxes: string[], badInboxes: string[] }) {
     return actorFollowHealth.updateLastBadInboxes(options)
   }
 

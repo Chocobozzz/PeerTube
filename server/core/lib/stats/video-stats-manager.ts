@@ -2,6 +2,7 @@ import { VideoViewEvent } from '@peertube/peertube-models'
 import { sha256 } from '@peertube/peertube-node-utils'
 import { createLogger } from '@server/helpers/logger.js'
 import { CONFIG } from '@server/initializers/config.js'
+import { MAX_REMOTE_VIEWERS_COUNTER, REMOTE_VIEWS } from '@server/initializers/constants.js'
 import { MVideo, MVideoImmutable } from '@server/types/models/index.js'
 import { VideoCounters, VideoScope, VideoViewerCounters, VideoViewerStats, ViewerScope } from './shared/index.js'
 
@@ -88,10 +89,11 @@ export class VideoStatsManager {
   async processRemoteView (options: {
     video: MVideo
     viewerId: string | null
+    byActorUrl: string
     viewerExpires?: Date
     viewerResultCounter?: number
   }) {
-    const { video, viewerId, viewerExpires, viewerResultCounter } = options
+    const { video, viewerId, byActorUrl, viewerExpires, viewerResultCounter } = options
 
     logger.debug('Processing remote view for %s.', video.url, { viewerExpires, viewerId })
 
@@ -105,7 +107,7 @@ export class VideoStatsManager {
     }
 
     // Just a view
-    return this.videoCounters.addRemoteView({ video, viewerId })
+    return this.videoCounters.addRemoteView({ video, viewerId, byActorUrl })
   }
 
   // ---------------------------------------------------------------------------
@@ -131,6 +133,45 @@ export class VideoStatsManager {
     logger.debug('Processing remote download for %s.', video.url)
 
     await this.videoCounters.addRemoteDownload({ video, downloadId, byActorUrl })
+  }
+
+  // ---------------------------------------------------------------------------
+
+  // Grouped by a remote instance
+  async processRemoteCounters (options: {
+    video: MVideo
+    byActorUrl: string
+    newViews?: number
+    newDownloads?: number
+    viewers?: { count: number, expires: Date }
+  }) {
+    const { video, byActorUrl, newViews, newDownloads, viewers } = options
+
+    logger.debug('Processing remote counters for %s.', video.url, { byActorUrl, newViews, newDownloads, viewers })
+
+    if (newViews) await this.videoCounters.addRemoteViews({ video, count: newViews, byActorUrl })
+    if (newDownloads) await this.videoCounters.addRemoteDownloads({ video, count: newDownloads, byActorUrl })
+
+    if (viewers) {
+      // The new count of this instance replaces the previous one
+      const viewerId = 'host-' + new URL(byActorUrl).host.toLowerCase()
+
+      if (video.isLocal()) {
+        await this.videoViewerCounters.addRemoteViewerOnLocalVideo({
+          video,
+          viewerId,
+          viewerExpires: viewers.expires,
+          viewerCount: Math.min(viewers.count, REMOTE_VIEWS.MAX_VIEWERS_PER_HOST_PER_VIDEO)
+        })
+      } else {
+        await this.videoViewerCounters.addRemoteViewerOnRemoteVideo({
+          video,
+          viewerId,
+          viewerExpires: viewers.expires,
+          viewerResultCounter: Math.min(viewers.count, MAX_REMOTE_VIEWERS_COUNTER)
+        })
+      }
+    }
   }
 
   // ---------------------------------------------------------------------------

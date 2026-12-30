@@ -18,7 +18,7 @@ async function sendDownload (options: {
   const { byActor, transaction } = options
 
   const video = await VideoModel.loadWithRights(options.video.id, transaction)
-  if (!canVideoBeFederated(video)) return undefined
+  if (video.isLocal() && !canVideoBeFederated(video)) return undefined
 
   logger.info('Creating job to send downloads of %s.', video.url)
 
@@ -38,7 +38,8 @@ async function sendDownload (options: {
     video,
     transaction,
     contextType: 'Download',
-    parallelizable: true
+    parallelizable: true,
+    batchable: true
   })
 }
 

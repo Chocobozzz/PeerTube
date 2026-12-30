@@ -15,17 +15,24 @@ export class ActorFollowHealthCache {
     return this.instance || (this.instance = new this())
   }
 
-  async updateActorFollowsHealth (goodInboxes: string[], badInboxes: string[]) {
-    if (goodInboxes.length === 0 && badInboxes.length === 0) return
+  async updateActorFollowsHealth (options: {
+    goodInboxes: string[]
+    refusedInboxes: string[]
+    badInboxes: string[]
+  }) {
+    const { goodInboxes, refusedInboxes, badInboxes } = options
+
+    if (goodInboxes.length === 0 && refusedInboxes.length === 0 && badInboxes.length === 0) return
 
     try {
-      await Redis.Instance.updateLastBadInboxes({ goodInboxes, badInboxes })
+      await Redis.Instance.updateLastBadInboxes({ reachableInboxes: [ ...goodInboxes, ...refusedInboxes ], badInboxes })
 
       logger.info(
-        'Updating %d good actor follows and %d bad actor follows.',
+        'Updating %d good actor follows and %d bad actor follows. %d inboxes refused the request.',
         goodInboxes.length,
         badInboxes.length,
-        { badInboxes }
+        refusedInboxes.length,
+        { refusedInboxes, badInboxes }
       )
 
       await Promise.all([

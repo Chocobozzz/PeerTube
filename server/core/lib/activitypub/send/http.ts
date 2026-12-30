@@ -11,14 +11,14 @@ import { getContextFilter } from '../context.js'
 
 const logger = createLogger()
 
-type Payload<T> = { body: T, contextType: ContextType, signatureActorId?: number }
+type Payload<T> = { body: T, contextType: ContextType, signatureActorId?: number, skipJsonLDSignature?: boolean }
 
 export async function computeBody<T> (
   payload: Payload<T>
 ): Promise<T | T & { type: 'RsaSignature2017', creator: string, created: string }> {
   let body = payload.body
 
-  if (payload.signatureActorId) {
+  if (payload.signatureActorId && !payload.skipJsonLDSignature) {
     const actorSignature = await loadActorForSignature(payload.signatureActorId)
 
     try {

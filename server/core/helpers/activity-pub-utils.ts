@@ -22,7 +22,7 @@ export function buildGlobalHTTPHeaders (
   }
 }
 
-export async function activityPubContextify<T> (data: T, type: ContextType, contextFilter: ContextFilter) {
+export async function activityPubContextify<T> (data: T, type: ContextType | ContextType[], contextFilter: ContextFilter) {
   return { ...await getContextData(type, contextFilter), ...data }
 }
 
@@ -370,23 +370,37 @@ const contextStore: { [id in ContextType]: (string | { [id: string]: string })[]
     InteractionCounter: 'sc:InteractionCounter',
     interactionType: 'sc:interactionType',
     userInteractionCount: 'sc:userInteractionCount'
+  }),
+
+  VideoStatistics: buildContext({
+    WatchAction: 'sc:WatchAction',
+    DownloadAction: 'sc:DownloadAction',
+    InteractionCounter: 'sc:InteractionCounter',
+    interactionStatistic: 'sc:interactionStatistic',
+    interactionType: 'sc:interactionType',
+    userInteractionCount: 'sc:userInteractionCount',
+    expires: 'sc:expires'
   })
 }
 
 let allContext: (string | ContextValue)[]
 export function getAllContext () {
-  if (allContext) return allContext
+  if (!allContext) allContext = mergeContexts(Object.values(contextStore))
 
+  return allContext
+}
+
+function mergeContexts (contexts: (typeof contextStore)[ContextType][]) {
   const processed = new Set<string>()
-  allContext = []
+  const result: (string | ContextValue)[] = []
 
   let staticContext: ContextValue = {}
 
-  for (const v of Object.values(contextStore)) {
+  for (const v of contexts) {
     for (const item of v) {
       if (typeof item === 'string') {
         if (!processed.has(item)) {
-          allContext.push(item)
+          result.push(item)
         }
 
         processed.add(item)
@@ -402,15 +416,17 @@ export function getAllContext () {
     }
   }
 
-  allContext = [ ...allContext, staticContext ]
-
-  return allContext
+  return [ ...result, staticContext ]
 }
 
-async function getContextData (type: ContextType, contextFilter: ContextFilter) {
-  const contextData = contextFilter
-    ? await contextFilter(contextStore[type])
+async function getContextData (type: ContextType | ContextType[], contextFilter: ContextFilter) {
+  const context = Array.isArray(type)
+    ? mergeContexts(type.map(t => contextStore[t]))
     : contextStore[type]
+
+  const contextData = contextFilter
+    ? await contextFilter(context)
+    : context
 
   return { '@context': contextData }
 }

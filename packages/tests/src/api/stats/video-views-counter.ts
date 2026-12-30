@@ -202,79 +202,87 @@ describe('Test video views/viewers counters', function () {
     })
   }
 
-  describe('Federation', function () {
-    before(async function () {
-      this.timeout(120000)
+  // Counters must be the same whatever the way servers federate them
+  for (const sendVideoStatistics of [ false, true ]) {
+    // Always set the variable: servers inherit the environment of the test process
+    const env = { EXPERIMENTAL_SEND_VIDEO_STATISTICS: `${sendVideoStatistics}` }
 
-      servers = await prepareViewsServers({ viewExpiration: '5 seconds' })
-    })
+    describe(`With video statistics activity ${sendVideoStatistics ? 'enabled' : 'disabled'}`, function () {
+      describe('Federation', function () {
+        before(async function () {
+          this.timeout(120000)
 
-    describe('Not using session id', function () {
-      runTests({ useSessionId: false })
-    })
+          servers = await prepareViewsServers({ env, viewExpiration: '5 seconds' })
+        })
 
-    describe('Using session id', function () {
-      runTests({ useSessionId: true })
-    })
+        describe('Not using session id', function () {
+          runTests({ useSessionId: false })
+        })
 
-    describe('View minimum duration config', function () {
-      it('Should update "count_view_after" config', async function () {
-        this.timeout(120000)
+        describe('Using session id', function () {
+          runTests({ useSessionId: true })
+        })
 
-        const { uuid } = await servers[0].videos.quickUpload({ name: 'video' })
+        describe('View minimum duration config', function () {
+          it('Should update "count_view_after" config', async function () {
+            this.timeout(120000)
 
-        {
-          await servers[0].views.simulateViewer({ id: uuid, sessionId: buildUUID(), currentTimes: [ 1, 2 ] })
+            const { uuid } = await servers[0].videos.quickUpload({ name: 'video' })
+
+            {
+              await servers[0].views.simulateViewer({ id: uuid, sessionId: buildUUID(), currentTimes: [ 1, 2 ] })
+              await processViewsBuffer(servers)
+
+              await checkCounter('views', uuid, 0)
+            }
+
+            await servers[0].kill()
+            await servers[0].run({ views: { videos: { count_view_after: '1 second' } } }, { env })
+
+            {
+              await servers[0].views.simulateViewer({ id: uuid, sessionId: buildUUID(), currentTimes: [ 1, 2 ] })
+              await processViewsBuffer(servers)
+
+              await checkCounter('views', uuid, 1)
+            }
+          })
+        })
+
+        after(async function () {
+          await cleanupTests(servers)
+        })
+      })
+
+      describe('Disabling session id trusting', function () {
+        let videoUUID: string
+
+        before(async function () {
+          this.timeout(120000)
+
+          servers = await prepareViewsServers({ env, viewExpiration: '5 seconds', trustViewerSessionId: false })
+
+          ;({ uuid: videoUUID } = await servers[0].videos.quickUpload({ name: 'video' }))
+          await waitJobs(servers)
+        })
+
+        it('Should not take into account session id if the server does not trust it', async function () {
+          await servers[0].views.simulateViewer({ id: videoUUID, sessionId: buildUUID(), currentTimes: [ 1, 4 ] })
+          await servers[0].views.simulateViewer({ id: videoUUID, sessionId: buildUUID(), currentTimes: [ 1, 4 ] })
+
           await processViewsBuffer(servers)
+          await checkCounter('views', videoUUID, 1)
 
-          await checkCounter('views', uuid, 0)
-        }
+          const xForwardedFor = '0.0.0.1,127.0.0.1'
+          await servers[0].views.simulateViewer({ id: videoUUID, xForwardedFor, sessionId: buildUUID(), currentTimes: [ 1, 4 ] })
 
-        await servers[0].kill()
-        await servers[0].run({ views: { videos: { count_view_after: '1 second' } } })
-
-        {
-          await servers[0].views.simulateViewer({ id: uuid, sessionId: buildUUID(), currentTimes: [ 1, 2 ] })
           await processViewsBuffer(servers)
+          await checkCounter('views', videoUUID, 2)
+        })
 
-          await checkCounter('views', uuid, 1)
-        }
+        after(async function () {
+          await cleanupTests(servers)
+        })
       })
     })
-
-    after(async function () {
-      await cleanupTests(servers)
-    })
-  })
-
-  describe('Disabling session id trusting', function () {
-    let videoUUID: string
-
-    before(async function () {
-      this.timeout(120000)
-
-      servers = await prepareViewsServers({ viewExpiration: '5 seconds', trustViewerSessionId: false })
-
-      ;({ uuid: videoUUID } = await servers[0].videos.quickUpload({ name: 'video' }))
-      await waitJobs(servers)
-    })
-
-    it('Should not take into account session id if the server does not trust it', async function () {
-      await servers[0].views.simulateViewer({ id: videoUUID, sessionId: buildUUID(), currentTimes: [ 1, 4 ] })
-      await servers[0].views.simulateViewer({ id: videoUUID, sessionId: buildUUID(), currentTimes: [ 1, 4 ] })
-
-      await processViewsBuffer(servers)
-      await checkCounter('views', videoUUID, 1)
-
-      const xForwardedFor = '0.0.0.1,127.0.0.1'
-      await servers[0].views.simulateViewer({ id: videoUUID, xForwardedFor, sessionId: buildUUID(), currentTimes: [ 1, 4 ] })
-
-      await processViewsBuffer(servers)
-      await checkCounter('views', videoUUID, 2)
-    })
-
-    after(async function () {
-      await cleanupTests(servers)
-    })
-  })
+  }
 })

@@ -1,5 +1,15 @@
 import { createLogger } from '../../helpers/logger.js'
-import { deleteFromSet, deleteHashFields, deleteKey, getHash, getSet, runAddVideoViewerCounter, setHashField } from './redis-client.js'
+import {
+  addToExpiringSet,
+  countExpiringSetMembers,
+  deleteFromSet,
+  deleteHashFields,
+  deleteKey,
+  getHash,
+  getSet,
+  runAddVideoViewerCounter,
+  setHashField
+} from './redis-client.js'
 
 const logger = createLogger('redis')
 
@@ -57,7 +67,7 @@ export async function addVideoViewerCounter (options: AddVideoViewerCounterOptio
 
   const { setKey, videoKey } = generateVideoViewerCounterKeys(videoId)
 
-  const [ isNew, mustFederate, totalViewers, lastFederation ] = await runAddVideoViewerCounter({
+  const [ isNew, mustFederate, totalViewers, lastFederation, hasNewCount ] = await runAddVideoViewerCounter({
     videoKey,
     setKey,
     args: [
@@ -80,7 +90,8 @@ export async function addVideoViewerCounter (options: AddVideoViewerCounterOptio
     mustFederate: mustFederate === 1,
     totalViewers,
     // 0 if the viewer is not federated
-    lastFederation
+    lastFederation,
+    hasNewCount: hasNewCount === 1
   }
 }
 
@@ -110,6 +121,29 @@ export async function deleteAllVideoViewerCounters (videoId: number) {
 }
 
 // ---------------------------------------------------------------------------
+// Local viewers of remote videos, that we have to report to the origin instance
+// We can't use the counters above because our viewers are replaced by the ones sent by the origin instance
+// ---------------------------------------------------------------------------
+
+export function addLocalViewerOfRemoteVideo (options: {
+  videoId: number
+  viewerId: string
+  expires: number
+}) {
+  const { videoId, viewerId, expires } = options
+
+  return addToExpiringSet(generateLocalViewersKey(videoId), viewerId, expires)
+}
+
+export function countLocalViewersOfRemoteVideo (videoId: number) {
+  return countExpiringSetMembers(generateLocalViewersKey(videoId))
+}
+
+// ---------------------------------------------------------------------------
+
+function generateLocalViewersKey (videoId: number) {
+  return `local-viewers-of-remote-video-${videoId}`
+}
 
 function generateVideoViewerCounterKeys (videoId: number): { setKey: string, videoKey: string }
 function generateVideoViewerCounterKeys (): { setKey: string }

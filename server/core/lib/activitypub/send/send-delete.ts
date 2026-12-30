@@ -11,8 +11,8 @@ import { VideoShareModel } from '../../../models/video/video-share.js'
 import { MActorUrl } from '../../../types/models/index.js'
 import { MCommentOwnerVideo, MVideoAccountLight, MVideoPlaylistFullSummary } from '../../../types/models/video/index.js'
 import { audiencify, getCommentAudience } from '../audience.js'
+import { isSharedByServer } from '../share.js'
 import { getDeleteActivityPubUrl } from '../url.js'
-import { canVideoBeFederated } from '../videos/federate.js'
 import {
   broadcastToActors,
   broadcastToFollowers,
@@ -76,10 +76,8 @@ async function sendDeleteVideoCommentIfNeeded (comment: MCommentOwnerVideo, tran
   const isVideoOrigin = comment.Video.isLocal()
 
   if (isVideoOrigin) {
-    const videoWithBlacklist = await VideoModel.loadWithBlacklist(comment.Video.id, transaction)
-
-    if (!canVideoBeFederated(videoWithBlacklist)) {
-      logger.debug(`Do not send delete of comment ${comment.url} on a video that cannot be federated`)
+    if (!await isSharedByServer({ video: comment.Video, transaction })) {
+      logger.debug(`Do not send delete of comment ${comment.url} on a video that has never been federated`)
       return undefined
     }
 

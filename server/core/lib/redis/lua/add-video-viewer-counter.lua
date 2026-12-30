@@ -17,7 +17,7 @@
 -- ARGV[8] the date before which the viewer must be federated again or 0 to never federate it
 -- ARGV[9] "1" to replace the viewers currently known
 --
--- Returns { is new viewer, must federate, total viewers of the video, last federation date or 0 }
+-- Returns { is new viewer, must federate, total viewers of the video, last federation date or 0, has a new viewer count }
 
 local viewersKey = KEYS[1]
 local videosKey = KEYS[2]
@@ -40,10 +40,18 @@ end
 local raw = redis.call('hget', viewersKey, viewerId)
 local viewer
 local isNew = 0
+local hasNewCount = 0
+local previousViewerCount = 0
 
 if raw then
   viewer = cjson.decode(raw)
   viewer.expires = expires
+
+  -- Can change if this entry groups all the viewers of a remote instance
+  previousViewerCount = viewer.viewerCount
+  viewer.viewerCount = viewerCount
+
+  if viewerCount ~= previousViewerCount then hasNewCount = 1 end
 else
   isNew = 1
   viewer = {
@@ -79,10 +87,10 @@ if not total then
   end
 
   redis.call('hset', viewersKey, 'TOTAL', total)
-elseif isNew == 1 then
-  total = redis.call('hincrby', viewersKey, 'TOTAL', viewerCount)
+elseif viewerCount ~= previousViewerCount then
+  total = redis.call('hincrby', viewersKey, 'TOTAL', viewerCount - previousViewerCount)
 else
   total = tonumber(total)
 end
 
-return { isNew, mustFederate, total, viewer.lastFederation or 0 }
+return { isNew, mustFederate, total, viewer.lastFederation or 0, hasNewCount }

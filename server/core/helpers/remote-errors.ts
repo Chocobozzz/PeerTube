@@ -36,7 +36,18 @@ const expectedErrorNames = new Set<string>([
   'jsonld.ValidationError'
 ])
 
+const refusedPayloadStatusCodes = new Set<number>([
+  HttpStatusCode.BAD_REQUEST_400,
+  HttpStatusCode.PAYLOAD_TOO_LARGE_413,
+  HttpStatusCode.UNPROCESSABLE_ENTITY_422,
+  HttpStatusCode.TOO_MANY_REQUESTS_429
+])
+
 // ---------------------------------------------------------------------------
+
+export function isRefusedPayloadError (err: any) {
+  return refusedPayloadStatusCodes.has((err as PeerTubeRequestError)?.statusCode)
+}
 
 // An error caused by the remote instance and not by us
 // Expected on any federated instance, so it should not be logged as a warning/error the admin has to act on

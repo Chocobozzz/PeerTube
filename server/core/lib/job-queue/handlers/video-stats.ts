@@ -27,11 +27,7 @@ export async function processVideosStats () {
 
   for (const videoId of videoIds) {
     try {
-      const views = await Redis.Instance.getVideoStatCounters('views', videoId, hour)
-      const downloads = await Redis.Instance.getVideoStatCounters('downloads', videoId, hour)
-
-      await Redis.Instance.deleteVideoStatCounters(videoId, hour)
-
+      const { views, downloads } = await Redis.Instance.getAndDeleteVideoStatCounters(videoId, hour)
       if (!views && !downloads) continue
 
       logger.debug(

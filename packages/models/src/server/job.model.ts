@@ -66,6 +66,7 @@ export type ActivitypubHttpBroadcastPayload = {
   contextType: ContextType
   body: any
   signatureActorId?: number
+  skipJsonLDSignature?: boolean
 }
 
 export type ActivitypubFollowPayload = {
@@ -88,6 +89,7 @@ export type ActivitypubHttpUnicastPayload = {
   uri: string
   contextType: ContextType
   signatureActorId?: number
+  skipJsonLDSignature?: boolean
   body: object
 }
 

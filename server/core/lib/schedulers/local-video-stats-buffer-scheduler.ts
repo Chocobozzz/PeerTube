@@ -1,7 +1,7 @@
 import { createLogger } from '@server/helpers/logger.js'
 import { VideoModel } from '@server/models/video/video.js'
 import { SCHEDULER_INTERVALS_MS } from '../../initializers/constants.js'
-import { scheduleVideoFederation } from '../activitypub/videos/index.js'
+import { federateVideosCounters } from '../activitypub/videos/index.js'
 import { Redis } from '../redis/index.js'
 import { AbstractScheduler } from './abstract-scheduler.js'
 
@@ -26,13 +26,11 @@ export class LocalVideoStatsBufferScheduler extends AbstractScheduler {
     const videoIds = await Redis.Instance.listLocalVideoIdsWithStatCounters()
     if (videoIds.length === 0) return
 
+    const updatedVideos: { uuid: string, channelId: number }[] = []
+
     for (const videoId of videoIds) {
       try {
-        const views = await Redis.Instance.getLocalVideoStatCounters('views', videoId) ?? 0
-        const downloads = await Redis.Instance.getLocalVideoStatCounters('downloads', videoId) ?? 0
-
-        await Redis.Instance.deleteLocalVideoStatCounters(videoId)
-
+        const { views, downloads } = await Redis.Instance.getAndDeleteLocalVideoStatCounters(videoId)
         if (!views && !downloads) continue
 
         const video = await VideoModel.load(videoId)
@@ -45,17 +43,18 @@ export class LocalVideoStatsBufferScheduler extends AbstractScheduler {
           logger.info(`Processing local video ${video.uuid} stats buffer.`)
 
           // If this is a remote video, the origin instance will send us an update
-          video.views += views
-          video.downloads += downloads
           await VideoModel.incrementStats(videoId, { views, downloads })
 
-          // Send video update
-          scheduleVideoFederation({ video })
+          updatedVideos.push({ uuid: video.uuid, channelId: video.channelId })
         })
       } catch (err) {
         logger.error(`Cannot process local video stats buffer of video ${videoId}.`, { err })
       }
     }
+
+    updatedVideos.sort((a, b) => a.channelId - b.channelId)
+
+    await federateVideosCounters(updatedVideos.map(v => v.uuid))
   }
 
   static get Instance () {

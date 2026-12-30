@@ -1286,6 +1286,11 @@ export class VideoModel extends SequelizeModel<VideoModel> {
     return VideoModel.increment(by, { where: { id } })
   }
 
+  // `updatedAt` is not changed, so we continue to refresh the other attributes of the remote video
+  static updateRemoteCounters (id: number, counters: { views?: number, downloads?: number }) {
+    return VideoModel.update(counters, { where: { id, remote: true }, silent: true })
+  }
+
   static updateRatesOf (videoId: number, type: VideoRateType, count: number, t: Transaction) {
     const field = type === 'like'
       ? 'likes'

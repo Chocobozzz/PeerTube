@@ -1,4 +1,5 @@
 import { Activity, ActivityType } from '@peertube/peertube-models'
+import { isVideoStatisticsObjectValid } from '@server/helpers/custom-validators/activitypub/video-statistics.js'
 import { createLogger } from '@server/helpers/logger.js'
 import {
   INBOX_CONCURRENCY,
@@ -65,7 +66,7 @@ export class InboxManager {
     host: string
     size: number // In bytes
   }) {
-    const queue = param.activities.every(activity => this.viewsAndDownloadsActivities.has(activity.type))
+    const queue = param.activities.every(activity => this.isViewsOrDownloads(activity))
       ? this.viewsAndDownloadsInboxQueue
       : this.inboxQueue
 
@@ -86,6 +87,12 @@ export class InboxManager {
 
       logger.error('Error with inbox queue.', { err })
     })
+  }
+
+  private isViewsOrDownloads (activity: Activity) {
+    if (this.viewsAndDownloadsActivities.has(activity.type)) return true
+
+    return activity.type === 'Update' && isVideoStatisticsObjectValid(activity.object)
   }
 
   private updateQueuedBytes (host: string, delta: number) {

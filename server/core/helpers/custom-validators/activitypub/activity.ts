@@ -1,13 +1,13 @@
 import { Activity, ActivityType } from '@peertube/peertube-models'
-import { VIEW_LIFETIME } from '@server/initializers/constants.js'
 import validator from 'validator'
-import { exists, isDateValid } from '../misc.js'
+import { exists } from '../misc.js'
 import { sanitizeAndCheckActorObject } from './actor.js'
 import { isCacheFileObjectValid } from './cache-file.js'
 import { isActivityPubUrlValid, isBaseActivityValid, isObjectValid } from './misc.js'
 import { sanitizeAndCheckPlayerSettingsObject } from './player-settings.js'
 import { isPlaylistObjectValid } from './playlist.js'
 import { sanitizeAndCheckVideoCommentObject } from './video-comments.js'
+import { isVideoStatisticsObjectValid, isViewerExpirationValid } from './video-statistics.js'
 import { sanitizeAndCheckVideoTorrentObject } from './videos.js'
 import { isWatchActionObjectValid } from './watch-action.js'
 
@@ -106,18 +106,7 @@ export function isViewActivityValid (activity: any) {
   if (!isActivityPubUrlValid(activity.actor)) return false
   if (!isActivityPubUrlValid(activity.object)) return false
 
-  if (exists(activity.expires)) {
-    // isDateValid() expects a string
-    if (typeof activity.expires !== 'string' || !isDateValid(activity.expires)) return false
-
-    const expires = new Date(activity.expires).getTime()
-    if (isNaN(expires)) return false
-
-    // Add a 10x margin to the max expires to allow for some clock drift or custom view lifetime between servers
-    if (expires > new Date().getTime() + (VIEW_LIFETIME.VIEWER_COUNTER * 10)) return false
-  }
-
-  return true
+  return !exists(activity.expires) || isViewerExpirationValid(activity.expires)
 }
 
 export function isCreateActivityValid (activity: any) {
@@ -137,6 +126,7 @@ export function isCreateActivityValid (activity: any) {
 export function isUpdateActivityValid (activity: any) {
   return isBaseActivityValid(activity, 'Update') &&
     (
+      isVideoStatisticsObjectValid(activity.object) ||
       isCacheFileObjectValid(activity.object) ||
       isPlaylistObjectValid(activity.object) ||
       sanitizeAndCheckVideoTorrentObject(activity.object) ||

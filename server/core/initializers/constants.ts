@@ -759,7 +759,9 @@ export const REMOTE_DOWNLOADS = {
   DEDUPLICATION_LIFETIME: 60000 * 60, // 1 hour
   RATE_LIMIT_LIFETIME: 60000 * 60, // 1 hour
   // Max downloads of a specific video we accept from a specific instance in RATE_LIMIT_LIFETIME
-  MAX_PER_HOST_PER_VIDEO: 500
+  MAX_PER_HOST_PER_VIDEO: 500,
+  // Same, for the downloads an instance reports on its own videos
+  MAX_PER_ORIGIN_VIDEO: 10_000
 }
 
 export const REMOTE_ABUSES = {
@@ -769,7 +771,18 @@ export const REMOTE_ABUSES = {
 }
 
 export const REMOTE_VIEWS = {
-  DEDUPLICATION_LIFETIME: 60000 * 60 // 1 hour
+  DEDUPLICATION_LIFETIME: 60000 * 60, // 1 hour
+  RATE_LIMIT_LIFETIME: 60000 * 60, // 1 hour
+  // Max grouped views of a specific video we accept from a specific instance in RATE_LIMIT_LIFETIME
+  MAX_PER_HOST_PER_VIDEO: 10_000,
+  // Max current viewers of one of our videos we accept from a specific instance
+  MAX_VIEWERS_PER_HOST_PER_VIDEO: 10_000
+}
+
+export const REMOTE_VIDEO_COUNTERS = {
+  DEDUPLICATION_LIFETIME: 60000 * 60, // 1 hour
+  // How long we remember the date of the last totals of a video, to ignore older ones received later
+  LAST_UPDATED_LIFETIME: 60000 * 60 * 24 // 1 day
 }
 
 export const MAX_LOCAL_VIEWER_WATCH_SECTIONS = 100
@@ -1139,6 +1152,22 @@ export const ACTIVITY_PUB = {
   FETCH_PAGE_LIMIT: 2000,
   MAX_RECURSION_COMMENTS: 100,
   MAX_ACTIVITIES_PER_REQUEST: 100,
+  // Videos in a single `Update` of video statistics
+  MAX_VIDEO_COUNTERS: 1000,
+  // Send counters of many videos in a single `Update`
+  // TODO: enable in v10
+  SEND_VIDEO_STATISTICS: process.env.EXPERIMENTAL_SEND_VIDEO_STATISTICS === 'true',
+  // Activities sent to followers in a single request
+  BATCH: {
+    // Must be far below VIEW_LIFETIME.VIEWER_COUNTER, so remote instances don't expire viewers
+    DELAY: 1000 * 30, // 30 seconds
+    // PeerTube refuses more activities in a request
+    MAX_ACTIVITIES: 100,
+    // PeerTube refuses a body bigger than 500KB: keep a margin for the JSON-LD context
+    MAX_BYTES: 400_000,
+    // Video objects are heavy: about the number we can put in MAX_BYTES
+    VIDEO_UPDATES: 25
+  },
   MAX_VIDEO_URLS: 100,
   MAX_VIDEO_TAGS: 100,
   MAX_ICONS: 20,
@@ -1699,6 +1728,8 @@ if (process.env.PRODUCTION_CONSTANTS !== 'true') {
     SCHEDULER_INTERVALS_MS.ACTOR_FOLLOW_SCORES = 1000
 
     ACTIVITY_PUB.COLLECTION_ITEMS_PER_PAGE = 2
+    // Tests only wait for jobs
+    ACTIVITY_PUB.BATCH.DELAY = getIntEnv('PEERTUBE_TEST_CONSTANTS_ACTIVITY_PUB_BATCH_DELAY') ?? 50
     ACTIVITY_PUB.ACTOR_REFRESH_INTERVAL = 10 * 1000 // 10 seconds
     ACTIVITY_PUB.ACTOR_KIND_CONFLICT_REFRESH_INTERVAL = 0
     ACTIVITY_PUB.VIDEO_REFRESH_INTERVAL = 10 * 1000 // 10 seconds

@@ -4,6 +4,8 @@ import { createLogger } from '../helpers/logger.js'
 import { SHUTDOWN_TIMEOUTS } from '../initializers/constants.js'
 import { sequelizeTypescript } from '../initializers/database.js'
 import { InboxManager } from './activitypub/inbox-manager.js'
+import { ActivityBatcher } from './activitypub/send/shared/activity-batcher.js'
+import { VideoStatisticsSender } from './activitypub/send/video-statistics-sender.js'
 import { closeDatabaseReadReplicas } from './database-replicas/database-replicas.js'
 import { HorizontalScalabilityStorage } from './horizontal-scalability-storage.js'
 import { JobQueue } from './job-queue/job-queue.js'
@@ -103,6 +105,13 @@ async function shutdown (server: HTTPServer, exitCode = 0) {
   // Before closing the job queue, because processing activities creates jobs
   await runStep('inbox', () => InboxManager.drain(SHUTDOWN_TIMEOUTS.INBOX_DRAIN))
     .catch(err => logger.error('Cannot drain the inbox.', { err }))
+
+  // Creates jobs too
+  await runStep('batched activities', () => ActivityBatcher.Instance.flush())
+    .catch(err => logger.error('Cannot send batched activities.', { err }))
+
+  await runStep('video statistics', () => VideoStatisticsSender.Instance.flush())
+    .catch(err => logger.error('Cannot send video statistics.', { err }))
 
   await runStep('job queues', () => JobQueue.Instance.closeQueues())
     .catch(err => logger.error('Cannot close job queues.', { err }))

@@ -333,14 +333,15 @@ export class LocalVideoViewerModel extends SequelizeModel<LocalVideoViewerModel>
       aggregateWatchTime: 'SUM("localVideoViewer"."watchTime")'
     }
 
+    // The end of an interval is the start of the next one, so exclude it
     const intervalWhere: { [id in Extract<VideoStatsTimeserieMetric, 'viewers' | 'aggregateWatchTime'>]: string } = {
       // Viewer is still in the interval. Overlap algorithm
-      viewers: '"localVideoViewer"."startDate" <= "intervals"."endDate" ' +
+      viewers: '"localVideoViewer"."startDate" < "intervals"."endDate" ' +
         'AND "localVideoViewer"."endDate" >= "intervals"."startDate"',
 
       // We do an aggregation, so only sum things once. Arbitrary we use the end date for that purpose
       aggregateWatchTime: '"localVideoViewer"."endDate" >= "intervals"."startDate" ' +
-        'AND "localVideoViewer"."endDate" <= "intervals"."endDate"'
+        'AND "localVideoViewer"."endDate" < "intervals"."endDate"'
     }
 
     const query = `WITH "intervals" AS (

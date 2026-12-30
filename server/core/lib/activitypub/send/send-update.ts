@@ -1,4 +1,5 @@
-import { ActivityAudience, ActivityUpdate, ActivityUpdateObject, VideoPlaylistPrivacy } from '@peertube/peertube-models'
+import { omit } from '@peertube/peertube-core-utils'
+import { ActivityAudience, ActivityUpdate, ActivityUpdateObject, VideoObject, VideoPlaylistPrivacy } from '@peertube/peertube-models'
 import { InternalEventEmitter } from '@server/lib/internal-event-emitter.js'
 import { getServerActor } from '@server/models/application/application.js'
 import { PlayerSettingModel } from '@server/models/video/player-setting.js'
@@ -22,7 +23,7 @@ import {
 import { audiencify, getPlaylistAudience, getPublicAudience, getVideoAudience } from '../audience.js'
 import { getLocalChannelPlayerSettingsActivityPubUrl, getLocalVideoPlayerSettingsActivityPubUrl, getUpdateActivityPubUrl } from '../url.js'
 import { canVideoBeFederated } from '../videos/federate.js'
-import { broadcastToFollowers, getActorsInvolvedInVideo, sendVideoRelatedActivity } from './shared/send-utils.js'
+import { broadcastToFollowers, computeFollowerUris, getActorsInvolvedInVideo, sendVideoRelatedActivity } from './shared/send-utils.js'
 
 const logger = createLogger()
 
@@ -92,6 +93,30 @@ export async function sendUpdateCacheFile (byActor: MActorLight, redundancyModel
   }
 
   return sendVideoRelatedActivity(activityBuilder, { byActor, video, contextType: 'CacheFile' })
+}
+
+// Update views/downloads of a video on remote instances
+// The caller has to send the returned activity, so it can group the ones of several videos in the same request
+export async function buildUpdateVideoCounters (video: MVideoAP, transaction: Transaction) {
+  // Mastodon creates the video if it doesn't find it for this actor, so never use the server actor
+  const byActor = video.VideoChannel.Account.Actor
+
+  await video.bumpUpdatedAt(transaction)
+
+  const url = getUpdateActivityPubUrl(video.url, video.updatedAt.toISOString())
+
+  // Remote instances don't need to update these fields
+  const videoObject = omit(await video.toActivityPubObject(), [ 'likes', 'dislikes', 'hasParts', 'playerSettings' ]) as VideoObject
+
+  const audience = getVideoAudience({ account: video.VideoChannel.Account, channel: video.VideoChannel, privacy: video.privacy })
+  const actorsInvolved = await getActorsInvolvedInVideo(video, transaction)
+
+  return {
+    uris: await computeFollowerUris(actorsInvolved, [], transaction),
+    activity: buildUpdateActivity(url, byActor, videoObject, audience),
+    byActor,
+    contextType: 'Video' as const
+  }
 }
 
 export async function sendUpdateVideoPlaylist (videoPlaylist: MVideoPlaylistFull, transaction: Transaction) {

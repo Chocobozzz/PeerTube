@@ -1,24 +1,14 @@
 import { exists } from '../../helpers/custom-validators/misc.js'
-import { addToSet, deleteFromSet, deleteKey, getSet, getValue, increment, StatKind } from './redis-client.js'
+import { addToSet, deleteFromSet, getAndDeleteValue, getSet, increment, StatKind } from './redis-client.js'
 
-export function incrementVideoStatCounter (kind: StatKind, videoId: number) {
+export function incrementVideoStatCounter (kind: StatKind, videoId: number, by = 1) {
   const { videoKey, setKey } = generateVideoStatCounterKeys({ kind, videoId })
 
   return Promise.all([
-    addToSet(setKey, videoId.toString()),
-    increment(videoKey)
+    // Before adding the video to the set, see getAndDeleteVideoStatCounters()
+    increment(videoKey, by),
+    addToSet(setKey, videoId.toString())
   ])
-}
-
-export async function getVideoStatCounters (kind: StatKind, videoId: number, hour: number) {
-  const { videoKey } = generateVideoStatCounterKeys({ kind, videoId, hour })
-
-  const valueString = await getValue(videoKey)
-  const valueInt = parseInt(valueString, 10)
-
-  if (isNaN(valueInt)) return undefined
-
-  return valueInt
 }
 
 export async function listVideosStatCounters (hour: number) {
@@ -28,15 +18,16 @@ export async function listVideosStatCounters (hour: number) {
   return stringIds.map(s => parseInt(s, 10))
 }
 
-export async function deleteVideoStatCounters (videoId: number, hour: number) {
-  for (const kind of ([ 'views', 'downloads' ] as StatKind[])) {
-    const { setKey, videoKey } = generateVideoStatCounterKeys({ kind, videoId, hour })
+// Interactions added at the same time are not lost: they are returned here, or by the next call
+export async function getAndDeleteVideoStatCounters (videoId: number, hour: number) {
+  const { setKey, videoKey: viewsKey } = generateVideoStatCounterKeys({ kind: 'views', videoId, hour })
+  const { videoKey: downloadsKey } = generateVideoStatCounterKeys({ kind: 'downloads', videoId, hour })
 
-    await Promise.all([
-      deleteFromSet(setKey, videoId.toString()),
-      deleteKey(videoKey)
-    ])
-  }
+  await deleteFromSet(setKey, videoId.toString())
+
+  const [ views, downloads ] = await Promise.all([ getAndDeleteValue(viewsKey), getAndDeleteValue(downloadsKey) ])
+
+  return { views: parseInt(views ?? '0', 10), downloads: parseInt(downloads ?? '0', 10) }
 }
 
 // ---------------------------------------------------------------------------

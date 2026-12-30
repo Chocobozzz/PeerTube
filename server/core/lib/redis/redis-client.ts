@@ -15,7 +15,7 @@ export type StatKind = 'views' | 'downloads'
 
 export type IoRedisWithScripts = IoRedis & {
   mergeLocalVideoViewer: (...args: (string | number)[]) => Promise<[number, number]>
-  addVideoViewerCounter: (...args: (string | number)[]) => Promise<[number, number, number, number]>
+  addVideoViewerCounter: (...args: (string | number)[]) => Promise<[number, number, number, number, number]>
   releaseLock: (...args: (string | number)[]) => Promise<number>
   extendLock: (...args: (string | number)[]) => Promise<number>
   incrementRateLimit: (...args: (string | number)[]) => Promise<[number, number]>
@@ -259,15 +259,15 @@ export function deleteKey (key: string) {
   return client.del(prefix + key)
 }
 
-export function increment (key: string) {
-  return client.incr(prefix + key)
+export function increment (key: string, by = 1) {
+  return client.incrby(prefix + key, by)
 }
 
 // The expiration is only set by the first increment, so the counter is reset at the end of a fixed window
-export async function incrementInWindow (key: string, windowMs: number) {
+export async function incrementInWindow (key: string, windowMs: number, by = 1) {
   const results = await client.multi()
     .set(prefix + key, 0, 'PX', windowMs, 'NX')
-    .incr(prefix + key)
+    .incrby(prefix + key, by)
     .exec()
 
   throwIfMultiFailed(results)
@@ -289,6 +289,31 @@ export function setHashField (key: string, field: string, value: string | number
 
 export function deleteHashFields (key: string, fields: string[]) {
   return client.hdel(prefix + key, ...fields)
+}
+
+// Redis can only expire a whole key, not the members of a set
+// So we use a sorted set where the score of each member is its expiration date (timestamp in ms), to count unique values still active
+// Adding an existing value again updates its expiration
+export async function addToExpiringSet (key: string, value: string, expires: number) {
+  const results = await client.multi()
+    .zadd(prefix + key, expires, value)
+    // Delete the whole key when its last member expires: values are expected to be added with increasing expirations
+    .pexpireat(prefix + key, expires)
+    .exec()
+
+  throwIfMultiFailed(results)
+}
+
+// Remove expired members (score in the past) before counting the remaining ones
+export async function countExpiringSetMembers (key: string) {
+  const results = await client.multi()
+    .zremrangebyscore(prefix + key, '-inf', new Date().getTime())
+    .zcard(prefix + key)
+    .exec()
+
+  throwIfMultiFailed(results)
+
+  return results[1][1] as number
 }
 
 // Don't collide with `exists` from custom-validators/misc.js

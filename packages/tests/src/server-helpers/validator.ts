@@ -14,6 +14,7 @@ import {
 import { isActivityPubUrlValid, setValidRemoteIcon } from '@peertube/peertube-server/core/helpers/custom-validators/activitypub/misc.js'
 import { sanitizeAndCheckVideoChaptersObject } from '@peertube/peertube-server/core/helpers/custom-validators/activitypub/video-chapters.js'
 import { sanitizeAndCheckVideoCommentObject } from '@peertube/peertube-server/core/helpers/custom-validators/activitypub/video-comments.js'
+import { isVideoStatisticsObjectValid } from '@peertube/peertube-server/core/helpers/custom-validators/activitypub/video-statistics.js'
 import { isWatchActionObjectValid } from '@peertube/peertube-server/core/helpers/custom-validators/activitypub/watch-action.js'
 import { areAbusePredefinedReasonsValid } from '@peertube/peertube-server/core/helpers/custom-validators/abuses.js'
 import { isUrlValid } from '@peertube/peertube-server/core/helpers/custom-validators/urls.js'
@@ -29,6 +30,21 @@ import {
 import { expect } from 'chai'
 
 describe('Validators', function () {
+  describe('ActivityPub video statistics validators', function () {
+    it('Should only accept a date that can be parsed', async function () {
+      const build = (updated: any) => ({ type: 'Collection', updated, items: [] })
+
+      expect(isVideoStatisticsObjectValid(build('2026-12-29T10:00:00.000Z'))).to.be.true
+
+      // Valid ISO 8601 dates, but not supported by JavaScript
+      expect(isVideoStatisticsObjectValid(build('20261229T100000Z'))).to.be.false
+      expect(isVideoStatisticsObjectValid(build('2026-W53'))).to.be.false
+
+      expect(isVideoStatisticsObjectValid(build('invalid'))).to.be.false
+      expect(isVideoStatisticsObjectValid(build(undefined))).to.be.false
+    })
+  })
+
   describe('ActivityPub actor validators', function () {
     it('Should return false for null/undefined publicKey without crashing', async function () {
       expect(isActorPublicKeyObjectValid(null)).to.be.false
