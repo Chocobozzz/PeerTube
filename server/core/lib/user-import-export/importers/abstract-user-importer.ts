@@ -108,7 +108,12 @@ export abstract class AbstractUserImporter<
 
     if (video.isBlacklisted()) return undefined
 
-    const allowedPrivacies = new Set<VideoPrivacyType>([ VideoPrivacy.PUBLIC, VideoPrivacy.UNLISTED, VideoPrivacy.INTERNAL ])
+    const allowedPrivacies = new Set<VideoPrivacyType>([
+      VideoPrivacy.PUBLIC,
+      VideoPrivacy.UNLISTED,
+      VideoPrivacy.INTERNAL,
+      VideoPrivacy.INTERNAL_UNLISTED
+    ])
     if (!allowedPrivacies.has(video.privacy)) return undefined
 
     return video

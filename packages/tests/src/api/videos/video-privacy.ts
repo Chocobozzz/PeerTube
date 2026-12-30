@@ -286,6 +286,53 @@ describe('Test video privacy', function () {
     })
   })
 
+  describe('Internal and unlisted videos', function () {
+    let video: VideoCreateResult
+
+    it('Should upload an internal and unlisted video on server 1', async function () {
+      this.timeout(30000)
+
+      video = await servers[0].videos.upload({ attributes: { name: 'internal unlisted video', privacy: VideoPrivacy.INTERNAL_UNLISTED } })
+
+      await waitJobs(servers)
+    })
+
+    it('Should not federate this video', async function () {
+      await servers[1].videos.get({ id: video.uuid, expectedStatus: HttpStatusCode.NOT_FOUND_404 })
+    })
+
+    it('Should not list this video for an unauthenticated user', async function () {
+      const { data } = await servers[0].videos.list()
+
+      expect(data.find(v => v.uuid === video.uuid)).to.be.undefined
+    })
+
+    it('Should list this video for another authenticated user', async function () {
+      const { data } = await servers[0].videos.listWithToken({ token: anotherUserToken })
+
+      const found = data.find(v => v.uuid === video.uuid)
+      expect(found).to.exist
+      expect(found.privacy.id).to.equal(VideoPrivacy.INTERNAL_UNLISTED)
+    })
+
+    it('Should be able to get this video using its uuid/shortUUID without authentication', async function () {
+      for (const id of [ video.uuid, video.shortUUID ]) {
+        const { name, privacy } = await servers[0].videos.get({ id })
+
+        expect(name).to.equal('internal unlisted video')
+        expect(privacy.id).to.equal(VideoPrivacy.INTERNAL_UNLISTED)
+      }
+    })
+
+    it('Should not be able to get this video using its id without authentication', async function () {
+      await servers[0].videos.get({ id: video.id, expectedStatus: HttpStatusCode.UNAUTHORIZED_401 })
+    })
+
+    it('Should be able to get this video using its id with another user', async function () {
+      await servers[0].videos.getWithToken({ token: anotherUserToken, id: video.id })
+    })
+  })
+
   after(async function () {
     await cleanupTests(servers)
   })

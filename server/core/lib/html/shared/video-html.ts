@@ -130,7 +130,9 @@ export class VideoHtml {
       escapedTruncatedDescription,
 
       forbidIndexation: isEmbed
-        ? video.privacy !== VideoPrivacy.PUBLIC && video.privacy !== VideoPrivacy.UNLISTED
+        ? video.privacy !== VideoPrivacy.PUBLIC &&
+          video.privacy !== VideoPrivacy.UNLISTED &&
+          video.privacy !== VideoPrivacy.INTERNAL_UNLISTED
         : video.remote || video.privacy !== VideoPrivacy.PUBLIC,
 
       embedIndexation: isEmbed,

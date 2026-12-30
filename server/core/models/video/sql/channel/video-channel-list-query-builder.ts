@@ -180,7 +180,7 @@ export class VideoChannelListQueryBuilder extends AbstractListQuery {
   // Keep in sync with the video filters of VideosIdListQueryBuilder
   private buildWithVideosWhere (options: ListVideoChannelsOptions['withVideos']) {
     const privacies = options.includeInternal
-      ? [ VideoPrivacy.PUBLIC, VideoPrivacy.INTERNAL ]
+      ? [ VideoPrivacy.PUBLIC, VideoPrivacy.INTERNAL, VideoPrivacy.INTERNAL_UNLISTED ]
       : [ VideoPrivacy.PUBLIC ]
 
     const and = [

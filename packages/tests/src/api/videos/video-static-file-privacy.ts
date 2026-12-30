@@ -148,6 +148,18 @@ describe('Test video static file privacy', function () {
         await checkPublicFiles(uuid)
       })
 
+      it('Should upload an internal video and update it to internal unlisted to have a public static path', async function () {
+        this.timeout(120000)
+
+        const { uuid } = await server.videos.quickUpload({ name: 'video', privacy: VideoPrivacy.INTERNAL })
+        await waitJobs([ server ])
+
+        await server.videos.update({ id: uuid, attributes: { privacy: VideoPrivacy.INTERNAL_UNLISTED } })
+        await waitJobs([ server ])
+
+        await checkPublicFiles(uuid)
+      })
+
       it('Should upload an internal video and update it to public to have a public static path', async function () {
         this.timeout(120000)
 

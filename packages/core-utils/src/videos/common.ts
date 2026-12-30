@@ -3,12 +3,13 @@ import {
   VideoAIUsageType,
   VideoDetails,
   VideoPrivacy,
+  VideoPrivacyType,
   VideoResolution,
   VideoStreamingPlaylistType
 } from '@peertube/peertube-models'
 
-export function getAllPrivacies () {
-  return [ VideoPrivacy.PUBLIC, VideoPrivacy.INTERNAL, VideoPrivacy.PRIVATE, VideoPrivacy.UNLISTED, VideoPrivacy.PASSWORD_PROTECTED ]
+export function getAllPrivacies (): VideoPrivacyType[] {
+  return Object.values(VideoPrivacy)
 }
 
 export function getAllAIUsages (): VideoAIUsageType[] {

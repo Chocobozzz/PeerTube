@@ -40,7 +40,7 @@ export async function moveFilesIfPrivacyChanged (video: MVideoFull, oldPrivacy: 
   return false
 }
 
-// Return true if the video was private/unlisted/password protected and now is public/internal
+// Return true if the video was private and now is public/internal/internal unlisted
 export function isNewVideoForSubscription (options: {
   currentPrivacy: VideoPrivacyType
   newPrivacy: VideoPrivacyType
@@ -51,7 +51,9 @@ export function isNewVideoForSubscription (options: {
   if (currentPrivacy !== VideoPrivacy.PRIVATE) return false
   if (firstPublishedAt) return false
 
-  if (newPrivacy !== VideoPrivacy.PUBLIC && newPrivacy !== VideoPrivacy.INTERNAL) return false
+  if (newPrivacy !== VideoPrivacy.PUBLIC && newPrivacy !== VideoPrivacy.INTERNAL && newPrivacy !== VideoPrivacy.INTERNAL_UNLISTED) {
+    return false
+  }
 
   return true
 }

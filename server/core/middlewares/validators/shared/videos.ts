@@ -115,7 +115,11 @@ export async function checkCanSeeVideo (options: {
     return checkCanSeePasswordProtectedVideo({ req, res, video, hasVideoFileToken: !!videoFileToken })
   }
 
-  if (video.privacy === VideoPrivacy.UNLISTED || video.privacy === VideoPrivacy.PUBLIC) {
+  if (
+    video.privacy === VideoPrivacy.UNLISTED ||
+    video.privacy === VideoPrivacy.INTERNAL_UNLISTED ||
+    video.privacy === VideoPrivacy.PUBLIC
+  ) {
     return true
   }
 
@@ -187,7 +191,8 @@ async function checkCanSeeUserAuthVideo (options: {
     return fail()
   }
 
-  if (privacy === VideoPrivacy.INTERNAL) {
+  // Internal unlisted videos fetched by numeric id: same as internal
+  if (privacy === VideoPrivacy.INTERNAL || privacy === VideoPrivacy.INTERNAL_UNLISTED) {
     // We know we have a user
     return true
   }

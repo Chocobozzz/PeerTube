@@ -38,7 +38,7 @@ export class VideoStateBadgeComponent implements OnChanges {
           return
         }
 
-        if (video.privacy.id === VideoPrivacy.INTERNAL) {
+        if (video.privacy.id === VideoPrivacy.INTERNAL || video.privacy.id === VideoPrivacy.INTERNAL_UNLISTED) {
           this.label = $localize`Internal`
           this.badgeClass = 'badge-blue'
           return
