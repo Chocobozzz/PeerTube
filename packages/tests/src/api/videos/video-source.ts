@@ -370,6 +370,26 @@ describe('Test video source management', function () {
         expect(new Date(source.createdAt)).to.be.above(replaceDate)
       })
 
+      it('Should return the latest video source when listing videos in admin after replacement', async function () {
+        const source = await servers[0].videos.getSource({ id: uuid })
+
+        const { data } = await servers[0].videos.listAllForAdmin({ include: VideoInclude.SOURCE, search: 'fs with transcoding' })
+        const video = data.find(v => v.uuid === uuid)
+
+        expect(video?.videoSource).to.exist
+        expect(video.videoSource.inputFilename).to.equal('video_short_360p.mp4')
+        expect(video.videoSource.fileDownloadUrl).to.equal(source.fileDownloadUrl)
+        expect(video.videoSource.createdAt).to.equal(source.createdAt)
+        expect(video.videoSource.size).to.equal(source.size)
+
+        await makeRawRequest({
+          url: video.videoSource.fileDownloadUrl,
+          token: servers[0].accessToken,
+          redirects: 1,
+          expectedStatus: HttpStatusCode.OK_200
+        })
+      })
+
       it('Should not have regenerated miniatures that were previously uploaded', async function () {
         this.timeout(120000)
 
