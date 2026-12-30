@@ -337,16 +337,12 @@ export class VideoCommentListAdminOwnerComponent implements OnInit, OnDestroy {
 
     this.blocklist.getStatus({ accounts: accounts.map(a => a.nameWithHostForced), hosts })
       .subscribe(status => {
-        // Each comment has its own account. Replace it so the badge input updates on mute and unmute.
-        for (const comment of comments) {
-          const account = comment.account
+        // Each comment has its own account object, even when they have the same author
+        for (const { account } of comments) {
           if (!account) continue
 
-          comment.account = {
-            ...account,
-            mutedByInstance: status.accounts[account.nameWithHostForced].blockedByServer,
-            mutedServerByInstance: status.hosts[account.host].blockedByServer
-          }
+          account.mutedByInstance = status.accounts[account.nameWithHostForced].blockedByServer
+          account.mutedServerByInstance = status.hosts[account.host].blockedByServer
         }
       })
   }
