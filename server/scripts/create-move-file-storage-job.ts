@@ -9,6 +9,7 @@ import { buildMoveVideoJob } from '@server/lib/video-jobs.js'
 import { moveToStorageAndUpdateState } from '@server/lib/video-state.js'
 import { ActorImageModel } from '@server/models/actor/actor-image.js'
 import { UploadImageModel } from '@server/models/application/upload-image.js'
+import { ThumbnailModel } from '@server/models/video/thumbnail.js'
 import { VideoPlaylistModel } from '@server/models/video/video-playlist.js'
 import { VideoModel } from '@server/models/video/video.js'
 import { MVideoFull } from '@server/types/models/index.js'
@@ -18,6 +19,7 @@ const program = createCommand()
   .option('-v, --video <videoUUID>', 'Move a specific video')
   .option('-a, --all-videos', 'Migrate all videos')
   .option('--all-playlists', 'Migrate the thumbnails of all local playlists')
+  .option('--all-video-thumbnails', 'Migrate only the thumbnails of all local videos, the other video files stay where they are')
   .option('--all-actor-images', 'Migrate all local avatars and banners')
   .option('--all-uploads', 'Migrate all instance logos and other admin/user uploads')
   .option('--all', 'Migrate everything the options above can migrate')
@@ -30,6 +32,7 @@ const options = program.opts()
 
 const moveVideos = !!(options.video || options.allVideos || options.all)
 const movePlaylists = !!(options.allPlaylists || options.all)
+const moveVideoThumbnails = !!options.allVideoThumbnails
 const moveActorImages = !!(options.allActorImages || options.all)
 const moveUploads = !!(options.allUploads || options.all)
 
@@ -46,8 +49,13 @@ if (!options.toObjectStorage && !options.toFileSystem) {
   process.exit(-1)
 }
 
-if (!moveVideos && !movePlaylists && !moveActorImages && !moveUploads) {
+if (!moveVideos && !movePlaylists && !moveActorImages && !moveUploads && !moveVideoThumbnails) {
   console.error('You need to choose which files to move.')
+  process.exit(-1)
+}
+
+if (moveVideoThumbnails && !options.toObjectStorage) {
+  console.error('--all-video-thumbnails only works with --to-object-storage.')
   process.exit(-1)
 }
 
@@ -70,6 +78,7 @@ async function run () {
 
   if (moveVideos) await runVideos()
   if (movePlaylists) await runPlaylists()
+  if (moveVideoThumbnails) await runVideoThumbnails()
   if (moveActorImages) await runActorImages()
   if (moveUploads) await runUploads()
 }
@@ -79,6 +88,14 @@ async function runPlaylists () {
     console.log(`Moving ${targetLabel} thumbnails of playlist ${id}`)
 
     await JobQueue.Instance.createJob({ type: moveJobType(), payload: { videoPlaylistId: id } })
+  }
+}
+
+async function runVideoThumbnails () {
+  for (const id of await ThumbnailModel.listLocalVideoIdsWithThumbnailsToMove(targetStorage)) {
+    console.log(`Moving ${targetLabel} thumbnails of video ${id}`)
+
+    await JobQueue.Instance.createJob({ type: moveJobType(), payload: { videoId: id } })
   }
 }
 

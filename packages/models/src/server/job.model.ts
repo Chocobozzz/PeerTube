@@ -226,6 +226,7 @@ export type MoveStoragePayload =
   | MoveActorImagesPayload
   | MoveUploadImagePayload
   | MoveVideoPlaylistPayload
+  | MoveVideoThumbnailsPayload
 
 export interface MoveVideoStoragePayload {
   videoUUID: string
@@ -252,6 +253,11 @@ export interface MoveVideoPlaylistPayload {
   videoPlaylistId: number
 }
 
+// Only the thumbnails of a video, the other video files stay where they are
+export interface MoveVideoThumbnailsPayload {
+  videoId: number
+}
+
 export function isMoveVideoStoragePayload (payload: any): payload is MoveVideoStoragePayload {
   return 'videoUUID' in payload
 }
@@ -270,6 +276,10 @@ export function isMoveUploadImagePayload (payload: any): payload is MoveUploadIm
 
 export function isMoveVideoPlaylistPayload (payload: any): payload is MoveVideoPlaylistPayload {
   return 'videoPlaylistId' in payload
+}
+
+export function isMoveVideoThumbnailsPayload (payload: any): payload is MoveVideoThumbnailsPayload {
+  return 'videoId' in payload
 }
 
 // ---------------------------------------------------------------------------

@@ -498,6 +498,30 @@ describe('Test create move file storage job CLI', function () {
         await checkState()
       })
 
+      it('Should move only the thumbnails of all local videos', async function () {
+        this.timeout(120000)
+
+        const stdout = await runMove('--to-object-storage --all-video-thumbnails')
+        expect(stdout).to.include('thumbnails of video')
+
+        for (const uuid of uuids) {
+          state.videos[uuid].thumbnails = OS
+        }
+
+        await checkState()
+
+        // Only the thumbnails moved: the video files of the other videos are still on the file system
+        for (const uuid of uuids.slice(1)) {
+          const video = await server.videos.get({ id: uuid })
+
+          expect(video.state.id).to.equal(VideoState.PUBLISHED)
+
+          for (const file of video.files) {
+            expectStartWith(file.fileUrl, server.url)
+          }
+        }
+      })
+
       it('Should keep the video published while moving only its thumbnails, storyboard and torrents, with a missing torrent', async function () {
         this.timeout(120000)
 
