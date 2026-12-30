@@ -7,7 +7,9 @@ import {
   RegisterClientRouteOptions,
   RegisterClientSettingsScriptOptions,
   RegisterClientVideoFieldOptions,
-  ServerConfig, SettingEntries
+  ServerConfig,
+  SettingEntries,
+  VideoPlaylist
 } from '@peertube/peertube-models'
 
 export type RegisterClientOptions = {
@@ -45,6 +47,14 @@ export type RegisterClientHelpers = {
   getUser: () => MyUser
 
   getServerConfig: () => Promise<ServerConfig>
+
+  // PeerTube >= 9.1
+  // Load all the public playlists of a channel (handle format: `channel_name` or `channel_name@example.com`)
+  // Playlists are sorted by their position in the channel by default
+  getChannelPlaylists: (options: {
+    channelHandle: string
+    sort?: string
+  }) => Promise<VideoPlaylist[]>
 
   notifier: {
     info: (text: string, title?: string, timeout?: number) => void

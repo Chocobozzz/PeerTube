@@ -79,6 +79,9 @@ export const clientFilterHookObject = {
   // Filter left menu links
   'filter:left-menu.links.create.result': true,
 
+  // Filter the instance homepage custom markup (markdown with PeerTube custom tags) before it is rendered
+  'filter:home.homepage-markup.build.result': true,
+
   // Filter upload page alert messages
   'filter:upload.messages.create.result': true,
 
