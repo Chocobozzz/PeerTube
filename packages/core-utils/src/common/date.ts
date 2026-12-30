@@ -52,13 +52,20 @@ export function timeToInt (time: number | string) {
   if (typeof time === 'number') return Math.floor(time)
 
   // Try with 00h00m00s format first
-  const reg = new RegExp(`^((?<hours>\\d+)h)?((?<minutes>\\d+)m)?((?<seconds>\\d+)s?)?$`)
+  const reg = new RegExp(`^((?<hours>\\d+)h)?((?<minutes>\\d+)m)?((?<seconds>\\d+)(?<secondsUnit>s)?)?$`)
   const matches = time.match(reg)
 
   if (matches) {
     const hours = parseInt(matches.groups['hours'] || '0', 10)
-    const minutes = parseInt(matches.groups['minutes'] || '0', 10)
-    const seconds = parseInt(matches.groups['seconds'] || '0', 10)
+    let minutes = parseInt(matches.groups['minutes'] || '0', 10)
+    let seconds = parseInt(matches.groups['seconds'] || '0', 10)
+
+    // A bare number right after the hours, with no minutes part, is minutes:
+    // "1h30" means 1:30:00, not 1:00:30. "1h30s" keeps its explicit unit.
+    if (matches.groups['hours'] && !matches.groups['minutes'] && matches.groups['seconds'] && !matches.groups['secondsUnit']) {
+      minutes = seconds
+      seconds = 0
+    }
 
     return hours * 3600 + minutes * 60 + seconds
   }
