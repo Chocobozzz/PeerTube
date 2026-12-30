@@ -291,13 +291,16 @@ describe('Test channel change ownership API validator', function () {
       await server.channels.create({ attributes: { name: 'root_channel_3' } })
       await server.channels.create({ attributes: { name: 'root_channel_4' } })
       await server.channels.create({ attributes: { name: 'root_channel_5' } })
+      await server.channels.create({ attributes: { name: 'root_channel_6' } })
 
       await server.users.generateUserAndToken('moderator2', UserRole.MODERATOR)
       await server.users.create({ username: 'quota_limited_channel_target', videoQuota: 0 })
+      await server.users.create({ username: 'no_channel_target', maxVideoChannels: 0 })
 
       await server.changeOwnership.createChannel({ channelName: 'root_channel_3', username: 'user' })
       await server.changeOwnership.createChannel({ channelName: 'root_channel_4', username: 'quota_limited_channel_target' })
       await server.changeOwnership.createChannel({ channelName: 'root_channel_5', username: 'moderator2' })
+      await server.changeOwnership.createChannel({ channelName: 'root_channel_6', username: 'no_channel_target' })
     })
 
     it('Should fail to accept, on behalf of another moderator, a pending channel ownership change, with a moderator', async function () {
@@ -322,6 +325,17 @@ describe('Test channel change ownership API validator', function () {
       })
     })
 
+    it('Should fail to accept a pending channel ownership change when next owner maxVideoChannels is reached', async function () {
+      const { data } = await server.changeOwnership.listOfChannel({ channelName: 'root_channel_6' })
+      const ownershipId = data[0].id
+
+      await server.changeOwnership.acceptChannel({
+        ownershipId,
+        token: moderatorToken,
+        expectedStatus: HttpStatusCode.BAD_REQUEST_400
+      })
+    })
+
     it('Should succeed to accept, on behalf of a regular user, a pending channel ownership change, with a moderator', async function () {
       const { data } = await server.changeOwnership.listOfChannel({ channelName: 'root_channel_3' })
       const ownershipId = data[0].id
@@ -330,6 +344,21 @@ describe('Test channel change ownership API validator', function () {
 
       const channel = await server.channels.get({ channelName: 'root_channel_3' })
       expect(channel.ownerAccount.name).to.equal('user')
+    })
+
+    it('Should succeed to transfer the last channel of a user', async function () {
+      const senderToken = await server.users.generateUserAndToken('single_channel_sender')
+      await server.changeOwnership.createChannel({
+        channelName: 'single_channel_sender_channel',
+        username: 'user',
+        token: senderToken
+      })
+
+      const { data } = await server.changeOwnership.listOfChannel({ channelName: 'single_channel_sender_channel', token: senderToken })
+      await server.changeOwnership.acceptChannel({ ownershipId: data[0].id, token: userToken })
+
+      const sender = await server.users.getMyInfo({ token: senderToken })
+      expect(sender.videoChannels).to.have.lengthOf(0)
     })
   })
 
