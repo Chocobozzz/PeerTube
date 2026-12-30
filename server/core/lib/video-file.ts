@@ -321,22 +321,21 @@ export async function moveAndSaveNewOriginalFileIfNeeded (options: {
 
   await videoSource.save()
 
+  // Already done when replacing the file, but retry in case a deletion failed
   await removeOldOriginalVideoFiles(video, videoSource.id)
 }
 
-export async function removeOldOriginalVideoFiles (video: MVideo, excludeSourceId?: number) {
+export async function removeOldOriginalVideoFiles (video: MVideo, latestSourceId: number) {
   const allSources = await VideoSourceModel.listAll(video.id)
 
   for (const oldSource of allSources) {
-    if (!oldSource.keptOriginalFilename && oldSource.storage === null) continue
-    if (excludeSourceId !== undefined && oldSource.id === excludeSourceId) continue
+    if (!oldSource.keptOriginalFilename) continue
+    if (oldSource.id === latestSourceId) continue
 
     const oldFilename = oldSource.keptOriginalFilename
 
     try {
-      if (oldFilename) {
-        await video.removeOriginalFile(oldSource)
-      }
+      await video.removeOriginalFile(oldSource)
 
       oldSource.keptOriginalFilename = null
       oldSource.storage = null
