@@ -76,14 +76,15 @@ async function deleteVideoLatestSourceFile (req: express.Request, res: express.R
 
   try {
     const currentSource = await VideoSourceModel.findByPk(videoSource.id)
-    if (!currentSource?.keptOriginalFilename) return res.sendStatus(HttpStatusCode.NO_CONTENT_204)
 
-    await video.removeOriginalFile(currentSource)
+    if (currentSource?.keptOriginalFilename) {
+      await video.removeOriginalFile(currentSource)
 
-    currentSource.keptOriginalFilename = null
-    currentSource.storage = null
+      currentSource.keptOriginalFilename = null
+      currentSource.storage = null
 
-    await currentSource.save()
+      await currentSource.save()
+    }
   } finally {
     videoFileMutexReleaser()
   }
