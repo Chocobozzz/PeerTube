@@ -171,14 +171,15 @@ export class VideoRedundancyModel extends SequelizeModel<VideoRedundancyModel> {
     })
   }
 
-  static async listLocalByStreamingPlaylistId (videoStreamingPlaylistId: number): Promise<MVideoRedundancyVideo[]> {
+  static async listLocalByStreamingPlaylistId (videoStreamingPlaylistId: number, t?: Transaction): Promise<MVideoRedundancyVideo[]> {
     const actor = await getServerActor()
 
     const query = {
       where: {
         actorId: actor.id,
         videoStreamingPlaylistId
-      }
+      },
+      transaction: t
     }
 
     return VideoRedundancyModel.scope(ScopeNames.WITH_VIDEO).findAll(query)
