@@ -128,8 +128,17 @@ describe('Time to int', function () {
     expect(timeToInt('90s')).to.equal(90)
   })
 
+  it('Parses the incomplete 00h00m00s format', function () {
+    expect(timeToInt('1h30m15')).to.equal(5415)
+    expect(timeToInt('1h30')).to.equal(5400)
+    expect(timeToInt('1h30s')).to.equal(3630)
+    expect(timeToInt('1h5')).to.equal(3900)
+    expect(timeToInt('1m30')).to.equal(90)
+  })
+
   it('Parses the colon-separated format', function () {
     expect(timeToInt('20')).to.equal(20)
+    expect(timeToInt('90')).to.equal(90)
     expect(timeToInt('05:20')).to.equal(320)
     expect(timeToInt('01:02:03')).to.equal(3723)
   })
