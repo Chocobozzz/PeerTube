@@ -220,6 +220,13 @@ describe('Test HLS videos', function () {
         await makeRawRequest({ url, expectedStatus: HttpStatusCode.NOT_FOUND_404 })
       }
     })
+
+    after(async function () {
+      // The next tests check that the video directories are empty
+      await servers[0].videos.remove({ id: videoUUID })
+
+      await waitJobs(servers)
+    })
   })
 
   describe('With object storage enabled', function () {
