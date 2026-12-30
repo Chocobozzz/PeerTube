@@ -208,9 +208,7 @@ function updateMasterHLSPlaylist (
 
     await playlist.reload()
 
-    if (playlist.playlistFilename) {
-      await video.removeStreamingPlaylistFile(playlist, playlist.playlistFilename)
-    }
+    const oldFilename = playlist.playlistFilename
     playlist.playlistFilename = generateHLSMasterPlaylistFilename(video.isLive)
 
     const masterPlaylistContent = masterPlaylists.join('\n') + '\n'
@@ -230,7 +228,7 @@ function updateMasterHLSPlaylist (
       logger.info(`Updated master playlist file ${masterPlaylistPath} of video ${video.uuid}`)
     }
 
-    return playlist.save()
+    return saveAndRemoveOldFile({ video, playlist, oldFilename, newFilename: playlist.playlistFilename })
   })
 }
 
@@ -274,9 +272,7 @@ function updateSha256VODSegments (
       })
     }
 
-    if (playlist.segmentsSha256Filename) {
-      await video.removeStreamingPlaylistFile(playlist, playlist.segmentsSha256Filename)
-    }
+    const oldFilename = playlist.segmentsSha256Filename
     playlist.segmentsSha256Filename = generateHlsSha256SegmentsFilename(video.isLive)
 
     if (playlist.storage === FileStorage.OBJECT_STORAGE) {
@@ -290,8 +286,31 @@ function updateSha256VODSegments (
       await outputJSON(outputPath, json)
     }
 
-    return playlist.save()
+    return saveAndRemoveOldFile({ video, playlist, oldFilename, newFilename: playlist.segmentsSha256Filename })
   })
+}
+
+// Remove the old file at the end, so the video can still be played if we cannot store or save the new one
+async function saveAndRemoveOldFile (options: {
+  video: MVideo
+  playlist: MStreamingPlaylistFilesVideo
+  oldFilename: string | null
+  newFilename: string
+}) {
+  const { video, playlist, oldFilename, newFilename } = options
+
+  await playlist.save()
+
+  // The filename does not change for a live
+  if (oldFilename && oldFilename !== newFilename) {
+    try {
+      await video.removeStreamingPlaylistFile(playlist, oldFilename)
+    } catch (err) {
+      logger.error(`Cannot remove old playlist file ${oldFilename} of video ${video.uuid}`, { err })
+    }
+  }
+
+  return playlist
 }
 
 type SegmentsSha256 = { [filename: string]: { [range: string]: string } }
