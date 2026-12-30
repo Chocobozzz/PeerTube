@@ -28,6 +28,9 @@ import {
 import { expect } from 'chai'
 
 describe('Test videos filter', function () {
+  // Transcoding a small video is faster. Use a 16:9 one: thumbnails of other aspect ratios are slower to generate
+  const fixture = 'video_short_240p.mp4'
+
   let servers: PeerTubeServer[]
   let paths: string[]
   let remotePaths: string[]
@@ -53,15 +56,15 @@ describe('Test videos filter', function () {
       await server.users.create({ username: moderator.username, password: moderator.password, role: UserRole.MODERATOR })
       server['moderatorAccessToken'] = await server.login.getAccessToken(moderator)
 
-      await server.videos.upload({ attributes: { name: 'public ' + server.serverNumber } })
+      await server.videos.upload({ attributes: { name: 'public ' + server.serverNumber, fixture } })
 
       {
-        const attributes = { name: 'unlisted ' + server.serverNumber, privacy: VideoPrivacy.UNLISTED }
+        const attributes = { name: 'unlisted ' + server.serverNumber, fixture, privacy: VideoPrivacy.UNLISTED }
         await server.videos.upload({ attributes })
       }
 
       {
-        const attributes = { name: 'private ' + server.serverNumber, privacy: VideoPrivacy.PRIVATE }
+        const attributes = { name: 'private ' + server.serverNumber, fixture, privacy: VideoPrivacy.PRIVATE }
         await server.videos.upload({ attributes })
       }
 
@@ -213,7 +216,7 @@ describe('Test videos filter', function () {
     it('Should display only remote videos', async function () {
       this.timeout(120000)
 
-      await servers[1].videos.upload({ attributes: { name: 'remote video' } })
+      await servers[1].videos.upload({ attributes: { name: 'remote video', fixture } })
 
       await waitJobs(servers)
 
@@ -265,7 +268,7 @@ describe('Test videos filter', function () {
     })
 
     it('Should include blacklisted videos', async function () {
-      const { id } = await servers[0].videos.upload({ attributes: { name: 'blacklisted' } })
+      const { id } = await servers[0].videos.upload({ attributes: { name: 'blacklisted', fixture } })
 
       await servers[0].blacklist.add({ videoId: id })
 
@@ -385,8 +388,8 @@ describe('Test videos filter', function () {
     })
 
     it('Should filter by tags and category', async function () {
-      await servers[0].videos.upload({ attributes: { name: 'tag filter', tags: [ 'tag1', 'tag2' ] } })
-      await servers[0].videos.upload({ attributes: { name: 'tag filter with category', tags: [ 'tag3' ], category: 4 } })
+      await servers[0].videos.upload({ attributes: { name: 'tag filter', fixture, tags: [ 'tag1', 'tag2' ] } })
+      await servers[0].videos.upload({ attributes: { name: 'tag filter with category', fixture, tags: [ 'tag3' ], category: 4 } })
 
       for (const path of [ ...paths, userVideosPath ]) {
         {
@@ -414,8 +417,8 @@ describe('Test videos filter', function () {
     })
 
     it('Should filter by language', async function () {
-      await servers[0].videos.upload({ attributes: { name: 'english', language: 'en' } })
-      await servers[0].videos.upload({ attributes: { name: 'french', language: 'fr' } })
+      await servers[0].videos.upload({ attributes: { name: 'english', fixture, language: 'en' } })
+      await servers[0].videos.upload({ attributes: { name: 'french', fixture, language: 'fr' } })
 
       for (const path of [ ...paths, userVideosPath ]) {
         {
@@ -432,8 +435,8 @@ describe('Test videos filter', function () {
     })
 
     it('Should filter by host', async function () {
-      await servers[0].videos.upload({ attributes: { name: 'filter host 1' } })
-      await servers[1].videos.upload({ attributes: { name: 'filter host 2' } })
+      await servers[0].videos.upload({ attributes: { name: 'filter host 1', fixture } })
+      await servers[1].videos.upload({ attributes: { name: 'filter host 2', fixture } })
 
       await waitJobs(servers)
 
@@ -464,19 +467,19 @@ describe('Test videos filter', function () {
       const finderFactory = (name: string) => (videos: Video[]) => videos.some(v => v.name === name)
 
       await servers[0].config.enableTranscoding({ hls: false, webVideo: true })
-      await servers[0].videos.upload({ attributes: { name: 'web video' } })
+      await servers[0].videos.upload({ attributes: { name: 'web video', fixture } })
       const hasWebVideo = finderFactory('web video')
 
       await waitJobs(servers)
 
       await servers[0].config.enableTranscoding({ hls: true, webVideo: false })
-      await servers[0].videos.upload({ attributes: { name: 'hls video' } })
+      await servers[0].videos.upload({ attributes: { name: 'hls video', fixture } })
       const hasHLS = finderFactory('hls video')
 
       await waitJobs(servers)
 
       await servers[0].config.enableTranscoding({ hls: true, webVideo: true })
-      await servers[0].videos.upload({ attributes: { name: 'hls and web video' } })
+      await servers[0].videos.upload({ attributes: { name: 'hls and web video', fixture } })
       const hasBoth = finderFactory('hls and web video')
 
       await waitJobs(servers)
@@ -533,7 +536,7 @@ describe('Test videos filter', function () {
     })
 
     it('Should filter already watched videos by the user', async function () {
-      const { id, uuid } = await servers[0].videos.upload({ attributes: { name: 'video for history' } })
+      const { id, uuid } = await servers[0].videos.upload({ attributes: { name: 'video for history', fixture } })
       await waitJobs(servers)
 
       for (const path of [ ...paths, userVideosPath ]) {

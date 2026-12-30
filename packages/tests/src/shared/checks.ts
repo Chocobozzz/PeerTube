@@ -43,6 +43,20 @@ export async function waitUntil (fn: () => boolean | Promise<boolean>, message: 
   expect.fail(message)
 }
 
+export async function waitUntilAssertionsPass (fn: () => Promise<void>) {
+  const maxTries = 60
+
+  for (let i = 1; i <= maxTries; i++) {
+    try {
+      return await fn()
+    } catch (err) {
+      if (i === maxTries) throw err
+
+      await wait(500)
+    }
+  }
+}
+
 // ---------------------------------------------------------------------------
 
 export async function expectLogDoesNotContain (server: PeerTubeServer, str: string) {

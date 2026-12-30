@@ -1,7 +1,5 @@
 /* oxlint-disable @typescript-eslint/no-unused-expressions,@typescript-eslint/require-await */
 
-import { expect } from 'chai'
-import { wait } from '@peertube/peertube-core-utils'
 import { HttpStatusCode, VideoPlaylistPrivacy } from '@peertube/peertube-models'
 import {
   cleanupTests,
@@ -13,6 +11,8 @@ import {
   setDefaultVideoChannel,
   waitJobs
 } from '@peertube/peertube-server-commands'
+import { waitUntilAssertionsPass } from '@tests/shared/checks.js'
+import { expect } from 'chai'
 
 describe('Test ActivityPub playlists search', function () {
   let servers: PeerTubeServer[]
@@ -169,22 +169,17 @@ describe('Test ActivityPub playlists search', function () {
     await servers[1].playlists.addElement({ playlistId: playlistServer2UUID, attributes: { videoId: video2Server2 } })
 
     await waitJobs(servers)
-    // Expire playlist
-    await wait(10000)
 
-    // Will run refresh async
     const search = servers[1].url + '/video-playlists/' + playlistServer2UUID
-    await command.searchPlaylists({ search, token: servers[0].accessToken })
 
-    // Wait refresh
-    await wait(5000)
+    await waitUntilAssertionsPass(async () => {
+      const body = await command.searchPlaylists({ search, token: servers[0].accessToken })
+      expect(body.total).to.equal(1)
+      expect(body.data).to.have.lengthOf(1)
 
-    const body = await command.searchPlaylists({ search, token: servers[0].accessToken })
-    expect(body.total).to.equal(1)
-    expect(body.data).to.have.lengthOf(1)
-
-    const playlist = body.data[0]
-    expect(playlist.videosLength).to.equal(2)
+      const playlist = body.data[0]
+      expect(playlist.videosLength).to.equal(2)
+    })
   })
 
   it('Should delete playlist of server 2, and delete it on server 1', async function () {
@@ -193,19 +188,14 @@ describe('Test ActivityPub playlists search', function () {
     await servers[1].playlists.delete({ playlistId: playlistServer2UUID })
 
     await waitJobs(servers)
-    // Expiration
-    await wait(10000)
 
-    // Will run refresh async
     const search = servers[1].url + '/video-playlists/' + playlistServer2UUID
-    await command.searchPlaylists({ search, token: servers[0].accessToken })
 
-    // Wait refresh
-    await wait(5000)
-
-    const body = await command.searchPlaylists({ search, token: servers[0].accessToken })
-    expect(body.total).to.equal(0)
-    expect(body.data).to.have.lengthOf(0)
+    await waitUntilAssertionsPass(async () => {
+      const body = await command.searchPlaylists({ search, token: servers[0].accessToken })
+      expect(body.total).to.equal(0)
+      expect(body.data).to.have.lengthOf(0)
+    })
   })
 
   it('Should not leak a private playlist via URI search', async function () {

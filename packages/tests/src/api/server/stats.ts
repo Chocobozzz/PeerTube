@@ -13,6 +13,7 @@ import {
   setDefaultChannelAvatar,
   waitJobs
 } from '@peertube/peertube-server-commands'
+import { processViewsBuffer } from '@tests/shared/views.js'
 
 describe('Test stats (excluding redundancy)', function () {
   let servers: PeerTubeServer[] = []
@@ -43,8 +44,7 @@ describe('Test stats (excluding redundancy)', function () {
       await servers[0].comments.delete({ videoId: uuid, commentId: toDelete.id })
     }
 
-    // Wait the video views repeatable job
-    await wait(8000)
+    await processViewsBuffer([ servers[0] ])
 
     await servers[2].follows.follow({ hosts: [ servers[0].url ] })
     await waitJobs(servers)

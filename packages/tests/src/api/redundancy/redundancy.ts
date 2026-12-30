@@ -376,9 +376,6 @@ describe('Test videos redundancy', function () {
 
       await servers[0].views.simulateView({ id: video1Server2.uuid })
       await servers[2].views.simulateView({ id: video1Server2.uuid })
-
-      await wait(10000)
-      await waitJobs(servers)
     })
 
     it('Should now have redundancy on the first video', async function () {
@@ -443,9 +440,6 @@ describe('Test videos redundancy', function () {
 
       await servers[0].views.simulateView({ id: video1Server2.uuid })
       await servers[2].views.simulateView({ id: video1Server2.uuid })
-
-      await wait(10000)
-      await waitJobs(servers)
 
       await waitJobs(servers)
       await servers[0].servers.waitUntilLog('Duplicated playlist ', 1)

@@ -1,5 +1,6 @@
 /* oxlint-disable @typescript-eslint/no-unused-expressions */
 
+import { parallelTests } from '@peertube/peertube-node-utils'
 import { PeerTubeServer, ServersCommand } from '@peertube/peertube-server-commands'
 import {
   addAfterCommitCallback,
@@ -16,6 +17,7 @@ type TestAttributes = { id: number, name: string, state: number, createdAt: Date
 type TestInstance = Model<TestAttributes, Partial<TestAttributes>> & TestAttributes
 
 describe('Database transaction helpers', function () {
+  let internalServerNumber: number
   let sequelize: Sequelize
   let TestModel: ModelStatic<TestInstance>
 
@@ -23,7 +25,7 @@ describe('Database transaction helpers', function () {
     this.timeout(30000)
 
     // Not started: only allocates the database of a test server, a random one in parallel mode
-    const { internalServerNumber } = new PeerTubeServer({ serverNumber: 1 })
+    internalServerNumber = new PeerTubeServer({ serverNumber: 1 }).internalServerNumber
     await ServersCommand.flushTests(internalServerNumber)
 
     sequelize = new Sequelize({
@@ -158,6 +160,8 @@ describe('Database transaction helpers', function () {
   after(async function () {
     await TestModel?.drop()
     await sequelize?.close()
+
+    if (parallelTests()) await ServersCommand.removeTests(internalServerNumber)
   })
 })
 

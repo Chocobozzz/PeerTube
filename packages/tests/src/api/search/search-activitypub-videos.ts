@@ -1,7 +1,5 @@
 /* oxlint-disable @typescript-eslint/no-unused-expressions,@typescript-eslint/require-await */
 
-import { expect } from 'chai'
-import { wait } from '@peertube/peertube-core-utils'
 import { HttpStatusCode, VideoBlacklistType, VideoPrivacy } from '@peertube/peertube-models'
 import {
   cleanupTests,
@@ -13,6 +11,8 @@ import {
   setDefaultVideoChannel,
   waitJobs
 } from '@peertube/peertube-server-commands'
+import { waitUntilAssertionsPass } from '@tests/shared/checks.js'
+import { expect } from 'chai'
 
 describe('Test ActivityPub videos search', function () {
   let servers: PeerTubeServer[]
@@ -149,24 +149,19 @@ describe('Test ActivityPub videos search', function () {
     await servers[1].videos.update({ id: videoServer2UUID, attributes })
 
     await waitJobs(servers)
-    // Expire video
-    await wait(10000)
 
-    // Will run refresh async
     const search = servers[1].url + '/videos/watch/' + videoServer2UUID
-    await command.searchVideos({ search, token: servers[0].accessToken })
 
-    // Wait refresh
-    await wait(5000)
+    await waitUntilAssertionsPass(async () => {
+      const body = await command.searchVideos({ search, token: servers[0].accessToken })
+      expect(body.total).to.equal(1)
+      expect(body.data).to.have.lengthOf(1)
 
-    const body = await command.searchVideos({ search, token: servers[0].accessToken })
-    expect(body.total).to.equal(1)
-    expect(body.data).to.have.lengthOf(1)
-
-    const video = body.data[0]
-    expect(video.name).to.equal('updated')
-    expect(video.channel.name).to.equal('super_channel')
-    expect(video.privacy.id).to.equal(VideoPrivacy.UNLISTED)
+      const video = body.data[0]
+      expect(video.name).to.equal('updated')
+      expect(video.channel.name).to.equal('super_channel')
+      expect(video.privacy.id).to.equal(VideoPrivacy.UNLISTED)
+    })
   })
 
   it('Should delete video of server 2, and delete it on server 1', async function () {
@@ -175,19 +170,14 @@ describe('Test ActivityPub videos search', function () {
     await servers[1].videos.remove({ id: videoServer2UUID })
 
     await waitJobs(servers)
-    // Expire video
-    await wait(10000)
 
-    // Will run refresh async
     const search = servers[1].url + '/videos/watch/' + videoServer2UUID
-    await command.searchVideos({ search, token: servers[0].accessToken })
 
-    // Wait refresh
-    await wait(5000)
-
-    const body = await command.searchVideos({ search, token: servers[0].accessToken })
-    expect(body.total).to.equal(0)
-    expect(body.data).to.have.lengthOf(0)
+    await waitUntilAssertionsPass(async () => {
+      const body = await command.searchVideos({ search, token: servers[0].accessToken })
+      expect(body.total).to.equal(0)
+      expect(body.data).to.have.lengthOf(0)
+    })
   })
 
   it('Should search remote videos with an auto block policy', async function () {

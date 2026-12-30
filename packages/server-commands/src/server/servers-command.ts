@@ -1,18 +1,28 @@
 import { wait } from '@peertube/peertube-core-utils'
 import { HttpStatusCode } from '@peertube/peertube-models'
 import { isGithubCI, root } from '@peertube/peertube-node-utils'
-import { exec } from 'child_process'
+import { execFile } from 'child_process'
 import { copy, ensureDir, remove } from 'fs-extra/esm'
 import { readFile, readdir } from 'fs/promises'
 import { basename, join } from 'path'
 import { AbstractCommand, OverrideCommandOptions } from '../shared/index.js'
 
 export class ServersCommand extends AbstractCommand {
+  // Remove the data of the server and create an empty database
   static flushTests (internalServerNumber: number) {
-    return new Promise<void>((res, rej) => {
-      const suffix = ` -- ${internalServerNumber}`
+    return this.runCleanScript([ internalServerNumber.toString() ])
+  }
 
-      return exec('npm run clean:server:test' + suffix, (err, _stdout, stderr) => {
+  // Remove the data and the database of the server
+  static removeTests (internalServerNumber: number) {
+    return this.runCleanScript([ '--drop-db', internalServerNumber.toString() ])
+  }
+
+  private static runCleanScript (args: string[]) {
+    return new Promise<void>((res, rej) => {
+      const script = join(root(), 'scripts', 'clean', 'server', 'test.sh')
+
+      execFile('bash', [ script, ...args ], { cwd: root() }, (err, _stdout, stderr) => {
         if (err || stderr) return rej(err || new Error(stderr))
 
         return res()
@@ -20,12 +30,12 @@ export class ServersCommand extends AbstractCommand {
     })
   }
 
-  flushTestsIfNeeded () {
+  removeTestsIfNeeded () {
     // Primary owns the database and redis, and primary will cleanup main test directory
     // Secondary doesn't have a config file to clean up
     if (this.server.isSecondaryServer()) return
 
-    return ServersCommand.flushTests(this.server.internalServerNumber)
+    return ServersCommand.removeTests(this.server.internalServerNumber)
   }
 
   ping (options: OverrideCommandOptions = {}) {
@@ -62,13 +72,20 @@ export class ServersCommand extends AbstractCommand {
       const destname = join('artifacts', `peertube-${this.server.internalServerNumber}.sql`)
       console.log('Saving database %s.', destname)
 
-      exec(`pg_dump peertube_test${this.server.internalServerNumber} > ${destname}`)
+      // Wait for the end of the dump: the database is then dropped
+      await new Promise<void>(res => {
+        execFile('pg_dump', [ '--file', destname, `peertube_test${this.server.internalServerNumber}` ], err => {
+          if (err) console.error('Cannot save database %s.', destname, err)
+
+          res()
+        })
+      })
     }
 
     if (this.server.parallel) {
       const promise = saveGithubLogsIfNeeded()
         .then(() => saveDBIfNeeded())
-        .then(() => this.flushTestsIfNeeded())
+        .then(() => this.removeTestsIfNeeded())
 
       promises.push(promise)
     }

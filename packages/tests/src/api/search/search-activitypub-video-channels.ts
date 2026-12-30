@@ -1,7 +1,5 @@
 /* oxlint-disable @typescript-eslint/no-unused-expressions,@typescript-eslint/require-await */
 
-import { expect } from 'chai'
-import { wait } from '@peertube/peertube-core-utils'
 import { VideoChannel } from '@peertube/peertube-models'
 import {
   cleanupTests,
@@ -13,6 +11,8 @@ import {
   setDefaultVideoChannel,
   waitJobs
 } from '@peertube/peertube-server-commands'
+import { waitUntilAssertionsPass } from '@tests/shared/checks.js'
+import { expect } from 'chai'
 
 describe('Test ActivityPub video channels search', function () {
   let servers: PeerTubeServer[]
@@ -198,19 +198,20 @@ describe('Test ActivityPub video channels search', function () {
     await servers[1].users.updateMe({ token: userServer2Token, displayName: 'user updated' })
 
     await waitJobs(servers)
-    // Expire video channel
-    await wait(10000)
 
     const search = servers[1].url + '/video-channels/channel1_server2'
-    const body = await command.searchChannels({ search, token: servers[0].accessToken })
-    expect(body.total).to.equal(1)
-    expect(body.data).to.have.lengthOf(1)
 
-    const videoChannel: VideoChannel = body.data[0]
-    expect(videoChannel.displayName).to.equal('channel updated')
+    await waitUntilAssertionsPass(async () => {
+      const body = await command.searchChannels({ search, token: servers[0].accessToken })
+      expect(body.total).to.equal(1)
+      expect(body.data).to.have.lengthOf(1)
 
-    // We don't return the owner account for now
-    // expect(videoChannel.ownerAccount.displayName).to.equal('user updated')
+      const videoChannel: VideoChannel = body.data[0]
+      expect(videoChannel.displayName).to.equal('channel updated')
+
+      // We don't return the owner account for now
+      // expect(videoChannel.ownerAccount.displayName).to.equal('user updated')
+    })
   })
 
   it('Should update and add a video on server 2, and update it on server 1 after a search', async function () {
@@ -221,20 +222,20 @@ describe('Test ActivityPub video channels search', function () {
 
     await waitJobs(servers)
 
-    // Expire video channel
-    await wait(10000)
-
     const search = servers[1].url + '/video-channels/channel1_server2'
-    await command.searchChannels({ search, token: servers[0].accessToken })
-
-    await waitJobs(servers)
-
     const handle = 'channel1_server2@' + servers[1].host
-    const { total, data } = await servers[0].videos.listByChannel({ handle, sort: '-createdAt' })
 
-    expect(total).to.equal(2)
-    expect(data[0].name).to.equal('video 2 server 2')
-    expect(data[1].name).to.equal('video 1 updated')
+    await waitUntilAssertionsPass(async () => {
+      await command.searchChannels({ search, token: servers[0].accessToken })
+
+      await waitJobs(servers)
+
+      const { total, data } = await servers[0].videos.listByChannel({ handle, sort: '-createdAt' })
+
+      expect(total).to.equal(2)
+      expect(data[0].name).to.equal('video 2 server 2')
+      expect(data[1].name).to.equal('video 1 updated')
+    })
   })
 
   it('Should delete video channel of server 2, and delete it on server 1', async function () {
@@ -243,13 +244,14 @@ describe('Test ActivityPub video channels search', function () {
     await servers[1].channels.delete({ token: userServer2Token, channelName: 'channel1_server2' })
 
     await waitJobs(servers)
-    // Expire video
-    await wait(10000)
 
     const search = servers[1].url + '/video-channels/channel1_server2'
-    const body = await command.searchChannels({ search, token: servers[0].accessToken })
-    expect(body.total).to.equal(0)
-    expect(body.data).to.have.lengthOf(0)
+
+    await waitUntilAssertionsPass(async () => {
+      const body = await command.searchChannels({ search, token: servers[0].accessToken })
+      expect(body.total).to.equal(0)
+      expect(body.data).to.have.lengthOf(0)
+    })
   })
 
   after(async function () {
