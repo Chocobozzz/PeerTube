@@ -3,6 +3,7 @@ import { buildUUID, getLowercaseExtension } from '@peertube/peertube-node-utils'
 import { convertSVGToPNG, InvalidImageError, processImage, processImagesOrCleanup } from '@server/helpers/image-utils.js'
 import { createLogger } from '@server/helpers/logger.js'
 import { removeCommonFileObjectStorage, storeCommonFile, withLocalCommonFile } from '@server/lib/object-storage/common-files.js'
+import { ActorImageModel } from '@server/models/actor/actor-image.js'
 import { ActorReservedModel } from '@server/models/actor/actor-reserved.js'
 import { ActorModel } from '@server/models/actor/actor.js'
 import { remove } from 'fs-extra/esm'
@@ -11,7 +12,7 @@ import { Transaction } from 'sequelize'
 import { retryTransactionWrapper, runTransaction } from '../helpers/database-utils.js'
 import { CONFIG } from '../initializers/config.js'
 import { ACTOR_IMAGES_SIZE, MIMETYPES, WEBSERVER } from '../initializers/constants.js'
-import { MAccountDefault, MActor, MChannelDefault } from '../types/models/index.js'
+import { MAccountDefault, MActor, MActorImages, MChannelDefault } from '../types/models/index.js'
 import { deleteActorImages, updateActorImages } from './activitypub/actors/index.js'
 import { sendUpdateActor } from './activitypub/send/index.js'
 
@@ -73,6 +74,8 @@ export async function updateLocalActorImageFiles (options: {
 export async function deleteLocalActorImageFile (accountOrChannel: MAccountDefault | MChannelDefault, type: ActorImageType_Type) {
   return retryTransactionWrapper(() => {
     return runTransaction(async t => {
+      await reloadActorImages(accountOrChannel.Actor, type, t)
+
       const updatedActor = await deleteActorImages(accountOrChannel.Actor, type, t)
       await updatedActor.save({ transaction: t })
 
@@ -225,6 +228,8 @@ function saveLocalActorImagesInDB (options: {
         storage
       }))
 
+      await reloadActorImages(accountOrChannel.Actor, type, t)
+
       const updatedActor = await updateActorImages(accountOrChannel.Actor, type, actorImagesInfo, t)
       await updatedActor.save({ transaction: t })
 
@@ -237,4 +242,11 @@ function saveLocalActorImagesInDB (options: {
         : updatedActor.Banners
     })
   )
+}
+
+async function reloadActorImages (actor: MActorImages, type: ActorImageType_Type, transaction: Transaction) {
+  const images = await ActorImageModel.listByActor(actor, type, transaction)
+
+  if (type === ActorImageType.AVATAR) actor.Avatars = images
+  else actor.Banners = images
 }

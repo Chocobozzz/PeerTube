@@ -21,7 +21,7 @@ async function processAnnounceActivity (options: APProcessorOptions<ActivityAnno
   // Announces by accounts are not supported
   if (actorAnnouncer.type !== 'Application' && actorAnnouncer.type !== 'Group') return
 
-  return retryTransactionWrapper(() => processVideoShare(actorAnnouncer, activity, notify))
+  return processVideoShare(actorAnnouncer, activity, notify)
 }
 
 // ---------------------------------------------------------------------------
@@ -51,35 +51,37 @@ async function processVideoShare (actorAnnouncer: MActorSignature, activity: Act
   }
 
   await runWithAPObjectLock('share-' + actorAnnouncer.url + '-' + video.url, () => {
-    return runTransaction(async t => {
-      const existingShare = await VideoShareModel.load(actorAnnouncer.id, video.id, t)
-      if (existingShare && existingShare.url !== activity.id) {
-        logger.debug('Ignoring announce %s: actor %s already shared video %s.', activity.id, actorAnnouncer.url, video.url)
-        return
-      }
+    return retryTransactionWrapper(() => {
+      return runTransaction(async t => {
+        const existingShare = await VideoShareModel.load(actorAnnouncer.id, video.id, t)
+        if (existingShare && existingShare.url !== activity.id) {
+          logger.debug('Ignoring announce %s: actor %s already shared video %s.', activity.id, actorAnnouncer.url, video.url)
+          return
+        }
 
-      // Add share entry
+        // Add share entry
 
-      const share = {
-        actorId: actorAnnouncer.id,
-        videoId: video.id,
-        url: activity.id
-      }
-
-      const [ , created ] = await VideoShareModel.findOrCreate({
-        where: {
+        const share = {
+          actorId: actorAnnouncer.id,
+          videoId: video.id,
           url: activity.id
-        },
-        defaults: share,
-        transaction: t
+        }
+
+        const [ , created ] = await VideoShareModel.findOrCreate({
+          where: {
+            url: activity.id
+          },
+          defaults: share,
+          transaction: t
+        })
+
+        if (video.isLocal() && created === true) {
+          // Don't resend the activity to the sender
+          const exceptions = [ actorAnnouncer ]
+
+          await forwardVideoRelatedActivity({ activity, transaction: t, followersException: exceptions, video, parallelizable: false })
+        }
       })
-
-      if (video.isLocal() && created === true) {
-        // Don't resend the activity to the sender
-        const exceptions = [ actorAnnouncer ]
-
-        await forwardVideoRelatedActivity({ activity, transaction: t, followersException: exceptions, video, parallelizable: false })
-      }
     })
   })
 

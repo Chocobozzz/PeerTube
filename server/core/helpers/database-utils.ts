@@ -52,11 +52,12 @@ export async function retryTransactionWrapper<T> (
   }
 }
 
-// Don't collide concurrent serializations
+// Random delay so we don't collide concurrent serializations
+// Always wait at least half of the max delay: the conflict persists until the other transaction ends, and its commit can be slow
 function getRetryDelayMs (attempts: number) {
   const maxDelay = Math.min(RETRY_MAX_DELAY_MS, RETRY_BASE_DELAY_MS * 2 ** (attempts - 1))
 
-  return Math.floor(Math.random() * maxDelay)
+  return Math.floor(maxDelay / 2 + Math.random() * maxDelay / 2)
 }
 
 export function runTransaction<T> (fn: (t: Transaction) => PromiseLike<T>): Promise<T>

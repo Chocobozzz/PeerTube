@@ -135,6 +135,10 @@ export function makeUploadRequest (
 
   req = buildRequest(req, { accept: 'application/json', expectedStatus: HttpStatusCode.BAD_REQUEST_400, ...options })
 
+  // superagent sends `Connection: close` by default: the server closes the connection when it rejects the request before reading the files,
+  // and the request can fail with EPIPE instead of getting the response
+  req.set('Connection', 'keep-alive')
+
   buildFields(req, options.fields)
 
   Object.keys(options.attaches || {}).forEach(attach => {

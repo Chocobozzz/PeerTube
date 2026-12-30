@@ -108,7 +108,11 @@ async function handleWebVideoMergeAudioJob (options: {
 
   logger.info('Merge audio transcoding job for %s ended.', video.uuid, { payload })
 
-  await onTranscodingEnded({ moveVideoToNextState: payload.canMoveVideoState, video })
+  await onTranscodingEnded({
+    moveVideoToNextState: payload.canMoveVideoState,
+    releasePendingTranscode: mustReleasePendingTranscode(payload, abortSignal),
+    video
+  })
 }
 
 async function handleWebVideoOptimizeJob (options: {
@@ -126,7 +130,11 @@ async function handleWebVideoOptimizeJob (options: {
 
   logger.info('Optimize transcoding job for %s ended.', video.uuid, { payload })
 
-  await onTranscodingEnded({ moveVideoToNextState: payload.canMoveVideoState, video })
+  await onTranscodingEnded({
+    moveVideoToNextState: payload.canMoveVideoState,
+    releasePendingTranscode: mustReleasePendingTranscode(payload, abortSignal),
+    video
+  })
 }
 
 // ---------------------------------------------------------------------------
@@ -147,7 +155,11 @@ async function handleNewWebVideoResolutionJob (options: {
   logger.info('Web Video transcoding job for %s ended.', video.uuid, { payload })
 
   // Always move video to next state, we're ready enough with this resolution
-  await onTranscodingEnded({ moveVideoToNextState: payload.canMoveVideoState, video })
+  await onTranscodingEnded({
+    moveVideoToNextState: payload.canMoveVideoState,
+    releasePendingTranscode: mustReleasePendingTranscode(payload, abortSignal),
+    video
+  })
 }
 
 // ---------------------------------------------------------------------------
@@ -216,5 +228,18 @@ async function handleHLSJob (options: {
   // Splitted audio, wait audio & video generation before moving the video in its next state
   const moveVideoToNextState = payload.canMoveVideoState && !missingStream
 
-  await onTranscodingEnded({ moveVideoToNextState, video })
+  await onTranscodingEnded({
+    moveVideoToNextState,
+    releasePendingTranscode: mustReleasePendingTranscode(payload, abortSignal),
+    video
+  })
+}
+
+// ---------------------------------------------------------------------------
+
+function mustReleasePendingTranscode (payload: VideoTranscodingPayload, abortSignal: AbortSignal) {
+  // The job is considered as failed if it has been aborted, so the job builder will not run
+  if (abortSignal?.aborted) return true
+
+  return payload.pendingTranscodeReleasedByJobBuilder !== true
 }

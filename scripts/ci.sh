@@ -171,8 +171,7 @@ elif [ "$1" = "cli-plugin" ]; then
     pluginsFiles=$(findTestFiles ./packages/tests/dist/plugins html-injection.js)
     cliFiles=$(findTestFiles ./packages/tests/dist/cli)
 
-    MOCHA_PARALLEL=true runJSTest "$1" $((2*$speedFactor)) $pluginsFiles
-    runJSTest "$1" 1 $cliFiles
+    MOCHA_PARALLEL=true runJSTest "$1" $((2*$speedFactor)) $pluginsFiles $cliFiles
 elif [ "$1" = "api-check-params-search" ]; then
     npm run build:server
     npm run build:tests
@@ -278,7 +277,8 @@ elif [ "$1" = "transcription" ]; then
     transcriptionFiles=$(findTestFiles ./packages/tests/dist/transcription)
     transcriptionDevToolsFiles=$(findTestFiles ./packages/tests/dist/jiwer)
 
-    MOCHA_PARALLEL=true runJSTest "$1" $((3*$speedFactor)) $transcriptionFiles $transcriptionDevToolsFiles
+    # Don't run these files in parallel: 2 concurrent whisper processes are a lot slower than running them one after the other
+    MOCHA_PARALLEL=true runJSTest "$1" 1 $transcriptionFiles $transcriptionDevToolsFiles
 else
     echo "Unknown suite: $1"
     exit 1

@@ -17,7 +17,7 @@ import {
   stopFfmpeg,
   waitJobs
 } from '@peertube/peertube-server-commands'
-import { expectEndWith, expectStartWith, testImageSize } from '@tests/shared/checks.js'
+import { expectEndWith, expectStartWith, testImageSize, waitUntilAssertionsPass } from '@tests/shared/checks.js'
 import * as chai from 'chai'
 import chaiJSONSChema from 'chai-json-schema'
 import chaiXML from 'chai-xml'
@@ -1333,6 +1333,16 @@ describe('Test syndication feeds', () => {
       })
     }
 
+    // The cache is filled and cleared in the background
+    function waitUntilPodcastCache (options: { cached: boolean }) {
+      return waitUntilAssertionsPass(async () => {
+        const res = await doPodcastRequest()
+
+        if (options.cached) expect(res.headers['x-api-cache-cached']).to.exist
+        else expect(res.headers['x-api-cache-cached']).to.not.exist
+      })
+    }
+
     function doVideosRequest (query: { [id: string]: string } = {}) {
       return makeGetRequest({
         url: servers[0].url,
@@ -1370,38 +1380,24 @@ describe('Test syndication feeds', () => {
     })
 
     it('Should invalidate the podcast feed cache after video deletion', async function () {
-      await doPodcastRequest()
-
-      {
-        const res = await doPodcastRequest()
-        expect(res.headers['x-api-cache-cached']).to.exist
-      }
+      await waitUntilPodcastCache({ cached: true })
 
       await servers[0].videos.remove({ id: uuids[0] })
 
-      {
-        const res = await doPodcastRequest()
-        expect(res.headers['x-api-cache-cached']).to.not.exist
-      }
+      await waitUntilPodcastCache({ cached: false })
     })
 
     it('Should invalidate the podcast feed cache after video deletion, even after server restart', async function () {
       this.timeout(120000)
 
-      await doPodcastRequest()
-
-      {
-        const res = await doPodcastRequest()
-        expect(res.headers['x-api-cache-cached']).to.exist
-      }
+      await waitUntilPodcastCache({ cached: true })
 
       await servers[0].kill()
       await servers[0].run()
 
       await servers[0].videos.remove({ id: uuids[1] })
 
-      const res = await doPodcastRequest()
-      expect(res.headers['x-api-cache-cached']).to.not.exist
+      await waitUntilPodcastCache({ cached: false })
     })
   })
 

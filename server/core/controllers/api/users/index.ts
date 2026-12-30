@@ -410,10 +410,12 @@ async function changeUserBlock (res: express.Response, user: MUserAccountDefault
   user.blocked = block
   user.blockedReason = reason || null
 
-  await runTransaction(async transaction => {
-    await OAuthTokenModel.deleteUserToken({ userId: user.id, transaction })
+  await retryTransactionWrapper(() => {
+    return runTransaction(async transaction => {
+      await OAuthTokenModel.deleteUserToken({ userId: user.id, transaction })
 
-    await user.save({ transaction })
+      await user.save({ transaction })
+    })
   })
 
   if (block) {

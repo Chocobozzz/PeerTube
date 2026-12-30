@@ -11,6 +11,7 @@ import {
   VideoStudioCommand,
   waitJobs
 } from '@peertube/peertube-server-commands'
+import { waitUntilAssertionsPass } from '@tests/shared/checks.js'
 import { checkTmpIsEmpty } from '@tests/shared/directories.js'
 import { SQLCommand } from '@tests/shared/sql-command.js'
 import { expect } from 'chai'
@@ -427,7 +428,8 @@ describe('Test video studio API validator', function () {
         await addIntroOutro('add-intro', 'video_short_fake.webm')
         await addIntroOutro('add-outro', 'video_short_fake.webm')
 
-        await checkTmpIsEmpty(server)
+        // Files of a rejected request are removed in the background
+        await waitUntilAssertionsPass(() => checkTmpIsEmpty(server))
       })
 
       it('Should check rights before probing the file', async function () {
@@ -438,7 +440,8 @@ describe('Test video studio API validator', function () {
           expectedStatus: HttpStatusCode.FORBIDDEN_403
         })
 
-        await checkTmpIsEmpty(server)
+        // Files of a rejected request are removed in the background
+        await waitUntilAssertionsPass(() => checkTmpIsEmpty(server))
       })
 
       it('Should refuse several files for the same task, without keeping them', async function () {
@@ -455,7 +458,8 @@ describe('Test video studio API validator', function () {
 
         await req.attach(fieldname, buildAbsoluteFixturePath('video_very_short_240p.mp4'))
 
-        await checkTmpIsEmpty(server)
+        // Files of a rejected request are removed in the background
+        await waitUntilAssertionsPass(() => checkTmpIsEmpty(server))
       })
 
       it('Should succeed with the correct params', async function () {

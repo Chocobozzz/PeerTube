@@ -57,7 +57,11 @@ export class ServersCommand extends AbstractCommand {
       await ensureDir('artifacts')
 
       const origin = this.buildDirectory(this.server.storage.logsDirectory + '/peertube.log')
-      const destname = `peertube-${this.server.nodeAppInstance || this.server.internalServerNumber}.log`
+      // Several secondaries can share the same instance name
+      const suffix = this.server.isSecondaryServer()
+        ? `-${this.server.port}`
+        : ''
+      const destname = `peertube-${this.server.nodeAppInstance || this.server.internalServerNumber}${suffix}.log`
       console.log('Saving logs %s.', destname)
 
       await copy(origin, join('artifacts', destname))

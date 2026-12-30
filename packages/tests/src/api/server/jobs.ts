@@ -99,14 +99,14 @@ describe('Test jobs', function () {
 
     await wait(5000)
 
-    for (const state of [ 'waiting', 'waiting-children' ] as const) {
-      const body = await servers[1].jobs.list({ state, jobType: 'video-transcoding' })
-      expect(body.data).to.have.lengthOf(0)
+    {
+      const body = await servers[1].jobs.list({ state: 'waiting', jobType: 'video-transcoding' })
+      expect(body.data).to.not.have.lengthOf(0)
     }
 
     {
-      const body = await servers[1].jobs.list({ state: 'waiting', jobType: 'transcoding-job-builder' })
-      expect(body.data).to.have.lengthOf(1)
+      const body = await servers[1].jobs.list({ state: 'active', jobType: 'video-transcoding' })
+      expect(body.data).to.have.lengthOf(0)
     }
   })
 

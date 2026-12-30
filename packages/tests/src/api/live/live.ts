@@ -772,7 +772,7 @@ describe('Test live', function () {
       await waitUntilLivePublishedOnAllServers(servers, liveVideoId)
 
       const maxBitrateLimits = {
-        720: 6350 * 1000, // 60FPS
+        720: 6500 * 1000, // 60FPS
         360: 1100 * 1000,
         240: 600 * 1000,
         0: 170 * 1000

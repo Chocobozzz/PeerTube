@@ -14,6 +14,7 @@ import {
   setAccessTokensToServers,
   setDefaultVideoChannel
 } from '@peertube/peertube-server-commands'
+import { waitUntilAssertionsPass } from '@tests/shared/checks.js'
 import { expect } from 'chai'
 
 describe('Test the caches shared by the processes of a platform', function () {
@@ -132,15 +133,18 @@ describe('Test the caches shared by the processes of a platform', function () {
       // The primary owns the deletion, so it is the process that clears the group
       await primary.videos.remove({ id: uuid })
 
-      const res = await makeGetRequest({
-        url: secondary.url,
-        path: podcastPath,
-        accept: 'application/xml',
-        expectedStatus: HttpStatusCode.OK_200
-      })
+      // The cache is cleared in the background
+      await waitUntilAssertionsPass(async () => {
+        const res = await makeGetRequest({
+          url: secondary.url,
+          path: podcastPath,
+          accept: 'application/xml',
+          expectedStatus: HttpStatusCode.OK_200
+        })
 
-      expect(res.headers['x-api-cache-cached']).to.not.exist
-      expect(res.text).to.not.contain(uuid)
+        expect(res.headers['x-api-cache-cached']).to.not.exist
+        expect(res.text).to.not.contain(uuid)
+      })
     })
   })
 

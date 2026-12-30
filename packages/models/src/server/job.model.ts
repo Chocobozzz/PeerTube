@@ -164,6 +164,10 @@ export type ManageVideoTorrentPayload = {
 interface BaseTranscodingPayload {
   videoUUID: string
   canMoveVideoState: boolean
+
+  // A transcoding-job-builder job runs after this one: it releases the pending transcode of this job when it has created the next jobs
+  // So the video is still considered as being transcoded between the two jobs
+  pendingTranscodeReleasedByJobBuilder?: boolean
 }
 
 export interface HLSTranscodingPayload extends BaseTranscodingPayload {
@@ -393,6 +397,9 @@ export interface FederateVideoPayload {
 
 export interface TranscodingJobBuilderPayload {
   videoUUID: string
+
+  // Release the pending transcode of the parent transcoding job, that has `pendingTranscodeReleasedByJobBuilder` set
+  releaseParentPendingTranscode?: boolean
 
   // This is a transcoding job to optimize the video
   // Set {} for now, can accept more options in the future

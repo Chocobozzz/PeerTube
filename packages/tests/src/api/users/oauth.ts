@@ -344,8 +344,12 @@ describe('Test oauth', function () {
         expect(total).to.equal(3)
         expect(data.length).to.equal(3)
 
+        expect(data[0].currentSession).to.be.true
+      }
+
+      {
+        const { data } = await server.login.listSessions({ userId: user10.id, sort: 'createdAt' })
         const session = data[0]
-        expect(session.currentSession).to.be.true
 
         expect(new Date(session.lastActivityDate).getTime()).to.be.above(now.getTime())
         expect(new Date(session.loginDate).getTime()).to.be.below(now.getTime())
@@ -367,7 +371,7 @@ describe('Test oauth', function () {
       await wait(3000)
 
       {
-        const { data } = await server.login.listSessions({ userId: user10.id, token: user10Token, sort: 'createdAt' })
+        const { data } = await server.login.listSessions({ userId: user10.id, sort: 'createdAt' })
 
         expect(data[0].lastActivityDevice).to.equal('web 3')
         expect(new Date(data[0].lastActivityDate).getTime()).to.be.above(now.getTime())

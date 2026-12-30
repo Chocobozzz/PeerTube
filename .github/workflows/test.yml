@@ -14,28 +14,30 @@ jobs:
   test:
     runs-on: ubuntu-latest
 
+    # A service with an empty image does not start
     services:
+      # lint and types-package suites don't run PeerTube, so they don't need redis, postgres and s3
       redis:
-        image: redis
+        image: ${{ !contains(fromJSON('["lint", "types-package"]'), matrix.test_suite) && 'redis' || '' }}
         ports:
           - 6379:6379
 
       postgres:
-        image: postgres:14
+        image: ${{ !contains(fromJSON('["lint", "types-package"]'), matrix.test_suite) && 'postgres:14' || '' }}
         ports:
           - 5432:5432
         env:
           POSTGRES_USER: peertube
           POSTGRES_HOST_AUTH_METHOD: trust
 
-      # Only used by external-plugins tests, that only run on schedule. A service with an empty image does not start
+      # Only used by external-plugins tests
       ldap:
-        image: ${{ matrix.test_suite == 'external-plugins' && github.event_name == 'schedule' && 'chocobozzz/docker-test-openldap' || '' }}
+        image: ${{ matrix.test_suite == 'external-plugins' && 'chocobozzz/docker-test-openldap' || '' }}
         ports:
           - 10389:10389
 
       s3:
-        image: ghcr.io/scality/cloudserver:9.3.20
+        image: ${{ !contains(fromJSON('["lint", "types-package"]'), matrix.test_suite) && 'ghcr.io/scality/cloudserver:9.3.20' || '' }}
         ports:
           - 9444:8000
         env:
@@ -44,9 +46,9 @@ jobs:
           SCALITY_ACCESS_KEY_ID: AKIAIOSFODNN7EXAMPLE
           SCALITY_SECRET_ACCESS_KEY: wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY
 
-      # Only used by external-plugins tests, that only run on schedule
+      # Only used by external-plugins tests
       keycloak:
-        image: ${{ matrix.test_suite == 'external-plugins' && github.event_name == 'schedule' && 'chocobozzz/peertube-tests-keycloak' || '' }}
+        image: ${{ matrix.test_suite == 'external-plugins' && 'chocobozzz/peertube-tests-keycloak' || '' }}
         ports:
           - 8082:8080
         env:
@@ -75,6 +77,9 @@ jobs:
           - types-package
           - lint
           - external-plugins
+        # external-plugins tests only run on schedule
+        exclude:
+          - test_suite: ${{ github.event_name != 'schedule' && 'external-plugins' || '' }}
 
     env:
       PGUSER: peertube
@@ -124,13 +129,18 @@ jobs:
           key: ${{ runner.OS }}-${{ matrix.test_suite }}-hugging-face-v1
 
       # Transcription tools take a lot of disk space, we need to cleanup before running transcription tests
+      # Cleanup is slow, so only do it if the runner doesn't have enough available space
       - name: Cleanup disk space
         if: matrix.test_suite == 'transcription' || matrix.test_suite == 'external-plugins'
         run: |
-          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
-          sudo docker image prune --all --force
-          sudo docker builder prune -a
-          df -h
+          df -h /
+          available=$(df --output=avail -BG / | tail -n 1 | tr -dc '0-9')
+
+          if [ "$available" -lt 50 ]; then
+            sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+            sudo docker image prune --all --force
+            df -h /
+          fi
 
       - name: Set env test variable (schedule)
         if: github.event_name != 'schedule'
@@ -149,12 +159,14 @@ jobs:
           echo "ENABLE_DB_REPLICA_TESTS=true" >> $GITHUB_ENV
 
       - name: Run Test
-        # external-plugins tests only run on schedule
-        if: github.event_name == 'schedule' || matrix.test_suite != 'external-plugins'
         env:
           AKISMET_KEY: ${{ secrets.AKISMET_KEY }}
           TEST_SUITE: ${{ matrix.test_suite }}
         run: npm run ci -- "$TEST_SUITE"
+
+      - name: Display disk usage
+        if: ${{ always() && (matrix.test_suite == 'transcription' || matrix.test_suite == 'external-plugins') }}
+        run: df -h /
 
       - name: Display errors
         if: ${{ always() }}
