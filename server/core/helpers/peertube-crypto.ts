@@ -1,11 +1,12 @@
 import { ParsedDraftSignature, parseRequestSignature, verifyDraftSignature } from '@misskey-dev/node-http-message-signatures'
 import { HttpStatusCode } from '@peertube/peertube-models'
-import { generateRSAKeyPairPromise, sha256 } from '@peertube/peertube-node-utils'
+import { generateRSAKeyPairPromise } from '@peertube/peertube-node-utils'
 import { timingSafeEqual } from 'crypto'
 import { Request } from 'express'
 import PQueue from 'p-queue'
 import { BCRYPT_SALT_SIZE, CRYPTO_QUEUE, HTTP_SIGNATURE, PRIVATE_RSA_KEY_SIZE } from '../initializers/constants.js'
 import { MActor } from '../types/models/index.js'
+import { buildDigest } from './digest.js'
 import { decrypt, encrypt } from './encryption.js'
 import { createLogger } from './logger.js'
 
@@ -161,18 +162,7 @@ function parseHTTPSignature (req: Request, clockSkewSeconds = HTTP_SIGNATURE.CLO
 
 // ---------------------------------------------------------------------------
 
-function buildDigest (body: any) {
-  const rawBody = typeof body === 'string' || Buffer.isBuffer(body)
-    ? body
-    : JSON.stringify(body)
-
-  return 'SHA-256=' + sha256(rawBody, 'base64')
-}
-
-// ---------------------------------------------------------------------------
-
 export {
-  buildDigest,
   comparePassword,
   createPrivateAndPublicKeys,
   createUserKeysAndPasswordHash,

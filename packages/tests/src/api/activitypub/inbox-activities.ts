@@ -17,7 +17,7 @@ import {
   getAPPublicValue,
   signAndContextify
 } from '@peertube/peertube-server/core/helpers/activity-pub-utils.js'
-import { buildDigest } from '@peertube/peertube-server/core/helpers/peertube-crypto.js'
+import { buildDigest } from '@peertube/peertube-server/core/helpers/digest.js'
 import { signJsonLDObject } from '@peertube/peertube-server/core/helpers/peertube-jsonld.js'
 import { HTTP_SIGNATURE, REMOTE_ABUSE_DEFAULT_REASON } from '@peertube/peertube-server/core/initializers/constants.js'
 import { getPort, randomListen, terminateServer } from '@tests/shared/mock-servers/shared.js'

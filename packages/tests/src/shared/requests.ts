@@ -1,7 +1,7 @@
 import { ContextType } from '@peertube/peertube-models'
 import { buildAbsoluteFixturePath } from '@peertube/peertube-node-utils'
 import { activityPubContextify, buildGlobalHTTPHeaders } from '@peertube/peertube-server/core/helpers/activity-pub-utils.js'
-import { buildDigest } from '@peertube/peertube-server/core/helpers/peertube-crypto.js'
+import { buildDigest } from '@peertube/peertube-server/core/helpers/digest.js'
 import { doRequest } from '@peertube/peertube-server/core/helpers/requests.js'
 import { HTTP_SIGNATURE } from '@peertube/peertube-server/core/initializers/constants.js'
 import { readJsonSync } from 'fs-extra/esm'

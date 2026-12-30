@@ -1,3 +1,3 @@
-import { buildDigest } from '@server/helpers/peertube-crypto.js'
+import { buildDigest } from '@server/helpers/digest.js'
 
 export default buildDigest

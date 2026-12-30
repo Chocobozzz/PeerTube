@@ -14,7 +14,7 @@ import {
   waitJobs
 } from '@peertube/peertube-server-commands'
 import { activityPubContextify, buildGlobalHTTPHeaders } from '@peertube/peertube-server/core/helpers/activity-pub-utils.js'
-import { buildDigest } from '@peertube/peertube-server/core/helpers/peertube-crypto.js'
+import { buildDigest } from '@peertube/peertube-server/core/helpers/digest.js'
 import { HTTP_SIGNATURE } from '@peertube/peertube-server/core/initializers/constants.js'
 import { MockReverseProxy } from '@tests/shared/mock-servers/mock-reverse-proxy.js'
 import { getPort, randomListen, terminateServer } from '@tests/shared/mock-servers/shared.js'
