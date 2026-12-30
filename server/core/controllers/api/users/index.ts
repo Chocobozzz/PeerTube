@@ -195,7 +195,12 @@ async function createUser (req: express.Request, res: express.Response) {
     })
 
     auditLog.create(getAuditActorFromRes(res), () => buildUserAuditEntity(user))
-    logger.info('User %s with its channel and account created.', body.username)
+    logger.info(
+      videoChannel
+        ? 'User %s with its channel and account created.'
+        : 'User %s with its account created.',
+      body.username
+    )
 
     if (createPassword) {
       // This will send an email for newly created users, so then can set their first password

@@ -11,7 +11,6 @@ import {
 import { runTransaction } from '@server/helpers/database-utils.js'
 import { createLogger } from '@server/helpers/logger.js'
 import { createPrivateAndPublicKeys } from '@server/helpers/peertube-crypto.js'
-import { CONFIG } from '@server/initializers/config.js'
 import { loadReservedActorName, updateLocalActorImageFiles } from '@server/lib/local-actor.js'
 import { createLocalVideoChannel } from '@server/lib/video-channel.js'
 import { PlayerSettingModel } from '@server/models/video/player-setting.js'
@@ -60,7 +59,7 @@ export class ChannelsImporter extends AbstractUserImporter<ChannelExportJSON, Ch
       }
 
       const count = await VideoChannelModel.countByAccount(account.id)
-      const maxChannels = CONFIG.VIDEO_CHANNELS.MAX_PER_USER
+      const maxChannels = this.user.getMaxVideoChannels()
       if (count >= maxChannels) {
         throw new Error(`Cannot import channel ${channelImportData.name}: user cannot have more than ${maxChannels} channels`)
       }

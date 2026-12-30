@@ -3646,13 +3646,11 @@ paths:
         '204':
           description: successful operation
         '400':
-          description: ownership change request already accepted/refused or request type mismatch
+          description: ownership change request already accepted/refused, request type mismatch, or target user video channel limit reached
         '403':
           description: cannot terminate an ownership change of another user
         '404':
           description: channel ownership change not found
-        '409':
-          description: cannot accept transferring the last channel of the initiator account
         '413':
           description: quota exceeded for the target account
 

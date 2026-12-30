@@ -37,11 +37,13 @@ function createPrivateAndPublicKeys () {
   return runInCryptoQueue(generateKeys, CRYPTO_PRIORITY.DEFAULT)
 }
 
-function createUserKeysAndPasswordHash (password: string | undefined) {
+function createUserKeysAndPasswordHash (password: string | undefined, createChannelKeys = true) {
   return runInCryptoQueue(async () => {
     return {
       accountKeys: await generateKeys(),
-      channelKeys: await generateKeys(),
+      channelKeys: createChannelKeys
+        ? await generateKeys()
+        : undefined,
       passwordHash: password
         ? await hashPassword(password)
         : undefined
