@@ -33,6 +33,10 @@ export function isUserVideoQuotaDailyValid (value: string) {
   return exists(value) && validator.default.isInt(value + '', USERS_CONSTRAINTS_FIELDS.VIDEO_QUOTA_DAILY)
 }
 
+export function isUserMaxVideoChannelsValid (value: any) {
+  return value === null || (exists(value) && validator.default.isInt(value + '', USERS_CONSTRAINTS_FIELDS.MAX_VIDEO_CHANNELS))
+}
+
 export function isUserUsernameValid (value: string) {
   return exists(value) &&
     validator.default.matches(value, new RegExp(`^[a-z0-9_]+([a-z0-9_.-]+[a-z0-9_]+)?$`)) &&

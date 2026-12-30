@@ -2,6 +2,7 @@ import { forceNumber } from '@peertube/peertube-core-utils'
 import { HttpStatusCode, UserRole, UserRoleType, UserUpdate, UserUpdateMe } from '@peertube/peertube-models'
 import { isStringArray } from '@server/helpers/custom-validators/search.js'
 import { isNSFWFlagsValid, isVideoAIUsageArrayValid } from '@server/helpers/custom-validators/videos.js'
+import { CONFIG } from '@server/initializers/config.js'
 import { loadReservedActorName } from '@server/lib/local-actor.js'
 import { Hooks } from '@server/lib/plugins/hooks.js'
 import { MUser } from '@server/types/models/index.js'
@@ -18,6 +19,7 @@ import {
   isUserDisplayNameValid,
   isUserFeatureInfo,
   isUserLanguage,
+  isUserMaxVideoChannelsValid,
   isUserNoModal,
   isUserNSFWPolicyValid,
   isUserP2PEnabledValid,
@@ -96,6 +98,11 @@ export const usersAddValidator = [
     .optional()
     .custom(isUserVideoQuotaDailyValid),
 
+  body('maxVideoChannels')
+    .optional()
+    .custom(isUserMaxVideoChannelsValid)
+    .customSanitizer(toIntOrNull),
+
   body('role')
     .customSanitizer(toIntOrNull)
     .custom(isUserRoleValid),
@@ -110,7 +117,15 @@ export const usersAddValidator = [
 
     if (!checkCanSetRole(req.body.role, res)) return
 
+    const effectiveMaxVideoChannels = req.body.maxVideoChannels ?? CONFIG.VIDEO_CHANNELS.MAX_PER_USER
+
     if (req.body.channelName) {
+      if (effectiveMaxVideoChannels === 0) {
+        return res.fail({
+          message: req.t('Cannot specify a channel name when maximum video channels is 0.')
+        })
+      }
+
       if (req.body.channelName === req.body.username) {
         return res.fail({ message: 'Channel name cannot be the same as user username.' })
       }
@@ -200,6 +215,10 @@ export const usersUpdateValidator = [
   body('videoQuotaDaily')
     .optional()
     .custom(isUserVideoQuotaDailyValid),
+  body('maxVideoChannels')
+    .optional()
+    .custom(isUserMaxVideoChannelsValid)
+    .customSanitizer(toIntOrNull),
   body('pluginAuth')
     .optional()
     .exists(),

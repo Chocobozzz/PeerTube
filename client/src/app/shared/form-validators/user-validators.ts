@@ -114,6 +114,15 @@ export const USER_VIDEO_QUOTA_DAILY_VALIDATOR: BuildFormValidator = {
   }
 }
 
+export const USER_MAX_VIDEO_CHANNELS_VALIDATOR: BuildFormValidator = {
+  VALIDATORS: [ Validators.min(0), Validators.max(2147483647), Validators.pattern('[0-9]+') ],
+  MESSAGES: {
+    min: $localize`Max video channels must be greater or equal to 0.`,
+    max: $localize`Max video channels must be less or equal to 2147483647.`,
+    pattern: $localize`Max video channels must be a non-negative integer.`
+  }
+}
+
 export const USER_ROLE_VALIDATOR: BuildFormValidator = {
   VALIDATORS: [ Validators.required ],
   MESSAGES: {

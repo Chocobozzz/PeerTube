@@ -46,6 +46,7 @@ export function buildUser (options: {
 
   videoQuota?: number // Default to CONFIG.USER.VIDEO_QUOTA
   videoQuotaDaily?: number // Default to CONFIG.USER.VIDEO_QUOTA_DAILY
+  maxVideoChannels?: number | null // Default to null (use CONFIG.VIDEO_CHANNELS.MAX_PER_USER)
 
   language?: string // Default to null (instance default language is used)
 
@@ -60,6 +61,7 @@ export function buildUser (options: {
     emailVerified,
     videoQuota = CONFIG.USER.VIDEO_QUOTA,
     videoQuotaDaily = CONFIG.USER.VIDEO_QUOTA_DAILY,
+    maxVideoChannels = null,
     adminFlags = UserAdminFlag.NONE,
     language = null,
     pluginAuth,
@@ -84,6 +86,7 @@ export function buildUser (options: {
 
     videoQuota,
     videoQuotaDaily,
+    maxVideoChannels,
 
     pluginAuth,
     pluginAuthExternalId,
@@ -99,15 +102,17 @@ export async function createUserAccountAndChannelAndPlaylist (parameters: {
   userDisplayName?: string
   channelNames?: ChannelNames
   validateUser?: boolean
-}): Promise<{ user: MUserDefault, account: MAccountDefault, videoChannel: MChannelActor }> {
+}): Promise<{ user: MUserDefault, account: MAccountDefault, videoChannel?: MChannelActor }> {
   const { userToCreate, userDisplayName, channelNames, validateUser = true } = parameters
+
+  const shouldCreateChannel = userToCreate.getMaxVideoChannels() > 0
 
   // Hash the password here to not block the transaction
   const passwordToHash = userToCreate.skipPasswordEncryption
     ? undefined
     : userToCreate.password
 
-  const { accountKeys, channelKeys, passwordHash } = await createUserKeysAndPasswordHash(passwordToHash)
+  const { accountKeys, channelKeys, passwordHash } = await createUserKeysAndPasswordHash(passwordToHash, shouldCreateChannel)
 
   if (passwordHash) {
     userToCreate.password = passwordHash
@@ -136,13 +141,16 @@ export async function createUserAccountAndChannelAndPlaylist (parameters: {
 
     userCreated.Account = accountCreated
 
-    const channelAttributes = await buildChannelAttributes({ user: userCreated, transaction: t, channelNames })
-    const videoChannel = await createLocalVideoChannel({
-      body: channelAttributes,
-      account: accountCreated,
-      keys: channelKeys,
-      transaction: t
-    })
+    let videoChannel: MChannelActor | undefined
+    if (shouldCreateChannel) {
+      const channelAttributes = await buildChannelAttributes({ user: userCreated, transaction: t, channelNames })
+      videoChannel = await createLocalVideoChannel({
+        body: channelAttributes,
+        account: accountCreated,
+        keys: channelKeys,
+        transaction: t
+      })
+    }
 
     const videoPlaylist = await createWatchLaterPlaylist(accountCreated, t)
 

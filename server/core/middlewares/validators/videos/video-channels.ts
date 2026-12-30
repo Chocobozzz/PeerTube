@@ -2,7 +2,6 @@ import { HttpStatusCode, UserRight, VIDEO_CHANNEL_STATS_DAYS_OPTIONS, VideosImpo
 import { isUrlValid } from '@server/helpers/custom-validators/urls.js'
 import { CONFIG } from '@server/initializers/config.js'
 import { loadReservedActorName } from '@server/lib/local-actor.js'
-import { MChannelAccountDefault } from '@server/types/models/index.js'
 import express from 'express'
 import { body, param, query } from 'express-validator'
 import { isBooleanValid, isIdValid, toBooleanOrNull, toIntOrNull } from '../../../helpers/custom-validators/misc.js'
@@ -47,9 +46,15 @@ export const videoChannelsAddValidator = [
       return false
     }
 
-    const count = await VideoChannelModel.countByAccount(res.locals.oauth.token.User.Account.id)
-    if (count >= CONFIG.VIDEO_CHANNELS.MAX_PER_USER) {
-      res.fail({ message: req.t('You cannot create more than {count} channels', { count: CONFIG.VIDEO_CHANNELS.MAX_PER_USER }) })
+    const user = res.locals.oauth.token.User
+    const maxChannels = user.getMaxVideoChannels()
+    const count = await VideoChannelModel.countByAccount(user.Account.id)
+    if (count >= maxChannels) {
+      res.fail({
+        message: maxChannels === 0
+          ? req.t('You are not allowed to create video channels')
+          : req.t('You cannot create more than {count} channels', { count: maxChannels })
+      })
       return false
     }
 
@@ -76,14 +81,6 @@ export const videoChannelsUpdateValidator = [
 
   (req: express.Request, res: express.Response, next: express.NextFunction) => {
     if (areValidationErrors(req, res)) return
-
-    return next()
-  }
-]
-
-export const videoChannelsRemoveValidator = [
-  async (req: express.Request, res: express.Response, next: express.NextFunction) => {
-    if (!await checkVideoChannelIsNotTheLastOne(res.locals.videoChannel, req, res)) return
 
     return next()
   }
@@ -186,19 +183,3 @@ export const videoChannelImportVideosValidator = [
     return next()
   }
 ]
-
-// ---------------------------------------------------------------------------
-
-async function checkVideoChannelIsNotTheLastOne (videoChannel: MChannelAccountDefault, req: express.Request, res: express.Response) {
-  const count = await VideoChannelModel.countByAccount(videoChannel.Account.id)
-
-  if (count <= 1) {
-    res.fail({
-      status: HttpStatusCode.CONFLICT_409,
-      message: req.t('Cannot remove the last channel of this user')
-    })
-    return false
-  }
-
-  return true
-}

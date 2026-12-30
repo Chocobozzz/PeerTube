@@ -268,6 +268,20 @@ describe('Test users admin API validators', function () {
       await makePostBodyRequest({ url: server.url, path, token: server.accessToken, fields })
     })
 
+    it('Should fail with an invalid maxVideoChannels', async function () {
+      for (const maxVideoChannels of [ -1, 2147483648, 'abc' ]) {
+        const fields = { ...baseCorrectParams, maxVideoChannels }
+
+        await makePostBodyRequest({ url: server.url, path, token: server.accessToken, fields })
+      }
+    })
+
+    it('Should fail when specifying channelName with maxVideoChannels set to 0', async function () {
+      const fields = { ...baseCorrectParams, maxVideoChannels: 0, channelName: 'blocked_channel' }
+
+      await makePostBodyRequest({ url: server.url, path, token: server.accessToken, fields })
+    })
+
     it('Should fail without a user role', async function () {
       const fields = omit(baseCorrectParams, [ 'role' ])
 
@@ -444,6 +458,12 @@ describe('Test users admin API validators', function () {
       }
 
       await makePutBodyRequest({ url: server.url, path: path + userId, token: server.accessToken, fields })
+    })
+
+    it('Should fail with an invalid maxVideoChannels attribute', async function () {
+      for (const maxVideoChannels of [ -1, 2147483648, 'abc' ]) {
+        await makePutBodyRequest({ url: server.url, path: path + userId, token: server.accessToken, fields: { maxVideoChannels } })
+      }
     })
 
     it('Should fail with an invalid user role attribute', async function () {

@@ -172,6 +172,24 @@ describe('Test config API validators', function () {
       }
     })
 
+    it('Should fail with an invalid videoChannels.maxPerUser', async function () {
+      for (const maxPerUser of [ -1, 2147483648 ]) {
+        const newUpdateParams = merge({}, updateParams, {
+          videoChannels: {
+            maxPerUser
+          }
+        })
+
+        await makePutBodyRequest({
+          url: server.url,
+          path,
+          fields: newUpdateParams,
+          token: server.accessToken,
+          expectedStatus: HttpStatusCode.BAD_REQUEST_400
+        })
+      }
+    })
+
     it('Should fail if email disabled and signup requires email verification', async function () {
       // opposite scenario - success when enable enabled - covered via tests/api/users/user-verification.ts
       const newUpdateParams = merge({}, updateParams, {

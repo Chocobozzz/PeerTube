@@ -8,14 +8,20 @@
   </div>
 
   <div class="modal-body" [formGroup]="form">
-    <div class="form-group">
-      <label i18n for="channel">{ ownershipChanges.length, plural, =1 {Select a channel to receive the video} other {Select a channel to receive the videos}}</label>
-      <my-select-channel-user class="d-block" inputId="channel" formControlName="channel" [items]="videoChannels"></my-select-channel-user>
+    @if (videoChannels.length === 0) {
+      <my-alert type="warning" i18n>
+        { ownershipChanges.length, plural, =1 {You need at least one video channel to accept this video.} other {You need at least one video channel to accept these videos.} }
+      </my-alert>
+    } @else {
+      <div class="form-group">
+        <label i18n for="channel">{ ownershipChanges.length, plural, =1 {Select a channel to receive the video} other {Select a channel to receive the videos}}</label>
+        <my-select-channel-user class="d-block" inputId="channel" formControlName="channel" [items]="videoChannels"></my-select-channel-user>
 
-      @if (formErrors.channel) {
-        <div class="form-error" role="alert">{{ formErrors.channel }}</div>
-      }
-    </div>
+        @if (formErrors.channel) {
+          <div class="form-error" role="alert">{{ formErrors.channel }}</div>
+        }
+      </div>
+    }
   </div>
 
   <div class="modal-footer inputs">
@@ -27,6 +33,7 @@
 
       <input
         type="submit" i18n-value value="Accept" class="peertube-button primary-button"
+        [disabled]="!form.valid || videoChannels.length === 0"
         (click)="close()"
         >
     </div>

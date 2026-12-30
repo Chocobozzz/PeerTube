@@ -1,6 +1,14 @@
 /* oxlint-disable @typescript-eslint/no-unused-expressions,@typescript-eslint/require-await */
 
-import { AbuseState, HttpStatusCode, UserAdminFlag, UserNewFeatureInfo, UserRole, VideoPlaylistType } from '@peertube/peertube-models'
+import {
+  AbuseState,
+  HttpStatusCode,
+  UserAdminFlag,
+  UserNewFeatureInfo,
+  UserRole,
+  VideoPlaylistPrivacy,
+  VideoPlaylistType
+} from '@peertube/peertube-models'
 import { cleanupTests, createSingleServer, PeerTubeServer, setAccessTokensToServers } from '@peertube/peertube-server-commands'
 import { testAvatarSize } from '@tests/shared/checks.js'
 import { expect } from 'chai'
@@ -636,6 +644,99 @@ describe('Test users', function () {
 
         const { newFeaturesInfoRead } = await server.users.getMyInfo({ token: userToken })
         expect(newFeaturesInfoRead).to.equal(3)
+      }
+    })
+  })
+
+  describe('Max video channels per user', function () {
+    let limitedUserId: number
+    let limitedUserToken: string
+
+    it('Should create a user with maxVideoChannels=0 without a default channel', async function () {
+      const created = await server.users.create({ username: 'no_channels_user', password: 'password', maxVideoChannels: 0 })
+      limitedUserId = created.id
+      limitedUserToken = await server.login.getAccessToken({ username: 'no_channels_user', password: 'password' })
+
+      const me = await server.users.getMyInfo({ token: limitedUserToken })
+      expect(me.maxVideoChannels).to.equal(0)
+      expect(me.videoChannels).to.have.lengthOf(0)
+
+      await server.channels.create({
+        token: limitedUserToken,
+        attributes: { name: 'forbidden_channel' },
+        expectedStatus: HttpStatusCode.BAD_REQUEST_400
+      })
+
+      // Private playlists still work with 0 channels, public playlists require a channel
+      await server.playlists.create({
+        token: limitedUserToken,
+        attributes: { displayName: 'my private playlist', privacy: VideoPlaylistPrivacy.PRIVATE }
+      })
+      await server.playlists.create({
+        token: limitedUserToken,
+        attributes: { displayName: 'my public playlist', privacy: VideoPlaylistPrivacy.PUBLIC },
+        expectedStatus: HttpStatusCode.BAD_REQUEST_400
+      })
+    })
+
+    it('Should enforce per-user maxVideoChannels override and allow deleting the last channel', async function () {
+      await server.users.update({ userId: limitedUserId, maxVideoChannels: 1 })
+
+      await server.channels.create({ token: limitedUserToken, attributes: { name: 'allowed_channel_1' } })
+      await server.channels.create({
+        token: limitedUserToken,
+        attributes: { name: 'blocked_channel_2' },
+        expectedStatus: HttpStatusCode.BAD_REQUEST_400
+      })
+
+      // Deleting the last channel is allowed
+      await server.channels.delete({ token: limitedUserToken, channelName: 'allowed_channel_1' })
+
+      const me = await server.users.getMyInfo({ token: limitedUserToken })
+      expect(me.videoChannels).to.have.lengthOf(0)
+
+      // Resetting override to null falls back to global limit
+      await server.users.update({ userId: limitedUserId, maxVideoChannels: null })
+      const updated = await server.users.get({ userId: limitedUserId })
+      expect(updated.maxVideoChannels).to.be.null
+    })
+
+    it('Should support global videoChannels.maxPerUser=0 with per-user override and signup', async function () {
+      const previousConfig = await server.config.getCustomConfig()
+      await server.config.updateExistingConfig({
+        newConfig: {
+          signup: { limit: -1 },
+          videoChannels: { maxPerUser: 0 }
+        }
+      })
+
+      try {
+        // Admin-created user without override gets 0 channels
+        await server.users.create({ username: 'global_zero_user', password: 'password' })
+        const zeroToken = await server.login.getAccessToken({ username: 'global_zero_user', password: 'password' })
+        expect((await server.users.getMyInfo({ token: zeroToken })).videoChannels).to.have.lengthOf(0)
+
+        // Admin-created user with per-user override gets a default channel
+        await server.users.create({ username: 'override_user', password: 'password', maxVideoChannels: 2 })
+        const overrideToken = await server.login.getAccessToken({ username: 'override_user', password: 'password' })
+        expect((await server.users.getMyInfo({ token: overrideToken })).videoChannels).to.have.lengthOf(1)
+
+        // Signup with channel fails when global maxPerUser is 0; without channel succeeds with 0 channels
+        await server.registrations.register({
+          username: 'signup_with_chan',
+          channel: { name: 'signup_chan', displayName: 'Signup Chan' },
+          expectedStatus: HttpStatusCode.BAD_REQUEST_400
+        })
+        await server.registrations.register({ username: 'signup_no_chan' })
+        const signupToken = await server.login.getAccessToken({ username: 'signup_no_chan', password: 'password' })
+        expect((await server.users.getMyInfo({ token: signupToken })).videoChannels).to.have.lengthOf(0)
+      } finally {
+        await server.config.updateExistingConfig({
+          newConfig: {
+            signup: { limit: previousConfig.signup.limit },
+            videoChannels: { maxPerUser: previousConfig.videoChannels.maxPerUser }
+          }
+        })
       }
     })
   })

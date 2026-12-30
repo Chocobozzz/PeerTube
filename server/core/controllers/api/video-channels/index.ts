@@ -45,7 +45,6 @@ import {
   setDefaultSort,
   setDefaultVideosSort,
   videoChannelsAddValidator,
-  videoChannelsRemoveValidator,
   videoChannelsSortValidator,
   videoChannelsUpdateValidator,
   videoPlaylistsSortValidator
@@ -84,7 +83,6 @@ videoChannelRouter.delete(
   '/:handle',
   authenticate,
   asyncMiddleware(videoChannelsHandleValidatorFactory({ checkIsLocal: true, checkCanManage: true, checkIsOwner: true })),
-  asyncMiddleware(videoChannelsRemoveValidator),
   asyncRetryTransactionMiddleware(removeVideoChannel)
 )
 

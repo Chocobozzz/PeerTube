@@ -7,6 +7,7 @@ export interface UserUpdate {
   emailVerified?: boolean
   videoQuota?: number
   videoQuotaDaily?: number
+  maxVideoChannels?: number | null
   role?: UserRoleType
   adminFlags?: UserAdminFlagType
   pluginAuth?: string

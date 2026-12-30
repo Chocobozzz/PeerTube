@@ -51,6 +51,7 @@ export class User implements UserServerModel {
 
   videoQuota: number
   videoQuotaDaily: number
+  maxVideoChannels: number | null
   videoQuotaUsed?: number
   videoQuotaUsedDaily?: number
 
@@ -118,6 +119,16 @@ export class User implements UserServerModel {
 
   hasUploadDisabled () {
     return this.videoQuota === 0 || this.videoQuotaDaily === 0
+  }
+
+  getMaxVideoChannels (serverConfig: HTMLServerConfig) {
+    return this.maxVideoChannels ?? serverConfig.videoChannels.maxPerUser
+  }
+
+  canCreateVideoChannel (serverConfig: HTMLServerConfig) {
+    const maxChannels = this.getMaxVideoChannels(serverConfig)
+
+    return (this.videoChannels?.length ?? 0) < maxChannels
   }
 
   isAutoBlocked (serverConfig: HTMLServerConfig) {

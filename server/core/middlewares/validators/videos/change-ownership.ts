@@ -311,19 +311,20 @@ export const acceptChannelChangeOwnershipValidator = [
   async (req: express.Request, res: express.Response, next: express.NextFunction) => {
     const videoChangeOwnership = res.locals.changeOwnership
 
-    const count = await VideoChannelModel.countByAccount(videoChangeOwnership.Initiator.id)
+    // Channel limit and quota must be checked against the next owner, not the user accepting on their behalf (for example a moderator)
+    const nextOwnerUser = await loadNextOwnerUserOrFail({ nextOwnerAccountId: videoChangeOwnership.NextOwner.id, req, res })
+    if (!nextOwnerUser) return
 
-    if (count <= 1) {
+    const nextOwnerChannelsCount = await VideoChannelModel.countByAccount(videoChangeOwnership.NextOwner.id)
+    const maxChannels = nextOwnerUser.getMaxVideoChannels()
+    if (nextOwnerChannelsCount >= maxChannels) {
       res.fail({
-        status: HttpStatusCode.CONFLICT_409,
-        message: req.t('Cannot accept to transfer the last channel of this user')
+        message: maxChannels === 0
+          ? req.t('This user is not allowed to own video channels')
+          : req.t('This user cannot have more than {count} channels', { count: maxChannels })
       })
       return
     }
-
-    // Quota must be checked against the next owner, not the user accepting on their behalf (for example a moderator)
-    const nextOwnerUser = await loadNextOwnerUserOrFail({ nextOwnerAccountId: videoChangeOwnership.NextOwner.id, req, res })
-    if (!nextOwnerUser) return
 
     const channelQuota = await VideoChannelModel.getChannelQuota(videoChangeOwnership.VideoChannel.id)
     if (!await checkUserQuota({ channelUser: nextOwnerUser, uploadSize: channelQuota, req, res })) return

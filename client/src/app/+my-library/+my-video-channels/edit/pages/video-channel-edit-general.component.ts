@@ -278,6 +278,7 @@ export class VideoChannelEditGeneralComponent implements OnInit, OnDestroy {
         next: ({ removed }) => {
           if (!removed) return
 
+          this.authService.refreshUserInformation()
           this.router.navigateByUrl('/my-library/video-channels')
 
           this.notifier.success($localize`Video channel ${channel.displayName} deleted.`)

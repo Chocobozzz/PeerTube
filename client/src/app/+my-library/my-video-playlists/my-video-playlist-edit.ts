@@ -7,6 +7,7 @@ export abstract class MyVideoPlaylistEdit extends FormReactive {
   // Declare it here to avoid errors in create template
   videoPlaylistToUpdate: VideoPlaylist
   channels: SelectChannelItem[] = []
+  channelsLoaded = false
   videoPlaylistPrivacies: ConstantLabel<VideoPlaylistPrivacyType>[] = []
 
   abstract isCreation (): boolean

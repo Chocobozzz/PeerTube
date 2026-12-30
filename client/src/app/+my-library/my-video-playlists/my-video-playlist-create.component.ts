@@ -70,7 +70,10 @@ export class MyVideoPlaylistCreateComponent extends MyVideoPlaylistEdit implemen
     listChannelsForSelect({
       authService: this.authService,
       includeCollaborations: true
-    }).subscribe(channels => this.channels = channels)
+    }).subscribe(channels => {
+      this.channels = channels
+      this.channelsLoaded = true
+    })
 
     this.serverService.getVideoPlaylistPrivacies()
       .subscribe(videoPlaylistPrivacies => {

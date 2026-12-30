@@ -254,7 +254,7 @@ async function acceptRegistration (req: express.Request, res: express.Response) 
   // We already encrypted password in registration model
   userToCreate.skipPasswordEncryption = true
 
-  const { user } = await createUserAccountAndChannelAndPlaylist({
+  const { user, videoChannel } = await createUserAccountAndChannelAndPlaylist({
     userToCreate,
     userDisplayName: registration.accountDisplayName,
     channelNames: registration.channelHandle && registration.channelDisplayName
@@ -278,6 +278,11 @@ async function acceptRegistration (req: express.Request, res: express.Response) 
   registration.moderationResponse = body.moderationResponse || null
   registration.moderationEmailSent = sendEmail
   if (body.moderationComment !== undefined) registration.moderationComment = body.moderationComment || null
+
+  if (!videoChannel) {
+    registration.channelHandle = null
+    registration.channelDisplayName = null
+  }
 
   registration.processedAt = new Date()
 
@@ -395,7 +400,12 @@ async function registerUser (req: express.Request, res: express.Response) {
   })
 
   auditLog.create(getAuditActorFromUser(user, req), () => buildUserAuditEntity(user))
-  logger.info('User %s with its channel and account registered.', body.username)
+  logger.info(
+    videoChannel
+      ? 'User %s with its channel and account registered.'
+      : 'User %s with its account registered.',
+    body.username
+  )
 
   if (body.signupClient) await Redis.Instance.setUserSignupClient(user.id, body.signupClient)
 

@@ -577,10 +577,15 @@
       <div class="form-group" formGroupName="videoChannels">
         <label i18n for="videoChannelsMaxPerUser">Max video channels per user</label>
 
+        <div class="form-group-description" i18n>
+          Set to 0 to disable channel creation by default. You can still override this limit per user.
+        </div>
+
         <div class="number-with-unit">
           <input
             type="number"
-            min="1"
+            min="0"
+            max="2147483647"
             id="videoChannelsMaxPerUser"
             class="form-control"
             formControlName="maxPerUser"

@@ -7,6 +7,7 @@ import { ChangeOwnershipService } from '@app/shared/shared-change-ownership/chan
 import { FormReactive } from '@app/shared/shared-forms/form-reactive'
 import { FormReactiveService } from '@app/shared/shared-forms/form-reactive.service'
 import { listChannelsForSelect } from '@app/shared/shared-forms/select/channel/select-channel-helpers'
+import { AlertComponent } from '@app/shared/shared-main/common/alert.component'
 import { NgbModal } from '@ng-bootstrap/ng-bootstrap'
 import { ChangeOwnership } from '@peertube/peertube-models'
 import { SelectChannelItem } from '@pt-types'
@@ -18,7 +19,7 @@ import { GlobalIconComponent } from '../../../shared/shared-icons/global-icon.co
   templateUrl: './accept-change-video-ownership.component.html',
   styleUrls: [ './accept-change-video-ownership.component.scss' ],
   changeDetection: ChangeDetectionStrategy.Eager,
-  imports: [ GlobalIconComponent, FormsModule, ReactiveFormsModule, SelectChannelUserComponent ]
+  imports: [ GlobalIconComponent, FormsModule, ReactiveFormsModule, SelectChannelUserComponent, AlertComponent ]
 })
 export class AcceptChangeVideoOwnershipComponent extends FormReactive implements OnInit {
   protected formReactiveService = inject(FormReactiveService)
@@ -52,7 +53,7 @@ export class AcceptChangeVideoOwnershipComponent extends FormReactive implements
 
   show (entries: ChangeOwnership[]) {
     // Select the first available channel by default
-    this.form.patchValue({ channel: this.videoChannels[0].id })
+    this.form.patchValue({ channel: this.videoChannels[0]?.id ?? null })
 
     this.ownershipChanges = entries
 

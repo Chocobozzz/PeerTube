@@ -177,7 +177,7 @@ function processRegistrationValidatorFactory (mode: 'accept' | 'reject') {
         // A user or a channel may have been created with the same name since the registration request
         if (!await checkUsernameOrEmailDoNotAlreadyExist({ username: registration.username, email: registration.email, req, res })) return
 
-        if (registration.channelHandle && await loadReservedActorName(registration.channelHandle)) {
+        if (CONFIG.VIDEO_CHANNELS.MAX_PER_USER > 0 && registration.channelHandle && await loadReservedActorName(registration.channelHandle)) {
           return res.fail({
             status: HttpStatusCode.CONFLICT_409,
             message: req.t('Channel with name {name} already exists.', { name: registration.channelHandle })
@@ -306,6 +306,12 @@ function usersCommonRegistrationValidatorFactory (additionalValidationChain: Val
       if (!await checkUsernameOrEmailDoNotAlreadyExist({ username: body.username, email: body.email, req, res })) return
 
       if (body.channel) {
+        if (CONFIG.VIDEO_CHANNELS.MAX_PER_USER === 0) {
+          return res.fail({
+            message: req.t('Cannot create a channel because video channel creation is disabled on this instance.')
+          })
+        }
+
         if (!body.channel.name || !body.channel.displayName) {
           return res.fail({
             message: req.t('Channel is optional but if you specify it, channel.name and channel.displayName are required.')

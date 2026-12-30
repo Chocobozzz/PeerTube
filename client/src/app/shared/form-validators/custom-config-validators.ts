@@ -89,10 +89,11 @@ export const MAX_USER_LIVES_VALIDATOR: BuildFormValidator = {
 }
 
 export const MAX_VIDEO_CHANNELS_PER_USER_VALIDATOR: BuildFormValidator = {
-  VALIDATORS: [ Validators.required, Validators.min(1), Validators.pattern('[0-9]+') ],
+  VALIDATORS: [ Validators.required, Validators.min(0), Validators.max(2147483647), Validators.pattern('[0-9]+') ],
   MESSAGES: {
     required: $localize`Max video channels per user is required.`,
-    min: $localize`Max video channels per user must be greater or equal to 1.`,
+    min: $localize`Max video channels per user must be greater or equal to 0.`,
+    max: $localize`Max video channels per user must be less or equal to 2147483647.`,
     pattern: $localize`Max video channels per user must be a number.`
   }
 }

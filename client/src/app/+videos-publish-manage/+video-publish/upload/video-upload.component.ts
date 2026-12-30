@@ -107,7 +107,7 @@ export class VideoUploadComponent implements OnInit, OnDestroy, AfterViewInit, C
         }
       })
 
-    this.firstStepChannelId = this.userChannels()[0].id
+    this.firstStepChannelId = this.userChannels()[0]?.id
   }
 
   ngAfterViewInit () {

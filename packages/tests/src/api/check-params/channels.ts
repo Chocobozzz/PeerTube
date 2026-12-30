@@ -498,8 +498,8 @@ describe('Test video channels API validator', function () {
       await command.delete({ channelName: 'super_channel' })
     })
 
-    it('Should fail to delete the last user video channel', async function () {
-      await command.delete({ channelName: 'root_channel', expectedStatus: HttpStatusCode.CONFLICT_409 })
+    it('Should succeed to delete the last user video channel', async function () {
+      await command.delete({ channelName: 'root_channel' })
     })
 
     it('Should fail to create a channel with the same name as the deleted one', async function () {

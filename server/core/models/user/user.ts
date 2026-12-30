@@ -57,6 +57,7 @@ import {
   isUserBlockedReasonValid,
   isUserBlockedValid,
   isUserEmailVerifiedValid,
+  isUserMaxVideoChannelsValid,
   isUserNoModal,
   isUserNSFWPolicyValid,
   isUserP2PEnabledValid,
@@ -258,6 +259,12 @@ export class UserModel extends SequelizeModel<UserModel> {
   @Is('UserVideoQuotaDaily', value => throwIfNotValid(value, isUserVideoQuotaDailyValid, 'video quota daily'))
   @Column(DataType.BIGINT)
   declare videoQuotaDaily: number
+
+  @AllowNull(true)
+  @Default(null)
+  @Is('UserMaxVideoChannels', value => throwIfNotValid(value, isUserMaxVideoChannelsValid, 'max video channels', true))
+  @Column(DataType.INTEGER)
+  declare maxVideoChannels: number | null
 
   @AllowNull(false)
   @Default(DEFAULT_INSTANCE_THEME_NAME)
@@ -583,6 +590,10 @@ export class UserModel extends SequelizeModel<UserModel> {
     return this.language || CONFIG.INSTANCE.DEFAULT_LANGUAGE || englishLanguage
   }
 
+  getMaxVideoChannels () {
+    return this.maxVideoChannels ?? CONFIG.VIDEO_CHANNELS.MAX_PER_USER
+  }
+
   toFormattedJSON (this: MUserFormattable, parameters: { withAdminFlags?: boolean } = {}): User {
     const videoQuotaUsed = this.get('videoQuotaUsed')
     const videoQuotaUsedDaily = this.get('videoQuotaUsedDaily')
@@ -640,6 +651,7 @@ export class UserModel extends SequelizeModel<UserModel> {
 
       videoQuota: this.videoQuota,
       videoQuotaDaily: this.videoQuotaDaily,
+      maxVideoChannels: this.maxVideoChannels,
 
       totalVideoFileSize: totalVideoFileSize !== undefined
         ? forceNumber(totalVideoFileSize)

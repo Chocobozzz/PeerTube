@@ -1,11 +1,12 @@
 import { CommonModule, NgTemplateOutlet } from '@angular/common'
-import { ChangeDetectionStrategy, Component, OnInit, inject } from '@angular/core'
+import { ChangeDetectionStrategy, Component, OnDestroy, OnInit, inject } from '@angular/core'
 import { FormsModule, ReactiveFormsModule } from '@angular/forms'
 import { Router, RouterLink } from '@angular/router'
 import { AuthService, Notifier, PasswordConfirmationService, ScreenService, ServerService } from '@app/core'
 import { REQUIRED_EMAIL_VALIDATOR } from '@app/shared/form-validators/common-validators'
 import {
   USER_CHANNEL_NAME_VALIDATOR,
+  USER_MAX_VIDEO_CHANNELS_VALIDATOR,
   USER_ROLE_VALIDATOR,
   USER_USERNAME_VALIDATOR,
   USER_VIDEO_QUOTA_DAILY_VALIDATOR,
@@ -19,6 +20,7 @@ import { AlertComponent } from '@app/shared/shared-main/common/alert.component'
 import { AccountTokenSessionsComponent } from '@app/shared/shared-users/account-token-sessions.component'
 import { UserAdminService } from '@app/shared/shared-users/user-admin.service'
 import { UserCreate, UserRole } from '@peertube/peertube-models'
+import { Subscription } from 'rxjs'
 import { ActorAvatarEditComponent } from '../../../../shared/shared-actor-image-edit/actor-avatar-edit.component'
 import { InputTextComponent } from '../../../../shared/shared-forms/input-text.component'
 import { PeertubeCheckboxComponent } from '../../../../shared/shared-forms/peertube-checkbox.component'
@@ -50,7 +52,7 @@ import { UserPasswordComponent } from './user-password.component'
     AlertComponent
   ]
 })
-export class UserCreateComponent extends UserEdit implements OnInit {
+export class UserCreateComponent extends UserEdit implements OnInit, OnDestroy {
   protected serverService = inject(ServerService)
   protected formReactiveService = inject(FormReactiveService)
   protected configService = inject(AdminConfigService)
@@ -62,6 +64,8 @@ export class UserCreateComponent extends UserEdit implements OnInit {
   private userAdminService = inject(UserAdminService)
 
   error: string
+
+  private maxVideoChannelsSub: Subscription
 
   constructor () {
     super()
@@ -75,7 +79,8 @@ export class UserCreateComponent extends UserEdit implements OnInit {
     const defaultValues = {
       role: UserRole.USER.toString(),
       videoQuota: -1,
-      videoQuotaDaily: -1
+      videoQuotaDaily: -1,
+      maxVideoChannels: null as number | null
     }
 
     const passwordConstraints = this.serverService.getHTMLConfig().fieldsConstraints.users.password
@@ -92,8 +97,30 @@ export class UserCreateComponent extends UserEdit implements OnInit {
       role: USER_ROLE_VALIDATOR,
       videoQuota: USER_VIDEO_QUOTA_VALIDATOR,
       videoQuotaDaily: USER_VIDEO_QUOTA_DAILY_VALIDATOR,
+      maxVideoChannels: USER_MAX_VIDEO_CHANNELS_VALIDATOR,
       byPassAutoBlock: null
     }, defaultValues)
+
+    this.updateChannelNameControlState()
+
+    this.maxVideoChannelsSub = this.form.get('maxVideoChannels').valueChanges.subscribe(() => {
+      this.updateChannelNameControlState()
+    })
+  }
+
+  private updateChannelNameControlState () {
+    const channelNameControl = this.form.get('channelName')
+
+    if (!this.canSetChannelName()) {
+      channelNameControl.reset(null)
+      channelNameControl.disable()
+    } else if (channelNameControl.disabled) {
+      channelNameControl.enable()
+    }
+  }
+
+  ngOnDestroy () {
+    this.maxVideoChannelsSub?.unsubscribe()
   }
 
   formValidated () {
@@ -106,6 +133,11 @@ export class UserCreateComponent extends UserEdit implements OnInit {
     // A select in HTML is always mapped as a string, we convert it to number
     userCreate.videoQuota = parseInt(this.form.value['videoQuota'], 10)
     userCreate.videoQuotaDaily = parseInt(this.form.value['videoQuotaDaily'], 10)
+    userCreate.maxVideoChannels = this.parseMaxVideoChannels(this.form.value['maxVideoChannels'])
+
+    if (!this.canSetChannelName() || !userCreate.channelName) {
+      delete userCreate.channelName
+    }
 
     this.passwordConfirmation.runWithPassword({
       title: $localize`Create an administrator`,

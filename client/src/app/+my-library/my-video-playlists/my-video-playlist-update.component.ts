@@ -104,6 +104,7 @@ export class MyVideoPlaylistUpdateComponent extends MyVideoPlaylistEdit implemen
               accountId: this.videoPlaylistToUpdate.ownerAccount.id
             })
           })
+          this.channelsLoaded = true
 
           this.hydrateFormFromPlaylist()
         },

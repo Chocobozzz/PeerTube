@@ -792,7 +792,7 @@ user:
     min_length: 8
 
 video_channels:
-  max_per_user: 20 # Allows each user to create up to 20 video channels
+  max_per_user: 20 # Allows each user to create up to 20 video channels (set to 0 to disable channel creation by default)
 
   max_collaborators_per_channel: 20
 

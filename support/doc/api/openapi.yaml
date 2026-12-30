@@ -3646,13 +3646,11 @@ paths:
         '204':
           description: successful operation
         '400':
-          description: ownership change request already accepted/refused or request type mismatch
+          description: ownership change request already accepted/refused, request type mismatch, or target user video channel limit reached
         '403':
           description: cannot terminate an ownership change of another user
         '404':
           description: channel ownership change not found
-        '409':
-          description: cannot accept transferring the last channel of the initiator account
         '413':
           description: quota exceeded for the target account
 
@@ -14098,6 +14096,13 @@ components:
           type: integer
           description: The user daily video quota in bytes
           example: -1
+        maxVideoChannels:
+          type: integer
+          nullable: true
+          minimum: 0
+          maximum: 2147483647
+          description: Per-user maximum number of video channels (`null` uses the instance default)
+          example: null
 
         role:
           type: object
@@ -14195,6 +14200,13 @@ components:
           type: integer
           description: The user daily video quota in bytes
           example: -1
+        maxVideoChannels:
+          type: integer
+          nullable: true
+          minimum: 0
+          maximum: 2147483647
+          description: Per-user maximum number of video channels (`null` uses the instance default)
+          example: null
         channelName:
           $ref: '#/components/schemas/usernameChannel'
         role:
@@ -14225,6 +14237,12 @@ components:
         videoQuotaDaily:
           type: integer
           description: The updated daily video quota of the user in bytes
+        maxVideoChannels:
+          type: integer
+          nullable: true
+          minimum: 0
+          maximum: 2147483647
+          description: The updated maximum number of video channels for the user (`null` uses the instance default)
         pluginAuth:
           type: string
           nullable: true

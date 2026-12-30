@@ -401,6 +401,7 @@ export function buildUserAuditEntity (userModel: MUserFormattable) {
     adminFlags: user.adminFlags,
     videoQuota: user.videoQuota,
     videoQuotaDaily: user.videoQuotaDaily,
+    maxVideoChannels: user.maxVideoChannels,
     blocked: user.blocked,
     blockedReason: user.blockedReason ?? null,
     pluginAuth: user.pluginAuth,

@@ -1,6 +1,6 @@
 import { HttpClient, HttpParams } from '@angular/common/http'
 import { inject, Injectable } from '@angular/core'
-import { ComponentPaginationLight, ConfirmService, RestExtractor, RestService, ServerService } from '@app/core'
+import { ComponentPaginationLight, ConfirmService, RestExtractor, RestService } from '@app/core'
 import { formatICU } from '@app/helpers'
 import {
   ActorImage,
@@ -25,7 +25,6 @@ export class VideoChannelService {
   private authHttp = inject(HttpClient)
   private restService = inject(RestService)
   private restExtractor = inject(RestExtractor)
-  private serverService = inject(ServerService)
   private confirmService = inject(ConfirmService)
 
   static BASE_VIDEO_CHANNEL_URL = environment.apiUrl + '/api/v1/video-channels/'
@@ -83,7 +82,7 @@ export class VideoChannelService {
   }): Observable<ResultList<VideoChannel>> {
     const { account, componentPagination, withStats = false, statsDays, sort, search, includeCollaborations = false } = options
 
-    const defaultCount = Math.min(this.serverService.getHTMLConfig().videoChannels.maxPerUser, 100) // 100 is the max count on server side
+    const defaultCount = 100 // 100 is the max count on server side
 
     const pagination = componentPagination
       ? this.restService.componentToRestPagination(componentPagination)

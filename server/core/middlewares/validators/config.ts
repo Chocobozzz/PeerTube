@@ -71,7 +71,7 @@ export const customConfigUpdateValidator = [
   body('user.videoQuota').custom(isUserVideoQuotaValid),
   body('user.videoQuotaDaily').custom(isUserVideoQuotaDailyValid),
 
-  body('videoChannels.maxPerUser').isInt(),
+  body('videoChannels.maxPerUser').isInt(CONSTRAINTS_FIELDS.USERS.MAX_VIDEO_CHANNELS),
 
   body('transcoding.enabled').isBoolean(),
   body('transcoding.originalFile.keep').isBoolean(),
