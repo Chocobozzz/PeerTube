@@ -58,7 +58,7 @@ export class VideoGoLiveComponent implements OnInit, AfterViewInit, CanComponent
   private isGoingLive = false
 
   ngOnInit () {
-    this.firstStepChannelId = this.userChannels()[0].id
+    this.firstStepChannelId = this.userChannels()[0]?.id
   }
 
   ngAfterViewInit () {

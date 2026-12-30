@@ -67,6 +67,7 @@ export class VideoPublishComponent implements OnInit, CanComponentDeactivate {
 
   uploadMessages: {
     noQuota: string
+    noChannel: string
     autoBlock: string
     quotaLeftDaily: string
     quotaLeft: string
@@ -185,6 +186,9 @@ export class VideoPublishComponent implements OnInit, CanComponentDeactivate {
   private async buildUploadMessages () {
     const noQuota =
       $localize`Sorry, the upload feature is disabled for your account. If you want to add videos, an admin must unlock your quota.`
+    const noChannel =
+      // eslint-disable-next-line max-len
+      $localize`Sorry, you do not have any video channel to publish videos to. If you want to add videos, an admin must allow you to create a channel or add you as a collaborator to an existing channel.`
     const autoBlock =
       // eslint-disable-next-line max-len
       $localize`Uploaded videos are reviewed before publishing for your account. If you want to add videos without moderation review, an admin must turn off your videos auto-block.`
@@ -195,6 +199,7 @@ export class VideoPublishComponent implements OnInit, CanComponentDeactivate {
 
     const uploadMessages = {
       noQuota,
+      noChannel,
       autoBlock,
       quotaLeftDaily,
       quotaLeft
@@ -261,5 +266,9 @@ export class VideoPublishComponent implements OnInit, CanComponentDeactivate {
 
   isRootUser () {
     return this.user.username === 'root'
+  }
+
+  canCreateVideoChannel () {
+    return this.user.canCreateVideoChannel(this.serverConfig)
   }
 }

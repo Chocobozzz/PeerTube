@@ -47,12 +47,15 @@ export const VIDEO_PLAYLIST_DESCRIPTION_VALIDATOR: BuildFormValidator = {
 export const VIDEO_PLAYLIST_CHANNEL_ID_VALIDATOR: BuildFormValidator = {
   VALIDATORS: [],
   MESSAGES: {
-    required: $localize`The channel is required when the playlist is public.`
+    required: $localize`The channel is required when the playlist is public or unlisted.`
   }
 }
 
 export function setPlaylistChannelValidator (channelControl: AbstractControl, privacy: VideoPlaylistPrivacyType) {
-  if (privacy.toString() === VideoPlaylistPrivacy.PUBLIC.toString()) {
+  if (
+    privacy.toString() === VideoPlaylistPrivacy.PUBLIC.toString() ||
+    privacy.toString() === VideoPlaylistPrivacy.UNLISTED.toString()
+  ) {
     channelControl.setValidators([ Validators.required ])
   } else {
     channelControl.setValidators(null)

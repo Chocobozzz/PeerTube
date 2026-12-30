@@ -21,10 +21,12 @@
     <my-select-options inputId="stats-days" [items]="statsDaysItems" [(ngModel)]="statsDays" (ngModelChange)="onStatsDaysChanged()"></my-select-options>
   </div>
 
-  <a class="peertube-create-button" routerLink="/manage/create">
-    <my-global-icon iconName="add" aria-hidden="true"></my-global-icon>
-    <ng-container i18n>Create video channel</ng-container>
-  </a>
+  @if (canCreateVideoChannel()) {
+    <a class="peertube-create-button" routerLink="/manage/create">
+      <my-global-icon iconName="add" aria-hidden="true"></my-global-icon>
+      <ng-container i18n>Create video channel</ng-container>
+    </a>
+  }
 </div>
 
 <div class="results-container">

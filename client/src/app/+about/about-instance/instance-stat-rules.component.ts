@@ -50,16 +50,20 @@ export class InstanceStatRulesComponent implements OnInit {
   }
 
   canUpload () {
+    const config = this.config()
     const user = this.auth.getUser()
 
     if (user) {
-      if (user.videoQuota === 0 || user.videoQuotaDaily === 0) return false
+      if (user.hasUploadDisabled()) return false
 
-      return true
+      return user.getMaxVideoChannels(config) > 0 ||
+        (user.videoChannels?.length ?? 0) > 0 ||
+        (user.videoChannelCollaborations?.length ?? 0) > 0
     }
 
-    const config = this.config()
-    return config.user.videoQuota !== 0 && config.user.videoQuotaDaily !== 0
+    return config.user.videoQuota !== 0 &&
+      config.user.videoQuotaDaily !== 0 &&
+      config.videoChannels.maxPerUser !== 0
   }
 
   canPublishLive () {

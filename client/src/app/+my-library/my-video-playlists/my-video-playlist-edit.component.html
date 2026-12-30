@@ -72,6 +72,12 @@
       <div class="form-group">
         <label for="videoChannelId" i18n>Channel</label>
 
+        @if (channelsLoaded && channels.length === 0 && !isEditor()) {
+          <div class="form-group-description" i18n>
+            You do not have any video channel. Only private playlists can be saved without a channel.
+          </div>
+        }
+
         @if (isEditor()) {
           <div class="form-group-description">
             <div i18n>

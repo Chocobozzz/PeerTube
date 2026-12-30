@@ -8,7 +8,7 @@ import { NgbDropdownModule } from '@ng-bootstrap/ng-bootstrap'
 import { UserRight } from '@peertube/peertube-models'
 import debug from 'debug'
 import { of, Subscription } from 'rxjs'
-import { first, map, switchMap } from 'rxjs/operators'
+import { debounceTime, map, startWith, switchMap } from 'rxjs/operators'
 
 type MenuLink = {
   icon: GlobalIconName
@@ -64,7 +64,7 @@ export class MenuComponent implements OnInit, OnDestroy {
   private user: AuthUser
   private canSeeVideoMakerBlock: boolean
 
-  private authSub: Subscription
+  private menuSub: Subscription
 
   get shortDescription () {
     return this.serverService.getHTMLConfig().instance.shortDescription
@@ -83,19 +83,36 @@ export class MenuComponent implements OnInit, OnDestroy {
   }
 
   ngOnInit () {
-    this.loggedIn = this.authService.isLoggedIn()
-    this.onUserStateChange()
+    this.menuSub = this.authService.loginChangedSource.pipe(
+      map(status => status === AuthStatus.LoggedIn),
+      startWith(this.authService.isLoggedIn()),
+      switchMap(loggedIn => {
+        this.loggedIn = loggedIn
+        this.user = loggedIn
+          ? this.authService.getUser()
+          : undefined
 
-    this.authSub = this.authService.loginChangedSource.subscribe(status => {
-      if (status === AuthStatus.LoggedIn) this.loggedIn = true
-      else if (status === AuthStatus.LoggedOut) this.loggedIn = false
+        if (!loggedIn) return of(false)
 
-      this.onUserStateChange()
+        this.buildMenuSections()
+
+        return this.authService.userInformationLoaded.pipe(
+          debounceTime(0),
+          switchMap(() => this.computeCanSeeVideoMakerBlock())
+        )
+      })
+    ).subscribe(res => {
+      this.canSeeVideoMakerBlock = res
+
+      if (this.canSeeVideoMakerBlock) debugLogger('User can see videos link.')
+      else debugLogger('User cannot see videos link.')
+
+      this.buildMenuSections()
     })
   }
 
   ngOnDestroy () {
-    if (this.authSub) this.authSub.unsubscribe()
+    if (this.menuSub) this.menuSub.unsubscribe()
   }
 
   // ---------------------------------------------------------------------------
@@ -242,37 +259,24 @@ export class MenuComponent implements OnInit, OnDestroy {
   // ---------------------------------------------------------------------------
 
   private computeCanSeeVideoMakerBlock () {
-    if (!this.loggedIn) return of(false)
-    if (!this.user.hasUploadDisabled()) return of(true)
+    const serverConfig = this.serverService.getHTMLConfig()
+    const hasChannelsOrCanCreate =
+      this.user.getMaxVideoChannels(serverConfig) > 0 ||
+      (this.user.videoChannels?.length ?? 0) > 0 ||
+      this.user.isCollaboratingToChannels()
 
-    return this.authService.userInformationLoaded
+    if (!this.user.hasUploadDisabled() && hasChannelsOrCanCreate) return of(true)
+
+    return this.userService.getMyVideoQuotaUsed()
       .pipe(
-        first(),
-        switchMap(() => this.userService.getMyVideoQuotaUsed()),
         map(({ videoQuotaUsed }) => {
           // User already uploaded videos, so it can see the link
           if (videoQuotaUsed !== 0) return true
 
-          // No videos, no upload so the user don't need to see the videos link
+          // No videos, no upload or no channels so the user doesn't need to see the video space links
           return false
         })
       )
-  }
-
-  private onUserStateChange () {
-    this.user = this.loggedIn
-      ? this.authService.getUser()
-      : undefined
-
-    this.computeCanSeeVideoMakerBlock()
-      .subscribe(res => {
-        this.canSeeVideoMakerBlock = res
-
-        if (this.canSeeVideoMakerBlock) debugLogger('User can see videos link.')
-        else debugLogger('User cannot see videos link.')
-
-        this.buildMenuSections()
-      })
   }
 
   isRTL () {

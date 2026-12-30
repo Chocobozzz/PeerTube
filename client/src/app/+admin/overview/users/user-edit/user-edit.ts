@@ -93,6 +93,30 @@ export abstract class UserEdit extends FormReactive implements OnInit {
     return this.form.value['videoQuota']
   }
 
+  getInstanceMaxVideoChannels () {
+    return this.serverConfig.videoChannels.maxPerUser
+  }
+
+  getEffectiveMaxVideoChannels () {
+    const value = this.form?.get('maxVideoChannels')?.value
+    if (value === null || value === undefined || value === '') {
+      return this.getInstanceMaxVideoChannels()
+    }
+
+    const parsed = parseInt(value, 10)
+    return isNaN(parsed) ? this.getInstanceMaxVideoChannels() : parsed
+  }
+
+  canSetChannelName () {
+    return this.isCreation() && this.getEffectiveMaxVideoChannels() > 0
+  }
+
+  protected parseMaxVideoChannels (value: any): number | null {
+    if (value === null || value === undefined || value === '') return null
+
+    return parseInt(value, 10)
+  }
+
   protected buildAdminFlags (formValue: any) {
     return formValue.byPassAutoBlock ? UserAdminFlag.BYPASS_VIDEO_AUTO_BLACKLIST : UserAdminFlag.NONE
   }

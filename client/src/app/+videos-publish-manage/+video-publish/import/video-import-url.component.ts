@@ -70,7 +70,7 @@ export class VideoImportUrlComponent implements OnInit, AfterViewInit, CanCompon
   isImportingVideo = false
 
   ngOnInit () {
-    this.firstStepChannelId = this.userChannels()[0].id
+    this.firstStepChannelId = this.userChannels()[0]?.id
   }
 
   ngAfterViewInit () {

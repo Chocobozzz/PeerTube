@@ -62,6 +62,7 @@ export class RegisterComponent implements OnInit {
   signupSuccess = false
 
   videoUploadDisabled: boolean
+  channelCreationDisabled: boolean
   videoQuota: number
 
   formStepTerms: FormGroup
@@ -111,6 +112,10 @@ export class RegisterComponent implements OnInit {
     return this.serverConfig.instance.name
   }
 
+  get skipChannelStep () {
+    return this.videoUploadDisabled || this.channelCreationDisabled
+  }
+
   ngOnInit () {
     this.serverConfig = this.route.snapshot.data.serverConfig
 
@@ -121,8 +126,9 @@ export class RegisterComponent implements OnInit {
 
     this.videoQuota = this.serverConfig.user.videoQuota
     this.videoUploadDisabled = this.videoQuota === 0
+    this.channelCreationDisabled = this.serverConfig.videoChannels.maxPerUser === 0
 
-    this.stepUserButtonLabel = this.videoUploadDisabled
+    this.stepUserButtonLabel = this.skipChannelStep
       ? $localize`:Button on the registration form to finalize the account and channel creation:Signup`
       : this.defaultNextStepButtonLabel
 
@@ -186,7 +192,7 @@ export class RegisterComponent implements OnInit {
     const userForm = this.formStepUser.value
     const channelForm = this.formStepChannel?.value
 
-    const channel = this.formStepChannel?.value?.name
+    const channel = !this.channelCreationDisabled && this.formStepChannel?.value?.name
       ? { name: channelForm?.name, displayName: channelForm?.displayName }
       : undefined
 

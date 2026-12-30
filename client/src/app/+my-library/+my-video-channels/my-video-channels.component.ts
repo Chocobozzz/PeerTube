@@ -8,6 +8,7 @@ import {
   Notifier,
   PeerTubeRouterService,
   ScreenService,
+  ServerService,
   hasMoreItems,
   resetCurrentPage,
   updatePaginationOnDelete
@@ -70,6 +71,7 @@ export class MyVideoChannelsComponent implements OnInit {
   private localeId = inject(LOCALE_ID)
   private videoChannelService = inject(VideoChannelService)
   private screenService = inject(ScreenService)
+  private serverService = inject(ServerService)
   private route = inject(ActivatedRoute)
   private peertubeRouter = inject(PeerTubeRouterService)
 
@@ -111,6 +113,10 @@ export class MyVideoChannelsComponent implements OnInit {
 
   get user () {
     return this.authService.getUser()
+  }
+
+  canCreateVideoChannel () {
+    return this.user.canCreateVideoChannel(this.serverService.getHTMLConfig())
   }
 
   ngOnInit () {
@@ -164,6 +170,7 @@ export class MyVideoChannelsComponent implements OnInit {
           if (!removed) return
 
           this.videoChannels = this.videoChannels.filter(c => c.id !== videoChannel.id)
+          this.authService.refreshUserInformation()
           this.notifier.success($localize`Video channel ${videoChannel.displayName} deleted.`)
 
           updatePaginationOnDelete(this.pagination)

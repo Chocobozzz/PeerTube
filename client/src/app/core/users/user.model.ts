@@ -121,6 +121,16 @@ export class User implements UserServerModel {
     return this.videoQuota === 0 || this.videoQuotaDaily === 0
   }
 
+  getMaxVideoChannels (serverConfig: HTMLServerConfig) {
+    return this.maxVideoChannels ?? serverConfig.videoChannels.maxPerUser
+  }
+
+  canCreateVideoChannel (serverConfig: HTMLServerConfig) {
+    const maxChannels = this.getMaxVideoChannels(serverConfig)
+
+    return (this.videoChannels?.length ?? 0) < maxChannels
+  }
+
   isAutoBlocked (serverConfig: HTMLServerConfig) {
     if (serverConfig.autoBlacklist.videos.ofUsers.enabled !== true) return false
 

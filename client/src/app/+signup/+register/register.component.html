@@ -15,7 +15,7 @@
             <div i18n>on {{ instanceName }}</div>
           </my-signup-step-title>
 
-          <my-register-step-about [serverStats]="serverStats" [requiresApproval]="requiresApproval" [videoUploadDisabled]="videoUploadDisabled"></my-register-step-about>
+          <my-register-step-about [serverStats]="serverStats" [requiresApproval]="requiresApproval" [videoUploadDisabled]="skipChannelStep"></my-register-step-about>
 
           <div class="step-buttons">
             <a i18n class="skip-step link-primary fw-normal" routerLink="/login">
@@ -65,11 +65,11 @@
 
           <div class="step-buttons">
             <button class="peertube-button-big secondary-button" cdkStepperPrevious>{{ defaultPreviousStepButtonLabel }}</button>
-            <button class="peertube-button-big primary-button" cdkStepperNext [disabled]="!formStepUser || !formStepUser.valid" (click)="videoUploadDisabled && signup()">{{ stepUserButtonLabel }}</button>
+            <button class="peertube-button-big primary-button" cdkStepperNext [disabled]="!formStepUser || !formStepUser.valid" (click)="skipChannelStep && signup()">{{ stepUserButtonLabel }}</button>
           </div>
         </cdk-step>
 
-        @if (!videoUploadDisabled) {
+        @if (!skipChannelStep) {
           <cdk-step [optional]="true" [stepControl]="formStepChannel" i18n-label label="My channel" [editable]="!signupSuccess">
             <my-signup-step-title mascotImageName="channel" i18n>
               <div>Create</div>

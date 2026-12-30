@@ -109,7 +109,9 @@ export class LoginComponent extends FormReactive implements OnInit, AfterViewIni
   }
 
   canUploadByDefault () {
-    return this.serverConfig.user.videoQuota !== 0 && this.serverConfig.user.videoQuotaDaily !== 0
+    return this.serverConfig.user.videoQuota !== 0 &&
+      this.serverConfig.user.videoQuotaDaily !== 0 &&
+      this.serverConfig.videoChannels.maxPerUser !== 0
   }
 
   ngOnInit () {

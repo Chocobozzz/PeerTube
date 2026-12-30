@@ -54,6 +54,24 @@
       <img src="/client/assets/images/mascot/defeated.svg" alt="defeated mascot">
     </div>
   </div>
+} @else if (userChannels.length === 0) {
+  <div class="margin-content">
+    <my-alert class="upload-message no-channel" type="warning">
+      @if (canCreateVideoChannel()) {
+        <div i18n>You need at least one video channel to publish videos.</div>
+
+        <a i18n routerLink="/my-library/video-channels/create" class="peertube-button-link primary-button mt-3">Create a video channel</a>
+      } @else {
+        <div>{{ uploadMessages?.noChannel }}</div>
+
+        <ng-template [ngTemplateOutlet]="helpButtons"></ng-template>
+      }
+    </my-alert>
+
+    <div class="upload-image">
+      <img src="/client/assets/images/mascot/defeated.svg" alt="defeated mascot">
+    </div>
+  </div>
 } @else {
   <div class="margin-content">
     @if (!isInSecondStep()) {

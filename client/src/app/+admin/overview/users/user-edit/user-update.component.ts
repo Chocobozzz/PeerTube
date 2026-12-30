@@ -5,6 +5,7 @@ import { ActivatedRoute, Router, RouterLink } from '@angular/router'
 import { AuthService, Notifier, PasswordConfirmationService, ScreenService, ServerService, User, UserService } from '@app/core'
 import { REQUIRED_EMAIL_VALIDATOR } from '@app/shared/form-validators/common-validators'
 import {
+  USER_MAX_VIDEO_CHANNELS_VALIDATOR,
   USER_ROLE_VALIDATOR,
   USER_VIDEO_QUOTA_DAILY_VALIDATOR,
   USER_VIDEO_QUOTA_VALIDATOR
@@ -78,7 +79,8 @@ export class UserUpdateComponent extends UserEdit implements OnInit, OnDestroy {
     const defaultValues = {
       role: UserRole.USER.toString(),
       videoQuota: '-1',
-      videoQuotaDaily: '-1'
+      videoQuotaDaily: '-1',
+      maxVideoChannels: null as number | null
     }
 
     this.buildForm({
@@ -86,6 +88,7 @@ export class UserUpdateComponent extends UserEdit implements OnInit, OnDestroy {
       role: USER_ROLE_VALIDATOR,
       videoQuota: USER_VIDEO_QUOTA_VALIDATOR,
       videoQuotaDaily: USER_VIDEO_QUOTA_DAILY_VALIDATOR,
+      maxVideoChannels: USER_MAX_VIDEO_CHANNELS_VALIDATOR,
       byPassAutoBlock: null,
       pluginAuth: null
     }, defaultValues)
@@ -116,6 +119,7 @@ export class UserUpdateComponent extends UserEdit implements OnInit, OnDestroy {
     // A select in HTML is always mapped as a string, we convert it to number
     userUpdate.videoQuota = parseInt(this.form.value['videoQuota'], 10)
     userUpdate.videoQuotaDaily = parseInt(this.form.value['videoQuotaDaily'], 10)
+    userUpdate.maxVideoChannels = this.parseMaxVideoChannels(this.form.value['maxVideoChannels'])
 
     if (userUpdate.pluginAuth === 'null') userUpdate.pluginAuth = null
 
@@ -194,6 +198,7 @@ export class UserUpdateComponent extends UserEdit implements OnInit, OnDestroy {
       role: userJson.role.id.toString(),
       videoQuota: userJson.videoQuota,
       videoQuotaDaily: userJson.videoQuotaDaily,
+      maxVideoChannels: userJson.maxVideoChannels,
       pluginAuth: userJson.pluginAuth,
       byPassAutoBlock: userJson.adminFlags & UserAdminFlag.BYPASS_VIDEO_AUTO_BLACKLIST
     })

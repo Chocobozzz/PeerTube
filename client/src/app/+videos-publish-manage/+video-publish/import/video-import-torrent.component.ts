@@ -72,7 +72,7 @@ export class VideoImportTorrentComponent implements OnInit, AfterViewInit, CanCo
   isImportingVideo = false
 
   ngOnInit (): void {
-    this.firstStepChannelId = this.userChannels()[0].id
+    this.firstStepChannelId = this.userChannels()[0]?.id
   }
 
   ngAfterViewInit () {

@@ -107,7 +107,7 @@
           </div>
         }
 
-        @if (isCreation()) {
+        @if (canSetChannelName()) {
           <div class="form-group">
             <label i18n for="channelName">Channel name</label>
             <input
@@ -203,6 +203,27 @@
           @if (formErrors.videoQuotaDaily) {
             <div class="form-error" role="alert">
               {{ formErrors.videoQuotaDaily }}
+            </div>
+          }
+        </div>
+
+        <div class="form-group">
+          <label i18n for="maxVideoChannels">Max video channels</label>
+
+          <div class="form-group-description" i18n>
+            Leave empty to use the instance default ({{ getInstanceMaxVideoChannels() }}). Set to 0 to prevent this user from creating channels.
+          </div>
+
+          <input
+            type="number" min="0" max="2147483647" id="maxVideoChannels" class="form-control"
+            formControlName="maxVideoChannels"
+            [placeholder]="getInstanceMaxVideoChannels()"
+            [ngClass]="{ 'input-error': formErrors['maxVideoChannels'] }"
+          >
+
+          @if (formErrors.maxVideoChannels) {
+            <div class="form-error" role="alert">
+              {{ formErrors.maxVideoChannels }}
             </div>
           }
         </div>
