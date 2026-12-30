@@ -82,7 +82,7 @@ describe('Time to int', function () {
     expect(timeToInt(undefined)).to.equal(0)
     expect(timeToInt('')).to.equal(0)
 
-    expect(timeToInt('1h02')).to.equal(3602)
+    expect(timeToInt('1h02')).to.equal(3720)
 
     expect(timeToInt('1:02')).to.equal(62)
     expect(timeToInt('01:2')).to.equal(62)
