@@ -1,11 +1,13 @@
 /* oxlint-disable @typescript-eslint/no-unused-expressions,@typescript-eslint/require-await */
 
+import { getHLS } from '@peertube/peertube-core-utils'
 import { HttpStatusCode } from '@peertube/peertube-models'
 import { areMockObjectStorageTestsDisabled } from '@peertube/peertube-node-utils'
 import {
   cleanupTests,
   createMultipleServers,
   doubleFollow,
+  makeRawRequest,
   ObjectStorageCommand,
   PeerTubeServer,
   setAccessTokensToServers,
@@ -13,8 +15,9 @@ import {
 } from '@peertube/peertube-server-commands'
 import { DEFAULT_AUDIO_MERGE_RESOLUTION } from '@peertube/peertube-server/core/initializers/constants.js'
 import { checkDirectoryIsEmpty, checkTmpIsEmpty } from '@tests/shared/directories.js'
+import { SQLCommand } from '@tests/shared/sql-command.js'
 import { completeCheckHlsPlaylist } from '@tests/shared/streaming-playlists.js'
-import { join } from 'path'
+import { basename, join } from 'path'
 
 describe('Test HLS videos', function () {
   let servers: PeerTubeServer[] = []
@@ -150,6 +153,74 @@ describe('Test HLS videos', function () {
       })
     })
   }
+
+  describe('When the playlist files cannot be updated', function () {
+    let videoUUID: string
+
+    async function getPlaylistUrls () {
+      const { playlistUrl, segmentsSha256Url } = getHLS(await servers[0].videos.get({ id: videoUUID }))
+
+      return { playlistUrl, segmentsSha256Url }
+    }
+
+    // Adding a caption updates the HLS playlist files of the video
+    function addCaption (language: string) {
+      return servers[0].captions.add({ language, videoId: videoUUID, fixture: 'subtitle-good1.vtt' })
+    }
+
+    before(async function () {
+      this.timeout(120000)
+
+      await servers[0].config.enableMinimumTranscoding()
+
+      const { uuid } = await servers[0].videos.quickUpload({ name: 'playlist update' })
+      videoUUID = uuid
+
+      await waitJobs(servers)
+    })
+
+    for (const column of [ 'playlistFilename', 'segmentsSha256Filename' ]) {
+      it(`Should keep the current files if ${column} cannot be saved`, async function () {
+        this.timeout(60000)
+
+        const { playlistUrl, segmentsSha256Url } = await getPlaylistUrls()
+        const currentFilename = basename(column === 'playlistFilename' ? playlistUrl : segmentsSha256Url)
+
+        const sqlCommand = new SQLCommand(servers[0])
+
+        try {
+          await sqlCommand.updateQuery(
+            `ALTER TABLE "videoStreamingPlaylist" ADD CONSTRAINT "test_fail" CHECK ("${column}" = '${currentFilename}') NOT VALID`
+          )
+
+          await addCaption('fr')
+        } finally {
+          await sqlCommand.updateQuery('ALTER TABLE "videoStreamingPlaylist" DROP CONSTRAINT IF EXISTS "test_fail"')
+          await sqlCommand.cleanup()
+        }
+
+        for (const url of Object.values(await getPlaylistUrls())) {
+          await makeRawRequest({ url, expectedStatus: HttpStatusCode.OK_200 })
+        }
+      })
+    }
+
+    it('Should replace the files once they can be updated again', async function () {
+      this.timeout(60000)
+
+      const oldUrls = await getPlaylistUrls()
+
+      await addCaption('ar')
+
+      for (const url of Object.values(await getPlaylistUrls())) {
+        await makeRawRequest({ url, expectedStatus: HttpStatusCode.OK_200 })
+      }
+
+      for (const url of Object.values(oldUrls)) {
+        await makeRawRequest({ url, expectedStatus: HttpStatusCode.NOT_FOUND_404 })
+      }
+    })
+  })
 
   describe('With object storage enabled', function () {
     if (areMockObjectStorageTestsDisabled()) return
