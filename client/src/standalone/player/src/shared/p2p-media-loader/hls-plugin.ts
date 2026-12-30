@@ -118,6 +118,7 @@ export class Html5Hlsjs {
 
   private maxNetworkErrorRecovery = 5
   private waitingNetworkRecovery = false
+  private networkRecoveryTimeout: ReturnType<typeof setTimeout>
 
   private hls: HlsWithP2PInstance<Hlsjs>
   private hlsjsConfig: HLSPluginOptions = null
@@ -214,6 +215,7 @@ export class Html5Hlsjs {
 
     // The FRAG_LOADED listener that resets the network error count is destroyed with this HLS.js instance
     this.waitingNetworkRecovery = false
+    clearTimeout(this.networkRecoveryTimeout)
 
     this.hls.destroy()
   }
@@ -233,6 +235,7 @@ export class Html5Hlsjs {
       return
     }
 
+    clearTimeout(this.networkRecoveryTimeout)
     this.hls.destroy()
 
     logger.info('bubbling error up to VIDEOJS')
@@ -283,7 +286,13 @@ export class Html5Hlsjs {
       logger.info('trying to recover network error')
 
       // Wait 1 second and retry
-      setTimeout(() => this.hls.startLoad(), 1000)
+      clearTimeout(this.networkRecoveryTimeout)
+      this.networkRecoveryTimeout = setTimeout(() => {
+        // startLoad() doesn't load the master playlist again
+        if (this.hls.levels.length === 0) this.hls.loadSource(this.hls.url)
+
+        this.hls.startLoad()
+      }, 1000)
 
       // Reset error count on success
       if (!this.waitingNetworkRecovery) {

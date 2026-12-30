@@ -297,6 +297,25 @@ describe('Player segment validation', () => {
     await prepareWebBrowser()
   })
 
+  it('Should play the video if the master playlist could not be loaded the first time', async function () {
+    this.timeout(120000)
+
+    const mock = await browser.mock(videoJSON.streamingPlaylists[0].playlistUrl, { method: 'get' })
+    mock.respondOnce('Not found', { statusCode: 404, headers: { 'access-control-allow-origin': '*' } })
+
+    try {
+      await playEmbed()
+
+      await browser.waitUntil(async () => {
+        return (await playerPage.getWatchVideoPlayerCurrentTime()) >= 2
+      }, { timeout: 30000, timeoutMsg: 'Video did not play after the master playlist error' })
+
+      expect(mock.calls.length).toBeGreaterThan(0)
+    } finally {
+      await mock.restore()
+    }
+  })
+
   it('Should load valid segments from a redundancy mirror', async function () {
     this.timeout(120000)
 
