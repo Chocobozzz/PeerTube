@@ -305,15 +305,18 @@ describe('Player segment validation', () => {
 
     try {
       await playEmbed()
-
-      await browser.waitUntil(async () => {
-        return (await playerPage.getWatchVideoPlayerCurrentTime()) >= 2
-      }, { timeout: 30000, timeoutMsg: 'Video did not play after the master playlist error' })
-
-      expect(mock.calls.length).toBeGreaterThan(0)
+      await browser.waitUntil(() => mock.calls.length !== 0, { timeout: 10000, timeoutMsg: 'Master playlist was not requested' })
     } finally {
+      // The next requests must not be intercepted
       await mock.restore()
     }
+
+    await browser.waitUntil(async () => {
+      return (await playerPage.getWatchVideoPlayerCurrentTime()) >= 2
+    }, { timeout: 30000, timeoutMsg: 'Video did not play after the master playlist error' })
+
+    // The player did not fall back to the web video file
+    expect(await browser.execute(() => document.querySelector('video').src)).toMatch(/^blob:/)
   })
 
   it('Should load valid segments from a redundancy mirror', async function () {
