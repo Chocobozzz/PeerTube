@@ -1120,6 +1120,51 @@ describe('Test syndication feeds', () => {
       }
     })
 
+    it('Should not list comments of videos of muted accounts', async function () {
+      const server = servers[0]
+
+      // The comment author is not muted
+      const { uuid } = await server.videos.quickUpload({ name: 'video of john', token: userAccessToken })
+      await server.comments.createThread({ videoId: uuid, text: 'comment of root on john video' })
+
+      const getContents = async (query: { videoId?: string } = {}) => {
+        const json = await server.feed.getJSON({ feed: 'video-comments', query, ignoreCache: true })
+
+        return JSON.parse(json).items.map(i => i.content_html as string)
+      }
+      const isListed = (contents: string[]) => contents.some(c => c.includes('comment of root on john video'))
+
+      expect(isListed(await getContents())).to.be.true
+
+      await server.blocklist.addToServerBlocklist({ account: 'john' })
+      expect(isListed(await getContents())).to.be.false
+      expect(isListed(await getContents({ videoId: uuid }))).to.be.true
+
+      await server.blocklist.removeFromServerBlocklist({ account: 'john' })
+      expect(isListed(await getContents())).to.be.true
+
+      await server.videos.remove({ id: uuid })
+      await waitJobs(servers)
+    })
+
+    it('Should not list comments of blocked videos', async function () {
+      const getTotal = async (query: { accountId?: number } = {}) => {
+        const json = await servers[0].feed.getJSON({ feed: 'video-comments', query, ignoreCache: true })
+
+        return JSON.parse(json).items.length
+      }
+
+      const total = await getTotal()
+      expect(await getTotal({ accountId: rootAccountId })).to.equal(2)
+
+      await servers[0].blacklist.add({ videoId: videoIdWithComments, unfederate: false })
+      expect(await getTotal()).to.equal(total - 2)
+      expect(await getTotal({ accountId: rootAccountId })).to.equal(0)
+
+      await servers[0].blacklist.remove({ videoId: videoIdWithComments })
+      expect(await getTotal()).to.equal(total)
+    })
+
     it('Should filter by isLocal/onLocalVideo', async function () {
       await servers[1].blocklist.removeFromMyBlocklist({ account: 'root@' + servers[0].host })
 

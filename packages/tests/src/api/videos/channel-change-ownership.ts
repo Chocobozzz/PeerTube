@@ -349,6 +349,43 @@ describe('Test channel change ownership', function () {
     }
   })
 
+  it('Should delete pending ownership requests of the channel videos when the channel is transferred', async function () {
+    await command.createVideo({ token: firstUserEditorToken, videoId, username: 'unrelated' })
+
+    const { data } = await command.listVideos({ token: unrelatedUserToken })
+    expect(data).to.have.lengthOf(1)
+
+    // Not in the transferred channel
+    const { uuid: otherVideoId } = await servers[0].videos.quickUpload({ name: 'other video', token: firstUserToken })
+    await command.createVideo({ token: firstUserToken, videoId: otherVideoId, username: 'unrelated' })
+
+    await command.createChannel({ token: firstUserEditorToken, channelName: 'first_user_channel', username: secondUser })
+    const { data: channelRequests } = await command.listChannels({ token: secondUserToken })
+    await command.acceptChannel({ token: secondUserToken, ownershipId: channelRequests[0].id })
+
+    const { total: pendingTotal } = await command.listOfVideo({ videoId, state: ChangeOwnershipState.PENDING })
+    expect(pendingTotal).to.equal(0)
+
+    const { videoChannels } = await servers[0].users.getMyInfo({ token: unrelatedUserToken })
+    await command.acceptVideo({
+      token: unrelatedUserToken,
+      ownershipId: data[0].id,
+      channelId: videoChannels[0].id,
+      expectedStatus: HttpStatusCode.NOT_FOUND_404
+    })
+
+    const { data: remaining } = await command.listVideos({ token: unrelatedUserToken })
+    expect(remaining).to.have.lengthOf(1)
+    expect(remaining[0].video.uuid).to.equal(otherVideoId)
+
+    // Go back to the previous owner
+    await command.createChannel({ token: secondUserToken, channelName: 'first_user_channel', username: 'first_user_editor' })
+    const { data: backRequests } = await command.listChannels({ token: firstUserEditorToken })
+    await command.acceptChannel({ token: firstUserEditorToken, ownershipId: backRequests[0].id })
+
+    await waitJobs(servers)
+  })
+
   it('Should not be possible to accept the change of ownership from second user because of exceeded quota', async function () {
     const outOfQuotaToken = await servers[0].users.generateUserAndToken('out_of_quota_user')
     const outOfQuotaId = (await servers[0].users.getMyInfo({ token: outOfQuotaToken })).id

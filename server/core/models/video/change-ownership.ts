@@ -1,6 +1,7 @@
-import { ChangeOwnership, ChangeOwnershipState, type ChangeOwnershipStateType } from '@peertube/peertube-models'
+import { ChangeOwnership, ChangeOwnershipState, VideoChannelActivityAction, type ChangeOwnershipStateType } from '@peertube/peertube-models'
 import { CHANGE_OWNERSHIP_STATES } from '@server/initializers/constants.js'
 import { MChangeOwnership, MChangeOwnershipFull } from '@server/types/models/video/change-ownership.js'
+import { QueryTypes, Transaction } from 'sequelize'
 import { AllowNull, BelongsTo, Column, CreatedAt, ForeignKey, Table, UpdatedAt } from 'sequelize-typescript'
 import { AccountModel } from '../account/account.js'
 import { SequelizeModel, buildSQLAttributes } from '../shared/index.js'
@@ -117,6 +118,48 @@ export class ChangeOwnershipModel extends SequelizeModel<ChangeOwnershipModel> {
       videoId,
       state: ChangeOwnershipState.PENDING
     }).get<MChangeOwnershipFull>()
+  }
+
+  // ---------------------------------------------------------------------------
+
+  static async deletePendingOfChannelVideos (options: {
+    channelId: number
+    // Only delete requests sent by this account
+    requestedByAccountId?: number
+    transaction: Transaction
+  }) {
+    const { channelId, requestedByAccountId, transaction } = options
+
+    let query = 'DELETE FROM "changeOwnership" USING "video" ' +
+      'WHERE "video"."id" = "changeOwnership"."videoId" ' +
+      'AND "changeOwnership"."state" = :pendingState '
+
+    if (requestedByAccountId) {
+      // The initiator of the request is the video owner, so rely on the channel activity to know who sent it
+      // A video can only have one pending request and the activity is created just after the request
+      // The video may have been moved to another channel since the request, so also check the channel in which it was sent
+      query += 'AND EXISTS (' +
+        '  SELECT 1 FROM "videoChannelActivity" ' +
+        '  WHERE "videoChannelActivity"."videoId" = "changeOwnership"."videoId" ' +
+        '  AND "videoChannelActivity"."accountId" = :requestedByAccountId ' +
+        '  AND "videoChannelActivity"."action" = :sendRequestAction ' +
+        '  AND "videoChannelActivity"."createdAt" >= "changeOwnership"."createdAt" ' +
+        '  AND ("video"."channelId" = :channelId OR "videoChannelActivity"."videoChannelId" = :channelId)' +
+        ')'
+    } else {
+      query += 'AND "video"."channelId" = :channelId'
+    }
+
+    await ChangeOwnershipModel.sequelize.query(query, {
+      type: QueryTypes.BULKDELETE,
+      replacements: {
+        channelId,
+        requestedByAccountId,
+        pendingState: ChangeOwnershipState.PENDING,
+        sendRequestAction: VideoChannelActivityAction.SEND_OWNERSHIP_REQUEST
+      },
+      transaction
+    })
   }
 
   // ---------------------------------------------------------------------------

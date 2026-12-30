@@ -543,6 +543,7 @@ export class VideoCommentModel extends SequelizeModel<VideoCommentModel> {
 
       sort: '-createdAt',
       onPublicVideo: true,
+      onNotMutedVideoOwner: !parameters.videoId,
 
       notDeleted: true,
       heldForReview: false,

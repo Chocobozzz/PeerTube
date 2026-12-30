@@ -5,12 +5,7 @@ import {
   buildChannelCollaboratorAuditEntity,
   getAuditActorFromRes
 } from '@server/lib/audit-log/index.js'
-import {
-  deleteInTransactionWithRetries,
-  retryTransactionWrapper,
-  runTransaction,
-  saveInTransactionWithRetries
-} from '@server/helpers/database-utils.js'
+import { retryTransactionWrapper, runTransaction, saveInTransactionWithRetries } from '@server/helpers/database-utils.js'
 import { getFormattedObjects } from '@server/helpers/utils.js'
 import { CONFIG } from '@server/initializers/config.js'
 import { Notifier } from '@server/lib/notifier/notifier.js'
@@ -20,6 +15,7 @@ import {
   channelInviteCollaboratorsValidator,
   channelListCollaboratorsValidator
 } from '@server/middlewares/validators/videos/video-channel-collaborators.js'
+import { ChangeOwnershipModel } from '@server/models/video/change-ownership.js'
 import { VideoChannelCollaboratorModel } from '@server/models/video/video-channel-collaborator.js'
 import { MChannelCollaboratorAccount } from '@server/types/models/index.js'
 import express from 'express'
@@ -142,7 +138,18 @@ async function rejectCollaboratorInvite (req: express.Request, res: express.Resp
 async function removeCollaborator (req: express.Request, res: express.Response) {
   const collaborator = res.locals.channelCollaborator
 
-  await deleteInTransactionWithRetries(collaborator)
+  await retryTransactionWrapper(() => {
+    return runTransaction(async transaction => {
+      await collaborator.destroy({ transaction })
+
+      // The removed collaborator must not be able to get a video of the channel using a request they sent before
+      await ChangeOwnershipModel.deletePendingOfChannelVideos({
+        channelId: res.locals.videoChannel.id,
+        requestedByAccountId: collaborator.accountId,
+        transaction
+      })
+    })
+  })
 
   auditLog.delete(getAuditActorFromRes(res), () => buildCollaboratorEntityOf(res, collaborator))
 

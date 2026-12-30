@@ -173,6 +173,9 @@ async function acceptOwnershipChange (req: express.Request, res: express.Respons
     // The previous owner must not be able to stream on the lives of the new owner
     await VideoLiveModel.regenerateStreamKeysOfChannel(channel.id, t)
 
+    // The previous owner must not be able to take back a video using a request sent before the transfer
+    await ChangeOwnershipModel.deletePendingOfChannelVideos({ channelId: channel.id, transaction: t })
+
     const channelFull = await VideoChannelModel.loadAndPopulateAccount(channel.id, t)
     await sendUpdateActor(channelFull, t)
 

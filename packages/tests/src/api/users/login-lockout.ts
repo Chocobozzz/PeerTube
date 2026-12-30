@@ -176,6 +176,22 @@ describe('Test login lockout', function () {
     expectLockedAccountEmailsCount(0)
   })
 
+  it('Should not lock the account from a single IPv6 subnet alone', async function () {
+    this.timeout(30000)
+
+    for (let i = 0; i < maxFailures * 2; i++) {
+      await failLogin('invalid password', undefined, `2001:db8:0:1::${i + 1},127.0.0.1`)
+    }
+
+    await server.login.login({
+      user: { username: userUsername, password: userPassword },
+      expectedStatus: HttpStatusCode.OK_200
+    })
+
+    await waitJobs(server)
+    expectLockedAccountEmailsCount(0)
+  })
+
   it('Should not reveal that an account does not exist with the response time', async function () {
     this.timeout(30000)
 

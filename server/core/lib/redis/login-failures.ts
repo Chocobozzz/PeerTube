@@ -1,4 +1,5 @@
 import { sha256 } from '@peertube/peertube-node-utils'
+import { ipKeyGenerator } from 'express-rate-limit'
 import { CONFIG } from '../../initializers/config.js'
 import { getHash, removeValue, runReleaseLoginAttempt, runReserveLoginAttempt } from './redis-client.js'
 
@@ -43,5 +44,6 @@ function generateLoginFailureKey (userId: number) {
 }
 
 function generateLoginFailureIPField (ip: string) {
-  return sha256(CONFIG.SECRETS.PEERTUBE + '-' + ip)
+  // Group IPv6 addresses by subnet, as our rate limiters do: a single client usually owns a whole subnet
+  return sha256(CONFIG.SECRETS.PEERTUBE + '-' + ipKeyGenerator(ip))
 }
