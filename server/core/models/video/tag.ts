@@ -1,4 +1,6 @@
 import { VideoPrivacy, VideoState } from '@peertube/peertube-models'
+import { runTransaction } from '@server/helpers/database-utils.js'
+import { MAX_SQL_DELETE_UNUSED_TAGS } from '@server/initializers/constants.js'
 import { MTag } from '@server/types/models/video/tag.js'
 import { col, fn, QueryTypes, Transaction } from 'sequelize'
 import { AllowNull, BelongsToMany, Column, Is, Table } from 'sequelize-typescript'
@@ -95,5 +97,38 @@ export class TagModel extends SequelizeModel<TagModel> {
     const { tags, transaction } = options
 
     return findOrCreateMultiple({ model: TagModel, uniqueColumn: 'name', values: tags ?? [], transaction })
+  }
+
+  // ---------------------------------------------------------------------------
+
+  static async removeUnusedTags () {
+    let lockedTags: number
+
+    do {
+      lockedTags = await this.removeUnusedTagsBatch()
+    } while (lockedTags === MAX_SQL_DELETE_UNUSED_TAGS)
+  }
+
+  private static removeUnusedTagsBatch () {
+    const unusedWhere = `NOT EXISTS (SELECT 1 FROM "videoTag" WHERE "videoTag"."tagId" = "tag"."id")`
+
+    // READ COMMITTED so the DELETE has a newer snapshot than the SELECT
+    return runTransaction({ isolationLevel: Transaction.ISOLATION_LEVELS.READ_COMMITTED }, async transaction => {
+      // FOR UPDATE so the tags cannot be assigned to a video anymore
+      // SKIP LOCKED to skip the ones that are currently being assigned
+      const rows = await TagModel.sequelize.query<{ id: number }>(
+        `SELECT "id" FROM "tag" WHERE ${unusedWhere} LIMIT $limit FOR UPDATE SKIP LOCKED`,
+        { bind: { limit: MAX_SQL_DELETE_UNUSED_TAGS }, type: QueryTypes.SELECT, transaction }
+      )
+
+      if (rows.length === 0) return 0
+
+      await TagModel.sequelize.query(
+        `DELETE FROM "tag" WHERE "id" = ANY($ids) AND ${unusedWhere}`,
+        { bind: { ids: rows.map(r => r.id) }, type: QueryTypes.BULKDELETE, transaction }
+      )
+
+      return rows.length
+    })
   }
 }

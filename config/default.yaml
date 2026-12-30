@@ -115,6 +115,11 @@ oauth2:
     access_token: '1 day'
     refresh_token: '4 weeks'
 
+  expired_tokens:
+    # How long PeerTube keeps tokens in database after their expiration, for example to analyze old sessions (login date, IP, device)
+    # -1 means there is no limitations
+    max_age: '6 months'
+
 # Proxies to trust to get real client IP
 # If you run PeerTube just behind a local proxy (nginx), keep 'loopback'
 # If you run PeerTube behind a remote proxy, add the proxy IP address (or subnet)
@@ -631,6 +636,12 @@ remote_runners:
     studio: '2 minutes'
     transcription: '2 minutes'
 
+  # Jobs that are completed, errored or cancelled
+  finished_jobs:
+    # How long PeerTube keeps finished jobs in database
+    # -1 means there is no limitations
+    max_age: '30 days'
+
 thumbnails:
   # When automatically generating a thumbnail from the video
   generation_from_video:
@@ -744,6 +755,11 @@ user:
     videos:
       # Enable or disable video history by default for new users
       enabled: true
+
+  notifications:
+    # How long PeerTube keeps web notifications of users in database, whether they have been read or not
+    # -1 means there is no limitations
+    max_age: '1 year'
 
   # Disable local login and OAuth token usage for the built-in `root` user.
   # If enabled, root cannot login and existing root OAuth access/refresh tokens are rejected.

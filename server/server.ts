@@ -242,10 +242,14 @@ import { PluginsCheckScheduler } from './core/lib/schedulers/plugins-check-sched
 import { ProcessHeartbeatScheduler } from './core/lib/schedulers/process-heartbeat-scheduler.js'
 import { RemoveDanglingResumableUploadsScheduler } from './core/lib/schedulers/remove-dangling-resumable-uploads-scheduler.js'
 import { RemoveDanglingStagingFilesScheduler } from './core/lib/schedulers/remove-dangling-staging-files-scheduler.js'
+import { RemoveExpiredOAuthTokensScheduler } from './core/lib/schedulers/remove-expired-oauth-tokens-scheduler.js'
+import { RemoveFinishedRunnerJobsScheduler } from './core/lib/schedulers/remove-finished-runner-jobs-scheduler.js'
 import { RemoveOldAuditLogsScheduler } from './core/lib/schedulers/remove-old-audit-logs-scheduler.js'
 import { RemoveOldHistoryScheduler } from './core/lib/schedulers/remove-old-history-scheduler.js'
 import { RemoveOldStatsScheduler } from './core/lib/schedulers/remove-old-stats-scheduler.js'
 import { RemoveOldUserLoginDevicesScheduler } from './core/lib/schedulers/remove-old-user-login-devices-scheduler.js'
+import { RemoveOldUserNotificationsScheduler } from './core/lib/schedulers/remove-old-user-notifications-scheduler.js'
+import { RemoveUnusedTagsScheduler } from './core/lib/schedulers/remove-unused-tags-scheduler.js'
 import { RunnerJobWatchDogScheduler } from './core/lib/schedulers/runner-job-watch-dog-scheduler.js'
 import { UpdateVideosScheduler } from './core/lib/schedulers/update-videos-scheduler.js'
 import { VideoFilesLifecycleScheduler } from './core/lib/schedulers/video-files-lifecycle-scheduler.js'
@@ -487,6 +491,10 @@ async function startApplication () {
     RemoveOldHistoryScheduler.Instance.enable()
     RemoveOldAuditLogsScheduler.Instance.enable()
     RemoveOldStatsScheduler.Instance.enable()
+    RemoveOldUserNotificationsScheduler.Instance.enable()
+    RemoveExpiredOAuthTokensScheduler.Instance.enable()
+    RemoveFinishedRunnerJobsScheduler.Instance.enable()
+    RemoveUnusedTagsScheduler.Instance.enable()
     PluginsCheckScheduler.Instance.enable()
     PeerTubeVersionCheckScheduler.Instance.enable()
     AutoFollowIndexInstances.Instance.enable()

@@ -37,13 +37,18 @@ export async function findOrCreateMultiple<T extends Model> (options: {
 }): Promise<T[]> {
   const { model, uniqueColumn, transaction } = options
 
+  // Prevent deletion but doesn't block other transactions
+  const lock = transaction
+    ? Transaction.LOCK.KEY_SHARE
+    : undefined
+
   const values = Array.from(new Set(options.values))
   const rows = new Map<string, T>()
 
   const loadRows = async (toLoad: string[]) => {
     if (toLoad.length === 0) return
 
-    for (const row of await model.findAll({ where: { [uniqueColumn]: toLoad } as any, transaction })) {
+    for (const row of await model.findAll({ where: { [uniqueColumn]: toLoad } as any, transaction, lock })) {
       rows.set(row.dataValues[uniqueColumn], row)
     }
   }

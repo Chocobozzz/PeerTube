@@ -8,7 +8,7 @@ import {
   type RunnerJobType
 } from '@peertube/peertube-models'
 import { isArray, isUUIDValid } from '@server/helpers/custom-validators/misc.js'
-import { CONSTRAINTS_FIELDS, RUNNER_JOB_STATES } from '@server/initializers/constants.js'
+import { CONSTRAINTS_FIELDS, MAX_SQL_DELETE_ITEMS, RUNNER_JOB_STATES } from '@server/initializers/constants.js'
 import { MRunnerJob, MRunnerJobRunner, MRunnerJobRunnerParent } from '@server/types/models/runners/index.js'
 import { literal, Op, Transaction, WhereOptions } from 'sequelize'
 import {
@@ -376,6 +376,38 @@ export class RunnerJobModel extends SequelizeModel<RunnerJobModel> {
     }
 
     return RunnerJobModel.update({ state: RunnerJobState.CANCELLED }, { where })
+  }
+
+  static async removeFinishedJobs (beforeDate: string) {
+    let destroyed: number
+
+    // Deleting a job also deletes its children, that may not be finished yet
+    // So only delete jobs without children, and loop to then delete their parents
+    do {
+      destroyed = await RunnerJobModel.destroy({
+        where: {
+          [Op.and]: [
+            {
+              state: {
+                [Op.in]: [
+                  RunnerJobState.COMPLETED,
+                  RunnerJobState.ERRORED,
+                  RunnerJobState.CANCELLED,
+                  RunnerJobState.PARENT_ERRORED,
+                  RunnerJobState.PARENT_CANCELLED
+                ]
+              },
+              // finishedAt is not set for all finished states
+              updatedAt: {
+                [Op.lt]: beforeDate
+              }
+            },
+            literal(`NOT EXISTS (SELECT 1 FROM "runnerJob" "child" WHERE "child"."dependsOnRunnerJobId" = "runnerJob"."id")`)
+          ]
+        },
+        limit: MAX_SQL_DELETE_ITEMS
+      })
+    } while (destroyed !== 0)
   }
 
   // ---------------------------------------------------------------------------

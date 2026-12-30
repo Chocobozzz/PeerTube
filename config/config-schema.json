@@ -417,6 +417,17 @@
             }
           },
           "additionalProperties": false
+        },
+        "expired_tokens": {
+          "type": "object",
+          "properties": {
+            "max_age": {
+              "description": "How long PeerTube keeps tokens in database after their expiration, for example to analyze old sessions (login date, IP, device) -1 means there is no limitations",
+              "type": "string",
+              "default": "6 months"
+            }
+          },
+          "additionalProperties": false
         }
       },
       "additionalProperties": false
@@ -1784,6 +1795,18 @@
             }
           },
           "additionalProperties": false
+        },
+        "finished_jobs": {
+          "description": "Jobs that are completed, errored or cancelled",
+          "type": "object",
+          "properties": {
+            "max_age": {
+              "description": "How long PeerTube keeps finished jobs in database -1 means there is no limitations",
+              "type": "string",
+              "default": "30 days"
+            }
+          },
+          "additionalProperties": false
         }
       },
       "additionalProperties": false
@@ -2053,6 +2076,17 @@
                 }
               },
               "additionalProperties": false
+            }
+          },
+          "additionalProperties": false
+        },
+        "notifications": {
+          "type": "object",
+          "properties": {
+            "max_age": {
+              "description": "How long PeerTube keeps web notifications of users in database, whether they have been read or not -1 means there is no limitations",
+              "type": "string",
+              "default": "1 year"
             }
           },
           "additionalProperties": false

@@ -16,8 +16,8 @@ import {
   Table,
   UpdatedAt
 } from 'sequelize-typescript'
-import { CONSTRAINTS_FIELDS } from '../../initializers/constants.js'
-import { getSort, SequelizeModel } from '../shared/index.js'
+import { CONSTRAINTS_FIELDS, MAX_SQL_DELETE_ITEMS } from '../../initializers/constants.js'
+import { getSort, safeBulkDestroy, SequelizeModel } from '../shared/index.js'
 import { UserModel } from '../user/user.js'
 import { OAuthClientModel } from './oauth-client.js'
 
@@ -242,6 +242,23 @@ export class OAuthTokenModel extends SequelizeModel<OAuthTokenModel> {
   }
 
   // ---------------------------------------------------------------------------
+
+  static removeExpiredTokens (expiredBefore: string) {
+    return safeBulkDestroy(() => {
+      return OAuthTokenModel.destroy({
+        where: {
+          // Admins can configure an access token lifetime longer than the refresh token one
+          accessTokenExpiresAt: {
+            [Op.lt]: expiredBefore
+          },
+          refreshTokenExpiresAt: {
+            [Op.lt]: expiredBefore
+          }
+        },
+        limit: MAX_SQL_DELETE_ITEMS
+      })
+    })
+  }
 
   static async deleteUserToken (options: {
     userId: number
