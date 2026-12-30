@@ -1,10 +1,13 @@
 import { ffprobePromise } from '@peertube/peertube-ffmpeg'
-import { VideoAudioTrackState, VideoAudioTrackTranscodingPayload } from '@peertube/peertube-models'
+import { VideoAudioTrackState, VideoAudioTrackTranscodingPayload, VideoState } from '@peertube/peertube-models'
 import { retryTransactionWrapper, runTransaction } from '@server/helpers/database-utils.js'
 import { createLogger } from '@server/helpers/logger.js'
 import { CONFIG } from '@server/initializers/config.js'
 import { VideoAudioTrackModel } from '@server/models/video/video-audio-track.js'
 import { VideoFileModel } from '@server/models/video/video-file.js'
+import { VideoJobInfoModel } from '@server/models/video/video-job-info.js'
+import { VideoStreamingPlaylistModel } from '@server/models/video/video-streaming-playlist.js'
+import { VideoModel } from '@server/models/video/video.js'
 import {
   MStreamingPlaylist,
   MStreamingPlaylistVideo,
@@ -17,7 +20,7 @@ import {
 } from '@server/types/models/index.js'
 import { Job } from 'bullmq'
 import { move, remove } from 'fs-extra/esm'
-import { stat } from 'fs/promises'
+import { readFile, stat } from 'fs/promises'
 import maxBy from 'lodash-es/maxBy.js'
 import { basename, join } from 'path'
 import { scheduleVideoFederation } from './activitypub/videos/federate.js'
@@ -33,8 +36,12 @@ import { VideoPathManager } from './video-path-manager.js'
 const logger = createLogger('audio-track')
 
 type InputFile = Pick<VideoAudioTrackTranscodingPayload, 'inputFile' | 'inputFileStaged'>
+type HLSSplit = Awaited<ReturnType<typeof splitHLSAudioAndVideoUnderLock>>
 
 export class AudioTrackBeingTranscodedError extends Error {
+}
+
+export class VideoBeingTranscodedError extends Error {
 }
 
 export async function createLocalAudioTrack (options: {
@@ -44,7 +51,7 @@ export async function createLocalAudioTrack (options: {
   label: string | undefined
   file: Express.Multer.File
 }): Promise<MVideoAudioTrack> {
-  const { video, user, language, file } = options
+  const { user, language, file } = options
   const label = options.label ?? VideoAudioTrackModel.getLanguageLabel(language)
 
   const input = await persistInputFile(file)
@@ -52,20 +59,30 @@ export async function createLocalAudioTrack (options: {
   let audioTrack: MVideoAudioTrack
 
   try {
-    await autoBlacklistVideoIfNeeded({
-      video,
-      user,
-      holdIfAutoTagPolicy: false,
-      isRemote: false,
-      isNew: false,
-      isNewFile: true
-    })
-
     audioTrack = await retryTransactionWrapper(() => {
       return runTransaction(async transaction => {
+        // A request that transcodes the video updates its state before looking for pending audio tracks
+        // So with this lock, either this request sees our track or we see the new state
+        await VideoModel.unscoped().findByPk(options.video.id, { attributes: [ 'id' ], lock: true, transaction })
+
+        const video = await VideoModel.loadFull(options.video.id, transaction)
+        const jobInfo = await VideoJobInfoModel.load(video.id, transaction)
+
+        if (video.state === VideoState.TO_TRANSCODE || jobInfo?.pendingTranscode > 0) throw new VideoBeingTranscodedError()
+
         const existingTrack = await VideoAudioTrackModel.loadByVideoIdAndLanguage(video.id, language, transaction)
 
         if (existingTrack?.isBeingTranscoded()) throw new AudioTrackBeingTranscodedError()
+
+        await autoBlacklistVideoIfNeeded({
+          video,
+          user,
+          holdIfAutoTagPolicy: false,
+          isRemote: false,
+          isNew: false,
+          isNewFile: true,
+          transaction
+        })
 
         const audioTrack: MVideoAudioTrack = existingTrack ??
           new VideoAudioTrackModel({ language, videoStreamingPlaylistId: video.getHLSPlaylist().id })
@@ -84,7 +101,7 @@ export async function createLocalAudioTrack (options: {
     throw err
   }
 
-  const payload: VideoAudioTrackTranscodingPayload = { videoUUID: video.uuid, audioTrackId: audioTrack.id, label, ...input }
+  const payload: VideoAudioTrackTranscodingPayload = { videoUUID: options.video.uuid, audioTrackId: audioTrack.id, label, ...input }
 
   try {
     await JobQueue.Instance.createJob({
@@ -202,28 +219,83 @@ async function publishAudioTrack (options: {
   await runWithLockedAudioTrack(audioTrackId, async ({ audioTrack, playlist, video }) => {
     abortSignal.throwIfAborted()
 
-    const { localFiles, oldFiles, cleanup } = await splitHLSAudioAndVideoUnderLock({ video, playlist, abortSignal })
+    const previous = { label: audioTrack.label, filename: audioTrack.filename, size: audioTrack.size }
+    const filename = basename(output.videoOutputPath)
+
+    let split: HLSSplit
 
     try {
-      const oldFilename = audioTrack.filename
-      const filename = basename(output.videoOutputPath)
-
       const localFile = await storeHLSOutput({ video, playlist, filename, ...output })
       const { size } = await stat(localFile.videoPath)
 
-      await audioTrack.update({ label, filename, size })
-      await updateM3U8AndShaPlaylistUnderLockOrThrow(video, playlist, { ...localFiles, [filename]: localFile })
+      split = await splitHLSAudioAndVideoUnderLock({
+        video,
+        playlist,
+        abortSignal,
+        saveInTransaction: transaction => audioTrack.update({ label, filename, size }, { transaction })
+      })
+
+      await updateM3U8AndShaPlaylistUnderLockOrThrow(video, playlist, { ...split.localFiles, [filename]: localFile })
+
+      // The track may already belong to another job if this one has been cancelled or timed out in the meantime
+      abortSignal.throwIfAborted()
+
       await audioTrack.update({ state: VideoAudioTrackState.PUBLISHED, inputFileSize: 0 })
+    } catch (err) {
+      if (split) await revertAudioTrackPublication({ audioTrack, playlist, video, previous, filename, split })
+      else await removeOldFiles({ video, playlist, oldFiles: [], oldFilename: filename })
 
-      logger.info('Published audio track %s of video %s.', audioTrack.language, video.uuid)
-
-      scheduleVideoFederation({ video })
-
-      await removeOldFiles({ video, playlist, oldFiles, oldFilename })
+      throw err
     } finally {
-      cleanup()
+      split?.cleanup()
     }
+
+    logger.info('Published audio track %s of video %s.', audioTrack.language, video.uuid)
+
+    scheduleVideoFederation({ video })
+
+    await removeOldFiles({ video, playlist, oldFiles: split.oldFiles, oldFilename: previous.filename })
   })
+}
+
+// The muxed files have already been replaced in database: keep the new ones, but restore the previous audio track
+async function revertAudioTrackPublication (options: {
+  audioTrack: MVideoAudioTrack
+  playlist: MStreamingPlaylistVideo
+  video: MVideo
+  previous: Pick<MVideoAudioTrack, 'label' | 'filename' | 'size'>
+  filename: string
+  split: HLSSplit
+}) {
+  const { audioTrack, playlist, video, previous, filename, split } = options
+
+  try {
+    await audioTrack.update(previous)
+    await updateM3U8AndShaPlaylistUnderLock(video, playlist, split.localFiles)
+
+    scheduleVideoFederation({ video })
+
+    // If this update also failed, viewers still use a master playlist that references the files we want to remove
+    const { playlistFilename } = await VideoStreamingPlaylistModel.loadWithVideo(playlist.id)
+    const masterPlaylist = await VideoPathManager.Instance.makeAvailablePlaylistFile(playlist, playlistFilename, path => {
+      return readFile(path, 'utf8')
+    })
+    const isReferenced = (name: string) => masterPlaylist.includes(getHLSResolutionPlaylistFilename(name))
+
+    await removeOldFiles({
+      video,
+      playlist,
+      oldFiles: split.oldFiles.filter(f => !isReferenced(f.filename)),
+      oldFilename: isReferenced(filename) ? null : filename
+    })
+
+    // Also for the files we keep: without database row, nothing else can remove their torrent
+    for (const oldFile of split.oldFiles) {
+      await oldFile.removeTorrent()
+    }
+  } catch (err) {
+    logger.error('Cannot revert the publication of audio track %s of video %s.', audioTrack.language, video.uuid, { err })
+  }
 }
 
 async function removeOldFiles (options: {

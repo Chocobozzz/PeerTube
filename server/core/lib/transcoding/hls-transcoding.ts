@@ -1,9 +1,16 @@
 import { pick } from '@peertube/peertube-core-utils'
-import { canCopyForHLS, getVideoStreamDuration, HLSFromTSTranscodeOptions, HLSTranscodeOptions } from '@peertube/peertube-ffmpeg'
-import { FileStorage, VideoResolution } from '@peertube/peertube-models'
+import {
+  canCopyForHLS,
+  getVideoStreamDuration,
+  hasAudioStream,
+  HLSFromTSTranscodeOptions,
+  HLSTranscodeOptions
+} from '@peertube/peertube-ffmpeg'
+import { FileStorage, VideoFileStream, VideoResolution } from '@peertube/peertube-models'
 import { buildUUID } from '@peertube/peertube-node-utils'
 import { retryTransactionWrapper, runTransaction } from '@server/helpers/database-utils.js'
 import { deleteFileAndCatch } from '@server/helpers/fs.js'
+import { createLogger } from '@server/helpers/logger.js'
 import { createTorrentForFileFromPath } from '@server/lib/webtorrent.js'
 import { VideoInfohashModel } from '@server/models/video/video-infohash.js'
 import { MStreamingPlaylist, MVideo, MVideoFile } from '@server/types/models/index.js'
@@ -12,10 +19,11 @@ import { Job } from 'bullmq'
 import { ensureDir, move } from 'fs-extra/esm'
 import maxBy from 'lodash-es/maxBy.js'
 import { join } from 'path'
+import { Transaction } from 'sequelize'
 import { CONFIG } from '../../initializers/config.js'
 import { VideoFileModel } from '../../models/video/video-file.js'
 import { VideoStreamingPlaylistModel } from '../../models/video/video-streaming-playlist.js'
-import { LocalHLSFiles, renameVideoFileInPlaylist, updateM3U8AndShaPlaylistUnderLock } from '../hls.js'
+import { LocalHLSFiles, renameVideoFileInPlaylist, updateM3U8AndShaPlaylistUnderLock, withVideoFileProbe } from '../hls.js'
 import { storeHLSFileFromPath } from '../object-storage/videos.js'
 import { generateHLSAudioTrackFilename, generateHLSVideoFilename, getHLSResolutionPlaylistFilename } from '../paths.js'
 import { createAllCaptionPlaylistsIfNeeded } from '../video-captions.js'
@@ -23,6 +31,8 @@ import { buildNewFile } from '../video-file.js'
 import { VideoPathManager } from '../video-path-manager.js'
 import { buildFFmpegVOD } from './shared/index.js'
 import { doesReEncodeKeepsStereo3D } from './transcoding-quick-transcode.js'
+
+const logger = createLogger('transcoding')
 
 // Concat TS segments from a live video to a fragmented mp4 HLS playlist
 export async function generateHlsPlaylistResolutionFromTS (options: {
@@ -110,13 +120,12 @@ export async function onHLSVideoFileTranscoding (options: {
       resolution: newVideoFile.resolution
     })
 
-    const { savedVideoFile, localFiles } = await replaceHLSVideoFileUnderLock({
-      video,
-      playlist,
-      newVideoFile,
-      oldFile,
-      videoOutputPath,
-      m3u8OutputPath
+    const { infoHash, localFiles } = await storeHLSVideoFileUnderLock({ video, playlist, newVideoFile, videoOutputPath, m3u8OutputPath })
+
+    if (oldFile) await oldFile.destroy()
+
+    const savedVideoFile = await retryTransactionWrapper(() => {
+      return runTransaction(t => saveHLSVideoFile({ newVideoFile, infoHash, transaction: t }))
     })
 
     if (playlistGenerated) {
@@ -183,14 +192,22 @@ export async function splitHLSAudioAndVideoUnderLock (options: {
   video: MVideo
   playlist: MStreamingPlaylist
   abortSignal: AbortSignal
+
+  // Runs in the transaction that replaces all the muxed files
+  saveInTransaction: (transaction: Transaction) => Promise<unknown>
 }) {
-  const { video, playlist, abortSignal } = options
+  const { video, playlist, abortSignal, saveInTransaction } = options
 
   const files = await VideoFileModel.listByStreamingPlaylist(playlist.id)
+  await fixStreamsOfSilentFiles({ video, playlist, files })
+
   const muxedFiles = files.filter(f => f.hasAudio() && f.hasVideo())
 
-  const outputs: { paths: HLSOutputPaths, oldFile?: MVideoFile }[] = []
-  const cleanup = () => outputs.forEach(({ paths }) => removeHLSOutput(paths))
+  const outputs: HLSOutputPaths[] = []
+  const cleanup = () => outputs.forEach(paths => removeHLSOutput(paths))
+
+  const newVideoFiles: MVideoFile[] = []
+  const infoHashes = new Map<MVideoFile, string>()
 
   let localFiles: LocalHLSFiles = {}
 
@@ -198,28 +215,49 @@ export async function splitHLSAudioAndVideoUnderLock (options: {
     if (muxedFiles.length !== 0 && !files.some(f => f.hasAudio() && !f.hasVideo())) {
       const inputFile = maxBy(muxedFiles, 'resolution')
 
-      outputs.push({
-        paths: await copyHLSStream({ video, playlist, inputFile, resolution: VideoResolution.H_NOVIDEO, abortSignal })
-      })
+      outputs.push(await copyHLSStream({ video, playlist, inputFile, resolution: VideoResolution.H_NOVIDEO, abortSignal }))
     }
 
-    for (const oldFile of muxedFiles) {
-      outputs.push({
-        paths: await copyHLSStream({ video, playlist, inputFile: oldFile, resolution: oldFile.resolution, abortSignal }),
-        oldFile
-      })
+    for (const inputFile of muxedFiles) {
+      outputs.push(await copyHLSStream({ video, playlist, inputFile, resolution: inputFile.resolution, abortSignal }))
     }
 
-    for (const { paths, oldFile } of outputs) {
+    for (const paths of outputs) {
       const newVideoFile = await buildNewFile({ mode: 'hls', input: { path: paths.videoOutputPath } })
       newVideoFile.videoStreamingPlaylistId = playlist.id
+      newVideoFiles.push(newVideoFile)
 
-      const result = await replaceHLSVideoFileUnderLock({ video, playlist, newVideoFile, oldFile, ...paths })
+      const result = await storeHLSVideoFileUnderLock({ video, playlist, newVideoFile, ...paths })
 
+      infoHashes.set(newVideoFile, result.infoHash)
       localFiles = { ...localFiles, ...result.localFiles }
     }
+
+    abortSignal.throwIfAborted()
+
+    await retryTransactionWrapper(() => {
+      return runTransaction(async transaction => {
+        for (const muxedFile of muxedFiles) {
+          await muxedFile.destroy({ transaction })
+        }
+
+        for (const newVideoFile of newVideoFiles) {
+          await saveHLSVideoFile({ newVideoFile, infoHash: infoHashes.get(newVideoFile), transaction })
+        }
+
+        await saveInTransaction(transaction)
+      })
+    })
   } catch (err) {
     cleanup()
+
+    for (const newVideoFile of newVideoFiles) {
+      try {
+        await video.removeStreamingPlaylistVideoFile(playlist, newVideoFile)
+      } catch (removeErr) {
+        logger.error('Cannot remove file %s of video %s after a failed split.', newVideoFile.filename, video.uuid, { err: removeErr })
+      }
+    }
 
     throw err
   }
@@ -327,13 +365,38 @@ async function copyHLSStream (options: {
   }
 }
 
-async function replaceHLSVideoFileUnderLock (options: {
+// The migration that added `streams` flagged every existing file that has a resolution as audio + video, even without audio stream
+async function fixStreamsOfSilentFiles (options: {
+  video: MVideo
+  playlist: MStreamingPlaylist
+  files: MVideoFile[]
+}) {
+  const { video, playlist, files } = options
+
+  for (const file of files) {
+    if (!file.hasAudio() || !file.hasVideo()) continue
+
+    const fileWithMetadata = await VideoFileModel.loadWithMetadata(file.id)
+
+    await withVideoFileProbe({
+      file: fileWithMetadata.withVideoOrPlaylist(playlist.withVideo(video)),
+      localFiles: {}
+    }, async ({ probe }) => {
+      if (await hasAudioStream(file.filename, probe)) return
+
+      file.streams = VideoFileStream.VIDEO
+      await file.save()
+    })
+  }
+}
+
+// The file is not saved in database yet
+async function storeHLSVideoFileUnderLock (options: {
   video: MVideo
   playlist: MStreamingPlaylist
   newVideoFile: MVideoFile
-  oldFile: MVideoFile | undefined
 } & HLSOutputPaths) {
-  const { video, playlist, newVideoFile, oldFile, videoOutputPath, m3u8OutputPath } = options
+  const { video, playlist, newVideoFile, videoOutputPath, m3u8OutputPath } = options
 
   newVideoFile.storage = playlist.storage
 
@@ -359,19 +422,21 @@ async function replaceHLSVideoFileUnderLock (options: {
   newVideoFile.torrentFilename = torrentFilename
   newVideoFile.torrentStorage = torrentStorage
 
-  if (oldFile) await oldFile.destroy()
+  return { infoHash, localFiles: { [newVideoFile.filename]: localFile } satisfies LocalHLSFiles }
+}
 
-  const savedVideoFile = await retryTransactionWrapper(() => {
-    return runTransaction(async t => {
-      const savedVideoFile = await VideoFileModel.customUpsert(newVideoFile, 'streaming-playlist', t) as MVideoFile
+async function saveHLSVideoFile (options: {
+  newVideoFile: MVideoFile
+  infoHash: string
+  transaction: Transaction
+}) {
+  const { newVideoFile, infoHash, transaction } = options
 
-      await VideoInfohashModel.replaceFileInfohash(savedVideoFile.id, infoHash, t)
+  const savedVideoFile = await VideoFileModel.customUpsert(newVideoFile, 'streaming-playlist', transaction) as MVideoFile
 
-      return savedVideoFile
-    })
-  })
+  await VideoInfohashModel.replaceFileInfohash(savedVideoFile.id, infoHash, transaction)
 
-  return { savedVideoFile, localFiles: { [newVideoFile.filename]: localFile } satisfies LocalHLSFiles }
+  return savedVideoFile
 }
 
 async function generateHlsPlaylistCommon (options: {

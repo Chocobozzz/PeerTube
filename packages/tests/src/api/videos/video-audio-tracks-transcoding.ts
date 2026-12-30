@@ -1,8 +1,8 @@
 /* oxlint-disable @typescript-eslint/no-unused-expressions,@typescript-eslint/require-await */
 
-import { wait } from '@peertube/peertube-core-utils'
+import { getHLS, wait } from '@peertube/peertube-core-utils'
 import { ffprobePromise, hasAudioStream } from '@peertube/peertube-ffmpeg'
-import { HttpStatusCode, VideoAudioTrackState } from '@peertube/peertube-models'
+import { HttpStatusCode, HttpStatusCodeType, VideoAudioTrackState, VideoFileStream } from '@peertube/peertube-models'
 import { cleanupTests, makeActivityPubGetRequest, makeRawRequest, PeerTubeServer, waitJobs } from '@peertube/peertube-server-commands'
 import {
   addAudioTrack,
@@ -324,49 +324,266 @@ describe('Test video audio tracks transcoding', function () {
       expect((await listAudioTracks(servers, videoUUID)).map(a => a.language.id)).to.not.include('pt')
     })
 
-    it('Should still have a valid video if the publication of the first audio track failed', async function () {
+    // Queries that add or update a row that does not pass the check fail
+    async function runWithFailingUpdates (table: string, check: string, fn: () => Promise<void>) {
+      const sqlCommand = new SQLCommand(servers[0])
+
+      try {
+        await sqlCommand.updateQuery(`ALTER TABLE "${table}" ADD CONSTRAINT "test_fail" CHECK (${check}) NOT VALID`)
+        await fn()
+      } finally {
+        await sqlCommand.updateQuery(`ALTER TABLE "${table}" DROP CONSTRAINT IF EXISTS "test_fail"`)
+        await sqlCommand.cleanup()
+      }
+    }
+
+    async function getHLSPlaylist (videoId: string) {
+      const hls = getHLS(await servers[0].videos.get({ id: videoId }))
+
+      return { ...hls, content: await servers[0].streamingPlaylists.get({ url: hls.playlistUrl }) }
+    }
+
+    function listHLSFilenames (videoId: string) {
+      return readdir(servers[0].getDirectoryPath(join('streaming-playlists', 'hls', videoId)))
+    }
+
+    function listTorrentFilenames () {
+      return readdir(servers[0].getDirectoryPath('torrents'))
+    }
+
+    async function checkHLSFilesExist (files: { fileUrl: string, playlistUrl: string }[], expectedStatus: HttpStatusCodeType) {
+      for (const { fileUrl, playlistUrl } of files) {
+        await makeRawRequest({ url: fileUrl, expectedStatus })
+        await makeRawRequest({ url: playlistUrl, expectedStatus })
+      }
+    }
+
+    function checkFrenchTrack (videoId: string) {
+      return completeCheckAudioTracks({
+        servers,
+        videoUUID: videoId,
+        audioTracks: [ { language: 'fr', label: 'French' } ],
+        originalAudio: { name: 'Audio' }
+      })
+    }
+
+    it('Should not change the video if the publication of the first audio track failed', async function () {
+      this.timeout(240000)
+
+      await servers[0].config.enableMinimumTranscoding({ splitAudioAndVideo: false })
+      const uuid = await uploadVideoForTracks(servers)
+
+      const hls = await getHLSPlaylist(uuid)
+      const filenames = await listHLSFilenames(uuid)
+      const torrents = await listTorrentFilenames()
+
+      expect(hls.files).to.have.lengthOf(2)
+      expect(hls.files.every(f => f.hasAudio && f.hasVideo)).to.be.true
+
+      const muxed = VideoFileStream.AUDIO | VideoFileStream.VIDEO
+
+      for (
+        const { table, check } of [
+          { table: 'videoAudioTrack', check: '"filename" IS NULL' },
+
+          // The other files can be replaced
+          { table: 'videoFile', check: `"resolution" != 720 OR "streams" = ${muxed}` },
+          { table: 'videoFile', check: `"resolution" != 240 OR "streams" = ${muxed}` }
+        ]
+      ) {
+        await runWithFailingUpdates(table, check, async () => {
+          await addAudioTrack(servers, { videoId: uuid, language: 'fr', fixture: 'sample.ogg' })
+        })
+
+        const [ audioTrack ] = await listAudioTracks(servers, uuid)
+        expect(audioTrack.state.id).to.equal(VideoAudioTrackState.TRANSCODING_FAILED)
+        expect(audioTrack.fileUrl).to.be.null
+
+        expect(await getHLSPlaylist(uuid)).to.deep.equal(hls)
+        await checkHLSFilesExist(hls.files, HttpStatusCode.OK_200)
+
+        expect(await listHLSFilenames(uuid)).to.have.members(filenames)
+        expect(await listTorrentFilenames()).to.have.members(torrents)
+      }
+
+      await addAudioTrack(servers, { videoId: uuid, language: 'fr', fixture: 'sample.ogg' })
+      await checkFrenchTrack(uuid)
+    })
+
+    it('Should restore the previous audio track if the update of the playlist failed', async function () {
+      this.timeout(240000)
+
+      await servers[0].config.enableMinimumTranscoding({ splitAudioAndVideo: false })
+      const uuid = await uploadVideoForTracks(servers)
+
+      const listTrackFilenames = async () => (await listHLSFilenames(uuid)).filter(f => f.includes('-audio'))
+
+      const addWithFailedPlaylistUpdate = async (label?: string) => {
+        const { segmentsSha256Url } = await getHLSPlaylist(uuid)
+
+        await runWithFailingUpdates('videoStreamingPlaylist', `"segmentsSha256Filename" = '${basename(segmentsSha256Url)}'`, async () => {
+          await addAudioTrack(servers, { videoId: uuid, language: 'fr', label, fixture: 'sample.ogg' })
+        })
+      }
+
+      {
+        const { files: muxedFiles } = await getHLSPlaylist(uuid)
+
+        await addWithFailedPlaylistUpdate()
+
+        const [ audioTrack ] = await listAudioTracks(servers, uuid)
+        expect(audioTrack.state.id).to.equal(VideoAudioTrackState.TRANSCODING_FAILED)
+        expect(audioTrack.fileUrl).to.be.null
+        expect(audioTrack.size).to.equal(0)
+        expect(await listTrackFilenames()).to.have.lengthOf(0)
+
+        const { files, content } = await getHLSPlaylist(uuid)
+        expect(content).to.not.include('LANGUAGE="fr"')
+
+        await checkHLSFilesExist(files, HttpStatusCode.OK_200)
+        for (const { playlistUrl } of files) {
+          expect(content).to.include(basename(playlistUrl))
+        }
+
+        await checkHLSFilesExist(muxedFiles, HttpStatusCode.NOT_FOUND_404)
+
+        const torrents = await listTorrentFilenames()
+        expect(muxedFiles.filter(f => torrents.includes(basename(f.torrentUrl)))).to.have.lengthOf(0)
+
+        const remoteHLS = getHLS(await servers[1].videos.get({ id: uuid }))
+        expect(remoteHLS.files.map(f => f.fileUrl)).to.have.members(files.map(f => f.fileUrl))
+      }
+
+      await addAudioTrack(servers, { videoId: uuid, language: 'fr', fixture: 'sample.ogg' })
+      await checkFrenchTrack(uuid)
+
+      {
+        const [ before ] = await listAudioTracks(servers, uuid)
+        const trackFilenames = await listTrackFilenames()
+
+        await addWithFailedPlaylistUpdate('Replacement')
+
+        const [ after ] = await listAudioTracks(servers, uuid)
+        expect(after).to.deep.equal({
+          ...before,
+
+          state: { id: VideoAudioTrackState.TRANSCODING_FAILED, label: 'Transcoding failed' },
+          updatedAt: after.updatedAt
+        })
+
+        expect(await listTrackFilenames()).to.have.members(trackFilenames)
+        expect((await getHLSPlaylist(uuid)).content).to.include(basename(before.playlistUrl))
+      }
+    })
+
+    it('Should not remove the files that are still referenced by the playlist if it cannot be updated', async function () {
       this.timeout(120000)
 
       await servers[0].config.enableMinimumTranscoding({ splitAudioAndVideo: false })
       const uuid = await uploadVideoForTracks(servers)
 
-      const getMasterPlaylist = async () => {
-        const { streamingPlaylists } = await servers[0].videos.get({ id: uuid })
+      const { files: muxedFiles, playlistUrl, content } = await getHLSPlaylist(uuid)
 
-        return servers[0].streamingPlaylists.get({ url: streamingPlaylists[0].playlistUrl })
-      }
-
-      const { streamingPlaylists: [ { files } ] } = await servers[0].videos.get({ id: uuid })
-      const masterPlaylist = await getMasterPlaylist()
-
-      const sqlCommand = new SQLCommand(servers[0])
-
-      try {
-        await sqlCommand.updateQuery(`ALTER TABLE "videoAudioTrack" ADD CONSTRAINT "test_fail" CHECK ("filename" IS NULL) NOT VALID`)
+      await runWithFailingUpdates('videoStreamingPlaylist', `"playlistFilename" = '${basename(playlistUrl)}'`, async () => {
         await addAudioTrack(servers, { videoId: uuid, language: 'fr', fixture: 'sample.ogg' })
-      } finally {
-        await sqlCommand.updateQuery(`ALTER TABLE "videoAudioTrack" DROP CONSTRAINT "test_fail"`)
-        await sqlCommand.cleanup()
-      }
+      })
 
       const [ audioTrack ] = await listAudioTracks(servers, uuid)
       expect(audioTrack.state.id).to.equal(VideoAudioTrackState.TRANSCODING_FAILED)
+      expect(audioTrack.fileUrl).to.be.null
 
-      expect(await getMasterPlaylist()).to.equal(masterPlaylist)
-
-      for (const { fileUrl, playlistUrl } of files) {
-        await makeRawRequest({ url: fileUrl, expectedStatus: HttpStatusCode.OK_200 })
-        await makeRawRequest({ url: playlistUrl, expectedStatus: HttpStatusCode.OK_200 })
-      }
+      expect((await getHLSPlaylist(uuid)).content).to.equal(content)
+      await checkHLSFilesExist(muxedFiles, HttpStatusCode.OK_200)
+      expect((await listHLSFilenames(uuid)).filter(f => f.includes('-audio'))).to.have.lengthOf(0)
 
       await addAudioTrack(servers, { videoId: uuid, language: 'fr', fixture: 'sample.ogg' })
+      await checkFrenchTrack(uuid)
+    })
 
-      await completeCheckAudioTracks({
-        servers,
-        videoUUID: uuid,
-        audioTracks: [ { language: 'fr', label: 'French' } ],
-        originalAudio: { name: 'Audio' }
-      })
+    it('Should add an audio track to an old video whose files are wrongly flagged as having audio', async function () {
+      this.timeout(240000)
+
+      await servers[0].config.enableMinimumTranscoding({ splitAudioAndVideo: false })
+
+      for (const hasMetadata of [ true, false ]) {
+        const uuid = await uploadVideoForTracks(servers, { fixture: 'video_short_no_audio.mp4' })
+        const sqlCommand = new SQLCommand(servers[0])
+
+        try {
+          // Same value as the migration that added the column
+          await sqlCommand.updateQuery(
+            `UPDATE "videoFile" SET "streams" = 3 ${hasMetadata ? '' : ', "metadata" = NULL'} ` +
+              `WHERE "videoStreamingPlaylistId" = :playlistId`,
+            { playlistId: (await getHLSPlaylist(uuid)).id }
+          )
+        } finally {
+          await sqlCommand.cleanup()
+        }
+
+        expect((await getHLSPlaylist(uuid)).files.every(f => f.hasAudio && f.hasVideo)).to.be.true
+
+        await addAudioTrack(servers, { videoId: uuid, language: 'fr', fixture: 'sample.ogg' })
+
+        await completeCheckAudioTracks({
+          servers,
+          videoUUID: uuid,
+          audioTracks: [ { language: 'fr', label: 'French' } ],
+          originalAudio: null
+        })
+
+        expect((await getHLSPlaylist(uuid)).files.some(f => f.hasAudio)).to.be.false
+      }
+    })
+
+    it('Should refuse an audio track if a transcoding of the video starts after the first checks', async function () {
+      this.timeout(120000)
+
+      await servers[0].config.enableMinimumTranscoding({ splitAudioAndVideo: false })
+
+      const { uuid } = await servers[0].videos.upload({ token: userToken, attributes: { name: 'video', language: undefined } })
+      await waitJobs(servers)
+
+      const sqlCommand = new SQLCommand(servers[0])
+      const requests: Promise<unknown>[] = []
+
+      await servers[0].config.enableAutoBlacklist()
+      await servers[0].jobs.pauseJobQueue()
+
+      try {
+        await sqlCommand.runWithLockedTable('videoAudioTrack', async () => {
+          // Blocked when it looks for an existing audio track: it already checked that the video is not being transcoded
+          // `Promise.resolve` sends the request now
+          requests.push(Promise.resolve(servers[0].audioTracks.add({
+            videoId: uuid,
+            language: 'fr',
+            fixture: 'sample.ogg',
+            token: userToken,
+            expectedStatus: HttpStatusCode.CONFLICT_409
+          })))
+          await sqlCommand.waitForQueriesBlockedByTableLock('videoAudioTrack', 1)
+
+          // Blocked when it looks for pending audio tracks
+          requests.push(Promise.resolve(servers[0].videos.runTranscoding({ videoId: uuid, transcodingType: 'hls' })))
+          await sqlCommand.waitForQueriesBlockedByTableLock('videoAudioTrack', 2)
+        })
+
+        await Promise.all(requests)
+      } finally {
+        await servers[0].jobs.resumeJobQueue()
+        await servers[0].config.disableAutoBlacklist()
+        await sqlCommand.cleanup()
+      }
+
+      await waitJobs(servers)
+
+      expect(await listAudioTracks(servers, uuid)).to.have.lengthOf(0)
+      await checkPersistentTmpIsEmpty(servers[0])
+
+      const { data: blockedVideos } = await servers[0].blacklist.list()
+      expect(blockedVideos.map(b => b.video.uuid)).to.not.include(uuid)
+
+      await addAudioTrack(servers, { videoId: uuid, language: 'fr', fixture: 'sample.ogg' })
+      await checkFrenchTrack(uuid)
     })
 
     it('Should keep the audio in the video files if the only audio track failed', async function () {

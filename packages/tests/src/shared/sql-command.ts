@@ -1,4 +1,4 @@
-import { forceNumber } from '@peertube/peertube-core-utils'
+import { forceNumber, wait } from '@peertube/peertube-core-utils'
 import { FileStorageType, RunnerJobPayload, VideoImportStateType, VideoState } from '@peertube/peertube-models'
 import { PeerTubeServer } from '@peertube/peertube-server-commands'
 import { QueryTypes, Sequelize } from 'sequelize'
@@ -328,6 +328,33 @@ export class SQLCommand {
     const options = { type: QueryTypes.UPDATE as QueryTypes.UPDATE, replacements }
 
     return seq.query(query, options)
+  }
+
+  // The queries of the server that use this table wait until the end of `fn`
+  runWithLockedTable (table: string, fn: () => Promise<void>) {
+    const seq = this.getSequelize()
+
+    return seq.transaction(async transaction => {
+      await seq.query(`LOCK TABLE "${table}" IN ACCESS EXCLUSIVE MODE`, { transaction })
+
+      await fn()
+    })
+  }
+
+  async waitForQueriesBlockedByTableLock (table: string, expected: number) {
+    const query = `SELECT COUNT(*) AS "total" FROM "pg_locks" ` +
+      `INNER JOIN "pg_class" ON "pg_class"."oid" = "pg_locks"."relation" ` +
+      `INNER JOIN "pg_database" ON "pg_database"."oid" = "pg_locks"."database" AND "pg_database"."datname" = CURRENT_DATABASE() ` +
+      `WHERE "pg_class"."relname" = :table AND "pg_locks"."granted" IS FALSE`
+
+    for (let i = 0; i < 300; i++) {
+      const [ { total } ] = await this.selectQuery<{ total: string }>(query, { table })
+      if (parseInt(total, 10) >= expected) return
+
+      await wait(100)
+    }
+
+    throw new Error(`Less than ${expected} queries are blocked by the lock of table ${table}`)
   }
 
   // ---------------------------------------------------------------------------

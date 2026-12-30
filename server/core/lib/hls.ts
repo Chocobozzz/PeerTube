@@ -435,7 +435,7 @@ async function hashSegments (videoPath: string, resolutionPlaylistPath: string) 
 }
 
 // The ffprobe output of a video file is saved in database: use it instead of downloading the file from object storage
-async function withVideoFileProbe (
+export async function withVideoFileProbe (
   options: {
     file: MVideoFileStreamingPlaylistVideo
     localFiles: LocalHLSFiles

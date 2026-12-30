@@ -1,6 +1,7 @@
 import {
   HttpStatusCode,
   ResultList,
+  ServerErrorCode,
   UserRight,
   VideoAudioTrack,
   VideoAudioTrackCreate,
@@ -13,7 +14,12 @@ import { MIMETYPES } from '@server/initializers/constants.js'
 import { scheduleVideoFederation } from '@server/lib/activitypub/videos/index.js'
 import { auditLog, buildVideoAudioTrackAuditEntity, getAuditActorFromRes } from '@server/lib/audit-log/index.js'
 import { Hooks } from '@server/lib/plugins/hooks.js'
-import { AudioTrackBeingTranscodedError, createLocalAudioTrack, deleteLocalAudioTrack } from '@server/lib/video-audio-tracks.js'
+import {
+  AudioTrackBeingTranscodedError,
+  createLocalAudioTrack,
+  deleteLocalAudioTrack,
+  VideoBeingTranscodedError
+} from '@server/lib/video-audio-tracks.js'
 import { checkCanManageVideo } from '@server/middlewares/validators/shared/videos.js'
 import { VideoAudioTrackModel } from '@server/models/video/video-audio-track.js'
 import { VideoChannelActivityModel } from '@server/models/video/video-channel-activity.js'
@@ -103,6 +109,14 @@ function addVideoAudioTrack (req: express.Request, res: express.Response) {
         file: req.files['audiofile'][0]
       })
     } catch (err) {
+      if (err instanceof VideoBeingTranscodedError) {
+        return res.fail({
+          status: HttpStatusCode.CONFLICT_409,
+          type: ServerErrorCode.VIDEO_ALREADY_BEING_TRANSCODED,
+          message: req.t('This video is already being transcoded')
+        })
+      }
+
       if (!(err instanceof AudioTrackBeingTranscodedError)) throw err
 
       return res.fail({
