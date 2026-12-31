@@ -232,19 +232,29 @@ export class ConfigCommand extends AbstractCommand {
 
   enableLive (options: {
     allowReplay?: boolean
+    transcodeReplay?: boolean
     resolutions?: 'min' | 'max' | number[] // default 'min'
     transcoding?: boolean
     maxDuration?: number
     alwaysTranscodeOriginalResolution?: boolean
     dvrMaxWindow?: number
   } = {}) {
-    const { allowReplay, transcoding, maxDuration, resolutions = 'min', alwaysTranscodeOriginalResolution, dvrMaxWindow } = options
+    const {
+      allowReplay,
+      transcodeReplay,
+      transcoding,
+      maxDuration,
+      resolutions = 'min',
+      alwaysTranscodeOriginalResolution,
+      dvrMaxWindow
+    } = options
 
     return this.updateExistingConfig({
       newConfig: {
         live: {
           enabled: true,
           allowReplay,
+          transcodeReplay,
           maxDuration,
           transcoding: {
             enabled: transcoding,

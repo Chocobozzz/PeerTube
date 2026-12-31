@@ -193,6 +193,7 @@ export interface CustomConfig {
     enabled: boolean
 
     allowReplay: boolean
+    transcodeReplay: boolean
 
     latencySetting: {
       enabled: boolean

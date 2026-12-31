@@ -11,6 +11,7 @@ import {
   VideoPrivacy,
   VideoPrivacyType,
   VideoRecommendationScope,
+  VideoResolution,
   VideoState,
   VideoStateType
 } from '@peertube/peertube-models'
@@ -31,9 +32,11 @@ import {
   waitUntilLiveWaitingOnAllServers
 } from '@peertube/peertube-server-commands'
 import { checkLiveCleanup } from '@tests/shared/live.js'
+import { checkResolutionsInMasterPlaylist, checkSegmentHash } from '@tests/shared/streaming-playlists.js'
 import { checkThumbnails as _checkVideoThumbnails } from '@tests/shared/videos.js'
 import { expect } from 'chai'
 import { FfmpegCommand } from 'fluent-ffmpeg'
+import { dirname } from 'path'
 
 describe('Save replay setting', function () {
   let servers: PeerTubeServer[] = []
@@ -732,6 +735,113 @@ describe('Save replay setting', function () {
         await checkVideoThumbnails(liveVideoUUID, [ 'default-live-thumbnail-280x157.jpg', 'default-live-thumbnail-850x480.jpg' ])
         await checkVideoThumbnails(lastReplayUUID, [ 'custom-thumbnail-280x157.jpg', 'custom-thumbnail-850x480.jpg' ])
       })
+    })
+  })
+
+  describe('With replay transcoding', function () {
+    async function runLiveAndGetReplay (options: { permanent: boolean }) {
+      liveVideoUUID = undefined
+
+      const { ffmpegCommand } = await publishLive({
+        permanent: options.permanent,
+        replay: true,
+        replaySettings: { privacy: VideoPrivacy.PUBLIC }
+      })
+      await stopFfmpeg(ffmpegCommand)
+
+      if (options.permanent) await waitUntilLiveWaitingOnAllServers(servers, liveVideoUUID)
+      else await waitUntilLiveReplacedByReplayOnAllServers(servers, liveVideoUUID)
+
+      await waitJobs(servers)
+
+      const replayUUID = options.permanent
+        ? (await findExternalSavedVideo(servers[0], liveVideoUUID)).uuid
+        : liveVideoUUID
+
+      await checkVideoState(replayUUID, VideoState.PUBLISHED)
+
+      return replayUUID
+    }
+
+    async function checkReplay (videoUUID: string, options: { resolutions: number[], splittedAudio: boolean }) {
+      const { resolutions, splittedAudio } = options
+
+      for (const server of servers) {
+        const video = await server.videos.get({ id: videoUUID })
+        expect(video.files).to.have.lengthOf(0)
+        expect(video.streamingPlaylists).to.have.lengthOf(1)
+
+        const hlsPlaylist = video.streamingPlaylists[0]
+        expect(hlsPlaylist.files.map(f => f.resolution.id)).to.have.members(resolutions)
+
+        for (const { resolution, hasAudio, hasVideo } of hlsPlaylist.files) {
+          expect(hasVideo).to.equal(resolution.id !== VideoResolution.H_NOVIDEO)
+          expect(hasAudio).to.equal(resolution.id === VideoResolution.H_NOVIDEO || !splittedAudio)
+        }
+
+        await checkResolutionsInMasterPlaylist({
+          server,
+          playlistUrl: hlsPlaylist.playlistUrl,
+          resolutions,
+          splittedAudio,
+          transcoded: splittedAudio
+        })
+
+        const baseUrl = dirname(hlsPlaylist.playlistUrl)
+
+        for (const resolution of resolutions) {
+          await checkSegmentHash({ server, baseUrlPlaylist: baseUrl, baseUrlSegment: baseUrl, resolution, hlsPlaylist })
+        }
+      }
+    }
+
+    it('Should not transcode the replay if the setting is disabled', async function () {
+      this.timeout(240000)
+
+      await servers[0].config.enableTranscoding({ hls: true, webVideo: false, resolutions: [ 240, 480 ] })
+      await servers[0].config.enableLive({ allowReplay: true, transcodeReplay: false, transcoding: false })
+
+      const uuid = await runLiveAndGetReplay({ permanent: false })
+      await checkReplay(uuid, { resolutions: [ 720 ], splittedAudio: false })
+    })
+
+    it('Should add lower resolutions to the replay of a live that is not transcoded', async function () {
+      this.timeout(240000)
+
+      // Files of the replay contain the audio stream: new files must be consistent with them, even if audio should be splitted
+      await servers[0].config.enableTranscoding({
+        hls: true,
+        webVideo: false,
+        splitAudioAndVideo: true,
+        resolutions: [ 240, 480, 1080 ]
+      })
+      await servers[0].config.enableLive({ allowReplay: true, transcodeReplay: true, transcoding: false })
+
+      const uuid = await runLiveAndGetReplay({ permanent: false })
+      await checkReplay(uuid, { resolutions: [ 240, 480, 720 ], splittedAudio: false })
+    })
+
+    it('Should only add missing resolutions to the replay of a transcoded permanent live', async function () {
+      this.timeout(240000)
+
+      await servers[0].config.enableTranscoding({
+        hls: true,
+        webVideo: false,
+        splitAudioAndVideo: false,
+        resolutions: [ 240, 360 ]
+      })
+      await servers[0].config.enableLive({ allowReplay: true, transcodeReplay: true, transcoding: true, resolutions: [ 144, 240 ] })
+
+      const uuid = await runLiveAndGetReplay({ permanent: true })
+      await checkReplay(uuid, { resolutions: [ VideoResolution.H_NOVIDEO, 144, 240, 360, 720 ], splittedAudio: true })
+
+      const jobs = await servers[0].jobs.list({ jobType: 'video-transcoding', sort: '-createdAt' })
+      const replayJobs = jobs.data.filter(j => j.data.videoUUID === uuid)
+      expect(replayJobs.map(j => j.data.resolution)).to.deep.equal([ 360 ])
+
+      // The replay did not wait for the new resolution to be published
+      const { publishedAt } = await servers[0].videos.get({ id: uuid })
+      expect(new Date(publishedAt)).to.be.below(new Date(replayJobs[0].finishedOn))
     })
   })
 

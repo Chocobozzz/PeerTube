@@ -884,6 +884,11 @@ live:
   # /!\ transcoding.enabled (and not live.transcoding.enabled) has to be true to create a replay
   allow_replay: true
 
+  # After the live has ended, transcode its replay in the resolutions enabled in transcoding.resolutions
+  # that are lower than the live resolution and that the replay does not have yet
+  # The replay is published without waiting for these resolutions
+  transcode_replay: false
+
   # Allows viewers to rewind live streams
   dvr:
     max_window: '1 hour' # Set 0 to disable DVR

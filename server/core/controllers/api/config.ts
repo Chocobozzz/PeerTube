@@ -466,6 +466,7 @@ function customConfig (): CustomConfig {
     live: {
       enabled: CONFIG.LIVE.ENABLED,
       allowReplay: CONFIG.LIVE.ALLOW_REPLAY,
+      transcodeReplay: CONFIG.LIVE.TRANSCODE_REPLAY,
       latencySetting: {
         enabled: CONFIG.LIVE.LATENCY_SETTING.ENABLED
       },

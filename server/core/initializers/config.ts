@@ -713,6 +713,7 @@ export const CONFIG = buildConfig({
     MAX_USER_LIVES: dynamicKey<number>('live.max_user_lives'),
 
     ALLOW_REPLAY: dynamicKey<boolean>('live.allow_replay'),
+    TRANSCODE_REPLAY: dynamicKey<boolean>('live.transcode_replay'),
 
     DVR: {
       MAX_WINDOW: dynamicComputed([ 'live.dvr.max_window' ], () => { // In seconds

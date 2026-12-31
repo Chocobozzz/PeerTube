@@ -795,6 +795,9 @@ live:
   allow_replay:
     __name: PEERTUBE_LIVE_ALLOW_REPLAY
     __format: json
+  transcode_replay:
+    __name: PEERTUBE_LIVE_TRANSCODE_REPLAY
+    __format: json
   latency_setting:
     enabled:
       __name: PEERTUBE_LIVE_LATENCY_SETTING_ENABLED

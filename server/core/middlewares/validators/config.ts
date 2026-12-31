@@ -127,6 +127,7 @@ export const customConfigUpdateValidator = [
   body('blocklist.publicLog.enabled').isBoolean(),
   body('live.enabled').isBoolean(),
   body('live.allowReplay').isBoolean(),
+  body('live.transcodeReplay').isBoolean(),
   body('defaults.live.saveReplay').isBoolean(),
   body('live.maxDuration').isInt(),
   body('live.maxInstanceLives').custom(isIntOrNull),
