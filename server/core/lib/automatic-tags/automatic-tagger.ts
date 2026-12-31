@@ -22,6 +22,11 @@ const logger = createLogger('automatic-tags')
 
 const linkifyIt = new LinkifyIt({ fuzzyLink: true })
 
+// Remote HTML notes (Mastodon, Misskey...) mention actors with a link to their profile
+// <a href="https://example.com/@bob">@<span>bob</span></a>
+const htmlAnchorRegex = /<a\b[^>]*>([\s\S]*?)<\/a>/gi
+const htmlTagRegex = /<[^>]*>/g
+
 export class AutomaticTagger {
   private static readonly SPECIAL_TAGS = {
     EXTERNAL_LINK: 'external-link'
@@ -83,7 +88,7 @@ export class AutomaticTagger {
     } catch (err) {
       logger.error('Cannot build comment automatic tags', { text, err })
 
-      return {}
+      throw err
     }
   }
 
@@ -128,7 +133,7 @@ export class AutomaticTagger {
     } catch (err) {
       logger.error('Cannot build video automatic tags', { video, err })
 
-      return {}
+      throw err
     }
   }
 
@@ -199,12 +204,27 @@ export class AutomaticTagger {
   private hasExternalLinks (text: string) {
     if (!text) return false
 
-    const matches = linkifyIt.match(text)
+    const matches = linkifyIt.match(this.removeMentionLinks(text))
     if (!matches) return false
 
     logger.debug('Found external links in text', { matches, text })
 
-    return matches.some(({ url }) => new URL(url).host !== WEBSERVER.HOST)
+    return matches.some(({ url }) => {
+      try {
+        return new URL(url).host !== WEBSERVER.HOST
+      } catch {
+        // linkify-it matches links that the URL parser refuses (invalid IP address, forbidden character...)
+        return true
+      }
+    })
+  }
+
+  private removeMentionLinks (text: string) {
+    return text.replace(htmlAnchorRegex, (anchor, content: string) => {
+      return content.replace(htmlTagRegex, '').trim().startsWith('@')
+        ? ''
+        : anchor
+    })
   }
 
   // ---------------------------------------------------------------------------

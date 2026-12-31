@@ -1,46 +1,40 @@
 import express from 'express'
 import { param } from 'express-validator'
-import { safeUploadXCleanup, userImportsUploadx } from '@server/lib/uploadx.js'
+import { userImportsUploadx, validateCompletedUploadX } from '@server/lib/uploadx.js'
 import { Metadata as UploadXMetadata } from '@uploadx/core'
-import { checkUploadSessionCanStart } from '../resumable-upload.js'
 import { areValidationErrors, checkUserIdExist } from '../shared/index.js'
 import { CONFIG } from '@server/initializers/config.js'
 import { HttpStatusCode, ServerErrorCode, UserImportState, UserRight } from '@peertube/peertube-models'
-import { createLogger } from '@server/helpers/logger.js'
-import { Redis } from '@server/lib/redis/index.js'
 import { isUserQuotaValid } from '@server/lib/user.js'
 import { UserImportModel } from '@server/models/user/user-import.js'
-
-const logger = createLogger()
 
 export const userImportRequestResumableValidator = [
   param('userId')
     .isInt().not().isEmpty().withMessage('Should have a valid userId'),
 
   async (req: express.Request, res: express.Response, next: express.NextFunction) => {
-    if (!await checkUploadSessionCanStart(req, res)) return
+    const file = await validateCompletedUploadX({
+      req,
+      res,
+      uploadxInstance: userImportsUploadx,
+      buildFile: () => userImportsUploadx.buildFile(req.body as express.CustomUploadXFile<UploadXMetadata>),
+      validate: async () => {
+        if (!await checkUserIdRight(req.params.userId, res)) return false
 
-    const file = await userImportsUploadx.buildFile(req.body as express.CustomUploadXFile<UploadXMetadata>)
-    const cleanup = () => {
-      safeUploadXCleanup(file, userImportsUploadx)
+        if (CONFIG.IMPORT.USERS.ENABLED !== true) {
+          res.fail({
+            message: 'User import is not enabled by the administrator',
+            status: HttpStatusCode.BAD_REQUEST_400
+          })
 
-      Redis.Instance.deleteUploadSession(req.query.upload_id)
-        .catch(err => logger.error('Cannot delete upload session', { err }))
-    }
+          return false
+        }
 
-    if (!await checkUserIdRight(req.params.userId, res)) return cleanup()
-
-    if (CONFIG.IMPORT.USERS.ENABLED !== true) {
-      res.fail({
-        message: 'User import is not enabled by the administrator',
-        status: HttpStatusCode.BAD_REQUEST_400
-      })
-
-      return cleanup()
-    }
-
-    // Another upload of this user may have completed since this one was initialized
-    if (!await checkNoImportIsProcessing(res.locals.user.id, res)) return cleanup()
+        // Another upload of this user may have completed since this one was initialized
+        return checkNoImportIsProcessing(res.locals.user.id, res)
+      }
+    })
+    if (!file) return
 
     res.locals.importUserFileResumable = { ...file, originalname: file.filename }
 

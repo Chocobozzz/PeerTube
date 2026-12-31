@@ -129,7 +129,7 @@ describe('Test runner video studio transcoding', function () {
     const { job } = await servers[0].runnerJobs.accept<RunnerJobStudioTranscodingPayload>({ runnerToken, jobUUID })
     const jobToken = job.jobToken
 
-    expect(job.type === 'video-studio-transcoding')
+    expect(job.type).to.equal('video-studio-transcoding')
     expect(job.payload.input.videoFileUrl).to.exist
 
     // Check video input file

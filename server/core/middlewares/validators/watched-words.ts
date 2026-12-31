@@ -76,8 +76,11 @@ export function addWatchedWordsListValidatorFactory (accountGetter: (res: expres
     async (req: express.Request, res: express.Response, next: express.NextFunction) => {
       if (areValidationErrors(req, res)) return
 
+      const accountId = (await accountGetter(res)).id
+
       const listName = req.body.listName
-      if (!await checkListNameIsUnique({ accountId: (await accountGetter(res)).id, listName, req, res })) return
+      if (!await checkListNameIsUnique({ accountId, listName, req, res })) return
+      if (!await checkCanAddWatchedWordsList({ accountId, req, res })) return
 
       return next()
     }
@@ -98,6 +101,27 @@ export function updateWatchedWordsListValidatorFactory (accountGetter: (res: exp
       return next()
     }
   ]
+}
+
+export async function checkCanAddWatchedWordsList (options: {
+  accountId: number
+  req: express.Request
+  res: express.Response
+}) {
+  const { accountId, req, res } = options
+
+  const max = CONSTRAINTS_FIELDS.WATCHED_WORDS.LISTS.max
+
+  if (await WatchedWordsListModel.countListsAndSubscriptionsOf(accountId) >= max) {
+    res.fail({
+      status: HttpStatusCode.BAD_REQUEST_400,
+      message: req.t('You cannot have more than {max} watched words lists and subscriptions', { max })
+    })
+
+    return false
+  }
+
+  return true
 }
 
 // ---------------------------------------------------------------------------

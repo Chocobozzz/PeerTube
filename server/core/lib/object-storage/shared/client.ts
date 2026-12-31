@@ -5,6 +5,7 @@ import { CONFIG } from '@server/initializers/config.js'
 import { OBJECT_STORAGE_MAX_SOCKETS } from '@server/initializers/constants.js'
 import type { NodeHttpHandler } from '@smithy/node-http-handler'
 import { objectStorageLogger as logger } from './logger.js'
+import { ObjectStorageRetryStrategy } from './retry-strategy.js'
 
 let s3ClientPromise: Promise<S3Client>
 export function getClient () {
@@ -47,6 +48,7 @@ export function buildS3ClientConfig (options: {
       : undefined,
     requestHandler: buildRequestHandler(options.NodeHttpHandlerClass),
     maxAttempts: OBJECT_STORAGE.MAX_REQUEST_ATTEMPTS,
+    retryStrategy: new ObjectStorageRetryStrategy(OBJECT_STORAGE.MAX_REQUEST_ATTEMPTS),
     forcePathStyle: OBJECT_STORAGE.FORCE_PATH_STYLE,
 
     // Default behaviour has incompatibilities with some S3 providers: https://github.com/aws/aws-sdk-js-v3/issues/6810

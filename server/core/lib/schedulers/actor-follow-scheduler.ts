@@ -37,17 +37,12 @@ export class ActorFollowScheduler extends AbstractScheduler {
   private async processPendingScores () {
     const { goodInboxes, badInboxes, goodServerIds, badServerIds } = await ActorFollowHealthCache.Instance.popPendingHealth()
 
-    for (const goodInbox of goodInboxes) {
-      if (badInboxes.has(goodInbox)) continue
+    // Ignore inboxes that are both good and bad
+    const onlyGoodInboxes = Array.from(goodInboxes).filter(i => !badInboxes.has(i))
+    const onlyBadInboxes = Array.from(badInboxes).filter(i => !goodInboxes.has(i))
 
-      await ActorFollowModel.updateScore(goodInbox, ACTOR_FOLLOW_SCORE.BONUS)
-    }
-
-    for (const badInbox of badInboxes) {
-      if (goodInboxes.has(badInbox)) continue
-
-      await ActorFollowModel.updateScore(badInbox, ACTOR_FOLLOW_SCORE.PENALTY)
-    }
+    await ActorFollowModel.updateScoreByFollowerInboxes(onlyGoodInboxes, ACTOR_FOLLOW_SCORE.BONUS)
+    await ActorFollowModel.updateScoreByFollowerInboxes(onlyBadInboxes, ACTOR_FOLLOW_SCORE.PENALTY)
 
     await ActorFollowModel.updateScoreByFollowingServers(Array.from(badServerIds), ACTOR_FOLLOW_SCORE.PENALTY)
     await ActorFollowModel.updateScoreByFollowingServers(Array.from(goodServerIds), ACTOR_FOLLOW_SCORE.BONUS)

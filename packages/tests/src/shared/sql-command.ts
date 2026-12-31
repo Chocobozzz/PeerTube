@@ -33,6 +33,15 @@ export class SQLCommand {
     return rows[0]?.value
   }
 
+  getVideoSources (uuid: string) {
+    return this.selectQuery<{ id: number, keptOriginalFilename: string | null, storage: FileStorageType | null }>(
+      `SELECT "videoSource".id, "videoSource"."keptOriginalFilename", "videoSource".storage ` +
+        `FROM "videoSource" INNER JOIN video ON video.id = "videoSource"."videoId" ` +
+        `WHERE video.uuid = :uuid ORDER BY "videoSource".id ASC`,
+      { uuid }
+    )
+  }
+
   async getInternalFileUrl (fileId: number) {
     return this.selectQuery<{ fileUrl: string }>(`SELECT "fileUrl" FROM "videoFile" WHERE id = :fileId`, { fileId })
       .then(rows => rows[0].fileUrl)
@@ -102,7 +111,21 @@ export class SQLCommand {
     )
   }
 
-  setActorField (to: string, field: string, value: string) {
+  createActorFollow (options: {
+    followerActorUrl: string
+    targetActorUrl: string
+  }) {
+    const { followerActorUrl, targetActorUrl } = options
+
+    return this.updateQuery(
+      `INSERT INTO "actorFollow" ("state", "score", "actorId", "targetActorId", "createdAt", "updatedAt") VALUES (` +
+        `'accepted', 5000, (SELECT "id" FROM "actor" WHERE "url" = :followerActorUrl), ` +
+        `(SELECT "id" FROM "actor" WHERE "url" = :targetActorUrl), NOW(), NOW())`,
+      { followerActorUrl, targetActorUrl }
+    )
+  }
+
+  setActorField (to: string, field: string, value: string | null) {
     return this.updateQuery(`UPDATE actor SET ${this.escapeColumnName(field)} = :value WHERE url = :to`, { value, to })
   }
 

@@ -351,8 +351,8 @@ describe('Test the write endpoints of a secondary server process', function () {
       expect(res.body.detail).to.equal('Cannot create a redundancy on a local video')
     })
 
-    it('Should receive playback metrics on the secondary', async function () {
-      // Observed by the OpenTelemetry exporter of the secondary
+    it('Should accept playback metrics on the secondary', async function () {
+      // The secondary serves the endpoint instead of answering 421: metrics are exported by the process that receives them
       await secondary.metrics.addPlaybackMetric({
         metrics: {
           playerMode: 'web-video',
@@ -415,6 +415,11 @@ describe('Test the write endpoints of a secondary server process', function () {
       await waitJobs([ primary ])
 
       await secondary.watchedWordsLists.updateList({ listId: watchedWordsList.id, words: [ 'banana' ] })
+
+      // The rebuild job created by the update also clears the cache of the process running it:
+      // check the invalidation published by the secondary reached the primary
+      await primary.servers.waitUntilLog('Clearing the watched words regex cache of account', 1, false)
+
       await waitJobs([ primary ])
 
       await primary.comments.createThread({ videoId: videoUUID, text: 'a banana' })
@@ -668,17 +673,6 @@ describe('Test the write endpoints of a secondary server process', function () {
 
       const { total } = await secondary.live.listSessions({ videoId: uuid })
       expect(total).to.equal(0)
-    })
-  })
-
-  describe('Endpoints owned by the primary', function () {
-    it('Should not serve the endpoints writing process state', async function () {
-      await makeGetRequest({
-        url: secondary.url,
-        path: '/api/v1/server/logs',
-        token: primary.accessToken,
-        expectedStatus: HttpStatusCode.MISDIRECTED_REQUEST_421
-      })
     })
   })
 

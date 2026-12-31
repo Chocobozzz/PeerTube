@@ -1,6 +1,6 @@
 /* oxlint-disable @typescript-eslint/no-unused-expressions,@typescript-eslint/require-await */
 
-import { arrayify } from '@peertube/peertube-core-utils'
+import { arrayify, wait } from '@peertube/peertube-core-utils'
 import {
   ActivityPubActor,
   HttpStatusCode,
@@ -143,7 +143,7 @@ describe('Test ActivityPub', function () {
   }
 
   before(async function () {
-    this.timeout(30000)
+    this.timeout(120000)
 
     servers = await createMultipleServers(2)
 
@@ -343,6 +343,104 @@ describe('Test ActivityPub', function () {
     expect(remoteVideo.likes).to.equal(2)
   })
 
+  describe('Rates collections and counters', function () {
+    const likesPath = () => '/videos/watch/' + video.uuid + '/likes'
+    const dislikesPath = () => '/videos/watch/' + video.uuid + '/dislikes'
+
+    async function getTotalItems (path: string) {
+      // Do not get a cached response
+      await wait(1500)
+
+      const { body } = await makeActivityPubGetRequest(servers[0].url, path)
+      return body.totalItems
+    }
+
+    let localUserId: number
+    let remoteUserId: number
+
+    before(async function () {
+      const localUser = await servers[0].users.generate('local_rater')
+      localUserId = localUser.userId
+      await servers[0].videos.rate({ id: video.uuid, rating: 'like', token: localUser.token })
+
+      const remoteUser = await servers[1].users.generate('remote_rater')
+      remoteUserId = remoteUser.userId
+      await servers[1].videos.rate({ id: video.uuid, rating: 'dislike', token: remoteUser.token })
+
+      await waitJobs(servers)
+    })
+
+    it('Should only return the total and the first page URL in the root collection', async function () {
+      {
+        const { body } = await makeActivityPubGetRequest(servers[0].url, likesPath())
+
+        expect(body.type).to.equal('OrderedCollection')
+        expect(body.totalItems).to.equal(3)
+        expect(body.first).to.equal(servers[0].url + likesPath() + '?page=1')
+        expect(body.orderedItems).to.not.exist
+      }
+
+      {
+        const { body } = await makeActivityPubGetRequest(servers[0].url, dislikesPath())
+
+        expect(body.totalItems).to.equal(1)
+        expect(body.first).to.equal(servers[0].url + dislikesPath() + '?page=1')
+      }
+    })
+
+    it('Should paginate the likes in their creation order', async function () {
+      // 2 items per page in test
+      {
+        const { body } = await makeActivityPubGetRequest(servers[0].url, likesPath() + '?page=1')
+
+        expect(body.type).to.equal('OrderedCollectionPage')
+        expect(body.totalItems).to.equal(3)
+        expect(body.prev).to.not.exist
+        expect(body.next).to.equal(servers[0].url + likesPath() + '?page=2')
+
+        expect(body.orderedItems).to.have.lengthOf(2)
+        expect(body.orderedItems[0]).to.equal(servers[0].url + '/accounts/root/likes/' + video.id)
+        expect(body.orderedItems[1]).to.match(new RegExp(`^${servers[1].url}/accounts/root/likes/\\d+$`))
+      }
+
+      {
+        const { body } = await makeActivityPubGetRequest(servers[0].url, likesPath() + '?page=2')
+
+        expect(body.totalItems).to.equal(3)
+        expect(body.prev).to.equal(servers[0].url + likesPath() + '?page=1')
+        expect(body.next).to.not.exist
+        expect(body.orderedItems).to.deep.equal([ servers[0].url + '/accounts/local_rater/likes/' + video.id ])
+      }
+    })
+
+    it('Should update the counters when deleting a local account that liked the video', async function () {
+      await servers[0].users.remove({ userId: localUserId })
+      await waitJobs(servers)
+
+      const { likes, dislikes } = await servers[0].videos.get({ id: video.uuid })
+      expect(likes).to.equal(2)
+      expect(dislikes).to.equal(1)
+
+      expect(await getTotalItems(likesPath())).to.equal(2)
+    })
+
+    it('Should update the counters when deleting a remote account that disliked the video', async function () {
+      await servers[1].users.remove({ userId: remoteUserId })
+      await waitJobs(servers)
+
+      const { likes, dislikes } = await servers[0].videos.get({ id: video.uuid })
+      expect(likes).to.equal(2)
+      expect(dislikes).to.equal(0)
+
+      {
+        const { body } = await makeActivityPubGetRequest(servers[0].url, dislikesPath())
+
+        expect(body.totalItems).to.equal(0)
+        expect(body.first).to.not.exist
+      }
+    })
+  })
+
   it('Should not expose announces and comments of a non public video by its numeric id', async function () {
     const { id: commentId } = await servers[0].comments.createThread({ videoId: unlistedVideo.uuid, text: 'unlisted comment' })
 
@@ -355,6 +453,15 @@ describe('Test ActivityPub', function () {
       const { body } = await makeActivityPubGetRequest(servers[0].url, '/accounts/root/followers?page=' + page, HttpStatusCode.OK_200)
 
       expect(body.type).to.equal('OrderedCollection')
+    }
+  })
+
+  it('Should return the total of a followers collection on any page', async function () {
+    for (const page of [ 1, 2 ]) {
+      const { body } = await makeActivityPubGetRequest(servers[0].url, '/accounts/peertube/followers?page=' + page, HttpStatusCode.OK_200)
+
+      expect(body.type).to.equal('OrderedCollectionPage')
+      expect(body.totalItems).to.equal(1)
     }
   })
 

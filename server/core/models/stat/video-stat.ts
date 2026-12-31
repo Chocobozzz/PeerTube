@@ -117,6 +117,7 @@ export class VideoStatModel extends SequelizeModel<VideoStatModel> {
       options.endDate
     )
 
+    // The end of an interval is the start of the next one: exclude it so stats are not counted twice
     const query = `WITH "intervals" AS (
       SELECT
         "time" AS "startDate", "time" + :groupInterval::interval as "endDate"
@@ -124,14 +125,16 @@ export class VideoStatModel extends SequelizeModel<VideoStatModel> {
         generate_series(:startDate::timestamptz, :endDate::timestamptz, :groupInterval::interval) serie("time")
     )
     SELECT
-      "intervals"."startDate" AS date, COALESCE("videoStat"."downloads", 0) AS value
+      "intervals"."startDate" AS date, COALESCE(SUM("videoStat"."downloads"), 0) AS value
     FROM
       "intervals"
       LEFT JOIN "videoStat" ON "videoStat"."videoId" = :videoId
         AND
-          "videoStat"."startDate" <= "intervals"."endDate"
-        AND
           "videoStat"."startDate" >= "intervals"."startDate"
+        AND
+          "videoStat"."startDate" < "intervals"."endDate"
+    GROUP BY
+      "intervals"."startDate"
     ORDER BY
       "intervals"."startDate"
     `

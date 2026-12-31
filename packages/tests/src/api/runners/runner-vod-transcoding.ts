@@ -3,6 +3,7 @@
 import { maxBy } from '@peertube/peertube-core-utils'
 import {
   HttpStatusCode,
+  RunnerJobState,
   RunnerJobSuccessPayload,
   RunnerJobVODAudioMergeTranscodingPayload,
   RunnerJobVODHLSTranscodingPayload,
@@ -122,6 +123,39 @@ describe('Test runner VOD transcoding', function () {
       const video = await servers[0].videos.get({ id: uuid })
       expect(video.state.id).to.equal(VideoState.PUBLISHED)
     })
+
+    it('Should cancel instead of error a transcoding job of a deleted video', async function () {
+      this.timeout(60000)
+
+      await servers[0].runnerJobs.cancelAllJobs()
+
+      await servers[0].config.enableTranscoding({ hls: true, webVideo: true, resolutions: 'max' })
+      const { uuid } = await servers[0].videos.quickUpload({ name: 'video' })
+      await waitJobs(servers)
+
+      const { availableJobs } = await servers[0].runnerJobs.request({ runnerToken })
+      const jobUUID = availableJobs[0].uuid
+
+      const { job } = await servers[0].runnerJobs.accept({ runnerToken, jobUUID })
+
+      await servers[0].videos.remove({ id: uuid })
+      await waitJobs(servers)
+
+      await servers[0].runnerJobs.error({ runnerToken, jobUUID, jobToken: job.jobToken, message: 'Video not found' })
+
+      const { data } = await servers[0].runnerJobs.list({ count: 10, sort: '-updatedAt' })
+
+      const mainJob = data.find(j => j.uuid === jobUUID)
+      expect(mainJob.state.id).to.equal(RunnerJobState.CANCELLED)
+      expect(mainJob.error).to.not.exist
+
+      const children = data.filter(j => j.parent?.uuid === jobUUID)
+      expect(children).to.have.length.above(0)
+
+      for (const child of children) {
+        expect(child.state.id).to.equal(RunnerJobState.PARENT_CANCELLED)
+      }
+    })
   })
 
   describe('Web video transcoding only', function () {
@@ -152,7 +186,7 @@ describe('Test runner VOD transcoding', function () {
       const { job } = await servers[0].runnerJobs.accept<RunnerJobVODWebVideoTranscodingPayload>({ runnerToken, jobUUID })
       jobToken = job.jobToken
 
-      expect(job.type === 'vod-web-video-transcoding')
+      expect(job.type).to.equal('vod-web-video-transcoding')
       expect(job.payload.input.videoFileUrl).to.exist
       expect(job.payload.output.resolution).to.equal(720)
       expect(job.payload.output.fps).to.equal(25)
@@ -455,7 +489,7 @@ describe('Test runner VOD transcoding', function () {
       const { job } = await servers[0].runnerJobs.accept<RunnerJobVODAudioMergeTranscodingPayload>({ runnerToken, jobUUID })
       jobToken = job.jobToken
 
-      expect(job.type === 'vod-audio-merge-transcoding')
+      expect(job.type).to.equal('vod-audio-merge-transcoding')
       expect(job.payload.input.audioFileUrl).to.exist
       expect(job.payload.input.previewFileUrl).to.exist
       expect(job.payload.output.resolution).to.equal(480)

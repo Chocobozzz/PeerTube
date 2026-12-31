@@ -64,6 +64,9 @@ export const config = {
   // Default timeout for all waitFor* commands.
   waitforTimeout: 5000,
   //
+  // WebdriverIO 10 throws when a $() selector matches more than one element: keep the v9 behavior (use the first match)
+  strictSelectors: false,
+  //
   // Default timeout in milliseconds for request
   // if browser driver or grid doesn't send response
   connectionRetryTimeout: 120000,

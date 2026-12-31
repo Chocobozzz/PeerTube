@@ -304,6 +304,20 @@ describe('Test index HTML generation', function () {
       }
     })
 
+    it('Should add noindex meta tag for password protected video', async function () {
+      for (const basePath of getWatchVideoBasePaths()) {
+        const res = await makeGetRequest({
+          url: servers[0].url,
+          path: basePath + passwordProtectedVideoId,
+          accept: 'text/html',
+          expectedStatus: HttpStatusCode.OK_200
+        })
+
+        expect(res.text).to.contain('<meta name="robots" content="noindex" />')
+        expect(res.text).to.not.contain('rel="canonical"')
+      }
+    })
+
     it('Should add noindex meta tag for unlisted video playlist', async function () {
       for (const basePath of getWatchPlaylistBasePaths()) {
         const res = await makeGetRequest({

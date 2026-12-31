@@ -46,7 +46,7 @@ async function refreshActor (actorUrl: string) {
 }
 
 async function refreshVideoPlaylist (playlistUrl: string) {
-  const playlist = await VideoPlaylistModel.loadByUrlAndPopulateAccount(playlistUrl)
+  const playlist = await VideoPlaylistModel.loadByUrlWithAccountAndChannelSummary(playlistUrl)
 
   if (playlist) {
     await refreshVideoPlaylistIfNeeded(playlist)

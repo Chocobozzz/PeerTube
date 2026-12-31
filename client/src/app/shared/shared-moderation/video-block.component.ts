@@ -7,7 +7,7 @@ import { FormReactive } from '@app/shared/shared-forms/form-reactive'
 import { FormReactiveService } from '@app/shared/shared-forms/form-reactive.service'
 import { Video } from '@app/shared/shared-main/video/video.model'
 import { NgbModal, NgbModalRef } from '@ng-bootstrap/ng-bootstrap'
-import { VIDEO_BLOCK_REASON_VALIDATOR } from '../form-validators/video-block-validators'
+import { VIDEO_BLOCK_INTERNAL_NOTE_VALIDATOR, VIDEO_BLOCK_REASON_VALIDATOR } from '../form-validators/video-block-validators'
 import { PeertubeCheckboxComponent } from '../shared-forms/peertube-checkbox.component'
 import { GlobalIconComponent } from '../shared-icons/global-icon.component'
 import { VideoBlockService } from './video-block.service'
@@ -37,12 +37,11 @@ export class VideoBlockComponent extends FormReactive implements OnInit {
   private openedModal: NgbModalRef
 
   ngOnInit () {
-    const defaultValues = { unfederate: 'true' }
-
     this.buildForm({
       reason: VIDEO_BLOCK_REASON_VALIDATOR,
+      internalNote: VIDEO_BLOCK_INTERNAL_NOTE_VALIDATOR,
       unfederate: null
-    }, defaultValues)
+    }, this.getDefaultValues())
   }
 
   isMultiple () {
@@ -61,12 +60,21 @@ export class VideoBlockComponent extends FormReactive implements OnInit {
     return this.videos.some(v => v.isLocal)
   }
 
+  hasRemote () {
+    return this.videos.some(v => !v.isLocal)
+  }
+
   show (videos: Video[]) {
     this.videos = videos
+    this.form.reset(this.getDefaultValues())
 
     this.openedModal = this.modalService.open(this.modal(), { centered: true, keyboard: false })
 
     this.openedModal.hidden.subscribe(() => this.modalClosed.emit())
+  }
+
+  private getDefaultValues () {
+    return { unfederate: 'true' }
   }
 
   hide () {
@@ -78,6 +86,7 @@ export class VideoBlockComponent extends FormReactive implements OnInit {
     const options = this.videos.map(v => ({
       videoId: v.id,
       reason: this.form.value['reason'] || undefined,
+      internalNote: this.form.value['internalNote'] || undefined,
       unfederate: v.isLocal
         ? this.form.value['unfederate']
         : undefined

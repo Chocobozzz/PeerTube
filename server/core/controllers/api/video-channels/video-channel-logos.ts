@@ -1,6 +1,7 @@
-import { ActorImageType, HttpStatusCode, VideoChannelActivityAction } from '@peertube/peertube-models'
+import { ActorImageType, ActorImageType_Type, HttpStatusCode, VideoChannelActivityAction } from '@peertube/peertube-models'
 import { VideoChannelActivityModel } from '@server/models/video/video-channel-activity.js'
 import express from 'express'
+import { Hooks } from '@server/lib/plugins/hooks.js'
 import { auditLog, buildChannelAuditEntity, getAuditActorFromRes } from '../../../lib/audit-log/index.js'
 import { createReqFiles } from '../../../helpers/express-utils.js'
 import { MIMETYPES } from '../../../initializers/constants.js'
@@ -17,8 +18,8 @@ const videoChannelLogosRouter = express.Router()
 videoChannelLogosRouter.post(
   '/:handle/avatar/pick',
   authenticate,
-  reqAvatarFile,
   asyncMiddleware(videoChannelsHandleValidatorFactory({ checkIsLocal: true, checkCanManage: true, checkIsOwner: false })),
+  reqAvatarFile,
   updateAvatarValidator,
   asyncMiddleware(updateVideoChannelAvatar)
 )
@@ -26,8 +27,8 @@ videoChannelLogosRouter.post(
 videoChannelLogosRouter.post(
   '/:handle/banner/pick',
   authenticate,
-  reqBannerFile,
   asyncMiddleware(videoChannelsHandleValidatorFactory({ checkIsLocal: true, checkCanManage: true, checkIsOwner: false })),
+  reqBannerFile,
   updateBannerValidator,
   asyncMiddleware(updateVideoChannelBanner)
 )
@@ -55,82 +56,54 @@ export {
 // ---------------------------------------------------------------------------
 
 async function updateVideoChannelBanner (req: express.Request, res: express.Response) {
-  const bannerPhysicalFile = req.files['bannerfile'][0]
-  const videoChannel = res.locals.videoChannel
-  const oldChannelAuditEntity = auditLog.snapshot(() => buildChannelAuditEntity(videoChannel.toFormattedJSON()))
+  const banners = await updateChannelImages({ req, res, imagePhysicalFile: req.files['bannerfile'][0], type: ActorImageType.BANNER })
 
-  const banners = await updateLocalActorImageFiles({
-    accountOrChannel: videoChannel,
-    imagePhysicalFile: bannerPhysicalFile,
-    type: ActorImageType.BANNER,
-    sendActorUpdate: true
-  })
-
-  await VideoChannelActivityModel.addChannelActivity({
-    action: VideoChannelActivityAction.UPDATE,
-    user: res.locals.oauth.token.User,
-    channel: videoChannel,
-    transaction: undefined
-  })
-
-  auditLog.update(getAuditActorFromRes(res), () => buildChannelAuditEntity(videoChannel.toFormattedJSON()), oldChannelAuditEntity)
-
-  return res.json({
-    banners: banners.map(b => b.toFormattedJSON())
-  })
+  return res.json({ banners })
 }
 
 async function updateVideoChannelAvatar (req: express.Request, res: express.Response) {
-  const avatarPhysicalFile = req.files['avatarfile'][0]
-  const videoChannel = res.locals.videoChannel
-  const oldChannelAuditEntity = auditLog.snapshot(() => buildChannelAuditEntity(videoChannel.toFormattedJSON()))
+  const avatars = await updateChannelImages({ req, res, imagePhysicalFile: req.files['avatarfile'][0], type: ActorImageType.AVATAR })
 
-  const avatars = await updateLocalActorImageFiles({
-    accountOrChannel: videoChannel,
-    imagePhysicalFile: avatarPhysicalFile,
-    type: ActorImageType.AVATAR,
-    sendActorUpdate: true
+  return res.json({ avatars })
+}
+
+async function updateChannelImages (options: {
+  req: express.Request
+  res: express.Response
+  imagePhysicalFile: Express.Multer.File
+  type: ActorImageType_Type
+}) {
+  const { req, res, imagePhysicalFile, type } = options
+
+  const images = await runChannelUpdate(req, res, () => {
+    return updateLocalActorImageFiles({
+      accountOrChannel: res.locals.videoChannel,
+      imagePhysicalFile,
+      type,
+      sendActorUpdate: true
+    })
   })
 
-  await VideoChannelActivityModel.addChannelActivity({
-    action: VideoChannelActivityAction.UPDATE,
-    user: res.locals.oauth.token.User,
-    channel: videoChannel,
-    transaction: undefined
-  })
-
-  auditLog.update(getAuditActorFromRes(res), () => buildChannelAuditEntity(videoChannel.toFormattedJSON()), oldChannelAuditEntity)
-
-  return res.json({
-    avatars: avatars.map(a => a.toFormattedJSON())
-  })
+  return images.map(i => i.toFormattedJSON())
 }
 
 async function deleteVideoChannelAvatar (req: express.Request, res: express.Response) {
-  const videoChannel = res.locals.videoChannel
-  const oldChannelAuditEntity = auditLog.snapshot(() => buildChannelAuditEntity(videoChannel.toFormattedJSON()))
-
-  await deleteLocalActorImageFile(videoChannel, ActorImageType.AVATAR)
-
-  auditLog.update(getAuditActorFromRes(res), () => buildChannelAuditEntity(videoChannel.toFormattedJSON()), oldChannelAuditEntity)
-
-  await VideoChannelActivityModel.addChannelActivity({
-    action: VideoChannelActivityAction.UPDATE,
-    user: res.locals.oauth.token.User,
-    channel: videoChannel,
-    transaction: undefined
-  })
+  await runChannelUpdate(req, res, () => deleteLocalActorImageFile(res.locals.videoChannel, ActorImageType.AVATAR))
 
   return res.status(HttpStatusCode.NO_CONTENT_204).end()
 }
 
 async function deleteVideoChannelBanner (req: express.Request, res: express.Response) {
+  await runChannelUpdate(req, res, () => deleteLocalActorImageFile(res.locals.videoChannel, ActorImageType.BANNER))
+
+  return res.status(HttpStatusCode.NO_CONTENT_204).end()
+}
+
+async function runChannelUpdate<T> (req: express.Request, res: express.Response, updateFn: () => Promise<T>) {
   const videoChannel = res.locals.videoChannel
   const oldChannelAuditEntity = auditLog.snapshot(() => buildChannelAuditEntity(videoChannel.toFormattedJSON()))
 
-  await deleteLocalActorImageFile(videoChannel, ActorImageType.BANNER)
-
-  auditLog.update(getAuditActorFromRes(res), () => buildChannelAuditEntity(videoChannel.toFormattedJSON()), oldChannelAuditEntity)
+  const result = await updateFn()
 
   await VideoChannelActivityModel.addChannelActivity({
     action: VideoChannelActivityAction.UPDATE,
@@ -139,5 +112,9 @@ async function deleteVideoChannelBanner (req: express.Request, res: express.Resp
     transaction: undefined
   })
 
-  return res.status(HttpStatusCode.NO_CONTENT_204).end()
+  auditLog.update(getAuditActorFromRes(res), () => buildChannelAuditEntity(videoChannel.toFormattedJSON()), oldChannelAuditEntity)
+
+  Hooks.runAction('action:api.video-channel.updated', { videoChannel, req, res })
+
+  return result
 }

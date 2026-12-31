@@ -1,5 +1,6 @@
 export * from './plugin-playlist-privacy-manager.model.js'
 export * from './plugin-settings-manager.model.js'
+export * from './plugin-shared-state-manager.model.js'
 export * from './plugin-storage-manager.model.js'
 export * from './plugin-transcoding-manager.model.js'
 export * from './plugin-video-category-manager.model.js'

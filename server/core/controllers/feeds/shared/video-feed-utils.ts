@@ -6,7 +6,7 @@ import { WEBSERVER } from '@server/initializers/constants.js'
 import { Hooks } from '@server/lib/plugins/hooks.js'
 import { getServerActor } from '@server/models/application/application.js'
 import { getCategoryLabel } from '@server/models/video/formatter/index.js'
-import { DisplayOnlyForFollowerOptions } from '@server/models/video/sql/video/index.js'
+import { VideosFollowScope } from '@server/models/video/sql/video/index.js'
 import { VideoModel } from '@server/models/video/video.js'
 import { MChannelHostOnly, MUserDefault, MVideo, MVideoPlaylist } from '@server/types/models/index.js'
 
@@ -21,7 +21,7 @@ export async function getVideosForFeeds (options: {
   accountId?: number
   videoChannelId?: number
   videoPlaylistId?: number
-  displayOnlyForFollower?: DisplayOnlyForFollowerOptions
+  followScope?: VideosFollowScope
   user?: MUserDefault
 }) {
   const server = await getServerActor()
@@ -31,9 +31,9 @@ export async function getVideosForFeeds (options: {
     {
       start: 0,
       count: CONFIG.FEEDS.VIDEOS.COUNT,
-      displayOnlyForFollower: {
-        actorId: server.id,
-        orLocalVideos: true
+      followScope: {
+        type: 'instance' as const,
+        serverActorId: server.id
       },
       hasFiles: true,
       countVideos: false,

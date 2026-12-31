@@ -1,6 +1,6 @@
 /* oxlint-disable @typescript-eslint/no-unused-expressions,@typescript-eslint/require-await */
 
-import { generateSwarmId, getHLS, removeFragmentedMP4Ext, uuidRegex, wait } from '@peertube/peertube-core-utils'
+import { getHLS, removeFragmentedMP4Ext, uuidRegex, wait } from '@peertube/peertube-core-utils'
 import {
   FileStorage,
   HttpStatusCode,
@@ -105,17 +105,13 @@ export async function checkPlaylistInfohash (options: {
   const { sqlCommand, video, files } = options
   const hls = getHLS(video)
 
-  const peerProtocolVersion = 'v2'
-
   for (const file of files) {
     const isAudioOnly = file.resolution.id === VideoResolution.H_NOVIDEO
 
-    const str = generateSwarmId({
-      peerProtocolVersion,
-      streamType: isAudioOnly ? 'secondary' : 'main',
-      videoUUID: video.uuid,
-      resolution: isAudioOnly ? 0 : file.resolution.id
-    })
+    // p2p-media-loader announces: `${peerProtocolVersion}-${swarmId}-${streamId}`
+    const str = isAudioOnly
+      ? `v3-pt-${video.uuid}-secondary-default-default`
+      : `v3-pt-${video.uuid}-main-default-${file.resolution.id}`
 
     const infohash = generateP2PMediaLoaderHash(str)
     const dbInfohashes = await sqlCommand.getPlaylistInfohash(hls.id)

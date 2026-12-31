@@ -14,8 +14,9 @@ import {
   waitJobs
 } from '@peertube/peertube-server-commands'
 import { activityPubContextify, buildGlobalHTTPHeaders } from '@peertube/peertube-server/core/helpers/activity-pub-utils.js'
-import { buildDigest } from '@peertube/peertube-server/core/helpers/peertube-crypto.js'
+import { buildDigest } from '@peertube/peertube-server/core/helpers/digest.js'
 import { HTTP_SIGNATURE } from '@peertube/peertube-server/core/initializers/constants.js'
+import { waitUntilAssertionsPass } from '@tests/shared/checks.js'
 import { MockReverseProxy } from '@tests/shared/mock-servers/mock-reverse-proxy.js'
 import { getPort, randomListen, terminateServer } from '@tests/shared/mock-servers/shared.js'
 import { makePOSTAPRequest } from '@tests/shared/requests.js'
@@ -192,13 +193,16 @@ describe('Test the inbox of a secondary server process', function () {
 
   it('Should report the inbox stats of every process', async function () {
     for (const server of [ primary, secondary ]) {
-      const stats = await server.stats.get()
+      // The last messages may still be in the queue
+      await waitUntilAssertionsPass(async () => {
+        const stats = await server.stats.get()
 
-      expect(stats.totalActivityPubAnnounceMessagesSuccesses).to.be.at.least(1)
-      expect(stats.totalActivityPubViewMessagesSuccesses).to.be.at.least(3)
-      expect(stats.totalActivityPubDownloadMessagesSuccesses).to.equal(2)
+        expect(stats.totalActivityPubAnnounceMessagesSuccesses).to.be.at.least(1)
+        expect(stats.totalActivityPubViewMessagesSuccesses).to.be.at.least(3)
+        expect(stats.totalActivityPubDownloadMessagesSuccesses).to.equal(2)
 
-      expect(stats.totalActivityPubMessagesWaiting).to.equal(0)
+        expect(stats.totalActivityPubMessagesWaiting).to.equal(0)
+      })
     }
   })
 
@@ -236,7 +240,7 @@ describe('Test the inbox of a secondary server process', function () {
 
     before(async function () {
       const app = express()
-      app.get('/*', (_req, res) => setTimeout(() => res.sendStatus(HttpStatusCode.NOT_FOUND_404), 3000))
+      app.get('/{*path}', (_req, res) => setTimeout(() => res.sendStatus(HttpStatusCode.NOT_FOUND_404), 3000))
 
       slowServer = await randomListen(app)
       slowServerUrl = 'http://127.0.0.1:' + getPort(slowServer)

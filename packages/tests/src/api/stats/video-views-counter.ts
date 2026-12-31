@@ -3,6 +3,7 @@
 import { wait } from '@peertube/peertube-core-utils'
 import { buildUUID } from '@peertube/peertube-node-utils'
 import { PeerTubeServer, cleanupTests, stopFfmpeg, waitJobs } from '@peertube/peertube-server-commands'
+import { waitUntilAssertionsPass } from '@tests/shared/checks.js'
 import { prepareViewsServers, prepareViewsVideos, processViewsBuffer } from '@tests/shared/views.js'
 import { expect } from 'chai'
 import { FfmpegCommand } from 'fluent-ffmpeg'
@@ -20,6 +21,20 @@ describe('Test video views/viewers counters', function () {
 
       expect(video[field]).to.equal(expected, `${field} not valid on server ${server.serverNumber} for ${messageSuffix} ${video.uuid}`)
     }
+  }
+
+  async function simulateViewersUntil (simulateViewers: () => Promise<void>, check: () => Promise<void>) {
+    await simulateViewers()
+
+    await waitUntilAssertionsPass(async () => {
+      try {
+        await check()
+      } catch (err) {
+        await simulateViewers()
+
+        throw err
+      }
+    })
   }
 
   function runTests (options: { useSessionId: boolean }) {
@@ -85,7 +100,6 @@ describe('Test video views/viewers counters', function () {
 
       before(async function () {
         this.timeout(240000)
-
         ;({ vodVideoId, liveVideoId, ffmpegCommand: command } = await prepareViewsVideos({ servers, live: true, vod: true }))
       })
 
@@ -102,26 +116,19 @@ describe('Test video views/viewers counters', function () {
 
         const sessionId = generateSession()
 
-        for (let i = 0; i < 3; i++) {
-          await servers[0].views.simulateViewer({ id: liveVideoId, sessionId, currentTimes: [ 0, 35 ] })
-          await servers[0].views.simulateViewer({ id: liveVideoId, sessionId, currentTimes: [ 0, 35 ] })
-          await servers[0].views.simulateViewer({ id: vodVideoId, sessionId, currentTimes: [ 0, 5 ] })
-          await servers[0].views.simulateViewer({ id: vodVideoId, sessionId, currentTimes: [ 0, 5 ] })
-        }
-
-        let doWhile = true
-        while (doWhile) {
-          try {
-            await checkCounter('viewers', liveVideoId, 1)
-            await checkCounter('viewers', vodVideoId, 1)
-
-            doWhile = false
-          } catch {
-            await wait(1000)
-
-            doWhile = true
+        const simulateViewers = async () => {
+          for (let i = 0; i < 3; i++) {
+            await servers[0].views.simulateViewer({ id: liveVideoId, sessionId, currentTimes: [ 0, 35 ] })
+            await servers[0].views.simulateViewer({ id: liveVideoId, sessionId, currentTimes: [ 0, 35 ] })
+            await servers[0].views.simulateViewer({ id: vodVideoId, sessionId, currentTimes: [ 0, 5 ] })
+            await servers[0].views.simulateViewer({ id: vodVideoId, sessionId, currentTimes: [ 0, 5 ] })
           }
         }
+
+        await simulateViewersUntil(simulateViewers, async () => {
+          await checkCounter('viewers', liveVideoId, 1)
+          await checkCounter('viewers', vodVideoId, 1)
+        })
 
         await processViewsBuffer(servers)
 
@@ -158,37 +165,30 @@ describe('Test video views/viewers counters', function () {
         const xForwardedFor2 = '0.0.0.2,127.0.0.1'
         const sessionId2 = generateSession()
 
-        {
-          const currentTimes = [ 0, 5 ]
+        const simulateViewers = async () => {
+          {
+            const currentTimes = [ 0, 5 ]
 
-          await servers[0].views.simulateViewer({ id: vodVideoId, xForwardedFor, sessionId, currentTimes })
-          await servers[0].views.simulateViewer({ id: vodVideoId, xForwardedFor, sessionId, currentTimes })
-          await servers[0].views.simulateViewer({ id: vodVideoId, xForwardedFor: xForwardedFor2, sessionId: sessionId2, currentTimes })
-          await servers[1].views.simulateViewer({ id: vodVideoId, xForwardedFor, sessionId, currentTimes })
-          await servers[1].views.simulateViewer({ id: vodVideoId, xForwardedFor, sessionId, currentTimes })
-        }
+            await servers[0].views.simulateViewer({ id: vodVideoId, xForwardedFor, sessionId, currentTimes })
+            await servers[0].views.simulateViewer({ id: vodVideoId, xForwardedFor, sessionId, currentTimes })
+            await servers[0].views.simulateViewer({ id: vodVideoId, xForwardedFor: xForwardedFor2, sessionId: sessionId2, currentTimes })
+            await servers[1].views.simulateViewer({ id: vodVideoId, xForwardedFor, sessionId, currentTimes })
+            await servers[1].views.simulateViewer({ id: vodVideoId, xForwardedFor, sessionId, currentTimes })
+          }
 
-        {
-          const currentTimes = [ 0, 35 ]
+          {
+            const currentTimes = [ 0, 35 ]
 
-          await servers[0].views.simulateViewer({ id: liveVideoId, xForwardedFor: xForwardedFor2, sessionId: sessionId2, currentTimes })
-          await servers[1].views.simulateViewer({ id: liveVideoId, xForwardedFor, sessionId, currentTimes })
-          await servers[1].views.simulateViewer({ id: liveVideoId, xForwardedFor, sessionId, currentTimes })
-        }
-
-        let doWhile = true
-        while (doWhile) {
-          try {
-            await checkCounter('viewers', liveVideoId, 2)
-            await checkCounter('viewers', vodVideoId, 3)
-
-            doWhile = false
-          } catch {
-            await wait(1000)
-
-            doWhile = true
+            await servers[0].views.simulateViewer({ id: liveVideoId, xForwardedFor: xForwardedFor2, sessionId: sessionId2, currentTimes })
+            await servers[1].views.simulateViewer({ id: liveVideoId, xForwardedFor, sessionId, currentTimes })
+            await servers[1].views.simulateViewer({ id: liveVideoId, xForwardedFor, sessionId, currentTimes })
           }
         }
+
+        await simulateViewersUntil(simulateViewers, async () => {
+          await checkCounter('viewers', liveVideoId, 2)
+          await checkCounter('viewers', vodVideoId, 3)
+        })
 
         await processViewsBuffer(servers)
 
@@ -202,79 +202,86 @@ describe('Test video views/viewers counters', function () {
     })
   }
 
-  describe('Federation', function () {
-    before(async function () {
-      this.timeout(120000)
+  // Counters must be the same whatever the way servers federate them
+  for (const sendVideoStatistics of [ false, true ]) {
+    // Always set the variable: servers inherit the environment of the test process
+    const env = { EXPERIMENTAL_SEND_VIDEO_STATISTICS: `${sendVideoStatistics}` }
 
-      servers = await prepareViewsServers({ viewExpiration: '5 seconds' })
-    })
+    describe(`With video statistics activity ${sendVideoStatistics ? 'enabled' : 'disabled'}`, function () {
+      describe('Federation', function () {
+        before(async function () {
+          this.timeout(120000)
 
-    describe('Not using session id', function () {
-      runTests({ useSessionId: false })
-    })
+          servers = await prepareViewsServers({ env, viewExpiration: '5 seconds' })
+        })
 
-    describe('Using session id', function () {
-      runTests({ useSessionId: true })
-    })
+        describe('Not using session id', function () {
+          runTests({ useSessionId: false })
+        })
 
-    describe('View minimum duration config', function () {
-      it('Should update "count_view_after" config', async function () {
-        this.timeout(120000)
+        describe('Using session id', function () {
+          runTests({ useSessionId: true })
+        })
 
-        const { uuid } = await servers[0].videos.quickUpload({ name: 'video' })
+        describe('View minimum duration config', function () {
+          it('Should update "count_view_after" config', async function () {
+            this.timeout(120000)
 
-        {
-          await servers[0].views.simulateViewer({ id: uuid, sessionId: buildUUID(), currentTimes: [ 1, 2 ] })
+            const { uuid } = await servers[0].videos.quickUpload({ name: 'video' })
+
+            {
+              await servers[0].views.simulateViewer({ id: uuid, sessionId: buildUUID(), currentTimes: [ 1, 2 ] })
+              await processViewsBuffer(servers)
+
+              await checkCounter('views', uuid, 0)
+            }
+
+            await servers[0].kill()
+            await servers[0].run({ views: { videos: { count_view_after: '1 second' } } }, { env })
+
+            {
+              await servers[0].views.simulateViewer({ id: uuid, sessionId: buildUUID(), currentTimes: [ 1, 2 ] })
+              await processViewsBuffer(servers)
+
+              await checkCounter('views', uuid, 1)
+            }
+          })
+        })
+
+        after(async function () {
+          await cleanupTests(servers)
+        })
+      })
+
+      describe('Disabling session id trusting', function () {
+        let videoUUID: string
+
+        before(async function () {
+          this.timeout(120000)
+
+          servers = await prepareViewsServers({ env, viewExpiration: '5 seconds', trustViewerSessionId: false })
+          ;({ uuid: videoUUID } = await servers[0].videos.quickUpload({ name: 'video' }))
+          await waitJobs(servers)
+        })
+
+        it('Should not take into account session id if the server does not trust it', async function () {
+          await servers[0].views.simulateViewer({ id: videoUUID, sessionId: buildUUID(), currentTimes: [ 1, 4 ] })
+          await servers[0].views.simulateViewer({ id: videoUUID, sessionId: buildUUID(), currentTimes: [ 1, 4 ] })
+
           await processViewsBuffer(servers)
+          await checkCounter('views', videoUUID, 1)
 
-          await checkCounter('views', uuid, 0)
-        }
+          const xForwardedFor = '0.0.0.1,127.0.0.1'
+          await servers[0].views.simulateViewer({ id: videoUUID, xForwardedFor, sessionId: buildUUID(), currentTimes: [ 1, 4 ] })
 
-        await servers[0].kill()
-        await servers[0].run({ views: { videos: { count_view_after: '1 second' } } })
-
-        {
-          await servers[0].views.simulateViewer({ id: uuid, sessionId: buildUUID(), currentTimes: [ 1, 2 ] })
           await processViewsBuffer(servers)
+          await checkCounter('views', videoUUID, 2)
+        })
 
-          await checkCounter('views', uuid, 1)
-        }
+        after(async function () {
+          await cleanupTests(servers)
+        })
       })
     })
-
-    after(async function () {
-      await cleanupTests(servers)
-    })
-  })
-
-  describe('Disabling session id trusting', function () {
-    let videoUUID: string
-
-    before(async function () {
-      this.timeout(120000)
-
-      servers = await prepareViewsServers({ viewExpiration: '5 seconds', trustViewerSessionId: false })
-
-      ;({ uuid: videoUUID } = await servers[0].videos.quickUpload({ name: 'video' }))
-      await waitJobs(servers)
-    })
-
-    it('Should not take into account session id if the server does not trust it', async function () {
-      await servers[0].views.simulateViewer({ id: videoUUID, sessionId: buildUUID(), currentTimes: [ 1, 4 ] })
-      await servers[0].views.simulateViewer({ id: videoUUID, sessionId: buildUUID(), currentTimes: [ 1, 4 ] })
-
-      await processViewsBuffer(servers)
-      await checkCounter('views', videoUUID, 1)
-
-      const xForwardedFor = '0.0.0.1,127.0.0.1'
-      await servers[0].views.simulateViewer({ id: videoUUID, xForwardedFor, sessionId: buildUUID(), currentTimes: [ 1, 4 ] })
-
-      await processViewsBuffer(servers)
-      await checkCounter('views', videoUUID, 2)
-    })
-
-    after(async function () {
-      await cleanupTests(servers)
-    })
-  })
+  }
 })

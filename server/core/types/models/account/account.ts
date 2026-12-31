@@ -3,7 +3,6 @@ import { AccountModel } from '../../../models/account/account.js'
 import {
   MActor,
   MActorAPAccount,
-  MActorAPI,
   MActorAudience,
   MActorDefault,
   MActorDefaultLight,
@@ -16,7 +15,6 @@ import {
   MActorUsername
 } from '../actor/index.js'
 import { MChannelDefault } from '../video/video-channel.js'
-import { MAccountBlocklistId } from '../blocklist/account-blocklist.js'
 import { MChannelCollaboratorChannel } from '../video/video-channel-collaborator.js'
 
 type Use<K extends keyof AccountModel, M> = PickWith<AccountModel, K, M>
@@ -52,12 +50,6 @@ export type MAccountIdActorId =
 export type MAccountDefault =
   & MAccount
   & Use<'Actor', MActorDefault>
-
-// Default with default association scopes
-export type MAccountDefaultChannelDefault =
-  & MAccount
-  & Use<'Actor', MActorDefault>
-  & Use<'VideoChannels', MChannelDefault[]>
 
 export type MAccountDefaultAllChannelDefault =
   & MAccount
@@ -96,14 +88,6 @@ export type MAccountSummary =
   & FunctionProperties<MAccount>
   & Pick<MAccount, 'id' | 'name'>
   & Use<'Actor', MActorSummary>
-
-export type MAccountSummaryBlocks =
-  & MAccountSummary
-  & Use<'BlockedBy', MAccountBlocklistId[]>
-
-export type MAccountAPI =
-  & MAccount
-  & Use<'Actor', MActorAPI>
 
 // ############################################################################
 

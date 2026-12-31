@@ -2,7 +2,7 @@ import { FunctionProperties, PickWith, PickWithOpt } from '@peertube/peertube-ty
 import { ActorModel } from '../../../models/actor/actor.js'
 import { MAccount, MAccountDefault, MAccountId, MAccountIdActor } from '../account/index.js'
 import { MUploadImage } from '../application/upload-image.js'
-import { MServer, MServerHost, MServerHostBlocks, MServerRedundancyAllowed } from '../server/index.js'
+import { MServer, MServerHost } from '../server/index.js'
 import { MChannel, MChannelAccountActor, MChannelAccountDefault, MChannelId, MChannelIdActor } from '../video/index.js'
 import { MActorImage, MActorImageFormattable } from './actor-image.js'
 
@@ -42,8 +42,6 @@ export type MActorHost =
   & MActorLight
   & Use<'Server', MServerHost>
 
-export type MActorRedundancyAllowedOpt = PickWithOpt<ActorModel, 'Server', MServerRedundancyAllowed>
-
 export type MActorDefaultLight =
   & MActorLight
   & Use<'Server', MServerHost>
@@ -81,10 +79,6 @@ export type MActorChannel =
   & Use<'VideoChannel', MChannel>
 
 export type MActorDefaultAccountChannel = MActorDefault & MActorAccount & MActorChannel
-
-export type MActorServerLight =
-  & MActorLight
-  & Use<'Server', MServer>
 
 // ############################################################################
 
@@ -142,24 +136,6 @@ export type MActorSummary =
   & Pick<MActor, 'id' | 'preferredUsername' | 'url' | 'serverId' | 'accountId' | 'videoChannelId'>
   & Use<'Server', MServerHost>
   & Use<'Avatars', MActorImage[]>
-
-export type MActorSummaryBlocks =
-  & MActorSummary
-  & Use<'Server', MServerHostBlocks>
-
-export type MActorAPI = Omit<
-  MActorDefault,
-  | 'publicKey'
-  | 'privateKey'
-  | 'inboxUrl'
-  | 'outboxUrl'
-  | 'sharedInboxUrl'
-  | 'followersUrl'
-  | 'followingUrl'
-  | 'url'
-  | 'createdAt'
-  | 'updatedAt'
->
 
 // ############################################################################
 

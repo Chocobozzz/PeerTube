@@ -5,17 +5,16 @@ import { getAbuseIdentifier } from '@server/lib/activitypub/url.js'
 import { getUserAbuseUrl } from '@server/lib/client-urls.js'
 import { UserNotificationModel } from '@server/models/user/user-notification.js'
 import { UserModel } from '@server/models/user/user.js'
-import { MAbuseFull, MUserDefault, MUserWithNotificationSetting, UserNotificationModelForApi } from '@server/types/models/index.js'
+import { MAbuseSummary, MUserDefault, MUserWithNotificationSetting, UserNotificationModelForApi } from '@server/types/models/index.js'
 import { AbstractNotification } from '../common/abstract-notification.js'
 
 const logger = createLogger()
 
-export class AbuseStateChangeForReporter extends AbstractNotification<MAbuseFull> {
+export class AbuseStateChangeForReporter extends AbstractNotification<MAbuseSummary> {
   private user: MUserDefault
 
   async prepare () {
-    const reporter = this.abuse.ReporterAccount
-    if (reporter.isLocal() !== true) return
+    if (this.abuse.ReporterAccount?.isLocal() !== true) return
 
     this.user = await UserModel.loadByAccountActorId(this.abuse.ReporterAccount.Actor.id)
   }

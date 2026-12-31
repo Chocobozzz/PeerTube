@@ -1,7 +1,7 @@
 import { createWriteStream } from 'fs'
 import { ensureDir } from 'fs-extra/esm'
 import { dirname, isAbsolute, join, relative } from 'path'
-import { pipeline } from 'stream'
+import { pipeline, Readable } from 'stream'
 import * as yauzl from 'yauzl'
 import { createLogger } from './logger.js'
 
@@ -23,32 +23,56 @@ export async function unzip (options: {
     yauzl.open(source, { lazyEntries: true }, (err, zipFile) => {
       if (err) return rej(err)
 
-      zipFile.on('error', err => rej(err))
-
       let decompressedSize = 0
       let entries = 0
+
+      // Settle the promise only once, and only when nothing is written anymore: the caller removes the destination
+      let settled = false
+      let currentReadStream: Readable
+      let pendingError: Error
+
+      const fail = (err: Error) => {
+        if (settled) return
+        settled = true
+
+        try {
+          zipFile.close()
+        } catch (closeErr) {
+          logger.debug('Cannot close zip file ' + source, { err: closeErr })
+        }
+
+        // Reject when the pipeline of the current entry has stopped
+        if (currentReadStream) {
+          pendingError = err
+          currentReadStream.destroy(err)
+          return
+        }
+
+        rej(err)
+      }
+
+      zipFile.on('error', err => fail(err))
 
       zipFile.readEntry()
 
       zipFile.on('entry', async entry => {
+        if (settled) return
+
         decompressedSize += entry.uncompressedSize
         entries++
 
         if (decompressedSize > options.maxSize) {
-          zipFile.close()
-          return rej(new Error(`Unzipped size exceeds ${options.maxSize} bytes`))
+          return fail(new Error(`Unzipped size exceeds ${options.maxSize} bytes`))
         }
 
         if (entries > options.maxFiles) {
-          zipFile.close()
-          return rej(new Error(`Unzipped files count exceeds ${options.maxFiles}`))
+          return fail(new Error(`Unzipped files count exceeds ${options.maxFiles}`))
         }
 
         const entryPath = join(destination, entry.fileName)
         const rel = relative(destination, entryPath)
         if (rel.startsWith('..') || isAbsolute(rel)) {
-          zipFile.close()
-          return rej(new Error('Unsafe zip entry'))
+          return fail(new Error('Unsafe zip entry'))
         }
 
         try {
@@ -56,30 +80,47 @@ export async function unzip (options: {
             await ensureDir(entryPath)
             logger.debug(`Creating directory from zip ${entryPath}`)
 
-            zipFile.readEntry()
+            if (!settled) zipFile.readEntry()
             return
           }
 
           await ensureDir(dirname(entryPath))
         } catch (err) {
-          return rej(err)
+          return fail(err)
         }
 
+        if (settled) return
+
         zipFile.openReadStream(entry, (readErr, readStream) => {
-          if (readErr) return rej(readErr)
+          if (readErr) return fail(readErr)
+
+          if (settled) {
+            readStream.destroy()
+            return
+          }
 
           logger.debug(`Creating file from zip ${entryPath}`)
 
-          const writeStream = createWriteStream(entryPath)
-          writeStream.on('close', () => zipFile.readEntry())
+          currentReadStream = readStream
 
-          pipeline(readStream, writeStream, pipelineErr => {
-            if (pipelineErr) return rej(pipelineErr)
+          pipeline(readStream, createWriteStream(entryPath), pipelineErr => {
+            currentReadStream = undefined
+
+            if (pendingError) return rej(pendingError)
+            if (pipelineErr) return fail(pipelineErr)
+
+            // Only extract the next entry when this one has been successfully written
+            if (!settled) zipFile.readEntry()
           })
         })
       })
 
-      zipFile.on('end', () => res())
+      zipFile.on('end', () => {
+        if (settled) return
+        settled = true
+
+        res()
+      })
     })
   })
 }

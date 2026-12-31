@@ -1,6 +1,7 @@
 import { ActorImageType, ActorImageType_Type, FileStorage, type FileStorageType } from '@peertube/peertube-models'
 import { createLogger } from '@server/helpers/logger.js'
 import { ActorImageModel } from '@server/models/actor/actor-image.js'
+import { bulkSaveInstances } from '@server/models/shared/index.js'
 import { MActorImage, MActorImages } from '@server/types/models/index.js'
 import { Transaction } from 'sequelize'
 
@@ -39,7 +40,14 @@ async function updateActorImages (actor: MActorImages, type: ActorImageType_Type
     await safeDeleteActorImage(actor, oldImageModel, type, t)
   }
 
+  const toInsert: MActorImage[] = []
+
+  // Only one image per width: keep the last one
+  const lastByWidth = new Map(imagesInfo.map(i => [ i.width, i ]))
+
   for (const imageInfo of imagesInfo) {
+    if (imageInfo.width && lastByWidth.get(imageInfo.width) !== imageInfo) continue
+
     const oldImageModel = getAvatarsOrBanners().find(i => imageInfo.width && i.width === imageInfo.width)
 
     if (oldImageModel) {
@@ -51,18 +59,24 @@ async function updateActorImages (actor: MActorImages, type: ActorImageType_Type
       await safeDeleteActorImage(actor, oldImageModel, type, t)
     }
 
-    const imageModel = await ActorImageModel.create({
-      filename: imageInfo.name,
-      cached: imageInfo.cached ?? false,
-      storage: imageInfo.storage ?? FileStorage.FILE_SYSTEM,
-      fileUrl: imageInfo.fileUrl,
-      height: imageInfo.height,
-      width: imageInfo.width,
-      type,
-      actorId: actor.id
-    }, { transaction: t })
+    toInsert.push(
+      new ActorImageModel({
+        filename: imageInfo.name,
+        cached: imageInfo.cached ?? false,
+        storage: imageInfo.storage ?? FileStorage.FILE_SYSTEM,
+        fileUrl: imageInfo.fileUrl,
+        height: imageInfo.height,
+        width: imageInfo.width,
+        type,
+        actorId: actor.id
+      })
+    )
+  }
 
-    addActorImage(actor, type, imageModel)
+  await bulkSaveInstances({ model: ActorImageModel, instances: toInsert, transaction: t })
+
+  for (const image of toInsert) {
+    addActorImage(actor, type, image)
   }
 
   return actor

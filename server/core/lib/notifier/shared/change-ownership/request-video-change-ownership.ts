@@ -1,53 +1,19 @@
-import { UserNotificationSettingValue, UserNotificationType } from '@peertube/peertube-models'
+import { UserNotificationType } from '@peertube/peertube-models'
 import { t } from '@server/helpers/i18n.js'
 import { createLogger } from '@server/helpers/logger.js'
 import { WEBSERVER } from '@server/initializers/constants.js'
-import { AccountBlocklistModel } from '@server/models/blocklist/account-blocklist.js'
-import { UserModel } from '@server/models/user/user.js'
-import { MUserDefault, MUserWithNotificationSetting } from '@server/types/models/index.js'
-import { MChangeOwnershipFull } from '@server/types/models/video/change-ownership.js'
-import { AbstractNotification } from '../common/abstract-notification.js'
-import { buildChangeOwnershipNotification } from './change-ownership-utils.js'
+import { MUserWithNotificationSetting } from '@server/types/models/index.js'
+import { AbstractRequestChangeOwnership } from './abstract-request-change-ownership.js'
 
 const logger = createLogger()
 
-export class RequestVideoChangeOwnership extends AbstractNotification<MChangeOwnershipFull> {
-  private user: MUserDefault
-  private channelAccountMuted: boolean
-
-  async prepare () {
-    this.user = await UserModel.loadByAccountId(this.payload.nextOwnerAccountId)
-
-    const hash = await AccountBlocklistModel.isAccountMutedByAccounts([ this.user.Account.id ], this.payload.initiatorAccountId)
-    this.channelAccountMuted = hash[this.user.Account.id] === true
-  }
-
+export class RequestVideoChangeOwnership extends AbstractRequestChangeOwnership {
   log () {
     logger.info('Notifying %s of ownership request for video %s.', this.user.username, this.payload.Video.url)
   }
 
-  isDisabled () {
-    return false
-  }
-
-  getSetting (_user: MUserWithNotificationSetting) {
-    if (this.channelAccountMuted) return UserNotificationSettingValue.NONE
-
-    return UserNotificationSettingValue.WEB | UserNotificationSettingValue.EMAIL
-  }
-
-  getTargetUsers () {
-    if (!this.user) return []
-
-    return [ this.user ]
-  }
-
-  createNotification (user: MUserWithNotificationSetting) {
-    return buildChangeOwnershipNotification({
-      user,
-      payload: this.payload,
-      notificationType: UserNotificationType.VIDEO_OWNERSHIP_CHANGED_REQUEST
-    })
+  protected getNotificationType () {
+    return UserNotificationType.VIDEO_OWNERSHIP_CHANGED_REQUEST
   }
 
   createEmail (user: MUserWithNotificationSetting) {

@@ -56,8 +56,8 @@ getSettings()
     program
       .addHelpText('after', '\n\n  State: ' + state + '\n\n' +
         '  Examples:\n\n' +
-        '    $ peertube auth add -u "PEERTUBE_URL" -U "PEERTUBE_USER" --password "PEERTUBE_PASSWORD"\n' +
-        '    $ peertube up <videoFile>\n'
+        '    $ peertube-cli auth add -u "PEERTUBE_URL" -U "PEERTUBE_USER" --password "PEERTUBE_PASSWORD"\n' +
+        '    $ peertube-cli up --file /absolute/path/to/video.mp4 --video-name "My video"\n'
       )
       .parse(process.argv)
   })

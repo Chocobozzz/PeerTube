@@ -1,7 +1,9 @@
 import { sliceWithoutSplittingSurrogates } from '@peertube/peertube-core-utils'
 import { VideoPrivacy } from '@peertube/peertube-models'
+import { setBelongsToManyRows } from '@server/helpers/database-utils.js'
 import { CONSTRAINTS_FIELDS, MEMOIZE_LENGTH, MEMOIZE_TTL, VIDEO_PRIVACIES } from '@server/initializers/constants.js'
 import { TagModel } from '@server/models/video/tag.js'
+import { VideoTagModel } from '@server/models/video/video-tag.js'
 import { VideoModel } from '@server/models/video/video.js'
 import { MVideoTag } from '@server/types/models/index.js'
 import memoizee from 'memoizee'
@@ -19,7 +21,15 @@ export async function setVideoTags (options: {
   const internalTags = tags || []
   const tagInstances = await TagModel.findOrCreateMultiple({ tags: internalTags, transaction })
 
-  await video.$set('Tags', tagInstances, { transaction })
+  await setBelongsToManyRows({
+    throughModel: VideoTagModel,
+    sourceKey: 'videoId',
+    sourceId: video.id,
+    targetKey: 'tagId',
+    targetIds: tagInstances.map(t => t.id),
+    transaction
+  })
+
   video.Tags = tagInstances
 }
 

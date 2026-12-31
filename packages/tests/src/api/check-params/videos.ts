@@ -1005,6 +1005,10 @@ describe('Test videos API validator', function () {
       await server.videos.get({ id: 'coucou', expectedStatus: HttpStatusCode.BAD_REQUEST_400 })
     })
 
+    it('Should fail with a short uuid that does not fit in a uuid', async function () {
+      await server.videos.get({ id: 'z'.repeat(22), expectedStatus: HttpStatusCode.BAD_REQUEST_400 })
+    })
+
     it('Should return 404 with an incorrect video', async function () {
       await server.videos.get({ id: '4da6fde3-88f7-4d16-b119-108df5630b06', expectedStatus: HttpStatusCode.NOT_FOUND_404 })
     })
@@ -1120,7 +1124,9 @@ describe('Test videos API validator', function () {
       await server.videos.remove({ token: userAccessToken, id: video.uuid, expectedStatus: HttpStatusCode.FORBIDDEN_403 })
     })
 
-    it('Should fail with a video of another server')
+    it('Should fail with a video of another server', async function () {
+      await server.videos.remove({ id: remoteVideo.uuid, expectedStatus: HttpStatusCode.FORBIDDEN_403 })
+    })
 
     it('Should report the appropriate error', async function () {
       const body = await server.videos.remove({ id: 'hello', expectedStatus: HttpStatusCode.BAD_REQUEST_400 })

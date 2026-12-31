@@ -1,6 +1,6 @@
 import { ActivityView } from '@peertube/peertube-models'
 import { createLogger } from '@server/helpers/logger.js'
-import { MAX_REMOTE_VIEWERS_COUNTER } from '@server/initializers/constants.js'
+import { ACTIVITY_PUB, MAX_REMOTE_VIEWERS_COUNTER } from '@server/initializers/constants.js'
 import { VideoStatsManager } from '@server/lib/stats/video-stats-manager.js'
 import { APProcessorOptions } from '../../../types/activitypub-processor.model.js'
 import { MActorSignature, MVideo } from '../../../types/models/index.js'
@@ -47,6 +47,7 @@ async function processCreateView (activity: ActivityView, byActor: MActorSignatu
   const isNew = await VideoStatsManager.Instance.processRemoteView({
     video,
     viewerId: activity.id,
+    byActorUrl: byActor.url,
 
     viewerExpires: activity.expires
       ? new Date(activity.expires)
@@ -55,7 +56,8 @@ async function processCreateView (activity: ActivityView, byActor: MActorSignatu
   })
 
   // Only forward a view we didn't already know, so a replayed activity can't be amplified to all our followers
-  if (isNew && video.isLocal()) {
+  // Followers receive it with the statistics of the video if they are enabled
+  if (isNew && video.isLocal() && !ACTIVITY_PUB.SEND_VIDEO_STATISTICS) {
     // Forward the view but don't resend the activity to the sender
     const exceptions = [ byActor ]
     await forwardVideoRelatedActivity({ activity, transaction: undefined, followersException: exceptions, video, parallelizable: true })

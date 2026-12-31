@@ -2,10 +2,10 @@
   <a [href]="'mailto:' + entry().email" [title]="getTitle()">
     @if (showEmailVerifyInformation()) {
       @if (entry().emailVerified === true) {
-        &#x2713; {{ entry().email }}
+        &#x2713;&nbsp;{{ entry().email }}
       } @else {
         @if (!entry().emailVerified) {
-          <em>? {{ entry().email }}</em>
+          <em>?&nbsp;{{ entry().email }}</em>
         }
       }
     } @else {

@@ -70,6 +70,7 @@ function checkConfig () {
   checkVideoFilesLifecycleConfig()
   checkThumbnailsConfig()
   checkBrowseVideosConfig()
+  checkTrendingConfig()
   checkTrackerConfig()
   checkDatabaseReadReplicasConfig()
 }
@@ -161,8 +162,8 @@ async function checkFFmpegVersion () {
 
   const { major, minor, patch } = semvar
 
-  if (major < 4 || (major === 4 && minor < 1)) {
-    logger.warn('Your ffmpeg version (%s) is outdated. PeerTube supports ffmpeg >= 4.1. Please upgrade ffmpeg.', version)
+  if (major < 4 || (major === 4 && minor < 4)) {
+    logger.warn('Your ffmpeg version (%s) is outdated. PeerTube supports ffmpeg >= 4.4. Please upgrade ffmpeg.', version)
   }
 
   if (major === 4 && minor === 4 && patch === 0) {
@@ -581,4 +582,12 @@ function checkBrowseVideosConfig () {
 
   const scopeError = getBrowseVideosDefaultScopeError(CONFIG.CLIENT.BROWSE_VIDEOS.DEFAULT_SCOPE)
   if (scopeError) throw new Error(scopeError)
+}
+
+function checkTrendingConfig () {
+  const maxVideosPerChannel = CONFIG.TRENDING.VIDEOS.MAX_VIDEOS_PER_CHANNEL
+
+  if (!Number.isInteger(maxVideosPerChannel) || maxVideosPerChannel < 0) {
+    throw new Error('trending.videos.max_videos_per_channel must be an integer >= 0')
+  }
 }

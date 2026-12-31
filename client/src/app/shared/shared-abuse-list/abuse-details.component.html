@@ -7,7 +7,7 @@
       <div class="d-flex">
         <span class="moderation-expanded-label" i18n>Reporter</span>
 
-        <span class="moderation-expanded-text">
+        <span class="moderation-expanded-text d-flex">
           <a [routerLink]="[ '.' ]" [queryParams]="{ 'searchReporter': abuse().reporterAccount.displayName }"
             class="chip"
           >
@@ -30,7 +30,7 @@
       <div class="d-flex">
         <span class="moderation-expanded-label" i18n>Reportee</span>
 
-        <span class="moderation-expanded-text">
+        <span class="moderation-expanded-text d-flex">
           <a
             [routerLink]="[ '.' ]" [queryParams]="{ 'searchReportee': abuse().flaggedAccount.displayName }"
             class="chip"
@@ -69,7 +69,7 @@
       <span class="moderation-expanded-text" [innerHTML]="abuse().reasonHtml"></span>
     </div>
 
-    @if (predefinedReasons) {
+    @if (predefinedReasons?.length) {
       <div class="mt-2 d-flex gap-1">
         @for (reason of predefinedReasons; track reason) {
           <a [routerLink]="[ '.' ]" [queryParams]="{ 'predefinedReason': reason.id  }" class="pt-badge badge-secondary">{{ reason.label }}</a>
@@ -93,7 +93,7 @@
     @if (isAdminView() && abuse().moderationComment) {
       <div class="mt-3 d-flex">
         <span class="moderation-expanded-label" i18n>Note</span>
-        <span class="moderation-expanded-text d-block" [innerHTML]="abuse().moderationCommentHtml"></span>
+        <span class="moderation-expanded-text" [innerHTML]="abuse().moderationCommentHtml"></span>
       </div>
     }
   </div>

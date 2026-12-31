@@ -1,11 +1,16 @@
-import { defineConfig } from 'vite'
-import { resolve } from 'path'
-import { nodePolyfills } from 'vite-plugin-node-polyfills'
-import { dirname } from 'path'
+import { dirname, resolve } from 'path'
 import { fileURLToPath } from 'url'
+import { defineConfig } from 'vite'
 import checker from 'vite-plugin-checker'
 
-import { getCSSConfig, getAliasConfig } from '../build-tools/vite-utils.js'
+import {
+  getAliasConfig,
+  getCSSConfig,
+  getDefineConfig,
+  getNodePolyfillsPlugin,
+  getResolveConditions,
+  shouldInlineAsset
+} from '../build-tools/vite-utils.js'
 
 const nodeConfig = process.env.NODE_CONFIG
   ? JSON.parse(process.env.NODE_CONFIG)
@@ -50,10 +55,19 @@ export default defineConfig(({ mode }) => {
     },
 
     resolve: {
-      alias: getAliasConfig(root),
+      alias: [
+        ...getAliasConfig(root),
+
+        // Bundle the player from its sources, built files are only used by Angular
+        { find: /^@peertube\/player$/, replacement: resolve(root, 'src', 'standalone', 'player', 'src', 'index.ts') }
+      ],
+
+      conditions: getResolveConditions()
     },
 
     css: getCSSConfig(root),
+
+    define: getDefineConfig(),
 
     build: {
       outDir: resolve(root, 'dist', 'standalone', 'videos'),
@@ -61,6 +75,8 @@ export default defineConfig(({ mode }) => {
       sourcemap: mode === 'development',
 
       target: [ 'firefox78', 'ios14' ],
+
+      assetsInlineLimit: shouldInlineAsset,
 
       rolldownOptions: {
         input: {
@@ -77,7 +93,42 @@ export default defineConfig(({ mode }) => {
         }
       }),
 
-      nodePolyfills()
+      getNodePolyfillsPlugin(root),
+
+      preloadPlayerPlugin()
     ]
   }
 })
+
+function preloadPlayerPlugin () {
+  let base
+
+  return {
+    name: 'peertube-embed-preload-player',
+    apply: 'build',
+
+    configResolved (config) {
+      base = config.base
+    },
+
+    transformIndexHtml: {
+      order: 'post',
+      handler (_html, ctx) {
+        if (!ctx.bundle || !ctx.filename.endsWith('embed.html') || ctx.filename.endsWith('test-embed.html')) return
+
+        const playerChunk = Object.values(ctx.bundle)
+          .find(c => c.type === 'chunk' && c.isDynamicEntry && c.facadeModuleId?.endsWith('/standalone/player/src/index.ts'))
+
+        if (!playerChunk) throw new Error('Cannot find player chunk to preload in embed')
+
+        return [
+          {
+            tag: 'link',
+            attrs: { rel: 'modulepreload', crossorigin: true, href: base + playerChunk.fileName },
+            injectTo: 'head'
+          }
+        ]
+      }
+    }
+  }
+}

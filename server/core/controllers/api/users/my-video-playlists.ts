@@ -4,11 +4,12 @@ import { VideosExistInPlaylists } from '@peertube/peertube-models'
 import { uuidToShort } from '@peertube/peertube-node-utils'
 import { asyncMiddleware, authenticate } from '../../../middlewares/index.js'
 import { doVideosInPlaylistExistValidator } from '../../../middlewares/validators/videos/video-playlists.js'
-import { VideoPlaylistModel } from '../../../models/video/video-playlist.js'
+import { VideoPlaylistElementModel } from '../../../models/video/video-playlist-element.js'
 
 const myVideoPlaylistsRouter = express.Router()
 
-myVideoPlaylistsRouter.get('/me/video-playlists/videos-exist',
+myVideoPlaylistsRouter.get(
+  '/me/video-playlists/videos-exist',
   authenticate,
   doVideosInPlaylistExistValidator,
   asyncMiddleware(doVideosInPlaylistExist)
@@ -26,7 +27,7 @@ async function doVideosInPlaylistExist (req: express.Request, res: express.Respo
   const videoIds = req.query.videoIds.map(i => forceNumber(i))
   const user = res.locals.oauth.token.User
 
-  const results = await VideoPlaylistModel.listPlaylistSummariesOf(user.Account.id, videoIds)
+  const elements = await VideoPlaylistElementModel.listElementsOfVideos({ accountId: user.Account.id, videoIds })
 
   const existObject: VideosExistInPlaylists = {}
 
@@ -34,17 +35,15 @@ async function doVideosInPlaylistExist (req: express.Request, res: express.Respo
     existObject[videoId] = []
   }
 
-  for (const result of results) {
-    for (const element of result.VideoPlaylistElements) {
-      existObject[element.videoId].push({
-        playlistElementId: element.id,
-        playlistId: result.id,
-        playlistDisplayName: result.name,
-        playlistShortUUID: uuidToShort(result.uuid),
-        startTimestamp: element.startTimestamp,
-        stopTimestamp: element.stopTimestamp
-      })
-    }
+  for (const element of elements) {
+    existObject[element.videoId].push({
+      playlistElementId: element.id,
+      playlistId: element.playlistId,
+      playlistDisplayName: element.playlistName,
+      playlistShortUUID: uuidToShort(element.playlistUUID),
+      startTimestamp: element.startTimestamp,
+      stopTimestamp: element.stopTimestamp
+    })
   }
 
   return res.json(existObject)

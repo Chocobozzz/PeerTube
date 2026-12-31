@@ -454,7 +454,20 @@ describe('Test plugin filter hooks', function () {
       expect(total).to.equal(2)
     })
 
-    it('Should run filter:api.video-thread-comments.list.params')
+    it('Should run filter:api.video-thread-comments.list.params', async function () {
+      await servers[0].comments.addReply({ videoId: videoUUID, toCommentId: threadId, text: 'another good reply' })
+
+      {
+        const tree = await servers[0].comments.getThread({ videoId: videoUUID, threadId, maxDepth: 2, repliesPerLevel: 28 })
+        expect(tree.children).to.have.lengthOf(2)
+      }
+
+      {
+        // The plugin only keeps one reply per level
+        const tree = await servers[0].comments.getThread({ videoId: videoUUID, threadId, maxDepth: 2, repliesPerLevel: 29 })
+        expect(tree.children).to.have.lengthOf(1)
+      }
+    })
 
     it('Should run filter:api.video-thread-comments.list.result', async function () {
       const thread = await servers[0].comments.getThread({ videoId: videoUUID, threadId })
@@ -879,6 +892,21 @@ describe('Test plugin filter hooks', function () {
     })
   })
 
+  describe('PWA manifest filters', function () {
+    it('Should run filter:pwa.manifest.result', async function () {
+      const res = await makeGetRequest({ url: servers[0].url, path: '/manifest.webmanifest', expectedStatus: HttpStatusCode.OK_200 })
+
+      expect(res.body.name).to.equal('PeerTube')
+      expect(res.body.theme_color).to.equal('#2f5fd0')
+      expect(res.body.icons.find(i => i.purpose === 'maskable')).to.deep.equal({
+        src: '/plugins/test/static/maskable.png',
+        sizes: '512x512',
+        type: 'image/png',
+        purpose: 'maskable'
+      })
+    })
+  })
+
   describe('Search filters', function () {
     before(async function () {
       await servers[0].config.updateExistingConfig({
@@ -1211,6 +1239,19 @@ describe('Test plugin filter hooks', function () {
       const email = emails[preEmailCount]
 
       expect(email['subject']).to.contain('Custom subject')
+    })
+
+    it('Should run filter:email.message.result', async function () {
+      const preEmailCount = emails.length
+      await server.users.askResetPassword({ email: emailAddress })
+
+      await waitJobs(server)
+      expect(emails).to.have.lengthOf(preEmailCount + 1)
+
+      const email = emails[preEmailCount]
+
+      expect(email['headers']['x-custom-header']).to.equal('custom value')
+      expect(email['headers']['x-recipient']).to.equal(emailAddress)
     })
   })
 

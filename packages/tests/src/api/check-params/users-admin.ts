@@ -114,7 +114,7 @@ describe('Test users admin API validators', function () {
         url: server.url,
         path,
         token: server.accessToken,
-        query: { role: UserRole.MODERATOR },
+        query: { role: UserRole.MODERATOR, emailVerified: false },
         expectedStatus: HttpStatusCode.OK_200
       })
     })

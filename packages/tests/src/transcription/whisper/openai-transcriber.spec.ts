@@ -96,13 +96,19 @@ describe('Open AI Whisper transcriber', function () {
   it('May transcribe a media file using a local PyTorch model', async function () {
     this.timeout(2 * 1000 * 60)
 
-    await transcriber.transcribe({
+    const transcript = await transcriber.transcribe({
       mediaFilePath: shortVideoPath,
       model: await TranscriptionModel.fromPath(getCustomModelPath('tiny.pt')),
       language: 'en',
       format: 'vtt',
       transcriptDirectory
     })
+
+    expect(transcript.format).to.equal('vtt')
+
+    const content = (await transcript.read()).toString()
+    expect(content).to.match(/^WEBVTT/)
+    expect(content).to.contain(' --> ')
   })
 
   it('May transcribe a media file in french', async function () {

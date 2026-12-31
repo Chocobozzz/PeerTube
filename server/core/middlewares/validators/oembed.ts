@@ -1,11 +1,13 @@
-import { HttpStatusCode, VideoPlaylistPrivacy, VideoPrivacy } from '@peertube/peertube-models'
+import { HttpStatusCode } from '@peertube/peertube-models'
 import { isTestOrDevInstance } from '@peertube/peertube-node-utils'
+import { isPlaylistPubliclyAvailable, isVideoPubliclyAvailable } from '@server/lib/anonymous-visibility.js'
+import { getCachedMuteOfServer } from '@server/lib/blocklist.js'
 import { VideoPlaylistModel } from '@server/models/video/video-playlist.js'
 import { VideoModel } from '@server/models/video/video.js'
 import express from 'express'
 import { query } from 'express-validator'
 import { join } from 'path'
-import { isIdOrUUIDValid, isUUIDValid, toCompleteUUID } from '../../helpers/custom-validators/misc.js'
+import { isIdOrUUIDValid, toCompleteUUID } from '../../helpers/custom-validators/misc.js'
 import { WEBSERVER } from '../../initializers/constants.js'
 import { areValidationErrors } from './shared/index.js'
 
@@ -110,18 +112,23 @@ const oembedValidator = [
         })
       }
 
-      if (
-        !video.VideoBlacklist &&
-        (video.privacy === VideoPrivacy.PUBLIC || (video.privacy === VideoPrivacy.UNLISTED && isUUIDValid(elementId) === true))
-      ) {
-        res.locals.videoWithRights = video
-        return next()
+      if (!isVideoPubliclyAvailable({ video, urlParamId: elementId })) {
+        return res.fail({
+          status: HttpStatusCode.FORBIDDEN_403,
+          message: 'Video is not publicly available'
+        })
       }
 
-      return res.fail({
-        status: HttpStatusCode.FORBIDDEN_403,
-        message: 'Video is not publicly available'
-      })
+      // Like the REST API, hide videos of accounts/servers muted by the instance
+      if (await getCachedMuteOfServer(video.VideoChannel.Account)) {
+        return res.fail({
+          status: HttpStatusCode.NOT_FOUND_404,
+          message: 'Video not found'
+        })
+      }
+
+      res.locals.videoWithRights = video
+      return next()
     }
 
     // Is playlist
@@ -134,18 +141,22 @@ const oembedValidator = [
       })
     }
 
-    if (
-      videoPlaylist.privacy === VideoPlaylistPrivacy.PUBLIC ||
-      (videoPlaylist.privacy === VideoPlaylistPrivacy.UNLISTED && isUUIDValid(elementId))
-    ) {
-      res.locals.videoPlaylistSummary = videoPlaylist
-      return next()
+    if (!isPlaylistPubliclyAvailable({ playlist: videoPlaylist, urlParamId: elementId })) {
+      return res.fail({
+        status: HttpStatusCode.FORBIDDEN_403,
+        message: 'Playlist is not public'
+      })
     }
 
-    return res.fail({
-      status: HttpStatusCode.FORBIDDEN_403,
-      message: 'Playlist is not public'
-    })
+    if (await getCachedMuteOfServer(videoPlaylist.OwnerAccount)) {
+      return res.fail({
+        status: HttpStatusCode.NOT_FOUND_404,
+        message: 'Video playlist not found'
+      })
+    }
+
+    res.locals.videoPlaylistSummary = videoPlaylist
+    return next()
   }
 ]
 

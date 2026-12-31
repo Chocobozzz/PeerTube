@@ -24,6 +24,11 @@ if [ -z "$GITHUB_TOKEN" ]; then
   exit -1
 fi
 
+if ! gh auth status --active --hostname github.com; then
+  echo "Need GitHub CLI (https://cli.github.com) installed and a valid GITHUB_TOKEN."
+  exit -1
+fi
+
 # PeerTube release key (support/security/peertube-release-key.asc)
 release_key=${RELEASE_GPG_KEY:-"0336DF981C56F77851CC4FB73BEF14A3B1574BA7"}
 
@@ -41,7 +46,7 @@ version="v$1"
 github_prerelease_option=""
 if [[ "$version" = *"-alpha."* ]] || [[ "$version" = *"-beta."* ]] || [[ "$version" = *"-rc."* ]]; then
   echo -e "This is a pre-release.\n"
-  github_prerelease_option="--pre-release"
+  github_prerelease_option="--prerelease"
 fi
 
 directory_name="peertube-$version"
@@ -72,12 +77,12 @@ npm run build -- --source-map
 rm -f "./client/dist/en-US/stats.json"
 rm -f "./client/dist/embed-stats.json"
 
-# Clean up declaration files
+# Clean up declaration/build info files
 find dist/ packages/core-utils/dist/ \
   packages/ffmpeg/dist/ \
   packages/node-utils/dist/ \
   packages/models/dist/ \
-  \( -name '*.d.ts' -o -name '*.d.ts.map' \) -type f -delete
+  \( -name '*.d.ts' -o -name '*.d.ts.map' -o -name '*.tsbuildinfo' \) -type f -delete
 
 # Creating the archives
 (
@@ -119,19 +124,11 @@ find dist/ packages/core-utils/dist/ \
 (
   git push origin --tag
 
-  if [ -z "$github_prerelease_option" ]; then
-    github-release release --user chocobozzz --repo peertube --tag "$version" --name "$version" --description "$changelog"
-  else
-    github-release release --user chocobozzz --repo peertube --tag "$version" --name "$version" --description "$changelog" "$github_prerelease_option"
-  fi
-
-  # Wait for the release to be published, we had some issues when the files were not uploaded because of "unknown release" error
-  sleep 2
-
-  github-release upload --user chocobozzz --repo peertube --tag "$version" --name "$zip_name" --file "$zip_name"
-  github-release upload --user chocobozzz --repo peertube --tag "$version" --name "$zip_name.asc" --file "$zip_name.asc"
-  github-release upload --user chocobozzz --repo peertube --tag "$version" --name "$tar_name" --file "$tar_name"
-  github-release upload --user chocobozzz --repo peertube --tag "$version" --name "$tar_name.asc" --file "$tar_name.asc"
+  # Create a draft, upload the archives and then publish the release
+  # shellcheck disable=SC2086
+  gh release create "$version" \
+    "$zip_name" "$zip_name.asc" "$tar_name" "$tar_name.asc" \
+    --repo Chocobozzz/PeerTube --verify-tag --title "$version" --notes "$changelog" $github_prerelease_option
 
   git push origin "$branch"
 

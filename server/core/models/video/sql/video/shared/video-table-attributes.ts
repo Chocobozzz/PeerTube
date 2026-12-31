@@ -8,10 +8,6 @@ export class VideoTableAttributes {
   constructor (private readonly mode: 'get' | 'list') {
   }
 
-  getChannelAttributesForUser () {
-    return [ 'id', 'accountId' ]
-  }
-
   getChannelAttributes () {
     let attributeKeys = [
       'id',
@@ -30,10 +26,6 @@ export class VideoTableAttributes {
     }
 
     return attributeKeys
-  }
-
-  getUserAccountAttributes () {
-    return [ 'id', 'userId' ]
   }
 
   getAccountAttributes () {

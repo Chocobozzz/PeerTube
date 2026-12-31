@@ -1,7 +1,4 @@
 import { Routes } from '@angular/router'
-import { PluginListInstalledComponent } from '@app/+admin/plugins/plugin-list-installed/plugin-list-installed.component'
-import { PluginSearchComponent } from '@app/+admin/plugins/plugin-search/plugin-search.component'
-import { PluginShowInstalledComponent } from '@app/+admin/plugins/plugin-show-installed/plugin-show-installed.component'
 import { UserRightGuard } from '@app/core'
 import { UserRight } from '@peertube/peertube-models'
 
@@ -20,7 +17,7 @@ export const pluginsRoutes: Routes = [
       },
       {
         path: 'list-installed',
-        component: PluginListInstalledComponent,
+        loadComponent: () => import('./plugin-list-installed/plugin-list-installed.component').then(m => m.PluginListInstalledComponent),
         data: {
           meta: {
             title: $localize`List installed plugins`
@@ -29,7 +26,7 @@ export const pluginsRoutes: Routes = [
       },
       {
         path: 'search',
-        component: PluginSearchComponent,
+        loadComponent: () => import('./plugin-search/plugin-search.component').then(m => m.PluginSearchComponent),
         data: {
           meta: {
             title: $localize`Search plugins`
@@ -38,7 +35,7 @@ export const pluginsRoutes: Routes = [
       },
       {
         path: 'show/:npmName',
-        component: PluginShowInstalledComponent,
+        loadComponent: () => import('./plugin-show-installed/plugin-show-installed.component').then(m => m.PluginShowInstalledComponent),
         data: {
           meta: {
             title: $localize`Show plugin`

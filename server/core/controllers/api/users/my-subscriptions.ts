@@ -88,17 +88,9 @@ async function areSubscriptionsExist (req: express.Request, res: express.Respons
 
   const existObject: { [id: string]: boolean } = {}
   for (const sanitizedHandle of sanitizedHandles) {
-    const obj = results.find(r => {
-      const server = r.ActorFollowing.Server
-
-      return r.ActorFollowing.preferredUsername.toLowerCase() === sanitizedHandle.name.toLowerCase() &&
-        (
-          (!server && !sanitizedHandle.host) ||
-          (server.host === sanitizedHandle.host)
-        )
+    existObject[sanitizedHandle.handle] = results.some(r => {
+      return r.name.toLowerCase() === sanitizedHandle.name.toLowerCase() && r.host === (sanitizedHandle.host || null)
     })
-
-    existObject[sanitizedHandle.handle] = obj !== undefined
   }
 
   return res.json(existObject)
@@ -168,9 +160,9 @@ async function getUserSubscriptionVideos (req: express.Request, res: express.Res
     ...buildNSFWFilters({ req, res }),
     ...buildAIUsageFilters({ req, res }),
 
-    displayOnlyForFollower: {
-      actorId: user.Account.Actor.id,
-      orLocalVideos: false
+    followScope: {
+      type: 'subscriptions' as const,
+      userActorId: user.Account.Actor.id
     },
     user,
     countVideos

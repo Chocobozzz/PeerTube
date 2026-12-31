@@ -22,6 +22,7 @@ import {
 } from 'sequelize-typescript'
 import { createLogger } from '../../helpers/logger.js'
 import { CONSTRAINTS_FIELDS, FILES_CACHE, LAZY_STATIC_PATHS, MIMETYPES, WEBSERVER } from '../../initializers/constants.js'
+import { bulkSaveInstances } from '../shared/bulk.js'
 import { doesExist } from '../shared/query.js'
 import { SequelizeModel } from '../shared/sequelize-type.js'
 import { buildSQLAttributes } from '../shared/table.js'
@@ -171,6 +172,15 @@ export class ThumbnailModel extends SequelizeModel<ThumbnailModel> {
     })
   }
 
+  static getSQLAttributesJSON () {
+    return buildSQLAttributes({
+      model: this,
+      tableName: '',
+      aliasPrefix: '',
+      jsonMode: true
+    })
+  }
+
   // ---------------------------------------------------------------------------
 
   static loadByFilename (filename: string): Promise<MThumbnail> {
@@ -246,16 +256,19 @@ export class ThumbnailModel extends SequelizeModel<ThumbnailModel> {
       await thumbnail.destroy({ transaction })
     }
 
-    const savedThumbnails: ThumbnailModel[] = []
+    const toInsert: MThumbnail[] = []
 
     for (const thumbnail of thumbnails) {
       if (owner.videoId !== undefined) thumbnail.videoId = owner.videoId
       else thumbnail.videoPlaylistId = owner.videoPlaylistId
 
-      savedThumbnails.push(await thumbnail.save({ transaction }))
+      if (thumbnail.isNewRecord) toInsert.push(thumbnail)
+      else await thumbnail.save({ transaction })
     }
 
-    return savedThumbnails
+    await bulkSaveInstances({ model: ThumbnailModel, instances: toInsert, transaction })
+
+    return thumbnails as ThumbnailModel[]
   }
 
   // ---------------------------------------------------------------------------

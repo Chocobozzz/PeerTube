@@ -797,8 +797,7 @@ describe('Object storage for images and torrents', function () {
     it('Should upload new thumbnails, storyboard and torrents after replacing the video source file', async function () {
       this.timeout(240000)
 
-      // Resumable uploads stream to object storage staging when it's enabled for web_videos (see uploadx.ts): S3
-      // rejects a multipart part smaller than 5MB, except the very last one, hence the bigger chunk size here
+      // Resumable uploads stream to object storage staging (see uploadx.ts)
       await server.videos.replaceSourceFile({ videoId: videoUUID, fixture: 'video_short_360p.mp4' })
       await waitJobs(servers)
 

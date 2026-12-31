@@ -3,7 +3,9 @@ async function register ({
   registerSetting,
   registerPrimaryHandler,
   registerWebSocketRoute,
+  getRouter,
   settingsManager,
+  sharedStateManager,
   peertubeHelpers
 }) {
   const { logger } = peertubeHelpers
@@ -26,6 +28,28 @@ async function register ({
     peertubeHelpers.server.callPrimary({ name, payload: { from: role } })
       .then(result => logger.info(`Primary handler ${name} called by ${role} answered: ${result.role} received ${result.payload.from}`))
       .catch(err => logger.info(`Primary handler ${name} called by ${role} failed: ${err.message}`))
+  }
+
+  {
+    sharedStateManager.onBroadcast('hello', payload => {
+      logger.info(`Shared state broadcast received by ${role} from ${payload.from}`)
+    })
+
+    if (role === 'primary') {
+      await sharedStateManager.set('registered-by', 'primary')
+    } else {
+      logger.info(`Shared state value read by secondary: ${await sharedStateManager.get('registered-by')}`)
+
+      await sharedStateManager.broadcast('hello', { from: role })
+    }
+
+    const router = getRouter()
+
+    router.post('/broadcast', async (req, res) => {
+      await sharedStateManager.broadcast('hello', { from: role })
+
+      res.sendStatus(204)
+    })
   }
 
   registerWebSocketRoute({

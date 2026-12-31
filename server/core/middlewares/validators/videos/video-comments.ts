@@ -30,6 +30,7 @@ import {
   doesVideoCommentExist,
   doesVideoCommentThreadExist,
   doesVideoExist,
+  getLocalCommentsValidators,
   isValidVideoIdParam,
   isValidVideoPasswordHeader
 } from '../shared/index.js'
@@ -38,18 +39,7 @@ const logger = createLogger()
 
 export const listAllVideoCommentsForAdminValidator = [
   ...getCommonVideoCommentsValidators(),
-
-  query('isLocal')
-    .optional()
-    .customSanitizer(toBooleanOrNull)
-    .custom(isBooleanValid)
-    .withMessage('Should have a valid isLocal boolean'),
-
-  query('onLocalVideo')
-    .optional()
-    .customSanitizer(toBooleanOrNull)
-    .custom(isBooleanValid)
-    .withMessage('Should have a valid onLocalVideo boolean'),
+  ...getLocalCommentsValidators(),
 
   async (req: express.Request, res: express.Response, next: express.NextFunction) => {
     if (areValidationErrors(req, res)) return

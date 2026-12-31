@@ -125,7 +125,7 @@ async function serveVideoFile (options: {
   }
 
   return VideoPathManager.Instance.makeAvailableVideoFile(file, videoPath => {
-    return res.sendFile(videoPath)
+    return res.sendFile(videoPath, { dotfiles: 'allow' })
   })
 }
 
@@ -149,7 +149,7 @@ async function getMaxQualityVideoThumbnail (req: express.Request, res: express.R
       return pipelineToResponse({ streams: [ stream ], res, logLabel: `runner download of thumbnail ${thumbnail.filename}` })
     }
 
-    return res.sendFile(thumbnail.getFSPath())
+    return res.sendFile(thumbnail.getFSPath(), { dotfiles: 'allow' })
   })
 }
 
@@ -163,7 +163,7 @@ function getVideoStudioTaskFile (req: express.Request, res: express.Response) {
     logger.info('Get video studio task file %s of video %s of job %s for runner %s', filename, video.uuid, runnerJob.uuid, runner.name)
 
     const privatePayload = runnerJob.privatePayload as RunnerJobVideoStudioTranscodingPrivatePayload
-    if (!privatePayload.taskFilesStaged) return res.sendFile(getStudioTaskFilePath(filename))
+    if (!privatePayload.taskFilesStaged) return res.sendFile(getStudioTaskFilePath(filename), { dotfiles: 'allow' })
 
     const stagingKey = privatePayload.originalTasks
       .filter(t => hasVideoStudioTaskFile(t))

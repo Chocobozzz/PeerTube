@@ -1,18 +1,26 @@
 import { ChangeDetectionStrategy, Component, OnInit, inject, viewChild } from '@angular/core'
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser'
-import { ConfirmService, MarkdownService, Notifier, ServerService } from '@app/core'
+import { AuthService, ConfirmService, MarkdownService, Notifier, ServerService } from '@app/core'
 import { formatICU } from '@app/helpers'
 import { buildDropdownSimpleAndBulkActions } from '@app/shared/shared-main/buttons/action-dropdown-helpers'
 import { PTDatePipe } from '@app/shared/shared-main/common/date.pipe'
 import { VideoService } from '@app/shared/shared-main/video/video.service'
 import { AccountBlockBadgeInput } from '@app/shared/shared-moderation/account-block-badges.component'
 import { BlocklistService } from '@app/shared/shared-moderation/blocklist.service'
-import { VideoBlockInternalNoteModalComponent } from '@app/shared/shared-moderation/video-block-internal-note-modal.component'
+import { buildMuteHostsLabel } from '@app/shared/shared-moderation/mute-labels'
+import { ModerationCommentModalComponent } from '@app/shared/shared-moderation/moderation-comment-modal.component'
 import { VideoBlockService } from '@app/shared/shared-moderation/video-block.service'
 import { PrivacyBadgeComponent } from '@app/shared/shared-video/privacy-badge.component'
 import { NgbTooltipModule } from '@ng-bootstrap/ng-bootstrap'
 import { buildVideoEmbedLink, decorateVideoLink } from '@peertube/peertube-core-utils'
-import { ResultList, VideoBlacklist as VideoBlacklistServer, VideoBlacklistType, VideoBlacklistType_Type } from '@peertube/peertube-models'
+import {
+  AccountSummary,
+  ResultList,
+  UserRight,
+  VideoBlacklist as VideoBlacklistServer,
+  VideoBlacklistType,
+  VideoBlacklistType_Type
+} from '@peertube/peertube-models'
 import { buildVideoOrPlaylistEmbed } from '@root-helpers/video'
 import { switchMap } from 'rxjs/operators'
 import { environment } from '../../../../environments/environment'
@@ -43,12 +51,13 @@ type VideoBlacklist = VideoBlacklistServer & { reasonHtml?: SafeHtml }
     NumberFormatterPipe,
     PrivacyBadgeComponent,
     NgbTooltipModule,
-    VideoBlockInternalNoteModalComponent,
+    ModerationCommentModalComponent,
     Nl2BrPipe
   ]
 })
 export class VideoBlockListComponent implements OnInit {
   private notifier = inject(Notifier)
+  private authService = inject(AuthService)
   private serverService = inject(ServerService)
   private confirmService = inject(ConfirmService)
   private videoBlocklistService = inject(VideoBlockService)
@@ -58,7 +67,7 @@ export class VideoBlockListComponent implements OnInit {
   private videoService = inject(VideoService)
 
   readonly table = viewChild<TableComponent<VideoBlacklist, DataLoaderParameter>>('table')
-  readonly internalNoteModal = viewChild<VideoBlockInternalNoteModalComponent>('internalNoteModal')
+  readonly internalNoteModal = viewChild<ModerationCommentModalComponent>('internalNoteModal')
 
   blocklistTypeFilter: VideoBlacklistType_Type
 
@@ -111,13 +120,13 @@ export class VideoBlockListComponent implements OnInit {
         },
         {
           label: () => $localize`Set internal note...`,
-          handler: entries => this.internalNoteModal().openModal(entries),
+          handler: entries => this.openInternalNoteModal(entries),
           enableBulk: true
         }
       ],
       [
         {
-          label: () => $localize`Actions for videos`,
+          label: entries => formatICU($localize`{count, plural, =1 {Video} other {Videos}}`, { count: entries.length }),
           isHeader: true,
           enableBulk: true
         },
@@ -132,6 +141,64 @@ export class VideoBlockListComponent implements OnInit {
           handler: entries => this.deleteVideos(entries),
           isDisplayed: videoBlock => videoBlock.video?.isLocal === true,
           enableBulk: true
+        }
+      ],
+      [
+        {
+          label: entries =>
+            formatICU($localize`{count, plural, =1 {Account} other {Accounts}}`, {
+              count: this.getEntriesAccountHandles(entries).length
+            }),
+          isHeader: true,
+          enableBulk: true
+        },
+
+        {
+          label: entries =>
+            formatICU($localize`Mute {count, plural, =1 {account} other {accounts}}`, {
+              count: this.getEntriesAccountHandles(entries).length
+            }),
+          handler: entries => this.muteAccounts(entries),
+          isDisplayed: videoBlock => this.canMuteAccount(videoBlock, false),
+          enableBulk: true
+        },
+        {
+          label: entries =>
+            formatICU($localize`Unmute {count, plural, =1 {account} other {accounts}}`, {
+              count: this.getEntriesAccountHandles(entries).length
+            }),
+          handler: entries => this.unmuteAccounts(entries),
+          isDisplayed: videoBlock => this.canMuteAccount(videoBlock, true),
+          enableBulk: true
+        },
+        {
+          label: entries => buildMuteHostsLabel(this.getEntriesHosts(entries), 'mute'),
+          handler: entries => this.mutePlatforms(entries),
+          isDisplayed: videoBlock => this.canMutePlatform(videoBlock, false),
+          enableBulk: true
+        },
+        {
+          label: entries => buildMuteHostsLabel(this.getEntriesHosts(entries), 'unmute'),
+          handler: entries => this.unmutePlatforms(entries),
+          isDisplayed: videoBlock => this.canMutePlatform(videoBlock, true),
+          enableBulk: true
+        },
+
+        {
+          label: $localize`Go to account page`,
+          linkBuilder: videoBlock => [ '/a', this.getAccountHandle(videoBlock.video.account) ],
+          isDisplayed: videoBlock => !!videoBlock.video?.account,
+          enableBulk: false
+        },
+        {
+          label: $localize`Manage user`,
+          linkBuilder: () => [ '/admin/overview/users/list' ],
+          queryParamsBuilder: videoBlock => ({ search: videoBlock.video.account.name }),
+          isDisplayed: videoBlock =>
+            videoBlock.video?.isLocal === true &&
+            !!videoBlock.video.account &&
+            this.authService.getUser().hasRight(UserRight.MANAGE_USERS),
+          enableBulk: false
         }
       ]
     ])
@@ -251,6 +318,14 @@ export class VideoBlockListComponent implements OnInit {
       })
   }
 
+  openInternalNoteModal (entries: VideoBlacklist[]) {
+    this.internalNoteModal().openModal({
+      currentComments: entries.map(e => e.internalNote),
+      save: internalNote =>
+        this.videoBlocklistService.updateBlocks(entries.map(e => ({ videoId: e.video.id, internalNote: internalNote || null })))
+    })
+  }
+
   getVideoEmbed (entry: VideoBlacklist) {
     return buildVideoOrPlaylistEmbed({
       embedUrl: decorateVideoLink({
@@ -274,12 +349,12 @@ export class VideoBlockListComponent implements OnInit {
     const accounts = this.getUniqueAccounts(videos)
     const hosts = this.getUniqueHosts(accounts)
 
-    this.blocklistService.getStatus({ accounts: accounts.map(a => a.name + '@' + a.host), hosts })
+    this.blocklistService.getStatus({ accounts: accounts.map(a => this.getAccountHandle(a)), hosts })
       .subscribe(status => {
         this.accountBlocklist = new Map()
 
         for (const a of accounts) {
-          const handle = a.name + '@' + a.host
+          const handle = this.getAccountHandle(a)
 
           this.accountBlocklist.set(a.id, {
             mutedByInstance: status.accounts[handle]?.blockedByServer ?? false,
@@ -288,6 +363,73 @@ export class VideoBlockListComponent implements OnInit {
         }
       })
   }
+
+  // ---------------------------------------------------------------------------
+  // Account actions
+  // ---------------------------------------------------------------------------
+
+  private canMuteAccount (entry: VideoBlacklist, muted: boolean) {
+    const account = entry.video?.account
+    if (!account) return false
+
+    return this.accountBlocklist.get(account.id)?.mutedByInstance === muted &&
+      this.blocklistService.canMuteAccountByInstance(this.authService.getUser(), account)
+  }
+
+  private canMutePlatform (entry: VideoBlacklist, muted: boolean) {
+    const account = entry.video?.account
+    if (!account) return false
+
+    return this.accountBlocklist.get(account.id)?.mutedServerByInstance === muted &&
+      this.blocklistService.canMutePlatformByInstance(this.authService.getUser(), account)
+  }
+
+  private muteAccounts (entries: VideoBlacklist[]) {
+    this.blocklistService.blockAccountByInstanceAndNotify(this.getEntriesAccountHandles(entries))
+      .subscribe({
+        next: () => this.loadBlockStatus(),
+        error: err => this.notifier.handleError(err)
+      })
+  }
+
+  private unmuteAccounts (entries: VideoBlacklist[]) {
+    this.blocklistService.unblockAccountByInstanceAndNotify(this.getEntriesAccountHandles(entries))
+      .subscribe({
+        next: () => this.loadBlockStatus(),
+        error: err => this.notifier.handleError(err)
+      })
+  }
+
+  private mutePlatforms (entries: VideoBlacklist[]) {
+    this.blocklistService.blockServerByInstanceAndNotify(this.getEntriesHosts(entries))
+      .subscribe({
+        next: () => this.loadBlockStatus(),
+        error: err => this.notifier.handleError(err)
+      })
+  }
+
+  private unmutePlatforms (entries: VideoBlacklist[]) {
+    this.blocklistService.unblockServerByInstanceAndNotify(this.getEntriesHosts(entries))
+      .subscribe({
+        next: () => this.loadBlockStatus(),
+        error: err => this.notifier.handleError(err)
+      })
+  }
+
+  private getEntriesAccountHandles (entries: VideoBlacklist[]) {
+    return this.getUniqueAccounts(entries.map(e => e.video))
+      .map(a => ({ nameWithHost: this.getAccountHandle(a) }))
+  }
+
+  private getEntriesHosts (entries: VideoBlacklist[]) {
+    return this.getUniqueHosts(this.getUniqueAccounts(entries.map(e => e.video)))
+  }
+
+  private getAccountHandle (account: Pick<AccountSummary, 'name' | 'host'>) {
+    return account.name + '@' + account.host
+  }
+
+  // ---------------------------------------------------------------------------
 
   private getUniqueAccounts (videos: { account: { id: number, name: string, host: string } }[]) {
     const accountsDone = new Set<number>()
@@ -311,7 +453,7 @@ export class VideoBlockListComponent implements OnInit {
       .pipe(
         switchMap(async (resultList: ResultList<VideoBlacklist>) => {
           for (const element of resultList.data) {
-            element.reasonHtml = await this.toHtml(element.reason)
+            if (element.reason) element.reasonHtml = await this.toHtml(element.reason)
           }
 
           return resultList

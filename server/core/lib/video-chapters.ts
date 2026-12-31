@@ -1,4 +1,4 @@
-import { parseChapters, sortBy } from '@peertube/peertube-core-utils'
+import { parseChapters, sortBy, uniqifyBy } from '@peertube/peertube-core-utils'
 import { VideoChapter } from '@peertube/peertube-models'
 import { afterCommitIfTransaction } from '@server/helpers/database-utils.js'
 import { createLogger } from '@server/helpers/logger.js'
@@ -86,24 +86,17 @@ async function createChapters (options: {
 }) {
   const { chapters, transaction, videoId } = options
 
-  const existingTimecode = new Set<number>()
+  const maxChapters = CONSTRAINTS_FIELDS.VIDEO_CHAPTERS.CHAPTERS.max
+  const uniqChapters = uniqifyBy(chapters, c => c.timecode)
 
-  for (const chapter of chapters) {
-    if (existingTimecode.size >= CONSTRAINTS_FIELDS.VIDEO_CHAPTERS.CHAPTERS.max) {
-      logger.warn(`Ignoring chapters of video ${videoId} above the limit of ${CONSTRAINTS_FIELDS.VIDEO_CHAPTERS.CHAPTERS.max} chapters`)
-      break
-    }
-
-    if (existingTimecode.has(chapter.timecode)) continue
-
-    await VideoChapterModel.create({
-      title: chapter.title,
-      timecode: chapter.timecode,
-      videoId
-    }, { transaction })
-
-    existingTimecode.add(chapter.timecode)
+  if (uniqChapters.length > maxChapters) {
+    logger.warn(`Ignoring chapters of video ${videoId} above the limit of ${maxChapters} chapters`)
   }
+
+  await VideoChapterModel.bulkCreate(
+    uniqChapters.slice(0, maxChapters).map(({ title, timecode }) => ({ title, timecode, videoId })),
+    { validate: true, transaction }
+  )
 }
 
 function parseChaptersFromDescription (description: string) {

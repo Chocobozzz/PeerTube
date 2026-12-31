@@ -22,13 +22,40 @@
 
     <form novalidate [formGroup]="form" (ngSubmit)="block()">
       <div class="form-group">
+        <label i18n for="video-block-reason">Reason</label>
+
+        <div class="form-group-description">
+          @if (hasLocal() && hasRemote()) {
+            <ng-container i18n>Owners of local videos are notified and can read this reason on the video page. Owners of remote videos are not notified: for them, the reason is only visible to moderators of this platform.</ng-container>
+          } @else if (hasLocal()) {
+            <ng-container i18n>The video owner is notified and can read this reason on the video page.</ng-container>
+          } @else {
+            <ng-container i18n>The remote video owner is not notified: the reason is only visible to moderators of this platform.</ng-container>
+          }
+        </div>
+
         <textarea
-          i18n-placeholder placeholder="Please describe the reason..." formControlName="reason"
+          id="video-block-reason" formControlName="reason"
           [ngClass]="{ 'input-error': formErrors['reason'] }" class="form-control"
         ></textarea>
 
         @if (formErrors.reason) {
           <div class="form-error" role="alert">{{ formErrors.reason }}</div>
+        }
+      </div>
+
+      <div class="form-group">
+        <label i18n for="video-block-internal-note">Internal note</label>
+
+        <div i18n class="form-group-description">Only visible to moderators of this platform.</div>
+
+        <textarea
+          id="video-block-internal-note" formControlName="internalNote"
+          [ngClass]="{ 'input-error': formErrors['internalNote'] }" class="form-control"
+        ></textarea>
+
+        @if (formErrors.internalNote) {
+          <div class="form-error" role="alert">{{ formErrors.internalNote }}</div>
         }
       </div>
 

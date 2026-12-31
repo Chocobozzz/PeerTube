@@ -352,6 +352,9 @@ class PeerTubePlugin extends Plugin {
   private initOnRatioChange () {
     if (!this.options.autoPlayerRatio) return
 
+    // The player area follows the video ratio, so the poster (generated in 16:9) can fill it
+    this.player.addClass('vjs-auto-player-ratio')
+
     const defaultRatio = getComputedStyle(this.player.el()).getPropertyValue(this.options.autoPlayerRatio.cssRatioVariable)
 
     const tryToUpdateRatioFromOptions = () => {

@@ -2,9 +2,8 @@ import { TokenSession } from '@peertube/peertube-models'
 import { afterCommitIfTransaction } from '@server/helpers/database-utils.js'
 import { TokensCache } from '@server/lib/auth/tokens-cache.js'
 import { hashVideoTokenAccessToken, Redis } from '@server/lib/redis/index.js'
-import { MUserAccountId } from '@server/types/models/index.js'
 import { MOAuthTokenUser } from '@server/types/models/oauth/oauth-token.js'
-import { Op, Transaction } from 'sequelize'
+import { Op, QueryTypes, Transaction } from 'sequelize'
 import {
   AfterDestroy,
   AfterUpdate,
@@ -14,58 +13,14 @@ import {
   CreatedAt,
   DataType,
   ForeignKey,
-  Scopes,
   Table,
   UpdatedAt
 } from 'sequelize-typescript'
-import { createLogger } from '../../helpers/logger.js'
-import { AccountModel } from '../account/account.js'
-import { ActorModel } from '../actor/actor.js'
-import { getSort, SequelizeModel } from '../shared/index.js'
+import { CONSTRAINTS_FIELDS, MAX_SQL_DELETE_ITEMS } from '../../initializers/constants.js'
+import { getSort, safeBulkDestroy, SequelizeModel } from '../shared/index.js'
 import { UserModel } from '../user/user.js'
 import { OAuthClientModel } from './oauth-client.js'
 
-const logger = createLogger()
-
-export type OAuthTokenInfo = {
-  refreshToken: string
-  refreshTokenExpiresAt: Date
-  client: {
-    id: number
-    grants: string[]
-  }
-  user: MUserAccountId
-  token: MOAuthTokenUser
-}
-
-enum ScopeNames {
-  WITH_USER = 'WITH_USER'
-}
-
-@Scopes(() => ({
-  [ScopeNames.WITH_USER]: {
-    include: [
-      {
-        model: UserModel.unscoped(),
-        required: true,
-        include: [
-          {
-            attributes: [ 'id' ],
-            model: AccountModel.unscoped(),
-            required: true,
-            include: [
-              {
-                attributes: [ 'id', 'url' ],
-                model: ActorModel.unscoped(),
-                required: true
-              }
-            ]
-          }
-        ]
-      }
-    ]
-  }
-}))
 @Table({
   tableName: 'oAuthToken',
   indexes: [
@@ -105,7 +60,7 @@ export class OAuthTokenModel extends SequelizeModel<OAuthTokenModel> {
   @Column
   declare authName: string
 
-  @Column(DataType.STRING(500))
+  @Column(DataType.STRING(CONSTRAINTS_FIELDS.USERS.SESSION_DEVICE.max))
   declare loginDevice: string
 
   @Column
@@ -114,7 +69,7 @@ export class OAuthTokenModel extends SequelizeModel<OAuthTokenModel> {
   @Column
   declare loginDate: Date
 
-  @Column(DataType.STRING(500))
+  @Column(DataType.STRING(CONSTRAINTS_FIELDS.USERS.SESSION_DEVICE.max))
   declare lastActivityDevice: string
 
   @Column
@@ -159,6 +114,38 @@ export class OAuthTokenModel extends SequelizeModel<OAuthTokenModel> {
     return TokensCache.Instance.deleteToken(token.accessToken)
   }
 
+  static updateSessionActivities (activities: {
+    id: number
+    lastActivityDate: Date
+    lastActivityIP: string
+    lastActivityDevice: string
+  }[]) {
+    // The device is a raw user agent: a too long value would reject the update of all the sessions
+    const sanitizedActivities = activities.map(a => ({
+      ...a,
+
+      lastActivityDevice: a.lastActivityDevice?.slice(0, CONSTRAINTS_FIELDS.USERS.SESSION_DEVICE.max)
+    }))
+
+    // Lock tokens in the same order to prevent deadlocks: secondaries may update the same tokens at the same time
+    const query = 'WITH "locked" AS (SELECT "id" FROM "oAuthToken" WHERE "id" IN (:ids) ORDER BY "id" FOR UPDATE) ' +
+      'UPDATE "oAuthToken" SET ' +
+      '"lastActivityDate" = "activity"."lastActivityDate", ' +
+      '"lastActivityIP" = COALESCE("activity"."lastActivityIP", "oAuthToken"."lastActivityIP"), ' +
+      '"lastActivityDevice" = COALESCE("activity"."lastActivityDevice", "oAuthToken"."lastActivityDevice"), ' +
+      '"updatedAt" = :now ' +
+      'FROM json_to_recordset(:activities) AS "activity"(' +
+      '"id" integer, "lastActivityDate" timestamptz, "lastActivityIP" varchar, "lastActivityDevice" varchar' +
+      ') ' +
+      'INNER JOIN "locked" ON "locked"."id" = "activity"."id" ' +
+      'WHERE "oAuthToken"."id" = "activity"."id"'
+
+    return this.sequelize.query(query, {
+      replacements: { now: new Date(), ids: activities.map(a => a.id), activities: JSON.stringify(sanitizedActivities) },
+      type: QueryTypes.UPDATE
+    })
+  }
+
   static loadByRefreshToken (refreshToken: string) {
     const query = {
       where: { refreshToken }
@@ -169,66 +156,38 @@ export class OAuthTokenModel extends SequelizeModel<OAuthTokenModel> {
 
   // ---------------------------------------------------------------------------
 
-  static getByRefreshTokenAndPopulateClient (refreshToken: string) {
-    const query = {
-      where: {
-        refreshToken
+  static async getByRefreshTokenAndPopulateClient (refreshToken: string) {
+    const token = await this.loadWithUser({ refreshToken })
+    if (!token) return null
+
+    return {
+      refreshToken: token.refreshToken,
+      refreshTokenExpiresAt: token.refreshTokenExpiresAt,
+      client: {
+        id: token.oAuthClientId,
+        grants: []
       },
-      include: [ OAuthClientModel ]
+      user: token.User,
+      token
     }
-
-    return OAuthTokenModel.scope(ScopeNames.WITH_USER)
-      .findOne(query)
-      .then(token => {
-        if (!token) return null
-
-        return {
-          refreshToken: token.refreshToken,
-          refreshTokenExpiresAt: token.refreshTokenExpiresAt,
-          client: {
-            id: token.oAuthClientId,
-            grants: []
-          },
-          user: token.User,
-          token
-        }
-      })
-      .catch(err => {
-        logger.error('getRefreshToken error.', { err })
-        throw err
-      })
   }
 
-  static getByTokenAndPopulateUser (bearerToken: string): Promise<MOAuthTokenUser> {
-    const query = {
-      where: {
-        accessToken: bearerToken
-      }
-    }
-
-    return OAuthTokenModel.scope(ScopeNames.WITH_USER)
-      .findOne(query)
-      .then(token => {
-        if (!token) return null
-
-        return Object.assign(token, { user: token.User })
-      })
+  static getByTokenAndPopulateUser (accessToken: string): Promise<MOAuthTokenUser> {
+    return this.loadWithUser({ accessToken })
   }
 
   static getByRefreshTokenAndPopulateUser (refreshToken: string): Promise<MOAuthTokenUser> {
-    const query = {
-      where: {
-        refreshToken
-      }
-    }
+    return this.loadWithUser({ refreshToken })
+  }
 
-    return OAuthTokenModel.scope(ScopeNames.WITH_USER)
-      .findOne(query)
-      .then(token => {
-        if (!token) return undefined
+  private static async loadWithUser (where: { accessToken: string } | { refreshToken: string }) {
+    const token = await OAuthTokenModel.findOne({ where })
+    if (!token) return null
 
-        return Object.assign(token, { user: token.User })
-      })
+    const user = await UserModel.loadByIdWithAccountUrl(token.userId)
+    if (!user) return null
+
+    return Object.assign(token, { User: user, user })
   }
 
   // ---------------------------------------------------------------------------
@@ -283,6 +242,23 @@ export class OAuthTokenModel extends SequelizeModel<OAuthTokenModel> {
   }
 
   // ---------------------------------------------------------------------------
+
+  static removeExpiredTokens (expiredBefore: string) {
+    return safeBulkDestroy(() => {
+      return OAuthTokenModel.destroy({
+        where: {
+          // Admins can configure an access token lifetime longer than the refresh token one
+          accessTokenExpiresAt: {
+            [Op.lt]: expiredBefore
+          },
+          refreshTokenExpiresAt: {
+            [Op.lt]: expiredBefore
+          }
+        },
+        limit: MAX_SQL_DELETE_ITEMS
+      })
+    })
+  }
 
   static async deleteUserToken (options: {
     userId: number

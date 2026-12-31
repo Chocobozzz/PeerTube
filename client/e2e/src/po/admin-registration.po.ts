@@ -10,7 +10,7 @@ export class AdminRegistrationPage {
   async accept (username: string, moderationResponse: string, options: {
     preventEmailDelivery?: boolean
   } = {}) {
-    const usernameEl = $('*=' + username)
+    const usernameEl = $('span=' + username)
     await usernameEl.waitForDisplayed()
 
     const tr = await findParentElement(usernameEl, async el => await el.getTagName() === 'tr')

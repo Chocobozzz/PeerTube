@@ -331,6 +331,8 @@ describe('Object storage for lives', function () {
       const bucketName = objectStorage.getMockStreamingPlaylistsBucketName()
       baseMockUrl = `http://127.0.0.1:${port}/${bucketName}`
 
+      // The server may still upload files of the previous live, so kill it before removing the buckets
+      await servers[0].kill()
       await objectStorage.prepareDefaultMockBuckets()
 
       const config = merge(objectStorage.getDefaultMockConfig(), {
@@ -344,7 +346,6 @@ describe('Object storage for lives', function () {
         }
       })
 
-      await servers[0].kill()
       await servers[0].run(config)
 
       await servers[0].config.enableLive({ transcoding: true, resolutions: 'min' })
@@ -383,6 +384,8 @@ describe('Object storage for lives', function () {
       const bucketName = objectStorage.getMockStreamingPlaylistsBucketName()
       objectStorageBaseUrl = `http://${ObjectStorageCommand.getMockEndpointHost()}/${bucketName}`
 
+      // The server may still upload files of the previous live, so kill it before removing the buckets
+      await servers[0].kill()
       await objectStorage.prepareDefaultMockBuckets()
 
       const config = merge(objectStorage.getDefaultMockConfig(), {
@@ -397,7 +400,6 @@ describe('Object storage for lives', function () {
         }
       })
 
-      await servers[0].kill()
       await servers[0].run(config)
 
       await servers[0].config.enableLive({ transcoding: true, resolutions: 'min' })

@@ -37,10 +37,6 @@ export type MUserAccountUrl =
   & MUser
   & Use<'Account', MAccountUrl & MAccountIdActorId>
 
-export type MUserAccount =
-  & MUser
-  & Use<'Account', MAccount>
-
 export type MUserAccountDefault =
   & MUser
   & Use<'Account', MAccountDefault>

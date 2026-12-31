@@ -2,10 +2,23 @@ import { VideoChannelCollaboratorState, VideoPlaylistType } from '@peertube/peer
 import { AbstractListQuery, AbstractListQueryOptions } from '@server/models/shared/abstract-list-query.js'
 import { getAvatarsJSONJoin, getBannersJSONJoin } from '@server/models/shared/sql/actor-helpers.js'
 import { Sequelize } from 'sequelize'
+import {
+  getUserAccountJoin,
+  getUserFileSizesAttributes,
+  getUserFileSizesJoin,
+  getUserNotificationSettingJoin,
+  getUserStatsAttributes
+} from './user-sql-helpers.js'
 import { UserTableAttributes } from './user-table-attributes.js'
 
 export interface ListUserOptions extends AbstractListQueryOptions {
   userId: number
+
+  // * me: all the information needed by the user itself (channels, collaborations, playlists, notification settings...)
+  // * channels: only include the account and its channels
+  type: 'me' | 'channels'
+
+  withStats?: boolean // default false
 }
 
 export class UserListQueryBuilder extends AbstractListQuery {
@@ -25,30 +38,14 @@ export class UserListQueryBuilder extends AbstractListQuery {
   }
 
   protected buildSubQueryWhere () {
-    const where: string[] = []
-
-    if (this.options.userId) {
-      where.push('"UserModel"."id" = :userId')
-
-      this.replacements.userId = this.options.userId
-    }
-
-    if (where.length !== 0) {
-      this.subQueryWhere = `WHERE ${where.join(' AND ')}`
-    }
+    this.subQueryWhere = 'WHERE "UserModel"."id" = :userId'
+    this.replacements.userId = this.options.userId ?? null
   }
 
   private buildAccountJoin () {
     if (this.builtAccountJoin) return
 
-    this.join += ' INNER JOIN "account" "Account" ON "Account"."userId" = "UserModel"."id" ' +
-      'INNER JOIN "actor" "Account->Actor" ON "Account->Actor"."accountId" = "Account"."id" ' +
-      'LEFT JOIN "server" "Account->Actor->Server" ON "Account->Actor"."serverId" = "Account->Actor->Server"."id" ' +
-      getAvatarsJSONJoin({
-        attributes: this.tableAttributes.getAvatarAttributesJSON(),
-        base: 'Account->Actor->',
-        on: '"Account->Actor"."id"'
-      })
+    this.join += getUserAccountJoin(this.tableAttributes.getAvatarAttributesJSON())
 
     this.builtAccountJoin = true
   }
@@ -65,12 +62,15 @@ export class UserListQueryBuilder extends AbstractListQuery {
         attributes: this.tableAttributes.getAvatarAttributesJSON(),
         base: 'Account->VideoChannels->Actor->',
         on: '"Account->VideoChannels->Actor"."id"'
-      }) +
-      getBannersJSONJoin({
+      })
+
+    if (this.options.type === 'me') {
+      this.join += getBannersJSONJoin({
         attributes: this.tableAttributes.getBannerAttributesJSON(),
         base: 'Account->VideoChannels->Actor->',
         on: '"Account->VideoChannels->Actor"."id"'
       })
+    }
 
     this.builtChannelsJoin = true
   }
@@ -118,7 +118,7 @@ export class UserListQueryBuilder extends AbstractListQuery {
   private buildNotificationSettingsJoin () {
     if (this.builtNotificationSettingsJoin) return
 
-    this.join += 'INNER JOIN "userNotificationSetting" AS "NotificationSetting" ON "UserModel"."id" = "NotificationSetting"."userId"'
+    this.join += getUserNotificationSettingJoin()
 
     this.builtNotificationSettingsJoin = true
   }
@@ -128,6 +128,9 @@ export class UserListQueryBuilder extends AbstractListQuery {
   protected buildQueryJoin () {
     this.buildAccountJoin()
     this.buildChannelsJoin()
+
+    if (this.options.type !== 'me') return
+
     this.buildChannelCollabs()
     this.buildPlaylistsJoin()
     this.buildNotificationSettingsJoin()
@@ -138,13 +141,20 @@ export class UserListQueryBuilder extends AbstractListQuery {
       ...this.attributes,
 
       this.tableAttributes.getAccountAttributes(),
-      this.tableAttributes.getAccountActorAttributes(),
+      this.options.type === 'channels'
+        ? this.tableAttributes.getAccountActorFullAttributes()
+        : this.tableAttributes.getAccountActorAttributes(),
       this.tableAttributes.getAccountServerAttributes(),
       this.tableAttributes.getAccountAvatarAttributes(),
       this.tableAttributes.getChannelAttributes(),
       this.tableAttributes.getChannelActorAttributes(),
       this.tableAttributes.getChannelServerAttributes(),
-      this.tableAttributes.getChannelAvatarAttributes(),
+      this.tableAttributes.getChannelAvatarAttributes()
+    ]
+
+    if (this.options.type !== 'me') return
+
+    this.attributes.push(
       this.tableAttributes.getChannelBannerAttributes(),
       this.tableAttributes.getPlaylistAttributes(),
       this.tableAttributes.getNotificationSettingAttributes(),
@@ -156,7 +166,7 @@ export class UserListQueryBuilder extends AbstractListQuery {
       this.tableAttributes.getCollabChannelActorBannerAttributes(),
       this.tableAttributes.getCollabChannelAccountAttributes(),
       this.tableAttributes.getCollabChannelAccountActorAttributes()
-    ]
+    )
   }
 
   protected buildSubQueryJoin () {
@@ -169,5 +179,15 @@ export class UserListQueryBuilder extends AbstractListQuery {
 
       this.tableAttributes.getUserAttributes()
     ]
+
+    if (this.options.withStats) {
+      this.subQueryAttributes.push(...getUserStatsAttributes(), ...getUserFileSizesAttributes())
+    }
+  }
+
+  protected buildSubQueryLateralJoin () {
+    if (this.options.withStats) {
+      this.subQueryLateralJoin += getUserFileSizesJoin()
+    }
   }
 }

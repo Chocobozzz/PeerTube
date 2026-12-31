@@ -4,7 +4,7 @@ import { isProdInstance } from '@peertube/peertube-node-utils'
 import { createLogger } from '@server/helpers/logger.js'
 import { CONFIG } from '@server/initializers/config.js'
 import { optionalAuthenticate } from '@server/middlewares/auth.js'
-import { buildRateLimiter, primaryOnly } from '@server/middlewares/index.js'
+import { asyncMiddleware, buildRateLimiter, primaryOnly } from '@server/middlewares/index.js'
 import express from 'express'
 import { join } from 'path'
 import { PLUGIN_GLOBAL_CSS_PATH } from '../initializers/constants.js'
@@ -17,6 +17,13 @@ const logger = createLogger()
 const sendFileOptions = {
   maxAge: '30 days',
   immutable: isProdInstance()
+}
+
+// Client scripts and CSS files are declared by the plugin, so they can be in a dot directory
+const declaredFileOptions = {
+  ...sendFileOptions,
+
+  dotfiles: 'allow' as const
 }
 
 const pluginsRouter = express.Router()
@@ -41,7 +48,7 @@ pluginsRouter.get(
 )
 
 pluginsRouter.get(
-  '/plugins/:pluginName/:pluginVersion/static/:staticEndpoint(*)',
+  '/plugins/:pluginName/:pluginVersion/static/*staticEndpoint',
   pluginsRateLimiter,
   getPluginValidator(PluginType.PLUGIN),
   pluginStaticDirectoryValidator,
@@ -49,7 +56,7 @@ pluginsRouter.get(
 )
 
 pluginsRouter.get(
-  '/plugins/:pluginName/:pluginVersion/client-scripts/:staticEndpoint(*)',
+  '/plugins/:pluginName/:pluginVersion/client-scripts/*staticEndpoint',
   pluginsRateLimiter,
   getPluginValidator(PluginType.PLUGIN),
   pluginStaticDirectoryValidator,
@@ -57,7 +64,7 @@ pluginsRouter.get(
 )
 
 pluginsRouter.get(
-  '/themes/:pluginName/:pluginVersion/static/:staticEndpoint(*)',
+  '/themes/:pluginName/:pluginVersion/static/*staticEndpoint',
   pluginsRateLimiter,
   getPluginValidator(PluginType.THEME),
   pluginStaticDirectoryValidator,
@@ -65,7 +72,7 @@ pluginsRouter.get(
 )
 
 pluginsRouter.get(
-  '/themes/:pluginName/:pluginVersion/client-scripts/:staticEndpoint(*)',
+  '/themes/:pluginName/:pluginVersion/client-scripts/*staticEndpoint',
   pluginsRateLimiter,
   getPluginValidator(PluginType.THEME),
   pluginStaticDirectoryValidator,
@@ -73,7 +80,7 @@ pluginsRouter.get(
 )
 
 pluginsRouter.get(
-  '/themes/:themeName/:themeVersion/css/:staticEndpoint(*)',
+  '/themes/:themeName/:themeVersion/css/*staticEndpoint',
   pluginsRateLimiter,
   serveThemeCSSValidator,
   serveThemeCSSDirectory
@@ -86,7 +93,7 @@ pluginsRouter.get(
   pluginsRateLimiter,
   getPluginValidator(PluginType.PLUGIN),
   getExternalAuthValidator,
-  handleAuthInPlugin
+  asyncMiddleware(handleAuthInPlugin)
 )
 
 pluginsRouter.use(
@@ -121,7 +128,7 @@ function servePluginGlobalCSS (req: express.Request, res: express.Response) {
     ? sendFileOptions
     : {}
 
-  return res.sendFile(PLUGIN_GLOBAL_CSS_PATH, globalCSSOptions)
+  return res.sendFile(PLUGIN_GLOBAL_CSS_PATH, { ...globalCSSOptions, dotfiles: 'allow' })
 }
 
 function getPluginTranslations (req: express.Request, res: express.Response) {
@@ -147,7 +154,9 @@ function servePluginStaticDirectory (req: express.Request, res: express.Response
   if (!staticPath) return res.status(HttpStatusCode.NOT_FOUND_404).end()
 
   const filepath = file.join('/')
-  return res.sendFile(join(plugin.path, staticPath, filepath), sendFileOptions)
+  if (!filepath) return res.status(HttpStatusCode.NOT_FOUND_404).end()
+
+  return res.sendFile(filepath, { ...sendFileOptions, root: join(plugin.path, staticPath) })
 }
 
 function servePluginCustomRoutes (req: express.Request, res: express.Response, next: express.NextFunction) {
@@ -166,7 +175,7 @@ function servePluginClientScripts (req: express.Request, res: express.Response) 
   const file = plugin.clientScripts[staticEndpoint]
   if (!file) return res.status(HttpStatusCode.NOT_FOUND_404).end()
 
-  return res.sendFile(join(plugin.path, staticEndpoint), sendFileOptions)
+  return res.sendFile(staticEndpoint, { ...declaredFileOptions, root: plugin.path })
 }
 
 function serveThemeCSSDirectory (req: express.Request, res: express.Response) {
@@ -177,16 +186,18 @@ function serveThemeCSSDirectory (req: express.Request, res: express.Response) {
     return res.status(HttpStatusCode.NOT_FOUND_404).end()
   }
 
-  return res.sendFile(join(plugin.path, staticEndpoint), sendFileOptions)
+  return res.sendFile(staticEndpoint, { ...declaredFileOptions, root: plugin.path })
 }
 
-function handleAuthInPlugin (req: express.Request, res: express.Response) {
+async function handleAuthInPlugin (req: express.Request, res: express.Response) {
   const authOptions = res.locals.externalAuth
 
   try {
     logger.debug('Forwarding auth plugin request in %s of plugin %s.', authOptions.authName, res.locals.registeredPlugin.npmName)
-    authOptions.onAuthRequest(req, res)
+    await authOptions.onAuthRequest(req, res)
   } catch (err) {
     logger.error('Forward request error in auth %s of plugin %s.', authOptions.authName, res.locals.registeredPlugin.npmName, { err })
+
+    if (!res.headersSent) res.redirect('/login?externalAuthError=true')
   }
 }

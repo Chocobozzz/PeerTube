@@ -1,4 +1,4 @@
-import { generateSwarmId, getAudioTrackIdFromUrl } from '@peertube/peertube-core-utils'
+import { buildP2PMediaLoaderStreamSwarmId, getAudioTrackIdFromUrl } from '@peertube/peertube-core-utils'
 import {
   FileStorage,
   VideoResolution,
@@ -8,7 +8,7 @@ import {
   type VideoStreamingPlaylistType_Type
 } from '@peertube/peertube-models'
 import { generateP2PMediaLoaderHash } from '@peertube/peertube-node-utils'
-import { runTransaction } from '@server/helpers/database-utils.js'
+import { retryTransactionWrapper, runTransaction } from '@server/helpers/database-utils.js'
 import { createLogger } from '@server/helpers/logger.js'
 import { CONFIG } from '@server/initializers/config.js'
 import {
@@ -30,7 +30,7 @@ import {
   MVideoUUID
 } from '@server/types/models/index.js'
 import { join } from 'path'
-import { Op, Transaction } from 'sequelize'
+import { Op, QueryTypes, Transaction } from 'sequelize'
 import { AllowNull, BelongsTo, Column, CreatedAt, DataType, Default, ForeignKey, HasMany, Table, UpdatedAt } from 'sequelize-typescript'
 import { CONSTRAINTS_FIELDS, P2P_MEDIA_LOADER_PEER_VERSION, STATIC_PATHS, WEBSERVER } from '../../initializers/constants.js'
 import { VideoRedundancyModel } from '../redundancy/video-redundancy.js'
@@ -140,11 +140,8 @@ export class VideoStreamingPlaylistModel extends SequelizeModel<VideoStreamingPl
 
     const hashes: string[] = []
 
-    const peerProtocolVersion = `v${P2P_MEDIA_LOADER_PEER_VERSION}`
-
     for (const file of files) {
-      hashes.push(generateP2PMediaLoaderHash(generateSwarmId({
-        peerProtocolVersion,
+      hashes.push(generateP2PMediaLoaderHash(buildP2PMediaLoaderStreamSwarmId({
         streamType: 'main',
         videoUUID,
         resolution: file.resolution
@@ -153,8 +150,7 @@ export class VideoStreamingPlaylistModel extends SequelizeModel<VideoStreamingPl
 
     // Audio only stream
     if (files.some(f => f.resolution === 0)) {
-      hashes.push(generateP2PMediaLoaderHash(generateSwarmId({
-        peerProtocolVersion,
+      hashes.push(generateP2PMediaLoaderHash(buildP2PMediaLoaderStreamSwarmId({
         streamType: 'secondary',
         videoUUID,
         resolution: 0
@@ -167,8 +163,7 @@ export class VideoStreamingPlaylistModel extends SequelizeModel<VideoStreamingPl
 
       // The audio track is the main stream if the viewer only listens to the audio of the video
       for (const streamType of [ 'main', 'secondary' ] as const) {
-        hashes.push(generateP2PMediaLoaderHash(generateSwarmId({
-          peerProtocolVersion,
+        hashes.push(generateP2PMediaLoaderHash(buildP2PMediaLoaderStreamSwarmId({
           streamType,
           videoUUID,
           resolution: 0,
@@ -197,19 +192,10 @@ export class VideoStreamingPlaylistModel extends SequelizeModel<VideoStreamingPl
   }
 
   static async listIdsLocals () {
-    const rows = await VideoStreamingPlaylistModel.unscoped().findAll({
-      raw: true,
-      attributes: [ 'id' ],
-      include: [
-        {
-          model: VideoModel.unscoped(),
-          required: true,
-          where: {
-            remote: false
-          }
-        }
-      ]
-    })
+    const query = 'SELECT "videoStreamingPlaylist"."id" FROM "videoStreamingPlaylist" ' +
+      'INNER JOIN "video" ON "video"."id" = "videoStreamingPlaylist"."videoId" AND "video"."remote" = false'
+
+    const rows = await this.sequelize.query<{ id: number }>(query, { type: QueryTypes.SELECT })
 
     return rows.map(r => r.id)
   }
@@ -322,7 +308,7 @@ export class VideoStreamingPlaylistModel extends SequelizeModel<VideoStreamingPl
     // Keep the delete + insert atomic even when the caller has no transaction
     const infoHashes = transaction
       ? await replace(transaction)
-      : await runTransaction(replace)
+      : await retryTransactionWrapper(() => runTransaction(replace))
 
     this.InfoHashes = infoHashes
   }

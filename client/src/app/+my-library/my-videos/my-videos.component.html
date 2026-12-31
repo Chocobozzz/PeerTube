@@ -92,7 +92,18 @@
 
     @if (table.isColumnDisplayed('published')) {
       <td>
-        {{ video.publishedAt | ptDate: 'short'  }}
+        @if (video.scheduledUpdate) {
+          <div class="muted small" i18n>Scheduled</div>
+          {{ video.scheduledUpdate.updateAt | ptDate: 'short' }}
+        } @else {
+          {{ video.publishedAt | ptDate: 'short' }}
+        }
+      </td>
+    }
+
+    @if (table.isColumnDisplayed('created')) {
+      <td>
+        {{ video.createdAt | ptDate: 'short' }}
       </td>
     }
 

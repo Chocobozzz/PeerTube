@@ -50,6 +50,7 @@ type ColumnName =
   | 'video'
   | 'info'
   | 'localVideoFilesSize'
+  | 'createdAt'
   | 'publishedAt'
 
 @Component({
@@ -116,7 +117,8 @@ export class VideoListComponent implements OnInit {
     { id: 'video', label: $localize`Video`, sortable: false },
     { id: 'info', label: $localize`Info`, sortable: false },
     { id: 'localVideoFilesSize', label: $localize`Files`, sortable: true },
-    { id: 'publishedAt', label: $localize`Published`, sortable: true }
+    { id: 'createdAt', label: $localize`Created`, sortable: true },
+    { id: 'publishedAt', label: $localize`Published`, selected: false, sortable: true }
   ]
 
   // Key is account id
@@ -186,6 +188,17 @@ export class VideoListComponent implements OnInit {
         type: 'checkbox',
         key: 'excludeMuted',
         label: $localize`Exclude muted accounts`
+      },
+
+      {
+        type: 'options',
+        key: 'isBlocked',
+        title: $localize`Block state`,
+        options: [
+          { value: 'all', label: $localize`All` },
+          { value: true, label: $localize`Blocked videos` },
+          { value: false, label: $localize`Non-blocked videos` }
+        ]
       },
 
       {

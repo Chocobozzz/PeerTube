@@ -59,6 +59,23 @@ async function register ({
       return 'https://example.com/redirectUrl'
     }
   })
+
+  registerExternalAuth({
+    authName: 'external-auth-sync-error',
+    authDisplayName: () => 'External Auth sync error',
+    onAuthRequest: (req, res) => {
+      // Express 4 syntax, that throws with express 5
+      res.redirect('https://example.com/auth', 302)
+    }
+  })
+
+  registerExternalAuth({
+    authName: 'external-auth-async-error',
+    authDisplayName: () => 'External Auth async error',
+    onAuthRequest: async () => {
+      throw new Error('async auth error')
+    }
+  })
 }
 
 async function unregister () {

@@ -5,6 +5,7 @@ import {
   UserRegistration,
   UserRegistrationRequest,
   UserRegistrationStateType,
+  UserRegistrationUpdate,
   UserRegistrationUpdateState
 } from '@peertube/peertube-models'
 import { unwrapBody } from '../requests/index.js'
@@ -71,7 +72,7 @@ export class RegistrationsCommand extends AbstractCommand {
       ...options,
 
       path,
-      fields: pick(options, [ 'moderationResponse', 'preventEmailDelivery' ]),
+      fields: pick(options, [ 'moderationResponse', 'preventEmailDelivery', 'moderationComment' ]),
       implicitToken: true,
       defaultExpectedStatus: HttpStatusCode.NO_CONTENT_204
     })
@@ -85,7 +86,21 @@ export class RegistrationsCommand extends AbstractCommand {
       ...options,
 
       path,
-      fields: pick(options, [ 'moderationResponse', 'preventEmailDelivery' ]),
+      fields: pick(options, [ 'moderationResponse', 'preventEmailDelivery', 'moderationComment' ]),
+      implicitToken: true,
+      defaultExpectedStatus: HttpStatusCode.NO_CONTENT_204
+    })
+  }
+
+  update (options: OverrideCommandOptions & { id: number } & UserRegistrationUpdate) {
+    const { id } = options
+    const path = '/api/v1/users/registrations/' + id
+
+    return this.putBodyRequest({
+      ...options,
+
+      path,
+      fields: pick(options, [ 'moderationComment' ]),
       implicitToken: true,
       defaultExpectedStatus: HttpStatusCode.NO_CONTENT_204
     })
@@ -118,6 +133,7 @@ export class RegistrationsCommand extends AbstractCommand {
     sort?: string
     search?: string
     stateOneOf?: UserRegistrationStateType[]
+    emailVerified?: boolean
   } = {}) {
     const path = '/api/v1/users/registrations'
 
@@ -125,7 +141,7 @@ export class RegistrationsCommand extends AbstractCommand {
       ...options,
 
       path,
-      query: pick(options, [ 'start', 'count', 'sort', 'search', 'stateOneOf' ]),
+      query: pick(options, [ 'start', 'count', 'sort', 'search', 'stateOneOf', 'emailVerified' ]),
       implicitToken: true,
       defaultExpectedStatus: HttpStatusCode.OK_200
     })

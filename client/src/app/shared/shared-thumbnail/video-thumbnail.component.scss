@@ -36,12 +36,25 @@
   @include static-thumbnail-overlay;
 }
 
-.label-overlay {
+.label-overlays {
   position: absolute;
-  padding: 0 5px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
   left: 5px;
   top: 5px;
+  right: 5px;
+  pointer-events: none;
   z-index: z(miniature);
+
+  &:empty {
+    display: none;
+  }
+
+  ::ng-deep .pt-badge {
+    padding: 0 5px;
+    text-decoration: none;
+  }
 }
 
 .duration-overlay,

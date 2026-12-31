@@ -14,9 +14,13 @@ async function processActivityPubHttpSequentialBroadcast (job: Job<ActivitypubHt
 
   const requestOptions = await buildRequestOptions(job.data)
 
-  const { badUrls, goodUrls } = await sequentialHTTPBroadcastFromWorker({ uris: job.data.uris, requestOptions })
+  const { goodUrls, refusedUrls, badUrls } = await sequentialHTTPBroadcastFromWorker({ uris: job.data.uris, requestOptions })
 
-  return ActorFollowHealthCache.Instance.updateActorFollowsHealth(goodUrls, badUrls)
+  return ActorFollowHealthCache.Instance.updateActorFollowsHealth({
+    goodInboxes: goodUrls,
+    refusedInboxes: refusedUrls,
+    badInboxes: badUrls
+  })
 }
 
 async function processActivityPubParallelHttpBroadcast (job: Job<ActivitypubHttpBroadcastPayload>) {
@@ -24,9 +28,13 @@ async function processActivityPubParallelHttpBroadcast (job: Job<ActivitypubHttp
 
   const requestOptions = await buildRequestOptions(job.data)
 
-  const { badUrls, goodUrls } = await parallelHTTPBroadcastFromWorker({ uris: job.data.uris, requestOptions })
+  const { goodUrls, refusedUrls, badUrls } = await parallelHTTPBroadcastFromWorker({ uris: job.data.uris, requestOptions })
 
-  return ActorFollowHealthCache.Instance.updateActorFollowsHealth(goodUrls, badUrls)
+  return ActorFollowHealthCache.Instance.updateActorFollowsHealth({
+    goodInboxes: goodUrls,
+    refusedInboxes: refusedUrls,
+    badInboxes: badUrls
+  })
 }
 
 // ---------------------------------------------------------------------------

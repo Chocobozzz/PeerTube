@@ -2,19 +2,20 @@ import { CONFIG } from '@server/initializers/config.js'
 import { LOCAL_TRACKER_URLS_KEYWORD } from '@server/initializers/constants.js'
 import memoizee from 'memoizee'
 import { QueryTypes } from 'sequelize'
-import { AllowNull, Column, DataType, Default, DefaultScope, HasOne, IsInt, Table } from 'sequelize-typescript'
+import { AllowNull, Column, DataType, Default, HasOne, IsInt, Table } from 'sequelize-typescript'
 import type { PickDeep } from 'type-fest'
 import { AccountModel } from '../account/account.js'
 import { ActorImageModel } from '../actor/actor-image.js'
+import type { ActorModel } from '../actor/actor.js'
 import { SequelizeModel } from '../shared/index.js'
 import { UploadImageModel } from './upload-image.js'
 
 export const getServerActor = memoizee(async function () {
-  const application = await ApplicationModel.load()
-  if (!application) throw Error('Could not load Application from database.')
+  const account = await AccountModel.loadServerAccount()
+  if (!account) throw Error('Could not load the server account from database.')
 
-  const actor = application.Account.Actor
-  actor.Account = application.Account
+  const actor = account.Actor as ActorModel
+  actor.Account = account as AccountModel
 
   const { avatars, banners } = await ActorImageModel.listActorImages(actor)
   actor.Avatars = avatars
@@ -39,14 +40,6 @@ type ConfigPart =
   & PickDeep<typeof CONFIG, 'OBJECT_STORAGE.STREAMING_PLAYLISTS'>
   & { TRACKER?: PickDeep<typeof CONFIG, 'TRACKER.URLS'>['TRACKER'] }
 
-@DefaultScope(() => ({
-  include: [
-    {
-      model: AccountModel,
-      required: true
-    }
-  ]
-}))
 @Table({
   tableName: 'application',
   timestamps: false

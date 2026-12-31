@@ -27,7 +27,7 @@ import { Emailer } from './emailer.js'
 import { LiveQuotaStore } from './live/live-quota-store.js'
 import { buildActorInstance, findAvailableLocalActorName } from './local-actor.js'
 import { Redis } from './redis/index.js'
-import { createLocalVideoChannelWithoutKeys } from './video-channel.js'
+import { createLocalVideoChannel } from './video-channel.js'
 import { createWatchLaterPlaylist } from './video-playlist.js'
 
 const logger = createLogger()
@@ -137,11 +137,12 @@ export async function createUserAccountAndChannelAndPlaylist (parameters: {
     userCreated.Account = accountCreated
 
     const channelAttributes = await buildChannelAttributes({ user: userCreated, transaction: t, channelNames })
-    const videoChannel = await createLocalVideoChannelWithoutKeys(channelAttributes, accountCreated, t)
-
-    videoChannel.Actor.publicKey = channelKeys.publicKey
-    videoChannel.Actor.privateKey = channelKeys.privateKey
-    await videoChannel.Actor.save({ transaction: t })
+    const videoChannel = await createLocalVideoChannel({
+      body: channelAttributes,
+      account: accountCreated,
+      keys: channelKeys,
+      transaction: t
+    })
 
     const videoPlaylist = await createWatchLaterPlaylist(accountCreated, t)
 

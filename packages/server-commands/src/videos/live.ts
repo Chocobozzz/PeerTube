@@ -30,6 +30,11 @@ export function sendRTMPStream (options: {
 
   command.outputOption('-f flv')
 
+  // Tests use a self-signed certificate, and recent ffmpeg versions check it by default
+  if (rtmpBaseUrl.startsWith('rtmps://')) {
+    command.outputOption('-tls_verify 0')
+  }
+
   const rtmpUrl = rtmpBaseUrl + '/' + streamKey
   command.output(rtmpUrl)
 

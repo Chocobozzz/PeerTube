@@ -16,7 +16,9 @@ describe('Request helpers', function () {
   it('Should throw an error when the bytes limit is exceeded for request', async function () {
     try {
       await doRequest(FIXTURE_URLS.file4K, { bodyKBLimit: 3 })
-    } catch {
+    } catch (err) {
+      // got does not keep the abort reason: check this is not another error, like a network error
+      expect(err.name).to.equal('AbortError')
       return
     }
 
@@ -51,7 +53,9 @@ describe('Request helpers', function () {
   it('Should throw an error when the bytes limit is exceeded for request and save file', async function () {
     try {
       await doRequestAndSaveToFile(FIXTURE_URLS.file4K, destPath1, { bodyKBLimit: 3 })
-    } catch {
+    } catch (err) {
+      expect(err.message).to.contain('Exceeded the download limit of 3000 B')
+
       await wait(500)
       expect(await pathExists(destPath1)).to.be.false
       return

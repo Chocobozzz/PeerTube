@@ -1,7 +1,4 @@
 import { Routes, UrlSegment } from '@angular/router'
-import { VideoCommentListComponent } from './comments'
-import { UserCreateComponent, UserListComponent, UserUpdateComponent } from './users'
-import { VideoListComponent } from './videos'
 import { UserRightGuard } from '@app/core'
 import { UserRight } from '@peertube/peertube-models'
 
@@ -52,7 +49,7 @@ export const overviewRoutes: Routes = [
           },
           {
             path: 'list',
-            component: VideoCommentListComponent,
+            loadComponent: () => import('./comments/video-comment-list.component').then(m => m.VideoCommentListComponent),
             data: {
               meta: {
                 title: $localize`Comments list`
@@ -76,7 +73,7 @@ export const overviewRoutes: Routes = [
           },
           {
             path: 'list',
-            component: UserListComponent,
+            loadComponent: () => import('./users/user-list/user-list.component').then(m => m.UserListComponent),
             data: {
               meta: {
                 title: $localize`Users list`
@@ -85,7 +82,7 @@ export const overviewRoutes: Routes = [
           },
           {
             path: 'create',
-            component: UserCreateComponent,
+            loadComponent: () => import('./users/user-edit/user-create.component').then(m => m.UserCreateComponent),
             data: {
               meta: {
                 title: $localize`Create a user`
@@ -94,7 +91,7 @@ export const overviewRoutes: Routes = [
           },
           {
             path: 'update/:id',
-            component: UserUpdateComponent,
+            loadComponent: () => import('./users/user-edit/user-update.component').then(m => m.UserUpdateComponent),
             data: {
               meta: {
                 title: $localize`Update a user`
@@ -118,7 +115,7 @@ export const overviewRoutes: Routes = [
           },
           {
             path: 'list',
-            component: VideoListComponent,
+            loadComponent: () => import('./videos/video-list.component').then(m => m.VideoListComponent),
             data: {
               meta: {
                 title: $localize`Videos list`

@@ -1,12 +1,13 @@
 import {
   AVAILABLE_LOCALES,
   buildFileLocale,
+  escapeAttribute,
   escapeHTML,
   escapeHtmlJSONStr,
   getDefaultLocale,
   is18nLocale
 } from '@peertube/peertube-core-utils'
-import { HTMLServerConfig } from '@peertube/peertube-models'
+import { HTMLServerConfig, PluginClientScope } from '@peertube/peertube-models'
 import { isTestOrDevInstance, root, sha256 } from '@peertube/peertube-node-utils'
 import { setClientLanguageCookie } from '@server/helpers/i18n.js'
 import { CONFIG } from '@server/initializers/config.js'
@@ -146,6 +147,7 @@ export class PageHtml {
 
     html = this.addCustomCSS(html)
     html = this.addServerConfig(html, serverConfig)
+    html = this.addPluginScriptsPreload(html, serverConfig, 'common')
     html = await this.addAsyncPluginCSS(html)
 
     this.htmlCache[path] = html
@@ -203,6 +205,21 @@ export class PageHtml {
       `</script>`
 
     return htmlStringPage.replace(CUSTOM_HTML_TAG_COMMENTS.SERVER_CONFIG, () => configScriptTag)
+  }
+
+  // The client waits for these plugin scripts before displaying the page: download them in parallel of the client scripts
+  static addPluginScriptsPreload (htmlStringPage: string, serverConfig: HTMLServerConfig, scope: PluginClientScope) {
+    const linkTags = serverConfig.plugin.registered
+      .flatMap(plugin => {
+        return Object.values(plugin.clientScripts)
+          .filter(clientScript => clientScript.scopes.includes(scope))
+          .map(clientScript => `/plugins/${plugin.name}/${plugin.version}/client-scripts/${clientScript.script}`)
+      })
+      .map(href => `<link rel="modulepreload" href="${escapeAttribute(href)}" />`)
+
+    if (linkTags.length === 0) return htmlStringPage
+
+    return htmlStringPage.replace('</head>', () => linkTags.join('') + '</head>')
   }
 
   static async addAsyncPluginCSS (htmlStringPage: string) {

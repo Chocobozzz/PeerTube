@@ -2,8 +2,8 @@ import { NgStyle } from '@angular/common'
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component, OnInit, computed, inject, input, output } from '@angular/core'
 import { Router } from '@angular/router'
 import { Notifier, ServerService, User, UserService } from '@app/core'
-import { Video } from '@app/shared/shared-main/video/video.model'
 import { LinkComponent } from '@app/shared/shared-main/common/link.component'
+import { Video } from '@app/shared/shared-main/video/video.model'
 import { VideoListParams, VideoService } from '@app/shared/shared-main/video/video.service'
 import { VideoPlaylistService } from '@app/shared/shared-video-playlist/video-playlist.service'
 import { objectKeysTyped } from '@peertube/peertube-core-utils'
@@ -11,7 +11,7 @@ import { ResultList, VideoSortField } from '@peertube/peertube-models'
 import { Observable, throwError } from 'rxjs'
 import { finalize, map, switchMap } from 'rxjs/operators'
 import { MiniatureDisplayOptions, VideoMiniatureComponent } from '../../shared-video-miniature/video-miniature.component'
-import { CustomMarkupComponent } from './shared'
+import { CustomMarkupComponent, MARKUP_MINIATURE_THUMBNAIL_SIZES } from './shared'
 
 /*
  * Markup component list videos depending on criteria
@@ -38,6 +38,7 @@ export class VideosListMarkupComponent implements CustomMarkupComponent, OnInit 
   readonly languageOneOf = input<string[]>(undefined)
   readonly count = input<number>(undefined)
   readonly onlyDisplayTitle = input<boolean>(undefined)
+  readonly displayDate = input<boolean>(undefined)
   readonly isLocal = input<boolean>(undefined)
   readonly isLive = input<boolean>(undefined)
   readonly maxRows = input<number>(undefined)
@@ -50,6 +51,8 @@ export class VideosListMarkupComponent implements CustomMarkupComponent, OnInit 
   readonly moreLabel = input<string>(undefined)
 
   readonly loaded = output<boolean>()
+
+  readonly thumbnailSizes = MARKUP_MINIATURE_THUMBNAIL_SIZES
 
   // Parse the path so the router keeps its query params and fragment
   readonly morePathUrlTree = computed(() => this.morePath() ? this.router.parseUrl(this.morePath()) : undefined)
@@ -86,6 +89,10 @@ export class VideosListMarkupComponent implements CustomMarkupComponent, OnInit 
       }
     }
 
+    if (this.displayDate()) {
+      this.displayOptions.date = true
+    }
+
     this.userService.getAnonymousOrLoggedUser()
       .subscribe(user => this.user = user)
 
@@ -105,13 +112,18 @@ export class VideosListMarkupComponent implements CustomMarkupComponent, OnInit 
     const playlistId = this.playlistId()
     if (playlistId) return this.getPlaylistVideosObservable(playlistId)
 
+    return this.userService.getAnonymousOrLoggedUser()
+      .pipe(switchMap(user => this.getListVideosObservable(user)))
+  }
+
+  private getListVideosObservable (user: User) {
     const options: VideoListParams = {
       videoPagination: {
         currentPage: 1,
         itemsPerPage: this.count()
       },
       categoryOneOf: this.categoryOneOf(),
-      languageOneOf: this.languageOneOf(),
+      languageOneOf: this.buildLanguageOneOf(user),
       host: this.host(),
       isLocal: this.isLocal(),
       isLive: this.isLive(),
@@ -140,6 +152,13 @@ export class VideosListMarkupComponent implements CustomMarkupComponent, OnInit 
     }
 
     return obs.pipe(map(({ data }) => data))
+  }
+
+  private buildLanguageOneOf (user: User) {
+    const languageOneOf = this.languageOneOf()
+    if (languageOneOf?.length > 0) return languageOneOf
+
+    return user.videoLanguages ?? undefined
   }
 
   private getPlaylistVideosObservable (playlistId: string) {

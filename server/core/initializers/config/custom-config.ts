@@ -27,3 +27,25 @@ export function convertCustomConfigBody (body: CustomConfig) {
 
   return objectConverter(body, keyConverter, valueConverter)
 }
+
+/**
+ * Only keep the keys of `converted` that exist in `shape`
+ * So the web admin cannot update keys that are not part of the allowed configuration
+ */
+export function pickCustomConfigKeys (converted: any, shape: any) {
+  if (!isPlainObject(shape) || !isPlainObject(converted)) return converted
+
+  const result: Record<string, any> = {}
+
+  for (const key of Object.keys(shape)) {
+    if (!Object.hasOwn(converted, key)) continue
+
+    result[key] = pickCustomConfigKeys(converted[key], shape[key])
+  }
+
+  return result
+}
+
+function isPlainObject (value: any) {
+  return !!value && typeof value === 'object' && !Array.isArray(value)
+}

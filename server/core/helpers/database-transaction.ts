@@ -32,26 +32,31 @@ const afterCommitCallbacks = new WeakMap<Transaction, (() => any)[]>()
 
 export function trackInstancesSavedInTransactions (sequelize: Sequelize) {
   sequelize.addHook('beforeSave', (instance: Model, options: { transaction?: Transaction }) => {
-    const instances = savedInstances.get(options.transaction)
-    if (!instances) return
+    trackInstanceSavedInTransaction(instance, options.transaction)
+  })
+}
 
-    const changed = instance.changed() || []
+// Only needed for instances saved without the `beforeSave` hook
+export function trackInstanceSavedInTransaction (instance: Model, transaction: Transaction) {
+  const instances = savedInstances.get(transaction)
+  if (!instances) return
 
-    // Keep the state before the first save in this transaction, but remember fields changed by the next saves
-    const existing = instances.get(instance)
-    if (existing) {
-      for (const key of changed) existing.changed.add(key)
-      return
-    }
+  const changed = instance.changed() || []
 
-    instances.set(instance, {
-      isNewRecord: instance.isNewRecord,
-      changed: new Set(changed),
-      previousDataValues: { ...(instance as ModelInternals)._previousDataValues },
-      emptyAttributes: instance.isNewRecord
-        ? getEmptyAttributes(instance)
-        : {}
-    })
+  // Keep the state before the first save in this transaction, but remember fields changed by the next saves
+  const existing = instances.get(instance)
+  if (existing) {
+    for (const key of changed) existing.changed.add(key)
+    return
+  }
+
+  instances.set(instance, {
+    isNewRecord: instance.isNewRecord,
+    changed: new Set(changed),
+    previousDataValues: { ...(instance as ModelInternals)._previousDataValues },
+    emptyAttributes: instance.isNewRecord
+      ? getEmptyAttributes(instance)
+      : {}
   })
 }
 

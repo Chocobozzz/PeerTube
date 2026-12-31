@@ -9,7 +9,7 @@
   | <strong><a href="https://joinpeertube.org/instances">Join an instance</a></strong>
   | <strong><a href="https://github.com/Chocobozzz/PeerTube/blob/develop/README.md#package-create-your-own-instance">Create an instance</a></strong>
   | <strong><a href="https://github.com/Chocobozzz/PeerTube/blob/develop/README.md#contact">Chat with us</a></strong>
-  | <strong><a href="https://framasoft.org/en/#soutenir">Donate</a></strong>
+  | <strong><a href="https://support.joinpeertube.org/">Donate</a></strong>
 </p>
 
 <p align="center">
@@ -123,7 +123,7 @@ guide](https://docs.joinpeertube.org/contribute/getting-started) to know how, it
 You can also join the cheerful bunch that makes our community<a name="contact"></a>:
 
 * Matrix (bridged on [Discord](https://discord.gg/wj8DDUT)): **[#peertube:matrix.org](https://matrix.to/#/#peertube:matrix.org)**
-* Forum: [https://framacolibri.org/c/peertube](https://framacolibri.org/c/peertube)
+* Forum: [https://forum.peertube.org](https://forum.peertube.org)
 
 Feel free to reach out if you have any questions or ideas! :speech_balloon:
 
@@ -165,13 +165,7 @@ See our [ActivityPub documentation](https://docs.joinpeertube.org/api/activitypu
 
 ## License
 
-### Logo
-
-[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/), by [Framasoft](https://framasoft.org)
-
-### Code
-
-Copyright (C) 2015-2025 PeerTube Contributors (see [CREDITS.md](/CREDITS.md))
+Copyright (C) 2015-2027 PeerTube Contributors (see [CREDITS.md](/CREDITS.md))
 
 This program is free software: you can redistribute it and/or modify
 it under the terms of the GNU Affero General Public License as published

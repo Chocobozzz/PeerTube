@@ -1,7 +1,7 @@
 /* oxlint-disable @typescript-eslint/no-unused-expressions,@typescript-eslint/require-await */
 
 import { wait } from '@peertube/peertube-core-utils'
-import { UserRole } from '@peertube/peertube-models'
+import { StreamSyncState, UserRole } from '@peertube/peertube-models'
 import {
   cleanupTests,
   createSingleServer,
@@ -237,6 +237,49 @@ describe('Test watched words subscriptions', function () {
         expect(unrelatedImportedList.words).to.deep.equal([ 'unrelated-word' ])
         expect(unrelatedImportedList.subscriptionUrl).to.equal(`http://127.0.0.1:${mockPort}/list-3`)
       }
+    })
+
+    it('Should not create an empty list when the first synchronization has too many words', async function () {
+      this.timeout(120000)
+
+      const subscription = await server.watchedWordsLists.createSubscription({
+        token,
+        accountName,
+        subscriptionUrl: `http://127.0.0.1:${mockPort}/too-many-watched-words`
+      })
+
+      await wait(8000)
+
+      {
+        const { data } = await server.watchedWordsLists.listWordsSubscriptions({ token, accountName })
+        const synced = data.find(s => s.id === subscription.id)
+
+        expect(synced.state.id).to.equal(StreamSyncState.FAILED)
+        expect(synced.importedWordsCount).to.equal(0)
+      }
+
+      {
+        const { data } = await server.watchedWordsLists.listWordsLists({ token, accountName })
+
+        expect(data.find(list => list.listName === 'Too many watched words')).to.be.undefined
+      }
+
+      // Other lists still tag comments
+      {
+        const { uuid } = await server.videos.quickUpload({ token, name: `video too many words ${mode}` })
+        const commentText = `comment manual-word ${mode}`
+        await server.comments.createThread({ token, videoId: uuid, text: commentText })
+
+        await waitJobs([ server ])
+
+        const comments = mode === 'server'
+          ? await server.comments.listForAdmin()
+          : await server.comments.listCommentsOnMyVideos({ token })
+
+        expect(comments.data.find(c => c.text === commentText).automaticTags).to.include('Manual watched words list')
+      }
+
+      await server.watchedWordsLists.deleteSubscription({ token, accountName, id: subscription.id })
     })
   }
 

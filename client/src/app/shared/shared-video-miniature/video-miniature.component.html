@@ -13,13 +13,16 @@
   >
     <!-- Don't use use imbricated @if that seems broken with content projection (Angular 20.3) -->
     @if (displayOptions().privacyLabel && isUnlistedVideo()) {
-      <ng-container ngProjectAs="label-warning" i18n>Unlisted</ng-container>
+      <span ngProjectAs="thumbnail-label" class="pt-badge badge-warning" i18n>Unlisted</span>
     }
     @if (displayOptions().privacyLabel && isPrivateVideo()) {
-      <ng-container ngProjectAs="label-danger" i18n>Private</ng-container>
+      <span ngProjectAs="thumbnail-label" class="pt-badge badge-danger" i18n>Private</span>
     }
     @if (displayOptions().privacyLabel && isPasswordProtectedVideo()) {
-      <ng-container ngProjectAs="label-danger" i18n>Password protected</ng-container>
+      <span ngProjectAs="thumbnail-label" class="pt-badge badge-danger" i18n>Password protected</span>
+    }
+    @if (video().blacklisted) {
+      <span ngProjectAs="thumbnail-label" class="pt-badge badge-danger" i18n>Blocked</span>
     }
   </my-video-thumbnail>
 

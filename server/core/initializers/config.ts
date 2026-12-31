@@ -195,7 +195,8 @@ export const CONFIG = buildConfig({
   },
 
   DOWNLOAD_GENERATE_VIDEO: {
-    MAX_PARALLEL_DOWNLOADS: staticKey<number>('download_generate_video.max_parallel_downloads')
+    MAX_PARALLEL_DOWNLOADS: staticKey<number>('download_generate_video.max_parallel_downloads'),
+    BLOCK_CRAWLERS: staticKey<boolean>('download_generate_video.block_crawlers')
   },
 
   CLIENT: {
@@ -335,6 +336,9 @@ export const CONFIG = buildConfig({
     TOKEN_LIFETIME: {
       ACCESS_TOKEN: staticKey('oauth2.token_lifetime.access_token', { transform: parseDurationToMs }),
       REFRESH_TOKEN: staticKey('oauth2.token_lifetime.refresh_token', { transform: parseDurationToMs })
+    },
+    EXPIRED_TOKENS: {
+      MAX_AGE: staticKey('oauth2.expired_tokens.max_age', { transform: parseDurationToMs })
     }
   },
   RATES_LIMIT: {
@@ -471,6 +475,7 @@ export const CONFIG = buildConfig({
   TRENDING: {
     VIDEOS: {
       INTERVAL_DAYS: staticKey<number>('trending.videos.interval_days'),
+      MAX_VIDEOS_PER_CHANNEL: staticKey<number>('trending.videos.max_videos_per_channel'),
       ALGORITHMS: {
         ENABLED: dynamicKey<string[]>('trending.videos.algorithms.enabled'),
         DEFAULT: dynamicKey<string>('trending.videos.algorithms.default')
@@ -586,6 +591,9 @@ export const CONFIG = buildConfig({
       VOD: staticKey('remote_runners.stalled_jobs.vod', { transform: parseDurationToMs }),
       STUDIO: staticKey('remote_runners.stalled_jobs.studio', { transform: parseDurationToMs }),
       TRANSCRIPTION: staticKey('remote_runners.stalled_jobs.transcription', { transform: parseDurationToMs })
+    },
+    FINISHED_JOBS: {
+      MAX_AGE: staticKey('remote_runners.finished_jobs.max_age', { transform: parseDurationToMs })
     }
   },
   THUMBNAILS: {
@@ -643,6 +651,9 @@ export const CONFIG = buildConfig({
       VIDEOS: {
         ENABLED: dynamicKey<boolean>('user.history.videos.enabled')
       }
+    },
+    NOTIFICATIONS: {
+      MAX_AGE: staticKey('user.notifications.max_age', { transform: parseDurationToMs })
     },
     DISABLE_ROOT_AUTH: dynamicKey<boolean>('user.disable_root_auth'),
     ALLOW_CROSS_PROVIDER_AUTH: dynamicKey<boolean>('user.allow_cross_provider_auth'),

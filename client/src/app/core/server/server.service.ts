@@ -342,7 +342,10 @@ export class ServerService {
             })
 
           if (sort === true) {
-            hashToPopulate.sort((a, b) => a.label.localeCompare(b.label))
+            // Same ordering as localeCompare, but a single collator is much faster for large lists (languages)
+            const collator = new Intl.Collator()
+
+            hashToPopulate.sort((a, b) => collator.compare(a.label, b.label))
           }
 
           return hashToPopulate

@@ -1,6 +1,5 @@
 import { abusePredefinedReasonsMap, uniqify } from '@peertube/peertube-core-utils'
 import { AbuseCreate, AbuseState, HttpStatusCode, UserRight } from '@peertube/peertube-models'
-import { createLogger } from '@server/helpers/logger.js'
 import { auditLog, buildAbuseAuditEntity, buildAbuseMessageAuditEntity, getAuditActorFromRes } from '@server/lib/audit-log/index.js'
 import { CONFIG } from '@server/initializers/config.js'
 import { createAccountAbuse, createVideoAbuse, createVideoCommentAbuse } from '@server/lib/moderation.js'
@@ -33,8 +32,6 @@ import {
   setDefaultSort
 } from '../../middlewares/index.js'
 import { AccountModel } from '../../models/account/account.js'
-
-const logger = createLogger()
 
 const abuseRouter = express.Router()
 
@@ -150,7 +147,7 @@ async function updateAbuse (req: express.Request, res: express.Response) {
   const abuse = res.locals.abuse
   let stateUpdated = false
 
-  const oldAbuseAuditEntity = await auditLog.snapshot(async () => buildAbuseAuditEntity(await AbuseModel.loadFull(abuse.id)))
+  const oldAbuseAuditEntity = auditLog.snapshot(() => buildAbuseAuditEntity(abuse))
 
   if (req.body.moderationComment !== undefined) abuse.moderationComment = req.body.moderationComment
 
@@ -167,12 +164,10 @@ async function updateAbuse (req: express.Request, res: express.Response) {
     return abuse.save({ transaction: t })
   })
 
-  auditLog.update(getAuditActorFromRes(res), async () => buildAbuseAuditEntity(await AbuseModel.loadFull(abuse.id)), oldAbuseAuditEntity)
+  auditLog.update(getAuditActorFromRes(res), () => buildAbuseAuditEntity(abuse), oldAbuseAuditEntity)
 
   if (stateUpdated === true) {
-    AbuseModel.loadFull(abuse.id)
-      .then(abuseFull => Notifier.Instance.notifyOnAbuseStateChange(abuseFull))
-      .catch(err => logger.error('Cannot notify on abuse state change', { err }))
+    Notifier.Instance.notifyOnAbuseStateChange(abuse)
   }
 
   // Do not send the delete to other instances, we updated OUR copy of this abuse
@@ -182,13 +177,12 @@ async function updateAbuse (req: express.Request, res: express.Response) {
 
 async function deleteAbuse (req: express.Request, res: express.Response) {
   const abuse = res.locals.abuse
-  const abuseAuditEntity = await auditLog.snapshot(async () => buildAbuseAuditEntity(await AbuseModel.loadFull(abuse.id)))
 
   await runTransaction(t => {
     return abuse.destroy({ transaction: t })
   })
 
-  auditLog.delete(getAuditActorFromRes(res), abuseAuditEntity)
+  auditLog.delete(getAuditActorFromRes(res), () => buildAbuseAuditEntity(abuse))
 
   // Do not send the delete to other instances, we delete OUR copy of this abuse
 
@@ -282,9 +276,7 @@ async function addAbuseMessage (req: express.Request, res: express.Response) {
     await abuse.save()
   }
 
-  AbuseModel.loadFull(abuse.id)
-    .then(abuseFull => Notifier.Instance.notifyOnAbuseMessage(abuseFull, abuseMessage))
-    .catch(err => logger.error('Cannot notify on new abuse message', { err }))
+  Notifier.Instance.notifyOnAbuseMessage(abuse, abuseMessage)
 
   return res.json({
     abuseMessage: {

@@ -91,25 +91,31 @@ export class VideoInfohashModel extends SequelizeModel<VideoInfohashModel> {
 
   // Classic BitTorrent infohash stored as its 40 char hex on the video file
   static async replaceFileInfohash (fileId: number, infohashHex: string | null, transaction?: Transaction) {
-    if (!fileId) throw new Error('fileId is required')
+    const infohashes = await this.replaceFileInfohashes([ { fileId, infohashHex } ], transaction)
 
-    logger.debug('Replacing infohash for file %d', fileId, { infohashHex })
+    return infohashes.get(fileId)
+  }
+
+  // Returns the infohashes by file id
+  static async replaceFileInfohashes (files: { fileId: number, infohashHex: string | null }[], transaction?: Transaction) {
+    if (files.some(f => !f.fileId)) throw new Error('fileId is required')
+    if (files.length === 0) return new Map<number, MInfohash>()
+
+    logger.debug('Replacing infohash for files', { files })
 
     const results = await this.replaceInfohashes({
-      where: { videoFileId: fileId },
-      rows: infohashHex
-        ? [ { infohash: Buffer.from(infohashHex, 'hex'), videoFileId: fileId } ]
-        : [],
+      where: { videoFileId: files.map(f => f.fileId) },
+      rows: files
+        .filter(f => !!f.infohashHex)
+        .map(f => ({ infohash: Buffer.from(f.infohashHex, 'hex'), videoFileId: f.fileId })),
       transaction
     })
 
-    if (results.length === 0) return undefined
-
-    return results[0]
+    return new Map(results.map(r => [ r.videoFileId, r ]))
   }
 
   private static async replaceInfohashes (options: {
-    where: { videoStreamingPlaylistId: number } | { videoFileId: number }
+    where: { videoStreamingPlaylistId: number } | { videoFileId: number[] }
     rows: { infohash: Buffer, videoStreamingPlaylistId?: number, videoFileId?: number }[]
     transaction?: Transaction
   }): Promise<MInfohash[]> {

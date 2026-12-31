@@ -15,7 +15,7 @@ import {
   buildGlobalHTTPHeaders,
   getAPPublicValue
 } from '@peertube/peertube-server/core/helpers/activity-pub-utils.js'
-import { buildDigest } from '@peertube/peertube-server/core/helpers/peertube-crypto.js'
+import { buildDigest } from '@peertube/peertube-server/core/helpers/digest.js'
 import { HTTP_SIGNATURE } from '@peertube/peertube-server/core/initializers/constants.js'
 import { fakeContextFilter, makePOSTAPRequest } from '@tests/shared/requests.js'
 import { SQLCommand } from '@tests/shared/sql-command.js'

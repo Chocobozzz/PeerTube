@@ -145,8 +145,10 @@ describe('Test CLI wrapper', function () {
     })
 
     it('Should uninstall the plugin', async function () {
-      const { stdout } = await cliCommand.execWithEnv(`${cmd} plugins uninstall --npm-name peertube-plugin-hello-world`)
+      await cliCommand.execWithEnv(`${cmd} plugins uninstall --npm-name peertube-plugin-hello-world`)
 
+      // The uninstall command only prints a confirmation: check the plugin list instead
+      const { stdout } = await cliCommand.execWithEnv(`${cmd} plugins list`)
       expect(stdout).to.not.contain('peertube-plugin-hello-world')
     })
 
@@ -164,8 +166,10 @@ describe('Test CLI wrapper', function () {
     })
 
     it('Should uninstall the plugin again', async function () {
-      const { stdout } = await cliCommand.execWithEnv(`${cmd} plugins uninstall --npm-name peertube-plugin-hello-world`)
+      await cliCommand.execWithEnv(`${cmd} plugins uninstall --npm-name peertube-plugin-hello-world`)
 
+      // The uninstall command only prints a confirmation: check the plugin list instead
+      const { stdout } = await cliCommand.execWithEnv(`${cmd} plugins list`)
       expect(stdout).to.not.contain('peertube-plugin-hello-world')
     })
 

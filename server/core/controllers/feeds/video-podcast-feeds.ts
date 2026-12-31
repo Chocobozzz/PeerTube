@@ -26,7 +26,7 @@ import {
 import { allowReplicaReadsToController } from '@server/middlewares/replica-reads.js'
 import { VideoChapterModel } from '@server/models/video/video-chapter.js'
 import { VideoPlaylistElementModel } from '@server/models/video/video-playlist-element.js'
-import { MVideo, MVideoCaptionVideo, MVideoFull } from '@server/types/models/index.js'
+import { MVideo, MVideoCaption, MVideoFull } from '@server/types/models/index.js'
 import express from 'express'
 import { extname } from 'path'
 import { MIMETYPES, ROUTE_CACHE_LIFETIME, VIDEO_CATEGORIES, WEBSERVER } from '../../initializers/constants.js'
@@ -369,7 +369,7 @@ async function addVideosToPodcastFeed (feed: Feed, videos: VideoModel[], enclosu
 async function addVODPodcastItem (options: {
   feed: Feed
   video: VideoModel
-  captionsGroup: { [id: number]: MVideoCaptionVideo[] }
+  captionsGroup: { [id: number]: MVideoCaption[] }
   enclosurePreference?: FeedEnclosurePreference
   hasChapters: boolean
 }) {
@@ -529,7 +529,7 @@ function buildLiveStreamingPlaylists (video: MVideoFull) {
   ]
 }
 
-function buildVODCaptions (videoCaptions: MVideoCaptionVideo[]) {
+function buildVODCaptions (videoCaptions: MVideoCaption[]) {
   return videoCaptions.map(caption => {
     const type = MIMETYPES.VIDEO_CAPTIONS.EXT_MIMETYPE[extname(caption.filename)]
     if (!type) return null

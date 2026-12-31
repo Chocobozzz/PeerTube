@@ -42,7 +42,7 @@
                   <my-global-icon [iconName]="action.iconName" [ngClass]="'icon-' + action.iconName" aria-hidden="true"></my-global-icon>
                 } @else if (action.actorAvatar) {
                   <my-actor-avatar size="24" [actor]="action.actorAvatar.actor" [actorType]="action.actorAvatar.type"></my-actor-avatar>
-                } @else if (hasAtLeastAnIconOrAvatar) {
+                } @else if (hasAtLeastAnIconOrAvatar && !action.isHeader) {
                   <div class="icon-placeholder"></div>
                 }
 
@@ -59,6 +59,7 @@
                         iconName="shield"
                         class="owner-moderator-privilege"
                         [ngbTooltip]="action.ownerOrModeratorPrivilege()"
+                        container="body"
                       ></my-global-icon>
                     }
                   </span>

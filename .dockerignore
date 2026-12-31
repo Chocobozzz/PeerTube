@@ -3,6 +3,7 @@
 .github
 support/doc
 support/nginx
+!support/nginx/errors
 support/systemd
 support/docker/*/Dockerfile.*
 support/docker/*/*.yml

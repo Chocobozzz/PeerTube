@@ -17,7 +17,7 @@ import { ActorModel } from '../../../models/actor/actor.js'
 import { VideoRedundancyModel } from '../../../models/redundancy/video-redundancy.js'
 import { VideoShareModel } from '../../../models/video/video-share.js'
 import { APProcessorOptions } from '../../../types/activitypub-processor.model.js'
-import { MAccountVideoRate, MActorSignature, MVideo, MVideoShareFull } from '../../../types/models/index.js'
+import { MAccountVideoRate, MActorSignature, MVideo, MVideoShare } from '../../../types/models/index.js'
 import { fetchAPObjectIfNeeded, getAPId } from '../activity.js'
 import { buildAPFollowLockKey, runWithAPObjectLock } from '../ap-object-lock.js'
 import { forwardVideoRelatedActivity } from '../send/shared/send-utils.js'
@@ -234,14 +234,16 @@ function processUndoAnnounce (byActor: MActorSignature, activity: ActivityUndo<A
 async function destroyShare (
   byActor: MActorSignature,
   activity: ActivityUndo<ActivityAnnounce | string>,
-  share: MVideoShareFull,
+  share: MVideoShare,
   t: Transaction
 ) {
   if (share.actorId !== byActor.id) throw new Error(`${share.url} is not shared by ${byActor.url}.`)
 
   await share.destroy({ transaction: t })
 
-  if (share.Video.isLocal()) {
+  const video = await VideoModel.load(share.videoId, t)
+
+  if (video.isLocal()) {
     // Don't resend the activity to the sender
     const exceptions = [ byActor ]
 
@@ -249,7 +251,7 @@ async function destroyShare (
       activity,
       transaction: t,
       followersException: exceptions,
-      video: share.Video,
+      video,
       parallelizable: false
     })
   }

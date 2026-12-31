@@ -17,7 +17,7 @@
       } @else {
         @for (session of sessions; track session) {
           <tr>
-            <td>{{ session.browserName }} {{ session.browserVersion }} on {{ session.osName }} {{ session.osVersion }}</td>
+            <td class="device" [title]="session.lastActivityDevice">{{ session.deviceLabel }}</td>
 
             <td class="font-monospace">{{ session.lastActivityIP }}</td>
 

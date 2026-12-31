@@ -1,19 +1,11 @@
-import { AllowNull, BelongsTo, Column, CreatedAt, DefaultScope, ForeignKey, Is, Table, UpdatedAt } from 'sequelize-typescript'
-import { VideoModel } from './video.js'
 import { ResultList, VideoPassword } from '@peertube/peertube-models'
-import { SequelizeModel, getSort, throwIfNotValid } from '../shared/index.js'
-import { Op, Transaction } from 'sequelize'
-import { MVideoPassword } from '@server/types/models/index.js'
 import { isPasswordValid } from '@server/helpers/custom-validators/videos.js'
+import { MVideoPassword } from '@server/types/models/index.js'
+import { Op, Transaction } from 'sequelize'
+import { AllowNull, BelongsTo, Column, CreatedAt, ForeignKey, Is, Table, UpdatedAt } from 'sequelize-typescript'
+import { SequelizeModel, buildSortDirectionAndField, getSort, throwIfNotValid } from '../shared/index.js'
+import { VideoModel } from './video.js'
 
-@DefaultScope(() => ({
-  include: [
-    {
-      model: VideoModel.unscoped(),
-      required: true
-    }
-  ]
-}))
 @Table({
   tableName: 'videoPassword',
   indexes: [
@@ -81,7 +73,7 @@ export class VideoPasswordModel extends SequelizeModel<VideoPasswordModel> {
 
     const { count: total, rows: data } = await VideoPasswordModel.findAndCountAll({
       where: { videoId },
-      order: getSort(sort),
+      order: getSort(sort, [ 'id', buildSortDirectionAndField(sort).direction ]),
       offset: start,
       limit: count
     })
@@ -90,9 +82,7 @@ export class VideoPasswordModel extends SequelizeModel<VideoPasswordModel> {
   }
 
   static async addPasswords (passwords: string[], videoId: number, transaction?: Transaction): Promise<void> {
-    for (const password of passwords) {
-      await VideoPasswordModel.addPassword(password, videoId, transaction)
-    }
+    await VideoPasswordModel.bulkCreate(passwords.map(password => ({ password, videoId })), { validate: true, transaction })
   }
 
   static async addPassword (password: string, videoId: number, transaction?: Transaction): Promise<VideoPasswordModel> {
@@ -104,7 +94,7 @@ export class VideoPasswordModel extends SequelizeModel<VideoPasswordModel> {
 
   // Returns true if the passwords of the video changed: a password the video had before may not be valid anymore
   static async replacePasswords (passwords: string[], videoId: number, transaction?: Transaction): Promise<boolean> {
-    const oldPasswords = await VideoPasswordModel.unscoped().findAll({
+    const oldPasswords = await VideoPasswordModel.findAll({
       attributes: [ 'password' ],
       where: { videoId },
       transaction

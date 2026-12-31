@@ -4,7 +4,7 @@ import { MVideoAudioTrackPublished } from './video-audio-track.js'
 import { MVideoFile, MVideoFileInfoHash } from './video-file.js'
 import { MInfohash } from './video-infohash.js'
 import { MVideoRedundancy, MVideoRedundancyFileUrl } from './video-redundancy.js'
-import { MVideo, MVideoUUID } from './video.js'
+import { MVideo } from './video.js'
 
 type Use<K extends keyof VideoStreamingPlaylistModel, M> = PickWith<VideoStreamingPlaylistModel, K, M>
 
@@ -27,10 +27,6 @@ export type MStreamingPlaylistVideo =
   & MStreamingPlaylist
   & Use<'Video', MVideo>
 
-export type MStreamingPlaylistVideoUUID =
-  & MStreamingPlaylist
-  & Use<'Video', MVideoUUID>
-
 export type MStreamingPlaylistFilesVideo =
   & MStreamingPlaylist
   & Use<'VideoFiles', MVideoFile[]>
@@ -40,11 +36,6 @@ export type MStreamingPlaylistRedundanciesAll =
   & MStreamingPlaylist
   & Use<'VideoFiles', MVideoFile[]>
   & Use<'RedundancyVideos', MVideoRedundancy[]>
-
-export type MStreamingPlaylistRedundancies =
-  & MStreamingPlaylist
-  & Use<'VideoFiles', MVideoFile[]>
-  & Use<'RedundancyVideos', MVideoRedundancyFileUrl[]>
 
 export type MStreamingPlaylistFormattable =
   & MStreamingPlaylist

@@ -78,7 +78,8 @@ describe('Test plugin transcription', function () {
     this.timeout(240000)
 
     const uuid = await uploadForTranscription(server, { name: 'fallback' })
-    await waitJobs([ server ])
+    // Don't wait the retry of the failed transcription job of the previous test
+    await waitJobs([ server ], { skipDelayed: true })
 
     await server.servers.waitUntilLog('did not transcribe ' + uuid + ', fallback to the next transcriber')
     await checkAutoCaption({ servers: [ server ], uuid })

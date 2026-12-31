@@ -350,7 +350,9 @@ async function processFile (options: {
 
 async function refreshVideoImportFromDB (videoImport: MVideoImportDefault, videoFile: MVideoFile): Promise<MVideoImportDefaultFiles> {
   // Refresh video, privacy may have changed
-  const video = await videoImport.Video.reload()
+  const video = await VideoModel.loadFull(videoImport.videoId)
+  if (!video) throw new Error('Video linked to import ' + videoImport.videoId + ' does not exist anymore.')
+
   const videoWithFiles = Object.assign(video, { VideoFiles: [ videoFile ], VideoStreamingPlaylists: [] })
 
   return Object.assign(videoImport, { Video: videoWithFiles })

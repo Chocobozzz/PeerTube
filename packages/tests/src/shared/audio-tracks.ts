@@ -1,6 +1,6 @@
 /* oxlint-disable @typescript-eslint/no-unused-expressions,@typescript-eslint/require-await */
 
-import { generateSwarmId, getAudioTrackIdFromUrl, getHLS, uuidRegex } from '@peertube/peertube-core-utils'
+import { buildP2PMediaLoaderStreamSwarmId, getAudioTrackIdFromUrl, getHLS, uuidRegex } from '@peertube/peertube-core-utils'
 import { ffprobePromise } from '@peertube/peertube-ffmpeg'
 import {
   HttpStatusCode,
@@ -237,8 +237,7 @@ async function checkAudioTrackInfohash (options: {
   const { server, video, hls, audioTrack } = options
 
   const infohashes = ([ 'main', 'secondary' ] as const).map(streamType => {
-    return generateP2PMediaLoaderHash(generateSwarmId({
-      peerProtocolVersion: 'v2',
+    return generateP2PMediaLoaderHash(buildP2PMediaLoaderStreamSwarmId({
       streamType,
       videoUUID: video.uuid,
       resolution: 0,

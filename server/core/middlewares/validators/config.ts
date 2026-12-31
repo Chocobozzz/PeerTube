@@ -212,8 +212,9 @@ export const updateOrDeleteLogoValidator = [
   }
 ]
 
-export const updateInstanceLogoValidator = [
-  body('logofile').custom((value, { req }) => isLogoImageFile(req.files, 'logofile')).withMessage(
+// Logo image files also accept SVG
+const instanceLogoImageValidatorFactory = (fieldname: string) => [
+  body(fieldname).custom((value, { req }) => isLogoImageFile(req.files, fieldname)).withMessage(
     'This file is not supported or too large. Please, make sure it is of the following type : ' +
       CONSTRAINTS_FIELDS.LOGO.IMAGE.EXTNAME.join(', ')
   ),
@@ -224,6 +225,9 @@ export const updateInstanceLogoValidator = [
     return next()
   }
 ]
+
+export const updateInstanceLogoValidator = instanceLogoImageValidatorFactory('logofile')
+export const updateInstanceAvatarValidator = instanceLogoImageValidatorFactory('avatarfile')
 
 // ---------------------------------------------------------------------------
 // Private

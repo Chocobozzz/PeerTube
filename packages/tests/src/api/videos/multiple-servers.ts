@@ -1171,8 +1171,8 @@ describe('Test multiple servers', function () {
 
         const { data } = await server.videos.list()
         const listedVideo = data.find(v => v.uuid === uuid)
-        expect(listedVideo.recommendationScope.id).to.equal(VideoRecommendationScope.ALL)
-        expect(listedVideo.recommendationScope.label).to.equal('All videos')
+        expect(listedVideo.commercialContent.id).to.equal(VideoCommercialContent.NONE)
+        expect(listedVideo.commercialContent.label).to.equal('None')
       }
     })
 

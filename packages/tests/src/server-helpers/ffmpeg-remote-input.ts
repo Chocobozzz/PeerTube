@@ -37,7 +37,7 @@ describe('FFmpeg remote input', function () {
   before(async function () {
     const app = express()
 
-    app.get('/internal/*', (req, res) => {
+    app.get('/internal/*path', (req, res) => {
       internalHits.push(req.path)
 
       return res.send(Buffer.alloc(200))
@@ -49,7 +49,7 @@ describe('FFmpeg remote input', function () {
     })
 
     app.get('/files/:filename', (req, res) => {
-      return res.type('application/octet-stream').sendFile(buildAbsoluteFixturePath(req.params.filename))
+      return res.type('application/octet-stream').sendFile(buildAbsoluteFixturePath(req.params.filename), { dotfiles: 'allow' })
     })
 
     server = await randomListen(app)

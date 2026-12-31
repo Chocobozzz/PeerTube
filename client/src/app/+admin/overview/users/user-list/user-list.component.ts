@@ -93,6 +93,16 @@ export class UserListComponent implements OnInit, OnDestroy {
     },
     {
       type: 'options',
+      key: 'emailVerified',
+      title: $localize`Email verification`,
+      options: [
+        { value: 'all', label: $localize`All` },
+        { value: true, label: $localize`Verified` },
+        { value: false, label: $localize`Not verified` }
+      ]
+    },
+    {
+      type: 'options',
       key: 'role',
       title: $localize`Role`,
       options: [
@@ -142,13 +152,11 @@ export class UserListComponent implements OnInit, OnDestroy {
       [
         {
           label: $localize`Delete`,
-          description: $localize`Videos will be deleted, comments will be tombstoned.`,
           handler: users => this.removeUsers(users),
           isDisplayed: users => users.every(u => this.authUser.canManageUser(u))
         },
         {
           label: $localize`Ban...`,
-          description: $localize`User won't be able to login anymore, but videos and comments will be kept as is.`,
           handler: users => this.openBanUserModal(users),
           isDisplayed: users => users.every(u => this.authUser.canManageUser(u) && u.blocked === false)
         },
@@ -244,7 +252,8 @@ export class UserListComponent implements OnInit, OnDestroy {
       return
     }
 
-    const message = $localize`<p>You can't create users or channels with a username that already used by a deleted user/channel.</p>` +
+    const message = '<p>' + $localize`Their videos will be deleted and their comments will be marked as deleted.` + '</p>' +
+      $localize`<p>You can't create users or channels with a username that already used by a deleted user/channel.</p>` +
       $localize`It means the following usernames will be permanently deleted and cannot be recovered:` +
       '<ul>' + users.map(u => '<li>' + u.username + '</li>').join('') + '</ul>'
 
@@ -309,6 +318,7 @@ export class UserListComponent implements OnInit, OnDestroy {
   private _dataLoader (
     options: DataLoaderOptionsBase & {
       blocked?: boolean
+      emailVerified?: boolean
       role?: UserRoleType
     }
   ) {

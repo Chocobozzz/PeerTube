@@ -13,6 +13,7 @@ import {
   waitJobs
 } from '@peertube/peertube-server-commands'
 import { dateIsValid, testImage } from '@tests/shared/checks.js'
+import { SQLCommand } from '@tests/shared/sql-command.js'
 import { expect } from 'chai'
 
 describe('Test video comments', function () {
@@ -741,6 +742,58 @@ describe('Test video comments', function () {
           expect(parent.totalChildren).to.equal(3)
         }
       }
+    })
+  })
+
+  describe('Remote comment threads', function () {
+    let remoteServer: PeerTubeServer
+    let sqlCommand: SQLCommand
+
+    before(async function () {
+      this.timeout(120000)
+
+      remoteServer = await createSingleServer(4)
+      await setAccessTokensToServers([ remoteServer ])
+      await doubleFollow(server, remoteServer)
+
+      sqlCommand = new SQLCommand(server)
+    })
+
+    it('Should not move existing comments of a thread containing a back-dated remote comment', async function () {
+      this.timeout(120000)
+
+      const video = await server.videos.quickUpload({ name: 'video with a remote thread' })
+      await waitJobs([ server, remoteServer ])
+
+      const root = await server.comments.createThread({ videoId: video.uuid, text: 'local root' })
+      await waitJobs([ server, remoteServer ])
+
+      const { data } = await remoteServer.comments.listThreads({ videoId: video.uuid })
+      const reply1 = await remoteServer.comments.addReply({ videoId: video.uuid, toCommentId: data[0].id, text: 'remote reply 1' })
+      await waitJobs([ server, remoteServer ])
+
+      const reply2 = await remoteServer.comments.addReply({ videoId: video.uuid, toCommentId: reply1.id, text: 'remote reply 2' })
+      await waitJobs([ server, remoteServer ])
+
+      // A remote server chooses the creation date of its comments
+      await sqlCommand.updateQuery(`UPDATE "videoComment" SET "createdAt" = '2000-01-01' WHERE "url" = :url`, { url: reply1.url })
+
+      await remoteServer.comments.addReply({ videoId: video.uuid, toCommentId: reply2.id, text: 'remote reply 3' })
+      await waitJobs([ server, remoteServer ])
+
+      const threads = await server.comments.listThreads({ videoId: video.uuid })
+      expect(threads.data.map(t => t.id)).to.deep.equal([ root.id ])
+
+      const tree = await server.comments.getThread({ videoId: video.uuid, threadId: root.id })
+      expect(tree.children).to.have.lengthOf(1)
+      expect(tree.children[0].comment.text).to.equal('remote reply 1')
+      expect(tree.children[0].children[0].comment.text).to.equal('remote reply 2')
+      expect(tree.children[0].children[0].children[0].comment.text).to.equal('remote reply 3')
+    })
+
+    after(async function () {
+      await sqlCommand.cleanup()
+      await cleanupTests([ remoteServer ])
     })
   })
 

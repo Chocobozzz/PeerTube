@@ -4,7 +4,7 @@ import { YoutubeDLCLI } from '@peertube/peertube-server/core/helpers/youtube-dl/
 import { CONFIG } from '@peertube/peertube-server/core/initializers/config.js'
 import { getYoutubeDLCookiesPathIfEnabled } from '@peertube/peertube-server/core/lib/youtube-dl-cookies.js'
 import { expect } from 'chai'
-import { mkdtemp, rm, writeFile } from 'fs/promises'
+import { mkdir, mkdtemp, rm, writeFile } from 'fs/promises'
 import { tmpdir } from 'os'
 import { join } from 'path'
 
@@ -92,6 +92,58 @@ describe('YoutubeDLCLI', function () {
         expect(result[1]).to.equal('node:' + process.execPath)
       } finally {
         Object.defineProperty(CONFIG.IMPORT.VIDEOS.HTTP.YOUTUBE_DL_RELEASE, 'NAME', originalDescriptor)
+      }
+    })
+  })
+
+  describe('Download size', function () {
+    // Simulates a server that streams a video without Content-Length: youtube-dl never stops by itself
+    const fakeYoutubeDL = '#!/bin/sh\n' +
+      'while [ $# -gt 0 ]; do\n' +
+      '  if [ "$1" = "-o" ]; then out="$2"; fi\n' +
+      '  shift\n' +
+      'done\n' +
+      'while true; do head -c 1048576 /dev/zero >> "$out.part"; sleep 0.1; done\n'
+
+    it('Should kill youtube-dl when its files exceed twice the max file size', async function () {
+      this.timeout(30000)
+
+      const tempDir = await mkdtemp(join(tmpdir(), 'peertube-youtube-dl-'))
+      const fakeYoutubeDLPath = join(tempDir, 'fake-youtube-dl.sh')
+      const downloadDir = join(tempDir, 'download')
+
+      await writeFile(fakeYoutubeDLPath, fakeYoutubeDL, { mode: 0o755 })
+      await mkdir(downloadDir)
+
+      const originalDescriptor = Object.getOwnPropertyDescriptor(CONFIG.IMPORT.VIDEOS.HTTP.YOUTUBE_DL_RELEASE, 'PYTHON_PATH')
+
+      // The python path runs the youtube-dl binary given as first argument
+      Object.defineProperty(CONFIG.IMPORT.VIDEOS.HTTP.YOUTUBE_DL_RELEASE, 'PYTHON_PATH', {
+        get: () => fakeYoutubeDLPath,
+        configurable: true
+      })
+
+      try {
+        const cli: any = Object.create(YoutubeDLCLI.prototype)
+
+        let error: Error
+        try {
+          await cli.download({
+            url: 'http://127.0.0.1:1/video',
+            format: 'best',
+            output: join(downloadDir, 'video'),
+            processOptions: {},
+            timeout: 25000,
+            maxFileSize: 2 * 1024 * 1024
+          })
+        } catch (err) {
+          error = err
+        }
+
+        expect(error?.message).to.contain('quota is exceeded')
+      } finally {
+        Object.defineProperty(CONFIG.IMPORT.VIDEOS.HTTP.YOUTUBE_DL_RELEASE, 'PYTHON_PATH', originalDescriptor)
+        await rm(tempDir, { recursive: true, force: true })
       }
     })
   })

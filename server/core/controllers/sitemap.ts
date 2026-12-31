@@ -191,9 +191,9 @@ async function buildLocalVideosQuery () {
   return {
     ...buildNSFWFilters(),
 
-    displayOnlyForFollower: {
-      actorId: serverActor.id,
-      orLocalVideos: true
+    followScope: {
+      type: 'instance' as const,
+      serverActorId: serverActor.id
     },
     isLocal: true
   }

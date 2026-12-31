@@ -6,8 +6,9 @@ import { InternalEventEmitter } from '@server/lib/internal-event-emitter.js'
 import { getServerActor } from '@server/models/application/application.js'
 import { PlayerSettingModel } from '@server/models/video/player-setting.js'
 import { VideoChapterModel } from '@server/models/video/video-chapter.js'
+import { ActorModel } from '@server/models/actor/actor.js'
 import { VideoModel } from '@server/models/video/video.js'
-import { MAccountId, MActorId, MChannelId, MVideoId } from '@server/types/models/index.js'
+import { MAccountId, MActorId, MChannelId, MVideo } from '@server/types/models/index.js'
 import cors from 'cors'
 import express from 'express'
 import { activityPubContextify } from '../../helpers/activity-pub-utils.js'
@@ -54,35 +55,35 @@ activityPubClientRouter.use(cors())
 // Intercept ActivityPub client requests
 
 activityPubClientRouter.get(
-  [ '/accounts?/:handle', '/accounts?/:handle/video-channels', '/a/:handle', '/a/:handle/video-channels' ],
+  [ '/account{s}/:handle', '/account{s}/:handle/video-channels', '/a/:handle', '/a/:handle/video-channels' ],
   executeIfActivityPub,
   activityPubRateLimiter,
   asyncMiddleware(accountHandleGetValidatorFactory({ checkIsLocal: true, checkCanManage: false })),
   asyncMiddleware(accountController)
 )
 activityPubClientRouter.get(
-  '/accounts?/:handle/followers',
+  '/account{s}/:handle/followers',
   executeIfActivityPub,
   activityPubRateLimiter,
   asyncMiddleware(accountHandleGetValidatorFactory({ checkIsLocal: true, checkCanManage: false })),
   asyncMiddleware(accountFollowersController)
 )
 activityPubClientRouter.get(
-  '/accounts?/:handle/following',
+  '/account{s}/:handle/following',
   executeIfActivityPub,
   activityPubRateLimiter,
   asyncMiddleware(accountHandleGetValidatorFactory({ checkIsLocal: true, checkCanManage: false })),
   asyncMiddleware(accountFollowingController)
 )
 activityPubClientRouter.get(
-  '/accounts?/:handle/playlists',
+  '/account{s}/:handle/playlists',
   executeIfActivityPub,
   activityPubRateLimiter,
   asyncMiddleware(accountHandleGetValidatorFactory({ checkIsLocal: true, checkCanManage: false })),
   asyncMiddleware(accountPlaylistsController)
 )
 activityPubClientRouter.get(
-  '/accounts?/:accountName/likes/:videoId',
+  '/account{s}/:accountName/likes/:videoId',
   executeIfActivityPub,
   activityPubRateLimiter,
   cacheRoute(ROUTE_CACHE_LIFETIME.ACTIVITY_PUB.VIDEOS),
@@ -90,7 +91,7 @@ activityPubClientRouter.get(
   asyncMiddleware(getAccountVideoRateFactory('like'))
 )
 activityPubClientRouter.get(
-  '/accounts?/:accountName/dislikes/:videoId',
+  '/account{s}/:accountName/dislikes/:videoId',
   executeIfActivityPub,
   activityPubRateLimiter,
   cacheRoute(ROUTE_CACHE_LIFETIME.ACTIVITY_PUB.VIDEOS),
@@ -122,7 +123,7 @@ activityPubClientRouter.get(
   asyncMiddleware(videoCommentController)
 )
 activityPubClientRouter.get(
-  [ '/videos/watch/:videoId/comments/:commentId', '/w/:videoId([^;]+);threadId=:commentId([0-9]+)' ],
+  [ '/videos/watch/:videoId/comments/:commentId', '/w/:videoId;threadId=:commentId' ],
   executeIfActivityPub,
   activityPubRateLimiter,
   asyncMiddleware(videoCommentGetValidator),
@@ -355,7 +356,8 @@ async function videoAnnounceController (req: express.Request, res: express.Respo
 
   if (redirectIfNotOwned(share.url, res)) return
 
-  const activity = buildAnnounceWithVideoAudience(share.Actor, share, res.locals.videoWithBlacklist)
+  const actor = await ActorModel.load(share.actorId)
+  const activity = buildAnnounceWithVideoAudience(actor, share, res.locals.videoWithBlacklist)
 
   return activityPubResponse(activityPubContextify(activity, 'Announce', getContextFilter()), res)
 }
@@ -582,13 +584,17 @@ function actorPlaylists (req: express.Request, options: { account: MAccountId } 
   return activityPubCollectionPagination(WEBSERVER.URL + req.path, handler, req.query.page)
 }
 
-function videoRates (req: express.Request, rateType: VideoRateType, video: MVideoId, url: string) {
+function videoRates (req: express.Request, rateType: VideoRateType, video: MVideo, url: string) {
+  const total = rateType === 'like'
+    ? video.likes
+    : video.dislikes
+
   const handler = async (start: number, count: number) => {
-    const result = await AccountVideoRateModel.listAndCountAccountUrlsByVideoId(rateType, video.id, start, count)
-    return {
-      total: result.total,
-      data: result.data.map(r => r.url)
-    }
+    const data = count === 0
+      ? []
+      : await AccountVideoRateModel.listUrlsByVideoId(rateType, video.id, start, count)
+
+    return { total, data }
   }
   return activityPubCollectionPagination(url, handler, req.query.page)
 }

@@ -299,6 +299,77 @@ describe('Test video change ownership - nominal', function () {
     expect(body.data[0].state.label).to.equal('Accepted')
   })
 
+  describe('Pending requests of a removed collaborator', function () {
+    let videoId: string
+
+    async function checkPending (total: number, id = videoId) {
+      const body = await command.listOfVideo({ videoId: id, state: ChangeOwnershipState.PENDING })
+      expect(body.total).to.equal(total)
+    }
+
+    before(async function () {
+      const { uuid } = await servers[0].videos.quickUpload({ name: 'pending request', token: firstUserToken })
+      videoId = uuid
+    })
+
+    it('Should only delete requests sent by a removed collaborator', async function () {
+      const channel = firstUser + '_channel'
+      const { data } = await servers[0].channelCollaborators.list({ channel })
+      const { id } = data.find(c => c.account.name === 'first_user_editor')
+
+      const { uuid: ownerVideoId } = await servers[0].videos.quickUpload({ name: 'owner request', token: firstUserToken })
+      await command.createVideo({ token: firstUserToken, videoId: ownerVideoId, username: 'unrelated' })
+
+      await command.createVideo({ token: firstUserEditorToken, videoId, username: 'unrelated' })
+      await checkPending(1)
+
+      await servers[0].channelCollaborators.remove({ channel, id, token: firstUserToken })
+      await checkPending(0)
+
+      const { data: remaining } = await command.listVideos({ token: unrelatedUserToken })
+      expect(remaining).to.have.lengthOf(1)
+      expect(remaining[0].video.uuid).to.equal(ownerVideoId)
+    })
+
+    it('Should also delete these requests if the video has been moved to another channel', async function () {
+      const oldChannel = firstUser + '_channel'
+      const newChannel = firstUser + '_channel_2'
+      const editor = 'moved_video_editor'
+
+      const { id: newChannelId } = await servers[0].channels.create({ token: firstUserToken, attributes: { name: newChannel } })
+      const editorToken = await servers[0].users.generateUserAndToken(editor)
+
+      // The request was sent in the old channel: the editor is removed from the old channel, and then from the new one
+      for (const removedFrom of [ oldChannel, newChannel ]) {
+        for (const channel of [ oldChannel, newChannel ]) {
+          const { data } = await servers[0].channelCollaborators.list({ channel })
+          if (data.some(c => c.account.name === editor)) continue
+
+          await servers[0].channelCollaborators.addEditor({ channel, editor, editorToken })
+        }
+
+        const { uuid } = await servers[0].videos.quickUpload({ name: 'moved video', token: firstUserToken })
+        const { uuid: ownerVideoId } = await servers[0].videos.quickUpload({ name: 'moved owner video', token: firstUserToken })
+
+        await command.createVideo({ token: editorToken, videoId: uuid, username: 'unrelated' })
+        await command.createVideo({ token: firstUserToken, videoId: ownerVideoId, username: 'unrelated' })
+
+        for (const id of [ uuid, ownerVideoId ]) {
+          await servers[0].videos.update({ token: firstUserToken, id, attributes: { channelId: newChannelId } })
+        }
+
+        await checkPending(1, uuid)
+
+        const { data } = await servers[0].channelCollaborators.list({ channel: removedFrom })
+        const { id } = data.find(c => c.account.name === editor)
+        await servers[0].channelCollaborators.remove({ channel: removedFrom, id, token: firstUserToken })
+
+        await checkPending(0, uuid)
+        await checkPending(1, ownerVideoId)
+      }
+    })
+  })
+
   after(async function () {
     await cleanupTests(servers)
   })

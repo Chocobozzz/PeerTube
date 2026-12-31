@@ -11,10 +11,10 @@ export class MockObjectStorageProxy {
   async initialize () {
     const app = express()
 
-    app.get('/:bucketName/:path(*)', (req: express.Request, res: express.Response, next: express.NextFunction) => {
+    app.get('/:bucketName/*path', (req: express.Request, res: express.Response, next: express.NextFunction) => {
       const bucketName = req.params.bucketName
 
-      let path = req.params.path
+      let path = (req.params.path as unknown as string[]).join('/')
       // Some tests use `/:bucketName/:bucketName/:path` structure
       path = path.replace(new RegExp(`^${bucketName}/`), '')
 

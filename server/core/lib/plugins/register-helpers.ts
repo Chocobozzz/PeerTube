@@ -26,6 +26,7 @@ import { Server } from 'http'
 import { VideoTranscodingProfilesManager } from '../transcoding/default-transcoding-profiles.js'
 import { buildPluginHelpers } from './plugin-helpers-builder.js'
 import { PluginPrimaryHandler, PluginPrimaryRPC } from './plugin-primary-rpc.js'
+import { PluginSharedState } from './plugin-shared-state.js'
 
 const logger = createLogger()
 
@@ -82,6 +83,7 @@ export class RegisterHelpers {
 
     const settingsManager = this.buildSettingsManager()
     const storageManager = this.buildStorageManager()
+    const sharedStateManager = PluginSharedState.Instance.buildManager(this.npmName)
 
     const videoLanguageManager = this.videoConstantManagerFactory.createVideoConstantManager<string>('language')
 
@@ -105,6 +107,7 @@ export class RegisterHelpers {
 
       settingsManager,
       storageManager,
+      sharedStateManager,
 
       videoLanguageManager: {
         ...videoLanguageManager,

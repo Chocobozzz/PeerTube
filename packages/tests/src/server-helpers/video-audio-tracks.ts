@@ -1,6 +1,6 @@
 /* oxlint-disable @typescript-eslint/no-unused-expressions,@typescript-eslint/require-await */
 
-import { generateSwarmId, getAudioTrackIdFromUrl } from '@peertube/peertube-core-utils'
+import { buildP2PMediaLoaderStreamSwarmId, getAudioTrackIdFromUrl } from '@peertube/peertube-core-utils'
 import { VideoObject } from '@peertube/peertube-models'
 import { buildUUID } from '@peertube/peertube-node-utils'
 import { setValidRemoteAudioTracks } from '@peertube/peertube-server/core/helpers/custom-validators/activitypub/video-audio-tracks.js'
@@ -20,7 +20,7 @@ describe('Test video audio tracks helpers', function () {
     const videoUUID = buildUUID()
     const trackUUID = buildUUID()
 
-    const swarmOptions = { peerProtocolVersion: 'v2', streamType: 'secondary' as const, videoUUID, resolution: 0 }
+    const swarmOptions = { streamType: 'secondary' as const, videoUUID, resolution: 0 }
 
     it('Should get the id of an audio track from its file or its playlist', function () {
       const base = `https://example.com/static/streaming-playlists/hls/${videoUUID}/${trackUUID}-audio`
@@ -40,10 +40,11 @@ describe('Test video audio tracks helpers', function () {
     })
 
     it('Should not share the swarm of the original audio', function () {
-      const original = generateSwarmId(swarmOptions)
-      expect(original).to.equal(`pt-v2-${videoUUID}-secondary-default-default`)
+      const original = buildP2PMediaLoaderStreamSwarmId(swarmOptions)
+      expect(original).to.equal(`v3-pt-${videoUUID}-secondary-default-default`)
 
-      expect(generateSwarmId({ ...swarmOptions, audioTrackId: trackUUID })).to.equal(`pt-v2-${videoUUID}-secondary-default-${trackUUID}`)
+      expect(buildP2PMediaLoaderStreamSwarmId({ ...swarmOptions, audioTrackId: trackUUID }))
+        .to.equal(`v3-pt-${videoUUID}-secondary-default-${trackUUID}`)
     })
   })
 

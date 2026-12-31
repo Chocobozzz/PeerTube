@@ -58,6 +58,7 @@ export class VideoRedundanciesListComponent implements OnInit {
   columns: TableColumnInfo<string>[]
 
   dataLoader: typeof this._dataLoader
+  hasExpandedRow: typeof this._hasExpandedRow
   customUpdateUrl: typeof this._customUpdateUrl
   customParseQueryParams: typeof this._customParseQueryParams
 
@@ -66,6 +67,7 @@ export class VideoRedundanciesListComponent implements OnInit {
     this.customUpdateUrl = this._customUpdateUrl.bind(this)
     this.customParseQueryParams = this._customParseQueryParams.bind(this)
     this.dataLoader = this._dataLoader.bind(this)
+    this.hasExpandedRow = this._hasExpandedRow.bind(this)
   }
 
   ngOnInit () {
@@ -187,6 +189,10 @@ export class VideoRedundanciesListComponent implements OnInit {
   private _dataLoader (options: DataLoaderOptionsBase) {
     return this.redundancyService.listVideoRedundancies({ ...options, target: this.displayType })
       .pipe(tap(() => this.dataLoaded = true))
+  }
+
+  private _hasExpandedRow (redundancy: VideoRedundancy) {
+    return redundancy.redundancies.streamingPlaylists.length !== 0
   }
 
   private _customUpdateUrl (): Partial<QueryParams> {

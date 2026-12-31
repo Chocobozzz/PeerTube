@@ -15,6 +15,7 @@ import {
   VideoState,
   VideoStreamingPlaylistType
 } from '@peertube/peertube-models'
+import { HLSOptions, PeerTubePlayerConstructorOptions, PeerTubePlayerLoadOptions, VideoJSCaption } from '@peertube/player'
 import {
   getBoolOrDefault,
   getParamFloat,
@@ -29,12 +30,11 @@ import {
   UserLocalStorageKeys,
   videoRequiresUserAuth
 } from '../../../root-helpers'
-import { HLSOptions, PeerTubePlayerConstructorOptions, PeerTubePlayerLoadOptions, VideoJSCaption } from '../../player'
+import { parseOptionalJSONResponse } from './http-response'
 import { PeerTubePlugin } from './peertube-plugin'
 import { PlayerHTML } from './player-html'
 import { PlaylistTracker } from './playlist-tracker'
 import { Translations } from './translations'
-import { parseOptionalJSONResponse } from './http-response'
 import { getBackendUrl } from './url'
 import { VideoFetcher } from './video-fetcher'
 
@@ -345,7 +345,7 @@ export class PlayerOptionsBuilder {
 
       ...this.buildPlaylistOptions(playlist),
 
-      dock: this.buildDockOptions(video),
+      dock: this.buildDockOptions(video, translations),
 
       webVideo: {
         videoFiles: video.files
@@ -471,7 +471,7 @@ export class PlayerOptionsBuilder {
 
   // ---------------------------------------------------------------------------
 
-  private buildDockOptions (videoInfo: VideoDetails) {
+  private buildDockOptions (videoInfo: VideoDetails, translations: Translations) {
     if (!this.hasControls()) return undefined
 
     const title = this.hasTitle()
@@ -479,7 +479,7 @@ export class PlayerOptionsBuilder {
       : undefined
 
     const description = this.hasWarningTitle() && this.hasP2PEnabled()
-      ? peertubeTranslate('Watching this video may reveal your IP address to others.')
+      ? peertubeTranslate('Watching this video may show your IP address to other viewers.', translations)
       : undefined
 
     if (!title && !description) return

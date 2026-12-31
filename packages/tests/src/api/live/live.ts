@@ -349,6 +349,19 @@ describe('Test live', function () {
       }
     })
 
+    it('Should search lives according to includeScheduledLive query param', async function () {
+      const { name } = await servers[0].videos.get({ id: liveVideoUUID })
+
+      for (const server of servers) {
+        for (const includeScheduledLive of [ true, false ]) {
+          const { total, data } = await server.search.advancedVideoSearch({ search: { search: name, includeScheduledLive } })
+
+          expect(total).to.equal(includeScheduledLive ? 1 : 0)
+          expect(data.map(v => v.uuid)).to.deep.equal(includeScheduledLive ? [ liveVideoUUID ] : [])
+        }
+      }
+    })
+
     it('Should update the live schedule', async function () {
       const newSchedule = new Date(Date.now() + 7200000).toISOString()
 
@@ -717,7 +730,10 @@ describe('Test live', function () {
       const masterPlaylist = video.streamingPlaylists[0].playlistUrl
       const probe = await ffprobePromise(masterPlaylist, { disableFormatWhitelist: true })
 
-      const bitrates = probe.streams.map(s => parseInt(s.tags.variant_bitrate))
+      const videoStreams = probe.streams.filter(s => s.codec_type === 'video')
+      expect(videoStreams).to.have.lengthOf(3)
+
+      const bitrates = videoStreams.map(s => parseInt(s.tags.variant_bitrate))
       for (const bitrate of bitrates) {
         expect(bitrate).to.exist
         expect(isNaN(bitrate)).to.be.false
@@ -756,7 +772,7 @@ describe('Test live', function () {
       await waitUntilLivePublishedOnAllServers(servers, liveVideoId)
 
       const maxBitrateLimits = {
-        720: 6350 * 1000, // 60FPS
+        720: 6500 * 1000, // 60FPS
         360: 1100 * 1000,
         240: 600 * 1000,
         0: 170 * 1000

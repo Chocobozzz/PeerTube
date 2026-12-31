@@ -11,7 +11,7 @@ import {
   setAccessTokensToServers,
   waitJobs
 } from '@peertube/peertube-server-commands'
-import { expectStartWith } from '@tests/shared/checks.js'
+import { expectAllReplaced, expectSameImages, expectStartWith } from '@tests/shared/checks.js'
 import { checkDirectoryIsEmpty } from '@tests/shared/directories.js'
 import { expect } from 'chai'
 import { writeFile } from 'fs/promises'
@@ -183,6 +183,9 @@ describe('Test regenerate thumbnails CLI', function () {
     let videoOnObjectStorage: Video
     let playlistOnObjectStorage: VideoPlaylist
 
+    // Thumbnails of video 1 on server 2, before the regeneration
+    let remoteThumbnailUrlsBefore: string[]
+
     function buildConfig () {
       return objectStorage.getDefaultMockConfig()
     }
@@ -238,6 +241,7 @@ describe('Test regenerate thumbnails CLI', function () {
       this.timeout(120000)
 
       const oldThumbnails = await getLocalThumbnails()
+      remoteThumbnailUrlsBefore = (await servers[1].videos.get({ id: video1.uuid })).thumbnails.map(t => t.fileUrl)
 
       await servers[0].cli.execWithEnv(`npm run regenerate-thumbnails`, buildConfig())
       await waitJobs(servers)
@@ -259,11 +263,13 @@ describe('Test regenerate thumbnails CLI', function () {
 
     it('Should have federated the new thumbnails', async function () {
       const video = await servers[1].videos.get({ id: video1.uuid })
+      const origin = await servers[0].videos.get({ id: video1.uuid })
 
-      for (const thumbnail of video.thumbnails) {
-        const { body } = await makeRawRequest({ url: thumbnail.fileUrl, expectedStatus: HttpStatusCode.OK_200 })
-        expect(body).to.not.have.lengthOf(0)
-      }
+      // The remote URLs are built from the filenames of the origin, that changed
+      expect(remoteThumbnailUrlsBefore).to.have.length.above(0)
+      expectAllReplaced(remoteThumbnailUrlsBefore, video.thumbnails.map(t => t.fileUrl))
+
+      await expectSameImages(video.thumbnails, origin.thumbnails)
     })
 
     after(async function () {

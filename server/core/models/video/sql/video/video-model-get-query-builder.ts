@@ -1,3 +1,4 @@
+import { runQueryTasks } from '@server/helpers/database-utils.js'
 import { pick } from '@peertube/peertube-core-utils'
 import { Sequelize, Transaction } from 'sequelize'
 import { AbstractVideoQueryBuilder } from './shared/abstract-video-query-builder.js'
@@ -98,16 +99,18 @@ export class VideoModelGetQueryBuilder {
       includeInfohashes: infohashesInclude.has(options.type)
     }
 
-    const [ videoRows, webVideoFilesRows, streamingPlaylistFilesRows ] = await Promise.all([
-      this.videoQueryBuilder.queryVideos(options),
+    const [ videoRows, webVideoFilesRows, streamingPlaylistFilesRows ] = await runQueryTasks(options.transaction, [
+      () => this.videoQueryBuilder.queryVideos(options),
 
-      videoFilesInclude.has(options.type)
-        ? this.webVideoFilesQueryBuilder.queryWebVideos(fileQueryOptions)
-        : Promise.resolve(undefined),
+      () =>
+        videoFilesInclude.has(options.type)
+          ? this.webVideoFilesQueryBuilder.queryWebVideos(fileQueryOptions)
+          : Promise.resolve(undefined),
 
-      videoFilesInclude.has(options.type)
-        ? this.streamingPlaylistFilesQueryBuilder.queryStreamingPlaylistVideos(fileQueryOptions)
-        : Promise.resolve(undefined)
+      () =>
+        videoFilesInclude.has(options.type)
+          ? this.streamingPlaylistFilesQueryBuilder.queryStreamingPlaylistVideos(fileQueryOptions)
+          : Promise.resolve(undefined)
     ])
 
     const videos = this.videoModelBuilder.buildVideosFromRows({

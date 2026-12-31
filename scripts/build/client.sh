@@ -52,7 +52,12 @@ languages=(
 
 rm -rf ./client/dist
 
-npm run build:embed
+bash ./scripts/build/client-packages.sh
+
+npm run build:embed &
+embedPid=$!
+
+(cd client/src/standalone/player && npm run build)
 
 cd client
 
@@ -92,6 +97,8 @@ else
     NODE_OPTIONS=--max_old_space_size=8192 node_modules/.bin/ng build --localize=false --output-path "dist/$defaultLanguage/" \
                                                               --configuration production --stats-json $additionalParams
 fi
+
+wait $embedPid
 
 # Copy runtime locales
 cp -r "./src/locale" "./dist/locale"

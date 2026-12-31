@@ -19,3 +19,4 @@ export type ContextType =
   | 'RejectReply'
   | 'PlayerSettings'
   | 'Download'
+  | 'VideoStatistics'

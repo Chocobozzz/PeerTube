@@ -1,7 +1,7 @@
 @use "_variables" as *;
 @use "_mixins" as *;
 @use "_css-variables" as *;
-@use "../player/build/peertube-player";
+@use "../player/src/sass/player";
 
 [hidden] {
   display: none !important;

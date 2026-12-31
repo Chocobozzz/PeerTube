@@ -4,7 +4,7 @@ import { HttpStatusCode } from '@peertube/peertube-models'
 import { forceNumber } from '@peertube/peertube-core-utils'
 
 async function doesAbuseExist (abuseId: number | string, res: Response) {
-  const abuse = await AbuseModel.loadByIdWithReporter(forceNumber(abuseId))
+  const abuse = await AbuseModel.load(forceNumber(abuseId))
 
   if (!abuse) {
     res.fail({

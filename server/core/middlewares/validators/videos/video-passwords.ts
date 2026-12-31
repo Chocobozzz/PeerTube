@@ -73,6 +73,14 @@ export const addVideoPasswordValidator = [
     if (!await checkAddOrUpdatePasswords(req, res)) return
     if (!await checkVideoPasswordsLimit(req, res)) return
 
+    const exists = await VideoPasswordModel.isACorrectPassword({ videoId: res.locals.videoWithRights.id, passwords: [ req.body.password ] })
+    if (exists) {
+      return res.fail({
+        status: HttpStatusCode.BAD_REQUEST_400,
+        message: req.t('This password already exists for this video')
+      })
+    }
+
     return next()
   }
 ]
@@ -102,6 +110,8 @@ export const removeVideoPasswordValidator = [
 
 async function checkAddOrUpdatePasswords (req: express.Request, res: express.Response) {
   if (!await doesVideoExist(req.params.videoId, res, 'with-rights')) return false
+  // Passwords of other videos would be stored but never used
+  if (!checkVideoIsPasswordProtected(req, res)) return false
   if (!isValidPasswordProtectedPrivacy(req, res)) return false
 
   // Check if the user who did the request is able to update video passwords

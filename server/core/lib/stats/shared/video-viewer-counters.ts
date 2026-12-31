@@ -1,8 +1,10 @@
 import { isTestOrDevInstance } from '@peertube/peertube-node-utils'
 import { exists } from '@server/helpers/custom-validators/misc.js'
 import { createLogger } from '@server/helpers/logger.js'
-import { VIEW_LIFETIME } from '@server/initializers/constants.js'
+import { ACTIVITY_PUB, VIEW_LIFETIME } from '@server/initializers/constants.js'
 import { sendView } from '@server/lib/activitypub/send/send-view.js'
+import { ActivityBatcher } from '@server/lib/activitypub/send/shared/activity-batcher.js'
+import { VideoStatisticsSender } from '@server/lib/activitypub/send/video-statistics-sender.js'
 import { canVideoBeFederated } from '@server/lib/activitypub/videos/federate.js'
 import { PeerTubeSocket } from '@server/lib/peertube-socket.js'
 import { Redis } from '@server/lib/redis/index.js'
@@ -14,7 +16,10 @@ import { LRUCache } from 'lru-cache'
 const logger = createLogger('views')
 
 // So the remote instance does not expire it
-const FEDERATE_VIEWER_AGAIN_RATIO = 0.75
+// Video statistics are sent after ACTIVITY_PUB.BATCH.DELAY, so they need a bigger margin
+const FEDERATE_VIEWER_AGAIN_RATIO = ACTIVITY_PUB.SEND_VIDEO_STATISTICS
+  ? 0.5
+  : 0.75
 
 // How long we cache a local viewer in front of Redis, so its expiration in Redis is refreshed long before it expires
 const SKIP_LOCAL_VIEWER_REFRESH_RATIO = 0.2
@@ -78,6 +83,10 @@ export class VideoViewerCounters {
 
     const now = new Date().getTime()
 
+    if (video.remote === true && ACTIVITY_PUB.SEND_VIDEO_STATISTICS) {
+      await Redis.Instance.addLocalViewerOfRemoteVideo({ videoId: video.id, viewerId, expires: this.buildViewerExpireTime() })
+    }
+
     const { isNew, mustFederate, lastFederation } = await this.addViewerToVideo({
       viewerId,
       video,
@@ -97,7 +106,9 @@ export class VideoViewerCounters {
       this.recentlyRefreshedLocalViewers.set(viewerId, true, { ttl: skipRefreshUntil - now })
     }
 
-    if (mustFederate) {
+    if (mustFederate && ACTIVITY_PUB.SEND_VIDEO_STATISTICS) {
+      VideoStatisticsSender.Instance.addViewers(video)
+    } else if (mustFederate) {
       await sendView({ byActor: await getServerActor(), video, viewersCount: 1, viewerIdentifier: viewerId })
     }
 
@@ -108,12 +119,16 @@ export class VideoViewerCounters {
     video: MVideo
     viewerId: string
     viewerExpires: Date
+    // More than 1 if the remote instance groups its viewers
+    viewerCount?: number
   }) {
-    const { video, viewerExpires, viewerId } = options
+    const { video, viewerExpires, viewerId, viewerCount = 1 } = options
 
-    logger.debug('Adding remote viewer to local video %s.', video.uuid, { viewerId, viewerExpires })
+    if (this.isRemoteViewerExpired(options)) return false
 
-    const { isNew } = await this.addViewerToVideo({ video, viewerExpires, viewerId, viewerScope: 'remote', viewerCount: 1 })
+    logger.debug('Adding remote viewer to local video %s.', video.uuid, { viewerId, viewerExpires, viewerCount })
+
+    const { isNew } = await this.addViewerToVideo({ video, viewerExpires, viewerId, viewerScope: 'remote', viewerCount })
 
     return isNew
   }
@@ -125,6 +140,8 @@ export class VideoViewerCounters {
     viewerResultCounter?: number
   }) {
     const { video, viewerExpires, viewerId, viewerResultCounter } = options
+
+    if (this.isRemoteViewerExpired(options)) return false
 
     logger.debug('Adding remote viewer to remote video %s.', video.uuid, { viewerId, viewerResultCounter, viewerExpires })
 
@@ -159,6 +176,21 @@ export class VideoViewerCounters {
   }
 
   // ---------------------------------------------------------------------------
+
+  // The activity can be received late, for example if the remote instance has many pending jobs
+  private isRemoteViewerExpired (options: {
+    video: MVideo
+    viewerId: string
+    viewerExpires: Date
+  }) {
+    const { video, viewerId, viewerExpires } = options
+
+    if (viewerExpires.getTime() > new Date().getTime()) return false
+
+    logger.debug('Ignoring expired remote viewer of video %s.', video.uuid, { viewerId, viewerExpires })
+
+    return true
+  }
 
   /**
    * Adds the viewer, or pushes back the expiration of the one already known
@@ -200,7 +232,7 @@ export class VideoViewerCounters {
     this.setVideoSnapshot(video.id, result.totalViewers)
 
     // A viewer refreshing its expiration does not change the count, so there is nothing to send
-    if (result.isNew) this.notifyClients(video)
+    if (result.isNew || result.hasNewCount) this.notifyClients(video)
 
     return result
   }
@@ -227,12 +259,14 @@ export class VideoViewerCounters {
       const videoIds = await Redis.Instance.listVideoIdsWithViewers()
 
       const totalViewersPerScope = new Map<string, number>()
+      let federatedViewers = false
 
       for (const videoId of videoIds) {
         staleVideoIds.delete(videoId)
 
         try {
-          await this.updateVideoViewerCount(videoId, totalViewersPerScope)
+          const { federated } = await this.updateVideoViewerCount(videoId, totalViewersPerScope)
+          if (federated) federatedViewers = true
         } catch (err) {
           logger.error('Cannot update the viewer counter of video %d.', videoId, { err })
         }
@@ -243,6 +277,12 @@ export class VideoViewerCounters {
       }
 
       this.replaceScopeSnapshot(totalViewersPerScope)
+
+      // Viewers quickly expire on remote instances, so don't wait for the batch delay
+      if (federatedViewers) {
+        await ActivityBatcher.Instance.flush()
+        await VideoStatisticsSender.Instance.flush()
+      }
     } catch (err) {
       logger.error('Error in video viewer counters scheduler.', { err })
     }
@@ -283,17 +323,21 @@ export class VideoViewerCounters {
     this.setVideoSnapshot(videoId, total)
 
     // Notify clients and federate the total viewers if needed for the scheduler owner
-    if (!this.enableDatabaseFlush) return
+    if (!this.enableDatabaseFlush) return { federated: false }
 
     const video = await VideoModel.loadWithBlacklist(videoId)
-    if (!video) return
+    if (!video) return { federated: false }
 
     this.notifyClients(video)
 
     // Let total viewers expire on remote instances if there are no more viewers
     if (total !== 0 && video.isLocal() && canVideoBeFederated(video)) {
       await this.federateTotalViewers(video)
+
+      return { federated: true }
     }
+
+    return { federated: false }
   }
 
   private setVideoSnapshot (videoId: number, total: number) {
@@ -321,6 +365,11 @@ export class VideoViewerCounters {
   }
 
   private async federateTotalViewers (video: MVideoImmutable) {
+    if (ACTIVITY_PUB.SEND_VIDEO_STATISTICS) {
+      VideoStatisticsSender.Instance.addViewers(video)
+      return
+    }
+
     await sendView({
       byActor: await getServerActor(),
       video,

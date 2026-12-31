@@ -1,15 +1,12 @@
 import { buildLikeSearch } from '@server/models/shared/query.js'
 import { forceNumber, hasUserRight, sortBy, USER_ROLE_LABELS } from '@peertube/peertube-core-utils'
 import {
-  AbuseState,
   MyUser,
   NSFWFlag,
   User,
   UserAdminFlag,
   UserRightType,
   UserRole,
-  VideoChannelCollaboratorState,
-  VideoPlaylistType,
   type BooleanBothQuery,
   type NSFWPolicyType,
   type UserAdminFlagType,
@@ -32,7 +29,7 @@ import {
   MUserNotifSettingChannelDefault,
   MUserWithNotificationSetting
 } from '@server/types/models/index.js'
-import { col, FindOptions, fn, literal, Op, QueryTypes, ScopeOptions, Transaction, where, WhereOptions } from 'sequelize'
+import { col, fn, Op, QueryTypes, Transaction } from 'sequelize'
 import {
   AfterDestroy,
   AfterUpdate,
@@ -43,13 +40,11 @@ import {
   CreatedAt,
   DataType,
   Default,
-  DefaultScope,
   HasMany,
   HasOne,
   Is,
   IsEmail,
   IsUUID,
-  Scopes,
   Table,
   UpdatedAt
 } from 'sequelize-typescript'
@@ -77,174 +72,16 @@ import { comparePassword, cryptPassword } from '../../helpers/peertube-crypto.js
 import { DEFAULT_INSTANCE_THEME_NAME, NSFW_POLICY_TYPES } from '../../initializers/constants.js'
 import { getThemeOrDefault } from '../../lib/plugins/theme-utils.js'
 import { AccountModel } from '../account/account.js'
-import { ActorFollowModel } from '../actor/actor-follow.js'
-import { ActorModel } from '../actor/actor.js'
 import { OAuthTokenModel } from '../oauth/oauth-token.js'
-import { buildSQLAttributes, getAdminUsersSort, parseAggregateResult, SequelizeModel, throwIfNotValid } from '../shared/index.js'
-import { VideoChannelCollaboratorModel } from '../video/video-channel-collaborator.js'
-import { VideoChannelModel } from '../video/video-channel.js'
+import { buildSQLAttributes, parseAggregateResult, SequelizeModel, throwIfNotValid } from '../shared/index.js'
 import { VideoImportModel } from '../video/video-import.js'
-import { VideoLiveModel } from '../video/video-live.js'
-import { VideoPlaylistModel } from '../video/video-playlist.js'
-import { VideoModel } from '../video/video.js'
-import { ListUserOptions, UserListQueryBuilder } from './sql/user/user-list-query-builder.js'
+import { ListAdminUsersOptions, UserAdminListQueryBuilder } from './sql/user/user-admin-list-query-builder.js'
+import { UserListQueryBuilder } from './sql/user/user-list-query-builder.js'
+import { UserLoadQueryBuilder } from './sql/user/user-load-query-builder.js'
+import { getUserQuotaSQL } from './sql/user/user-sql-helpers.js'
 import { UserExportModel } from './user-export.js'
 import { UserNotificationSettingModel } from './user-notification-setting.js'
 
-enum ScopeNames {
-  WITH_VIDEO_CHANNELS = 'WITH_VIDEO_CHANNELS',
-  WITH_QUOTA = 'WITH_QUOTA',
-  WITH_TOTAL_FILE_SIZES = 'WITH_TOTAL_FILE_SIZES',
-  WITH_STATS = 'WITH_STATS'
-}
-
-type WhereUserIdScopeOptions = { whereUserId?: '$userId' | '"UserModel"."id"' }
-
-@DefaultScope(() => ({
-  include: [
-    {
-      model: AccountModel,
-      required: true
-    },
-    {
-      model: UserNotificationSettingModel,
-      required: true
-    }
-  ]
-}))
-@Scopes(() => ({
-  [ScopeNames.WITH_VIDEO_CHANNELS]: {
-    include: [
-      {
-        model: AccountModel,
-        include: [
-          {
-            model: VideoChannelModel
-          },
-          {
-            attributes: [ 'id', 'name', 'type' ],
-            model: VideoPlaylistModel.unscoped(),
-            required: true,
-            where: {
-              type: {
-                [Op.ne]: VideoPlaylistType.REGULAR
-              }
-            }
-          }
-        ]
-      }
-    ]
-  },
-  [ScopeNames.WITH_QUOTA]: (options: WhereUserIdScopeOptions = {}) => {
-    return {
-      attributes: {
-        include: [
-          [
-            literal(
-              '(' +
-                UserModel.generateUserQuotaBaseSQL({
-                  whereUserId: options.whereUserId ?? '"UserModel"."id"',
-                  daily: false,
-                  onlyMaxResolution: true
-                }) +
-                ')'
-            ),
-            'videoQuotaUsed'
-          ],
-          [
-            literal(
-              '(' +
-                UserModel.generateUserQuotaBaseSQL({
-                  whereUserId: options.whereUserId ?? '"UserModel"."id"',
-                  daily: true,
-                  onlyMaxResolution: true
-                }) +
-                ')'
-            ),
-            'videoQuotaUsedDaily'
-          ]
-        ]
-      }
-    }
-  },
-  [ScopeNames.WITH_TOTAL_FILE_SIZES]: (options: WhereUserIdScopeOptions = {}) => {
-    return {
-      attributes: {
-        include: [
-          [
-            literal(
-              '(' +
-                UserModel.generateUserQuotaBaseSQL({
-                  whereUserId: options.whereUserId ?? '"UserModel"."id"',
-                  daily: false,
-                  onlyMaxResolution: false
-                }) +
-                ')'
-            ),
-            'totalVideoFileSize'
-          ]
-        ]
-      }
-    }
-  },
-  [ScopeNames.WITH_STATS]: (options: WhereUserIdScopeOptions = {}) => {
-    return {
-      attributes: {
-        include: [
-          [
-            literal(
-              '(' +
-                'SELECT COUNT("video"."id") ' +
-                'FROM "video" ' +
-                'INNER JOIN "videoChannel" ON "videoChannel"."id" = "video"."channelId" ' +
-                'INNER JOIN "account" ON "account"."id" = "videoChannel"."accountId" ' +
-                `WHERE "account"."userId" = ${options.whereUserId}` +
-                ')'
-            ),
-            'videosCount'
-          ],
-          [
-            literal(
-              '(' +
-                `SELECT concat_ws(':', "abuses", "acceptedAbuses") ` +
-                'FROM (' +
-                'SELECT COUNT("abuse"."id") AS "abuses", ' +
-                `COUNT("abuse"."id") FILTER (WHERE "abuse"."state" = ${AbuseState.ACCEPTED}) AS "acceptedAbuses" ` +
-                'FROM "abuse" ' +
-                'INNER JOIN "account" ON "account"."id" = "abuse"."flaggedAccountId" ' +
-                `WHERE "account"."userId" = ${options.whereUserId}` +
-                ') t' +
-                ')'
-            ),
-            'abusesCount'
-          ],
-          [
-            literal(
-              '(' +
-                'SELECT COUNT("abuse"."id") ' +
-                'FROM "abuse" ' +
-                'INNER JOIN "account" ON "account"."id" = "abuse"."reporterAccountId" ' +
-                `WHERE "account"."userId" = ${options.whereUserId}` +
-                ')'
-            ),
-            'abusesCreatedCount'
-          ],
-          [
-            literal(
-              '(' +
-                'SELECT COUNT("videoComment"."id") ' +
-                'FROM "videoComment" ' +
-                'INNER JOIN "account" ON "account"."id" = "videoComment"."accountId" ' +
-                `WHERE "account"."userId" = ${options.whereUserId}` +
-                ')'
-            ),
-            'videoCommentsCount'
-          ]
-        ]
-      }
-    }
-  }
-}))
 @Table({
   tableName: 'user',
   indexes: [
@@ -557,56 +394,18 @@ export class UserModel extends SequelizeModel<UserModel> {
 
   // ---------------------------------------------------------------------------
 
-  static countTotal () {
-    return UserModel.unscoped().count()
+  static async countTotal () {
+    const [ row ] = await UserModel.sequelize.query<{ total: string }>('SELECT COUNT(*) AS "total" FROM "user"', {
+      type: QueryTypes.SELECT
+    })
+
+    return parseAggregateResult(row.total)
   }
 
-  static listForAdminApi (parameters: {
-    start: number
-    count: number
-    sort: string
-    search?: string
-    blocked?: boolean
-    role?: UserRoleType
-  }) {
-    const { start, count, sort, search, blocked, role } = parameters
-    const where: WhereOptions = {}
-
-    if (search) {
-      Object.assign(where, {
-        [Op.or]: [
-          {
-            email: {
-              [Op.iLike]: buildLikeSearch(search)
-            }
-          },
-          {
-            username: {
-              [Op.iLike]: buildLikeSearch(search)
-            }
-          }
-        ]
-      })
-    }
-
-    if (blocked !== undefined) {
-      Object.assign(where, { blocked })
-    }
-
-    if (role !== undefined) {
-      Object.assign(where, { role })
-    }
-
-    const query: FindOptions = {
-      offset: start,
-      limit: count,
-      order: getAdminUsersSort(sort),
-      where
-    }
-
+  static listForAdminApi (options: ListAdminUsersOptions) {
     return Promise.all([
-      UserModel.unscoped().count(query),
-      UserModel.scope([ 'defaultScope', ScopeNames.WITH_QUOTA, ScopeNames.WITH_TOTAL_FILE_SIZES ]).findAll(query)
+      new UserAdminListQueryBuilder(UserModel.sequelize, options).count(),
+      new UserAdminListQueryBuilder(UserModel.sequelize, options).list<UserModel>()
     ]).then(([ total, data ]) => ({ total, data }))
   }
 
@@ -615,380 +414,94 @@ export class UserModel extends SequelizeModel<UserModel> {
       .map(k => parseInt(k, 10) as UserRoleType)
       .filter(role => hasUserRight(role, right))
 
-    const query = {
-      where: {
-        role: {
-          [Op.in]: roles
-        }
-      }
-    }
-
-    return UserModel.findAll(query)
+    return new UserLoadQueryBuilder(UserModel.sequelize).queryAll({ roles, type: 'default' })
   }
 
   static listUserSubscribersOf (actorId: number): Promise<MUserWithNotificationSetting[]> {
-    const query = {
-      include: [
-        {
-          model: UserNotificationSettingModel.unscoped(),
-          required: true
-        },
-        {
-          attributes: [ 'userId' ],
-          model: AccountModel.unscoped(),
-          required: true,
-          include: [
-            {
-              attributes: [],
-              model: ActorModel.unscoped(),
-              required: true,
-              where: {
-                serverId: null
-              },
-              include: [
-                {
-                  attributes: [],
-                  as: 'ActorFollowings',
-                  model: ActorFollowModel.unscoped(),
-                  required: true,
-                  where: {
-                    state: 'accepted',
-                    targetActorId: actorId
-                  }
-                }
-              ]
-            }
-          ]
-        }
-      ]
-    }
-
-    return UserModel.unscoped().findAll(query)
+    return new UserLoadQueryBuilder(UserModel.sequelize).queryAll({ subscribedToActorId: actorId, type: 'notification-setting' })
   }
 
   static listOwnerAndAcceptedCollaboratorsOfChannel (channelId: number): Promise<MUserWithNotificationSetting[]> {
-    const query = {
-      include: [
-        {
-          model: UserNotificationSettingModel.unscoped(),
-          required: true
-        },
-        {
-          model: AccountModel.unscoped(),
-          required: true,
-          include: [
-            {
-              model: VideoChannelModel.unscoped(),
-              required: false,
-              attributes: [ 'id' ],
-              where: {
-                id: channelId
-              }
-            },
-            {
-              model: VideoChannelCollaboratorModel.unscoped(),
-              required: false,
-              attributes: [ 'id' ],
-              where: {
-                channelId,
-                state: VideoChannelCollaboratorState.ACCEPTED
-              }
-            }
-          ]
-        }
-      ],
-      where: {
-        [Op.or]: [
-          { '$Account.VideoChannels.id$': { [Op.ne]: null } },
-          { '$Account.VideoChannelCollaborators.id$': { [Op.ne]: null } }
-        ]
-      }
-    }
-
-    return UserModel.unscoped().findAll(query)
+    return new UserLoadQueryBuilder(UserModel.sequelize).queryAll({
+      ownerOrCollaboratorOfChannelId: channelId,
+      type: 'notification-setting'
+    })
   }
 
-  static listByUsernames (usernames: string[]): Promise<MUserDefault[]> {
-    const query = {
-      where: {
-        username: usernames
-      }
-    }
+  static async listByUsernames (usernames: string[]): Promise<MUserDefault[]> {
+    if (usernames.length === 0) return []
 
-    return UserModel.findAll(query)
+    return new UserLoadQueryBuilder(UserModel.sequelize).queryAll({ usernames, type: 'default' })
   }
 
   static loadById (id: number): Promise<MUser> {
-    return UserModel.unscoped().findByPk(id)
+    return new UserLoadQueryBuilder(UserModel.sequelize).queryOne({ id, type: 'user' })
   }
 
   static loadByIdFull (id: number): Promise<MUserDefault> {
-    return UserModel.findByPk(id)
+    return new UserLoadQueryBuilder(UserModel.sequelize).queryOne({ id, type: 'default' })
   }
 
   static loadByIdWithAccountUrl (id: number): Promise<MUserAccountUrl> {
-    return UserModel.unscoped().findByPk(id, {
-      include: [
-        {
-          attributes: [ 'id' ],
-          model: AccountModel.unscoped(),
-          required: true,
-          include: [
-            {
-              attributes: [ 'id', 'url' ],
-              model: ActorModel.unscoped(),
-              required: true
-            }
-          ]
-        }
-      ]
-    })
+    return new UserLoadQueryBuilder(UserModel.sequelize).queryOne({ id, type: 'account-url' })
   }
 
   static loadByIdWithChannels (id: number, withStats = false): Promise<MUserDefault> {
-    const scopes: (string | ScopeOptions)[] = [ ScopeNames.WITH_VIDEO_CHANNELS ]
-
-    if (withStats) {
-      const scopeOptions: WhereUserIdScopeOptions = { whereUserId: '$userId' }
-
-      scopes.push({ method: [ ScopeNames.WITH_QUOTA, scopeOptions ] })
-      scopes.push({ method: [ ScopeNames.WITH_STATS, scopeOptions ] })
-      scopes.push({ method: [ ScopeNames.WITH_TOTAL_FILE_SIZES, scopeOptions ] })
-    }
-
-    return UserModel.scope(scopes).findOne({
-      where: { id },
-      bind: { userId: id }
-    })
+    return new UserListQueryBuilder(UserModel.sequelize, { userId: id, type: 'channels', withStats }).get<UserModel>()
   }
 
   static loadByUsername (username: string): Promise<MUserDefault> {
-    const query = {
-      where: {
-        username
-      }
-    }
-
-    return UserModel.findOne(query)
+    return new UserLoadQueryBuilder(UserModel.sequelize).queryOne({ username, type: 'default' })
   }
 
-  static async loadForMeAPI (id: number) {
-    const options: ListUserOptions = {
-      userId: forceNumber(id),
-      start: 0,
-      count: 1
-    }
-
-    return new UserListQueryBuilder(UserModel.sequelize, options).get<MUserNotifSettingChannelDefault>()
+  static loadForMeAPI (id: number) {
+    return new UserListQueryBuilder(UserModel.sequelize, { userId: id, type: 'me' }).get<MUserNotifSettingChannelDefault>()
   }
 
   static loadByEmailCaseInsensitive (email: string): Promise<MUserDefault[]> {
-    const query = {
-      where: where(
-        fn('LOWER', col('email')),
-        '=',
-        email.toLowerCase()
-      )
-    }
-
-    return UserModel.findAll(query)
+    return new UserLoadQueryBuilder(UserModel.sequelize).queryAll({ lowerEmail: email.toLowerCase(), type: 'default' })
   }
 
   static loadByPluginAuthExternalId (pluginAuth: string, pluginAuthExternalId: string): Promise<MUserDefault> {
-    const query = {
-      where: {
-        pluginAuth,
-        pluginAuthExternalId
-      }
-    }
-
-    return UserModel.findOne(query)
+    return new UserLoadQueryBuilder(UserModel.sequelize).queryOne({ pluginAuth, pluginAuthExternalId, type: 'default' })
   }
 
   static loadByPendingEmailCaseInsensitive (pendingEmail: string): Promise<MUserDefault[]> {
-    const query = {
-      where: where(
-        fn('LOWER', col('pendingEmail')),
-        '=',
-        pendingEmail.toLowerCase()
-      )
-    }
-
-    return UserModel.findAll(query)
+    return new UserLoadQueryBuilder(UserModel.sequelize).queryAll({ lowerPendingEmail: pendingEmail.toLowerCase(), type: 'default' })
   }
 
   static listByUsernameOrEmailCaseInsensitive (usernameOrEmail: string): Promise<MUserDefault[]> {
-    const query = {
-      where: {
-        [Op.or]: [
-          where(fn('lower', col('username')), fn('lower', usernameOrEmail) as any),
-
-          where(fn('lower', col('email')), fn('lower', usernameOrEmail) as any)
-        ]
-      }
-    }
-
-    return UserModel.findAll(query)
+    return new UserLoadQueryBuilder(UserModel.sequelize).queryAll({ usernameOrEmail, type: 'default' })
   }
 
   // ---------------------------------------------------------------------------
 
   static loadByVideoId (videoId: number): Promise<MUserDefault> {
-    const query = {
-      include: [
-        {
-          required: true,
-          attributes: [ 'id' ],
-          model: AccountModel.unscoped(),
-          include: [
-            {
-              required: true,
-              attributes: [],
-              model: VideoChannelModel.unscoped(),
-              include: [
-                {
-                  required: true,
-                  attributes: [],
-                  model: VideoModel.unscoped(),
-                  where: {
-                    id: videoId
-                  }
-                }
-              ]
-            }
-          ]
-        }
-      ]
-    }
-
-    return UserModel.findOne(query)
+    return new UserLoadQueryBuilder(UserModel.sequelize).queryOne({ videoId, type: 'default' })
   }
 
   static loadByVideoImportId (videoImportId: number): Promise<MUserDefault> {
-    const query = {
-      include: [
-        {
-          required: true,
-          attributes: [ 'id' ],
-          model: VideoImportModel.unscoped(),
-          where: {
-            id: videoImportId
-          }
-        }
-      ]
-    }
-
-    return UserModel.findOne(query)
+    return new UserLoadQueryBuilder(UserModel.sequelize).queryOne({ videoImportId, type: 'default' })
   }
 
   static loadByChannelActorId (videoChannelActorId: number): Promise<MUserDefault> {
-    return UserModel.findOne({
-      include: [
-        {
-          required: true,
-          attributes: [ 'id' ],
-          model: AccountModel.unscoped(),
-          include: [
-            {
-              required: true,
-              attributes: [],
-              model: VideoChannelModel.unscoped(),
-              include: [
-                {
-                  model: ActorModel.unscoped(),
-                  required: true,
-                  attributes: [],
-                  where: {
-                    id: videoChannelActorId
-                  }
-                }
-              ]
-            }
-          ]
-        }
-      ]
-    })
+    return new UserLoadQueryBuilder(UserModel.sequelize).queryOne({ channelActorId: videoChannelActorId, type: 'default' })
   }
 
   static loadByAccountId (accountId: number, transaction?: Transaction): Promise<MUserDefault> {
-    const query = {
-      include: [
-        {
-          required: true,
-          model: AccountModel,
-          where: {
-            id: accountId
-          }
-        }
-      ],
-      transaction
-    }
-
-    return UserModel.findOne(query)
+    return new UserLoadQueryBuilder(UserModel.sequelize).queryOne({ accountId, type: 'default', transaction })
   }
 
   static loadByAccountActorId (accountActorId: number): Promise<MUserDefault> {
-    return UserModel.findOne({
-      include: [
-        {
-          required: true,
-          attributes: [ 'id' ],
-          model: AccountModel.unscoped(),
-          include: [
-            {
-              model: ActorModel.unscoped(),
-              required: true,
-              attributes: [ 'id' ],
-              where: {
-                id: accountActorId
-              }
-            }
-          ]
-        }
-      ]
-    })
+    return new UserLoadQueryBuilder(UserModel.sequelize).queryOne({ accountActorId, type: 'default' })
   }
 
   static loadByLiveId (liveId: number): Promise<MUser> {
-    const query = {
-      include: [
-        {
-          attributes: [ 'id' ],
-          model: AccountModel.unscoped(),
-          required: true,
-          include: [
-            {
-              attributes: [],
-              model: VideoChannelModel.unscoped(),
-              required: true,
-              include: [
-                {
-                  attributes: [],
-                  model: VideoModel.unscoped(),
-                  required: true,
-                  include: [
-                    {
-                      attributes: [],
-                      model: VideoLiveModel.unscoped(),
-                      required: true,
-                      where: {
-                        id: liveId
-                      }
-                    }
-                  ]
-                }
-              ]
-            }
-          ]
-        }
-      ]
-    }
-
-    return UserModel.unscoped().findOne(query)
+    return new UserLoadQueryBuilder(UserModel.sequelize).queryOne({ liveId, type: 'user' })
   }
 
   static async loadForEmail (id: number) {
-    const user = await UserModel.unscoped().findByPk(id)
+    const user = await UserModel.loadById(id)
 
     if (!user) return undefined
 
@@ -997,68 +510,18 @@ export class UserModel extends SequelizeModel<UserModel> {
 
   // ---------------------------------------------------------------------------
 
-  static generateUserQuotaBaseSQL (options: {
-    daily: boolean
-    whereUserId: '$userId' | '"UserModel"."id"'
-    onlyMaxResolution: boolean
-  }) {
-    const { daily, whereUserId, onlyMaxResolution } = options
-
-    const buildVideoChannelJoin = (dateColumn: string) => {
-      const andWhere = daily === true
-        ? `AND ${dateColumn} > now() - interval '24 hours'`
-        : ''
-
-      return 'INNER JOIN "videoChannel" ON "videoChannel"."id" = "video"."channelId" ' +
-        'INNER JOIN "account" ON "videoChannel"."accountId" = "account"."id" ' +
-        `WHERE "account"."userId" = ${whereUserId} ${andWhere}`
-    }
-
-    const videoChannelJoin = buildVideoChannelJoin('"video"."createdAt"')
-
-    const webVideoFiles = 'SELECT "videoFile"."size" AS "size", "video"."id" AS "videoId" FROM "videoFile" ' +
-      'INNER JOIN "video" ON "videoFile"."videoId" = "video"."id" AND "video"."isLive" = false ' +
-      videoChannelJoin
-
-    const hlsFiles = 'SELECT "videoFile"."size" AS "size", "video"."id" AS "videoId" FROM "videoFile" ' +
-      'INNER JOIN "videoStreamingPlaylist" ON "videoFile"."videoStreamingPlaylistId" = "videoStreamingPlaylist".id ' +
-      'INNER JOIN "video" ON "videoStreamingPlaylist"."videoId" = "video"."id" AND "video"."isLive" = false ' +
-      videoChannelJoin
-
-    const audioTracks = 'SELECT "videoAudioTrack"."size" + "videoAudioTrack"."inputFileSize" AS "size" FROM "videoAudioTrack" ' +
-      'INNER JOIN "videoStreamingPlaylist" ON "videoAudioTrack"."videoStreamingPlaylistId" = "videoStreamingPlaylist".id ' +
-      'INNER JOIN "video" ON "videoStreamingPlaylist"."videoId" = "video"."id" AND "video"."isLive" = false ' +
-      buildVideoChannelJoin('"videoAudioTrack"."updatedAt"')
-
-    const sizeSelect = onlyMaxResolution
-      ? 'MAX("t1"."size")'
-      : 'SUM("t1"."size")'
-
-    return 'SELECT COALESCE(SUM("size"), 0) AS "total" ' +
-      'FROM (' +
-      `SELECT ${sizeSelect} AS "size" FROM (${webVideoFiles} UNION ${hlsFiles}) t1 ` +
-      'GROUP BY "t1"."videoId" ' +
-      `UNION ALL ${audioTracks}` +
-      ') t2'
-  }
-
   static async getUserQuota (options: {
     userId: number
     daily: boolean
   }) {
     const { daily, userId } = options
 
-    const sql = this.generateUserQuotaBaseSQL({ daily, whereUserId: '$userId', onlyMaxResolution: true })
+    const [ row ] = await UserModel.sequelize.query<{ videoQuotaUsed: string }>(getUserQuotaSQL({ userId: ':userId', daily }), {
+      type: QueryTypes.SELECT,
+      replacements: { userId }
+    })
 
-    const queryOptions = {
-      bind: { userId },
-      type: QueryTypes.SELECT as QueryTypes.SELECT
-    }
-
-    const [ { total } ] = await UserModel.sequelize.query<{ total: string }>(sql, queryOptions)
-    if (!total) return 0
-
-    return parseInt(total, 10)
+    return parseAggregateResult(row.videoQuotaUsed)
   }
 
   static getStats () {
@@ -1088,18 +551,18 @@ export class UserModel extends SequelizeModel<UserModel> {
     })
   }
 
-  static autoComplete (search: string) {
-    const query = {
-      where: {
-        username: {
-          [Op.like]: buildLikeSearch(search)
-        }
-      },
-      limit: 10
-    }
+  static async autoComplete (search: string) {
+    const query = 'SELECT "user"."username" FROM "user" ' +
+      'INNER JOIN "account" ON "account"."userId" = "user"."id" ' +
+      'WHERE "user"."username" LIKE :search ' +
+      'LIMIT 10'
 
-    return UserModel.findAll(query)
-      .then(u => u.map(u => u.username))
+    const rows = await UserModel.sequelize.query<{ username: string }>(query, {
+      type: QueryTypes.SELECT,
+      replacements: { search: buildLikeSearch(search) }
+    })
+
+    return rows.map(r => r.username)
   }
 
   hasRight (right: UserRightType) {

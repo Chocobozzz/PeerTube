@@ -358,7 +358,7 @@ export class VideoFilters {
     }
 
     if (this.allVideos) {
-      include = VideoInclude.NOT_PUBLISHED_STATE | VideoInclude.BLOCKED_OWNER
+      include = VideoInclude.NOT_PUBLISHED_STATE | VideoInclude.BLOCKED_OWNER | VideoInclude.BLACKLISTED
       privacyOneOf = getAllPrivacies()
     }
 

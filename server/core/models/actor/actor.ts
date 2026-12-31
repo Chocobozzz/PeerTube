@@ -1,23 +1,24 @@
-import { findAppropriateImage, forceNumber, maxBy } from '@peertube/peertube-core-utils'
+import { forceNumber, maxBy } from '@peertube/peertube-core-utils'
 import { ActivityIconObject, ActorImageType, ActorImageType_Type, type ActivityPubActorType } from '@peertube/peertube-models'
 import { AttributesOnly } from '@peertube/peertube-typescript-utils'
 import { activityPubContextify } from '@server/helpers/activity-pub-utils.js'
+import { afterCommitIfTransaction } from '@server/helpers/database-utils.js'
 import { createPrivateAndPublicKeys } from '@server/helpers/peertube-crypto.js'
 import { getContextFilter } from '@server/lib/activitypub/context.js'
 import { ModelCache } from '@server/models/shared/model-cache.js'
 import { Op, QueryTypes, Transaction, col, fn, literal, where } from 'sequelize'
 import {
+  AfterDestroy,
+  AfterUpdate,
   AllowNull,
   BeforeDestroy,
   BelongsTo,
   Column,
   CreatedAt,
   DataType,
-  DefaultScope,
   ForeignKey,
   HasMany,
   Is,
-  Scopes,
   Table,
   UpdatedAt
 } from 'sequelize-typescript'
@@ -53,10 +54,13 @@ import { UploadImageModel } from '../application/upload-image.js'
 import { ServerModel } from '../server/server.js'
 import { SequelizeModel, buildSQLAttributes, isOutdated, setAsUpdated, throwIfNotValid } from '../shared/index.js'
 import { VideoChannelModel } from '../video/video-channel.js'
-import { VideoModel } from '../video/video.js'
 import { ActorFollowModel } from './actor-follow.js'
 import { ActorImageModel } from './actor-image.js'
 import { ActorReservedModel } from './actor-reserved.js'
+import { ActorLoadQueryBuilder, LoadActorOptions } from './sql/actor-load-query-builder.js'
+
+// Follows are deleted by a database cascade, so we have to list them before the actor deletion
+const followedActorIdsOfDestroyed = new WeakMap<ActorModel, number[]>()
 
 export const actorSummaryAttributes = [
   'id',
@@ -66,10 +70,6 @@ export const actorSummaryAttributes = [
   'accountId',
   'videoChannelId'
 ] as const satisfies (keyof AttributesOnly<ActorModel>)[]
-
-enum ScopeNames {
-  FULL = 'FULL'
-}
 
 export const unusedActorAttributesForAPI: (keyof AttributesOnly<ActorModel>)[] = [
   'publicKey',
@@ -81,53 +81,6 @@ export const unusedActorAttributesForAPI: (keyof AttributesOnly<ActorModel>)[] =
   'followingUrl'
 ]
 
-@DefaultScope(() => ({
-  include: [
-    {
-      model: ServerModel,
-      required: false
-    },
-    {
-      model: ActorImageModel,
-      as: 'Avatars',
-      required: false
-    }
-  ]
-}))
-@Scopes(() => ({
-  [ScopeNames.FULL]: {
-    include: [
-      {
-        model: AccountModel.unscoped(),
-        required: false
-      },
-      {
-        model: VideoChannelModel.unscoped(),
-        required: false,
-        include: [
-          {
-            model: AccountModel,
-            required: true
-          }
-        ]
-      },
-      {
-        model: ServerModel,
-        required: false
-      },
-      {
-        model: ActorImageModel,
-        as: 'Avatars',
-        required: false
-      },
-      {
-        model: ActorImageModel,
-        as: 'Banners',
-        required: false
-      }
-    ]
-  }
-}))
 @Table({
   tableName: 'actor',
   indexes: [
@@ -360,7 +313,39 @@ export class ActorModel extends SequelizeModel<ActorModel> {
     return undefined
   }
 
-  // Keys of a local actor are generated asynchronously
+  @AfterUpdate
+  static async invalidateInboxesCacheOnUpdate (instance: ActorModel, options: { transaction?: Transaction }) {
+    if (instance.isLocal()) return
+
+    const inboxChanged = instance.previous('inboxUrl') !== instance.inboxUrl ||
+      instance.previous('sharedInboxUrl') !== instance.sharedInboxUrl
+
+    if (!inboxChanged) return
+
+    const followedActorIds = await ActorFollowModel.listAcceptedFollowedActorIds(instance.id, options.transaction)
+
+    afterCommitIfTransaction(options.transaction, () => ActorFollowModel.invalidateFollowerInboxesCache(followedActorIds))
+  }
+
+  @BeforeDestroy
+  static async listFollowedActorsBeforeDestroy (instance: ActorModel, options: { transaction?: Transaction }) {
+    if (instance.isLocal()) return
+
+    followedActorIdsOfDestroyed.set(instance, await ActorFollowModel.listAcceptedFollowedActorIds(instance.id, options.transaction))
+  }
+
+  @AfterDestroy
+  static invalidateInboxesCacheOnDestroy (instance: ActorModel, options: { transaction?: Transaction }) {
+    const followedActorIds = followedActorIdsOfDestroyed.get(instance)
+    if (!followedActorIds) return
+
+    followedActorIdsOfDestroyed.delete(instance)
+
+    afterCommitIfTransaction(options.transaction, () => ActorFollowModel.invalidateFollowerInboxesCache(followedActorIds))
+  }
+
+  // ---------------------------------------------------------------------------
+
   // Reserved actors need keys to sign the Delete activity sent after the actor deletion
   private static async getOrCreateKeysForReservation (instance: ActorModel, transaction: Transaction) {
     if (instance.publicKey && instance.privateKey) return { publicKey: instance.publicKey, privateKey: instance.privateKey }
@@ -428,60 +413,31 @@ export class ActorModel extends SequelizeModel<ActorModel> {
   }
 
   static loadFull (id: number, transaction?: Transaction): Promise<MActorFull> {
-    return ActorModel.scope(ScopeNames.FULL).findByPk(id, { transaction })
+    return ActorModel.loadFullActor({ id, transaction })
   }
 
   static loadAccountActorFollowerUrlByVideoId (videoId: number, transaction: Transaction) {
     const query = `SELECT "actor"."id" AS "id", "actor"."followersUrl" AS "followersUrl" ` +
-      `FROM "actor" ` +
-      `INNER JOIN "account" ON "actor"."accountId" = "account"."id" ` +
-      `INNER JOIN "videoChannel" ON "videoChannel"."accountId" = "account"."id" ` +
-      `INNER JOIN "video" ON "video"."channelId" = "videoChannel"."id" AND "video"."id" = :videoId`
+      `FROM "video" ` +
+      `INNER JOIN "videoChannel" ON "videoChannel"."id" = "video"."channelId" ` +
+      `INNER JOIN "actor" ON "actor"."accountId" = "videoChannel"."accountId" ` +
+      `WHERE "video"."id" = :videoId`
 
-    const options = {
-      type: QueryTypes.SELECT as QueryTypes.SELECT,
+    return ActorModel.sequelize.query<MActorId & MActorFollowersUrl>(query, {
+      type: QueryTypes.SELECT,
       replacements: { videoId },
+      // Directly returns the row, or null if not found
       plain: true,
       transaction
-    }
-
-    return ActorModel.sequelize.query<MActorId & MActorFollowersUrl>(query, options)
-      .then(res => {
-        if (res && res.length !== 0) return res[0]
-
-        return undefined
-      })
+    })
   }
 
   static listByFollowersUrls (followersUrls: string[], transaction?: Transaction): Promise<MActorFull[]> {
-    const query = {
-      where: {
-        followersUrl: {
-          [Op.in]: followersUrls
-        }
-      },
-      transaction
-    }
-
-    return ActorModel.scope(ScopeNames.FULL).findAll(query)
+    return new ActorLoadQueryBuilder(ActorModel.sequelize).queryAll({ followersUrls, type: 'full', transaction })
   }
 
   static loadLocalByName (preferredUsername: string, transaction?: Transaction): Promise<MActorFull> {
-    const fun = () => {
-      const query = {
-        where: {
-          [Op.and]: [
-            this.wherePreferredUsername(preferredUsername, '"ActorModel"."preferredUsername"'),
-            {
-              serverId: null
-            }
-          ]
-        },
-        transaction
-      }
-
-      return ActorModel.scope(ScopeNames.FULL).findOne(query)
-    }
+    const fun = () => ActorModel.loadFullActor({ nameAndHost: { name: preferredUsername, host: null }, transaction })
 
     return ModelCache.Instance.doCache({
       cacheType: 'local-actor-name',
@@ -520,63 +476,23 @@ export class ActorModel extends SequelizeModel<ActorModel> {
   }
 
   static loadByNameAndHost (preferredUsername: string, host: string): Promise<MActorFull> {
-    const query = {
-      where: this.wherePreferredUsername(preferredUsername, '"ActorModel"."preferredUsername"'),
-      include: [
-        {
-          model: ServerModel,
-          required: true,
-          where: {
-            host
-          }
-        }
-      ]
-    }
-
-    return ActorModel.scope(ScopeNames.FULL).findOne(query)
+    return ActorModel.loadFullActor({ nameAndHost: { name: preferredUsername, host } })
   }
 
   static loadByUrl (url: string, transaction?: Transaction): Promise<MActorAccountChannelId> {
-    const query = {
-      where: {
-        url
-      },
-      transaction,
-      include: [
-        {
-          attributes: [ 'id' ],
-          model: AccountModel.unscoped(),
-          required: false
-        },
-        {
-          attributes: [ 'id' ],
-          model: VideoChannelModel.unscoped(),
-          required: false
-        }
-      ]
-    }
-
-    return ActorModel.unscoped().findOne(query)
+    return new ActorLoadQueryBuilder(ActorModel.sequelize).queryOne({ url, type: 'association-ids', transaction })
   }
 
   static loadAndPopulateAccountAndChannel (id: number, transaction?: Transaction): Promise<MActorFull> {
-    const query = {
-      where: { id },
-      transaction
-    }
-
-    return ActorModel.scope(ScopeNames.FULL).findOne(query)
+    return ActorModel.loadFullActor({ id, transaction })
   }
 
   static loadByUrlAndPopulateAccountAndChannel (url: string, transaction?: Transaction): Promise<MActorFull> {
-    const query = {
-      where: {
-        url
-      },
-      transaction
-    }
+    return ActorModel.loadFullActor({ url, transaction })
+  }
 
-    return ActorModel.scope(ScopeNames.FULL).findOne(query)
+  private static loadFullActor (options: Pick<LoadActorOptions, 'id' | 'url' | 'nameAndHost' | 'transaction'>): Promise<MActorFull> {
+    return new ActorLoadQueryBuilder(ActorModel.sequelize).queryOne({ ...options, type: 'full' })
   }
 
   static loadByUniqueKeys (options: {
@@ -652,35 +568,11 @@ export class ActorModel extends SequelizeModel<ActorModel> {
 
   // ---------------------------------------------------------------------------
 
-  static loadAccountActorByVideoId (videoId: number, transaction: Transaction): Promise<MActor> {
-    const query = {
-      include: [
-        {
-          attributes: [ 'id' ],
-          model: AccountModel.unscoped(),
-          required: true,
-          include: [
-            {
-              attributes: [ 'id', 'accountId' ],
-              model: VideoChannelModel.unscoped(),
-              required: true,
-              include: [
-                {
-                  attributes: [ 'id', 'channelId' ],
-                  model: VideoModel.unscoped(),
-                  where: {
-                    id: videoId
-                  }
-                }
-              ]
-            }
-          ]
-        }
-      ],
-      transaction
-    }
-
-    return ActorModel.unscoped().findOne(query)
+  static loadAccountActorByVideoId (
+    videoId: number,
+    transaction: Transaction
+  ): Promise<MActorId & MActorUrl & MActorWithInboxes> {
+    return new ActorLoadQueryBuilder(ActorModel.sequelize).queryOne({ ownerOfVideoId: videoId, type: 'inbox-urls', transaction })
   }
 
   // ---------------------------------------------------------------------------
@@ -769,28 +661,6 @@ export class ActorModel extends SequelizeModel<ActorModel> {
     return activityPubContextify(json, 'Actor', getContextFilter())
   }
 
-  getFollowerSharedInboxUrls (t: Transaction) {
-    const query = {
-      attributes: [ 'sharedInboxUrl' ],
-      include: [
-        {
-          attribute: [],
-          model: ActorFollowModel.unscoped(),
-          required: true,
-          as: 'ActorFollowing',
-          where: {
-            state: 'accepted',
-            targetActorId: this.id
-          }
-        }
-      ],
-      transaction: t
-    }
-
-    return ActorModel.findAll(query)
-      .then(accounts => accounts.map(a => a.sharedInboxUrl))
-  }
-
   getFollowingUrl () {
     return this.url + '/following'
   }
@@ -805,10 +675,6 @@ export class ActorModel extends SequelizeModel<ActorModel> {
 
   isLocal (this: Pick<MActor, 'serverId'>) {
     return this.serverId === null
-  }
-
-  getWebfingerUrl (this: MActorHost) {
-    return 'acct:' + this.preferredUsername + '@' + this.getHost()
   }
 
   getIdentifier (this: MActorHost) {
@@ -845,16 +711,6 @@ export class ActorModel extends SequelizeModel<ActorModel> {
       : this.Banners
 
     return maxBy(images, 'height')
-  }
-
-  getAppropriateQualityImage (type: ActorImageType_Type, width: number) {
-    if (!this.hasImage(type)) return undefined
-
-    const images = type === ActorImageType.AVATAR
-      ? this.Avatars
-      : this.Banners
-
-    return findAppropriateImage(images, width)
   }
 
   isOutdated (this: MActorOutdated, refreshInterval = ACTIVITY_PUB.ACTOR_REFRESH_INTERVAL) {

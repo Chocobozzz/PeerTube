@@ -98,13 +98,16 @@ async function register ({
       blockAccount,
       unblockAccount,
       blacklist,
-      unblacklist
+      unblacklist,
+      reportAccount,
+      reportVideoChannel
     }
 
     const router = getRouter()
     router.post('/commander', async (req, res) => {
       try {
-        await actions[req.body.command](peertubeHelpers, req.body)
+        const result = await actions[req.body.command](peertubeHelpers, req.body)
+        if (result) return res.json(result)
 
         res.sendStatus(204)
       } catch (err) {
@@ -295,4 +298,22 @@ async function blacklist (peertubeHelpers, body) {
 
 async function unblacklist (peertubeHelpers, body) {
   await peertubeHelpers.moderation.unblacklistVideo({ videoIdOrUUID: body.videoUUID })
+}
+
+function reportAccount (peertubeHelpers, body) {
+  return peertubeHelpers.moderation.reportAccount({
+    accountId: body.accountId,
+    reason: body.reason,
+    predefinedReasons: body.predefinedReasons,
+    forwardToRemote: body.forwardToRemote
+  })
+}
+
+function reportVideoChannel (peertubeHelpers, body) {
+  return peertubeHelpers.moderation.reportVideoChannel({
+    videoChannelId: body.videoChannelId,
+    reason: body.reason,
+    predefinedReasons: body.predefinedReasons,
+    forwardToRemote: body.forwardToRemote
+  })
 }

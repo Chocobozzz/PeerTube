@@ -1,0 +1,5 @@
+:host {
+  display: block;
+  // Required by fullWidthOnMobile of the custom markup container: clip the scrollbar width that 100vw may include
+  overflow-x: clip;
+}

@@ -1,16 +1,16 @@
 import { addQueryParams, escapeHTML } from '@peertube/peertube-core-utils'
 import { HttpStatusCode, VideoPrivacy, VideoResolution } from '@peertube/peertube-models'
+import { isUUIDValid } from '@server/helpers/custom-validators/misc.js'
 import { Memoize } from '@server/helpers/memoize.js'
-import { getCachedMuteOfServer } from '@server/lib/blocklist.js'
+import { isVideoVisibleToAnonymous } from '@server/lib/anonymous-visibility.js'
 import { getVideoRSSFeeds } from '@server/lib/rss.js'
 import { VideoCaptionModel } from '@server/models/video/video-caption.js'
 import express from 'express'
 import validator from 'validator'
 import { CONFIG } from '../../../initializers/config.js'
-import { MEMOIZE_TTL, WEBSERVER } from '../../../initializers/constants.js'
+import { MEMOIZE_LENGTH, MEMOIZE_TTL, WEBSERVER } from '../../../initializers/constants.js'
 import { VideoModel } from '../../../models/video/video.js'
 import { MVideo, MVideoSeo } from '../../../types/models/index.js'
-import { isVideoInPrivateDirectory } from '../../video-privacy.js'
 import { buildEmptyEmbedHTML } from './common.js'
 import { PageHtml } from './page-html.js'
 import { TagsHtml } from './tags-html.js'
@@ -18,7 +18,7 @@ import { TagsHtml } from './tags-html.js'
 export class VideoHtml {
   static async getWatchVideoHTML (videoId: string, req: express.Request, res: express.Response) {
     // Let Angular application handle errors
-    if (!validator.default.isInt(videoId) && !validator.default.isUUID(videoId, 4)) {
+    if (!validator.default.isInt(videoId) && !isUUIDValid(videoId)) {
       res.status(HttpStatusCode.NOT_FOUND_404)
       return PageHtml.getIndexHTML(req, res)
     }
@@ -29,7 +29,7 @@ export class VideoHtml {
     ])
 
     if (video?.privacy === VideoPrivacy.PASSWORD_PROTECTED) {
-      return html
+      return this.buildPasswordProtectedVideoHTML(html, video)
     }
 
     // Let Angular application handle errors
@@ -50,13 +50,17 @@ export class VideoHtml {
     })
   }
 
-  @Memoize({ maxAge: MEMOIZE_TTL.EMBED_HTML })
   static async getEmbedVideoHTML (videoId: string) {
-    const videoPromise: Promise<MVideoSeo> = validator.default.isInt(videoId) || validator.default.isUUID(videoId, 4)
-      ? VideoModel.loadForSEO(videoId)
-      : Promise.resolve(undefined)
+    if (!validator.default.isInt(videoId) && !isUUIDValid(videoId)) {
+      return buildEmptyEmbedHTML({ html: await PageHtml.getEmbedHTML() })
+    }
 
-    const [ html, video ] = await Promise.all([ PageHtml.getEmbedHTML(), videoPromise ])
+    return this.getEmbedVideoHTMLOfValidId(videoId)
+  }
+
+  @Memoize({ promise: true, primitive: true, max: MEMOIZE_LENGTH.EMBED_HTML, maxAge: MEMOIZE_TTL.EMBED_HTML })
+  private static async getEmbedVideoHTMLOfValidId (videoId: string) {
+    const [ html, video ] = await Promise.all([ PageHtml.getEmbedHTML(), VideoModel.loadForSEO(videoId) ])
 
     if (!await this.canBuildVideoTags(video, videoId)) {
       return buildEmptyEmbedHTML({ html, video })
@@ -81,14 +85,16 @@ export class VideoHtml {
   // ---------------------------------------------------------------------------
 
   private static async canBuildVideoTags (video: MVideoSeo, videoId: string) {
-    if (!video || isVideoInPrivateDirectory(video.privacy) || video.VideoBlacklist) return false
+    if (!video) return false
 
-    // Unlisted videos can only be fetched using their UUID
-    if (video.privacy === VideoPrivacy.UNLISTED && !validator.default.isUUID(videoId, 4)) return false
+    return isVideoVisibleToAnonymous({ video, urlParamId: videoId })
+  }
 
-    if (await getCachedMuteOfServer(video.VideoChannel.Account)) return false
+  private static buildPasswordProtectedVideoHTML (html: string, video: MVideoSeo) {
+    let customHTML = TagsHtml.addTitleTag(html)
+    customHTML = TagsHtml.addDescriptionTag(customHTML, escapeHTML(CONFIG.INSTANCE.SHORT_DESCRIPTION))
 
-    return true
+    return TagsHtml.addTags(customHTML, { forbidIndexation: true, embedIndexation: false }, { video })
   }
 
   private static buildVideoHTML (options: {

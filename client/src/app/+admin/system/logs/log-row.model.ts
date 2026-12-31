@@ -1,5 +1,5 @@
 import { getDateLocale } from '@app/helpers'
-import omit from 'lodash-es/omit'
+import { omit } from '@peertube/peertube-core-utils'
 import { ServerLogLevel } from '@peertube/peertube-models'
 
 export class LogRow {
@@ -15,7 +15,7 @@ export class LogRow {
     this.level = row.level
     this.message = row.message
 
-    const metaObj = omit(row, 'timestamp', 'level', 'message', 'label')
+    const metaObj = omit(row, [ 'timestamp', 'level', 'message', 'label' ])
 
     if (Object.keys(metaObj).length !== 0) this.meta = JSON.stringify(metaObj, undefined, 2)
   }

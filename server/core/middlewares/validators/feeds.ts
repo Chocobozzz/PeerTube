@@ -2,14 +2,7 @@ import { HttpStatusCode, VideoPlaylistPrivacy } from '@peertube/peertube-models'
 import express from 'express'
 import { param, query } from 'express-validator'
 import { isValidRSSFeed } from '../../helpers/custom-validators/feeds.js'
-import {
-  exists,
-  isBooleanValid,
-  isIdOrUUIDValid,
-  isIdValid,
-  toBooleanOrNull,
-  toCompleteUUID
-} from '../../helpers/custom-validators/misc.js'
+import { exists, isIdOrUUIDValid, isIdValid, toCompleteUUID } from '../../helpers/custom-validators/misc.js'
 import {
   areValidationErrors,
   checkCanSeeVideo,
@@ -19,7 +12,8 @@ import {
   doesChannelIdExist,
   doesUserFeedTokenCorrespond,
   doesVideoExist,
-  doesVideoPlaylistExist
+  doesVideoPlaylistExist,
+  getLocalCommentsValidators
 } from './shared/index.js'
 
 export const feedsFormatValidator = [
@@ -214,17 +208,7 @@ export const videoCommentsFeedsValidator = [
     .customSanitizer(toCompleteUUID)
     .custom(isIdOrUUIDValid),
 
-  query('isLocal')
-    .optional()
-    .customSanitizer(toBooleanOrNull)
-    .custom(isBooleanValid)
-    .withMessage('Should have a valid isLocal boolean'),
-
-  query('onLocalVideo')
-    .optional()
-    .customSanitizer(toBooleanOrNull)
-    .custom(isBooleanValid)
-    .withMessage('Should have a valid onLocalVideo boolean'),
+  ...getLocalCommentsValidators(),
 
   async (req: express.Request, res: express.Response, next: express.NextFunction) => {
     if (areValidationErrors(req, res)) return

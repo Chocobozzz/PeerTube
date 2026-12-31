@@ -2,52 +2,16 @@ import { VideoImport, type VideoImportPayload, VideoImportState, type VideoImpor
 import { CONFIG } from '@server/initializers/config.js'
 import { MVideoImport, MVideoImportDefault, MVideoImportFormattable } from '@server/types/models/video/video-import.js'
 import { Op, Transaction } from 'sequelize'
-import {
-  AllowNull,
-  BelongsTo,
-  Column,
-  CreatedAt,
-  DataType,
-  Default,
-  DefaultScope,
-  ForeignKey,
-  Is,
-  Table,
-  UpdatedAt
-} from 'sequelize-typescript'
+import { AllowNull, BelongsTo, Column, CreatedAt, DataType, Default, ForeignKey, Is, Table, UpdatedAt } from 'sequelize-typescript'
 import { isVideoImportStateValid, isVideoImportTargetUrlValid } from '../../helpers/custom-validators/video-imports.js'
 import { isVideoMagnetUriValid } from '../../helpers/custom-validators/videos.js'
 import { CONSTRAINTS_FIELDS, VIDEO_IMPORT_STATES } from '../../initializers/constants.js'
-import { buildSQLAttributes, getSort, SequelizeModel, throwIfNotValid } from '../shared/index.js'
+import { buildSQLAttributes, doesExist, SequelizeModel, throwIfNotValid } from '../shared/index.js'
 import { UserModel } from '../user/user.js'
 import { ListVideoImportsOptions, VideoImportListQueryBuilder } from './sql/import/video-import-list-query-builder.js'
 import { VideoChannelSyncModel } from './video-channel-sync.js'
-import { VideoModel, ScopeNames as VideoModelScopeNames } from './video.js'
+import { VideoModel } from './video.js'
 
-const defaultVideoScope = () => {
-  return VideoModel.scope([
-    VideoModelScopeNames.WITH_ACCOUNT_DETAILS,
-    VideoModelScopeNames.WITH_TAGS,
-    VideoModelScopeNames.WITH_THUMBNAILS
-  ])
-}
-
-@DefaultScope(() => ({
-  include: [
-    {
-      model: UserModel.unscoped(),
-      required: true
-    },
-    {
-      model: defaultVideoScope(),
-      required: false
-    },
-    {
-      model: VideoChannelSyncModel.unscoped(),
-      required: false
-    }
-  ]
-}))
 @Table({
   tableName: 'videoImport',
   indexes: [
@@ -156,14 +120,24 @@ export class VideoImportModel extends SequelizeModel<VideoImportModel> {
   // ---------------------------------------------------------------------------
 
   static loadAndPopulateVideo (id: number): Promise<MVideoImportDefault> {
-    return VideoImportModel.findByPk(id)
+    return this.loadDefault({ id: id ?? null })
   }
 
   static loadByVideoIdAndPopulateVideo (videoId: number): Promise<MVideoImportDefault> {
-    return VideoImportModel.findOne({ where: { videoId } })
+    return this.loadDefault({ videoId: videoId ?? null })
   }
 
-  static listUserVideoImportsForApi (options: ListVideoImportsOptions) {
+  static loadLastImportBySyncId (videoChannelSyncId: number): Promise<MVideoImportDefault> {
+    return this.loadDefault({ videoChannelSyncId: videoChannelSyncId ?? null, sort: '-createdAt' })
+  }
+
+  private static loadDefault (options: Pick<ListVideoImportsOptions, 'id' | 'videoId' | 'videoChannelSyncId' | 'sort'>) {
+    return new VideoImportListQueryBuilder(this.sequelize, { ...options, includeUser: true }).get<MVideoImportDefault>()
+  }
+
+  // ---------------------------------------------------------------------------
+
+  static listUserVideoImportsForApi (options: ListVideoImportsOptions & { userId: number }) {
     return Promise.all([
       new VideoImportListQueryBuilder(VideoImportModel.sequelize, options).list<MVideoImportFormattable>(),
       new VideoImportListQueryBuilder(VideoImportModel.sequelize, options).count()
@@ -172,39 +146,22 @@ export class VideoImportModel extends SequelizeModel<VideoImportModel> {
     })
   }
 
-  static async urlAlreadyImported (options: {
+  static urlAlreadyImported (options: {
     targetUrl: string
     channelId: number
     channelSyncId?: number
-  }): Promise<boolean> {
-    const { channelSyncId, channelId, targetUrl } = options
+  }) {
+    const { channelSyncId = null, channelId, targetUrl } = options
 
-    const baseWhere = { targetUrl }
+    // Separate sub queries so PostgreSQL can use the sync and the channel indexes
+    const query = 'SELECT 1 WHERE ' +
+      'EXISTS (SELECT 1 FROM "videoImport" WHERE "videoChannelSyncId" = $channelSyncId AND "targetUrl" = $targetUrl) ' +
+      'OR EXISTS (' +
+      'SELECT 1 FROM "video" INNER JOIN "videoImport" ON "videoImport"."videoId" = "video"."id" ' +
+      'WHERE "video"."channelId" = $channelId AND "videoImport"."targetUrl" = $targetUrl' +
+      ')'
 
-    const bySyncId = channelSyncId
-      ? VideoImportModel.unscoped().findOne({
-        where: {
-          ...baseWhere,
-
-          videoChannelSyncId: channelSyncId
-        }
-      })
-      : Promise.resolve(undefined)
-
-    const byChannelId = VideoImportModel.unscoped().findOne({
-      where: baseWhere,
-      include: [
-        {
-          model: VideoModel.unscoped(),
-          required: true,
-          where: {
-            channelId
-          }
-        }
-      ]
-    })
-
-    return (await Promise.all([ bySyncId, byChannelId ])).some(e => !!e)
+    return doesExist({ sequelize: this.sequelize, query, bind: { channelSyncId, channelId, targetUrl } })
   }
 
   static listFailedBySyncId (options: {
@@ -227,17 +184,6 @@ export class VideoImportModel extends SequelizeModel<VideoImportModel> {
         }
       },
       limit: 100
-    })
-  }
-
-  static loadLastImportBySyncId (options: {
-    channelSyncId: number
-  }) {
-    return VideoImportModel.findOne<MVideoImportDefault>({
-      where: {
-        videoChannelSyncId: options.channelSyncId
-      },
-      order: getSort('-createdAt')
     })
   }
 

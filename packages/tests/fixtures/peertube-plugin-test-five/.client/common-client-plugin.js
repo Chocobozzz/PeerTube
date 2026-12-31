@@ -1,0 +1,6 @@
+function register () {
+}
+
+export {
+  register
+}

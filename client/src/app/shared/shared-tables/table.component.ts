@@ -179,6 +179,7 @@ export class TableComponent<
   selectedRows: Data[] = []
   expandedRows = {}
   data: Data[] = []
+  hasExpanderColumn = false
   columns: Required<TableColumnInfo<ColumnName>>[] = []
 
   totalRecords = 0
@@ -563,6 +564,7 @@ export class TableComponent<
         .subscribe({
           next: resultList => {
             this.data = resultList.data
+            this.hasExpanderColumn = !!this.expandedRow && this.data.some(d => this.hasExpandedRow()(d))
             this.totalRecords = resultList.total
             this.loaded = true
 

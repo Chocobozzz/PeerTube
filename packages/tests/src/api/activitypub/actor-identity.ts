@@ -10,10 +10,13 @@ import {
   waitJobs
 } from '@peertube/peertube-server-commands'
 import { getAPPublicValue } from '@peertube/peertube-server/core/helpers/activity-pub-utils.js'
+import { getPort, randomListen, terminateServer } from '@tests/shared/mock-servers/shared.js'
 import { loadAPKeys, trySignedPOSTAPRequest } from '@tests/shared/requests.js'
 import { SQLCommand } from '@tests/shared/sql-command.js'
 import { expect } from 'chai'
+import express from 'express'
 import { readJsonSync } from 'fs-extra/esm'
+import { Server } from 'http'
 
 function setKeysOfServer (onServer: SQLCommand, ofServerUrl: string, publicKey: string, privateKey: string) {
   const url = ofServerUrl + '/accounts/peertube'
@@ -35,11 +38,11 @@ describe('Test ActivityPub actor identity binding', function () {
   const keys = loadAPKeys()
 
   // Send an "Update" of the remote actor, signed by that same remote actor
-  async function sendActorUpdate (actorObject: any) {
+  async function sendActorUpdate (actorObject: any, sender = { url: remoteActorUrl, privateKey: keys.privateKey }) {
     const activity = {
       type: 'Update',
-      id: remoteActorUrl + '/updates/' + new Date().toISOString(),
-      actor: remoteActorUrl,
+      id: sender.url + '/updates/' + new Date().toISOString(),
+      actor: sender.url,
       to: [ getAPPublicValue() ],
       object: actorObject
     }
@@ -48,8 +51,8 @@ describe('Test ActivityPub actor identity binding', function () {
       url: inboxUrl,
       activity,
       contextType: 'Actor',
-      keyId: remoteActorUrl,
-      privateKey: keys.privateKey
+      keyId: sender.url,
+      privateKey: sender.privateKey
     })
   }
 
@@ -175,6 +178,89 @@ describe('Test ActivityPub actor identity binding', function () {
 
     const actor = await getCachedRemoteActor()
     expect(actor.url).to.equal(remoteActorUrl)
+  })
+
+  describe('Inbox of followers', function () {
+    let mockServer: Server
+    let received = 0
+
+    let followerUrl: string
+    let followerPrivateKey: string
+
+    before(async function () {
+      this.timeout(60000)
+
+      const app = express()
+      app.post('/new-inbox', (_req, res) => {
+        received++
+        res.sendStatus(204)
+      })
+
+      mockServer = await randomListen(app)
+
+      // Don't use the instance actor: servers[1] still signs its activities with its original keys
+      followerUrl = servers[1].url + '/accounts/root'
+      followerPrivateKey = await sqlCommands[1].getActorPrivateKey(followerUrl)
+
+      await servers[1].subscriptions.add({ targetUri: 'root_channel@' + servers[0].host })
+      await waitJobs(servers)
+    })
+
+    it('Should send activities to the new inbox of a follower', async function () {
+      this.timeout(60000)
+
+      // Cache the follower inboxes
+      const { uuid } = await servers[0].videos.quickUpload({ name: 'before inbox update' })
+      await waitJobs(servers)
+
+      await servers[1].videos.getWithToken({ id: uuid })
+      expect(received).to.equal(0)
+
+      const { body: followerObject } = await makeActivityPubGetRequest(servers[1].url, '/accounts/root')
+
+      await sendActorUpdate(
+        { ...followerObject, endpoints: { sharedInbox: `http://127.0.0.1:${getPort(mockServer)}/new-inbox` } },
+        { url: followerUrl, privateKey: followerPrivateKey }
+      )
+      await waitJobs(servers)
+
+      await servers[0].videos.quickUpload({ name: 'after inbox update' })
+      await waitJobs(servers)
+
+      expect(received).to.be.above(0)
+    })
+
+    it('Should not send activities to the inbox of a deleted follower', async function () {
+      this.timeout(60000)
+
+      await trySignedPOSTAPRequest({
+        url: inboxUrl,
+        activity: {
+          type: 'Delete',
+          id: followerUrl + '/delete',
+          actor: followerUrl,
+          to: [ getAPPublicValue() ],
+          object: followerUrl
+        },
+        contextType: 'Delete',
+        keyId: followerUrl,
+        privateKey: followerPrivateKey
+      })
+      await waitJobs(servers)
+
+      expect(await sqlCommands[0].countActorsByUrl(followerUrl)).to.equal(0)
+
+      const receivedBefore = received
+
+      await servers[0].videos.quickUpload({ name: 'after follower deletion' })
+      await waitJobs(servers)
+
+      expect(received).to.equal(receivedBefore)
+    })
+
+    after(async function () {
+      await terminateServer(mockServer)
+    })
   })
 
   after(async function () {

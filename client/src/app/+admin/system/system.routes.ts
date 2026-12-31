@@ -1,11 +1,7 @@
 import { Routes } from '@angular/router'
 import { UserRightGuard } from '@app/core'
 import { UserRight } from '@peertube/peertube-models'
-import { AuditLogListComponent } from './audit-logs'
-import { DebugComponent } from './debug'
-import { JobsComponent } from './jobs/jobs.component'
-import { LogsComponent } from './logs'
-import { RunnersRoutes } from './runners'
+import { RunnersRoutes } from './runners/runners.routes'
 
 export const systemRoutes: Routes = [
   {
@@ -19,10 +15,10 @@ export const systemRoutes: Routes = [
       {
         path: 'jobs',
         canActivate: [ UserRightGuard ],
-        component: JobsComponent,
+        loadComponent: () => import('./jobs/jobs.component').then(m => m.JobsComponent),
         data: {
+          userRight: UserRight.MANAGE_JOBS,
           meta: {
-            userRight: UserRight.MANAGE_JOBS,
             title: $localize`Jobs`
           }
         }
@@ -30,10 +26,10 @@ export const systemRoutes: Routes = [
       {
         path: 'logs',
         canActivate: [ UserRightGuard ],
-        component: LogsComponent,
+        loadComponent: () => import('./logs/logs.component').then(m => m.LogsComponent),
         data: {
+          userRight: UserRight.MANAGE_LOGS,
           meta: {
-            userRight: UserRight.MANAGE_LOGS,
             title: $localize`Logs`
           }
         }
@@ -41,10 +37,10 @@ export const systemRoutes: Routes = [
       {
         path: 'audit-logs',
         canActivate: [ UserRightGuard ],
-        component: AuditLogListComponent,
+        loadComponent: () => import('./audit-logs/audit-log-list.component').then(m => m.AuditLogListComponent),
         data: {
+          userRight: UserRight.MANAGE_LOGS,
           meta: {
-            userRight: UserRight.MANAGE_LOGS,
             title: $localize`Audit logs`
           }
         }
@@ -52,10 +48,10 @@ export const systemRoutes: Routes = [
       {
         path: 'debug',
         canActivate: [ UserRightGuard ],
-        component: DebugComponent,
+        loadComponent: () => import('./debug/debug.component').then(m => m.DebugComponent),
         data: {
+          userRight: UserRight.MANAGE_DEBUG,
           meta: {
-            userRight: UserRight.MANAGE_DEBUG,
             title: $localize`Debug`
           }
         }

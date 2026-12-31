@@ -85,7 +85,7 @@ export interface RegisterServerAuthExternalOptions extends RegisterServerAuthBas
   // Will be displayed in a block next to the login form
   authDisplayName: () => string
 
-  onAuthRequest: (req: express.Request, res: express.Response) => void
+  onAuthRequest: (req: express.Request, res: express.Response) => void | Promise<void>
 }
 
 export interface RegisterServerAuthExternalResult {

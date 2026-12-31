@@ -1,6 +1,6 @@
 /* oxlint-disable @typescript-eslint/no-unused-expressions,@typescript-eslint/require-await */
 import { getAllFiles } from '@peertube/peertube-core-utils'
-import { HttpStatusCode, VideoInclude, VideoPrivacy, VideoResolution } from '@peertube/peertube-models'
+import { FileStorage, HttpStatusCode, VideoInclude, VideoPrivacy, VideoResolution } from '@peertube/peertube-models'
 import { areMockObjectStorageTestsDisabled } from '@peertube/peertube-node-utils'
 import {
   ObjectStorageCommand,
@@ -18,10 +18,12 @@ import { expectStartWith } from '@tests/shared/checks.js'
 import { checkDirectoryIsEmpty } from '@tests/shared/directories.js'
 import { FIXTURE_URLS } from '@tests/shared/fixture-urls.js'
 import { checkSourceFile } from '@tests/shared/videos.js'
+import { SQLCommand } from '@tests/shared/sql-command.js'
 import { expect } from 'chai'
 
 describe('Test video source management', function () {
   let servers: PeerTubeServer[] = []
+  let sqlCommand: SQLCommand
 
   let replaceDate: Date
   let userToken: string
@@ -31,6 +33,7 @@ describe('Test video source management', function () {
     this.timeout(120000)
 
     servers = await createMultipleServers(2)
+    sqlCommand = new SQLCommand(servers[0])
 
     // Get the access tokens
     await setAccessTokensToServers(servers)
@@ -251,7 +254,7 @@ describe('Test video source management', function () {
 
         await waitJobs(servers)
 
-        await checkSourceFile({ server: servers[0], fsCount: 1, uuid, fixture: uploadFixture })
+        const oldSource = await checkSourceFile({ server: servers[0], fsCount: 1, uuid, fixture: uploadFixture })
 
         for (const server of servers) {
           const video = await server.videos.get({ id: uuid })
@@ -288,6 +291,20 @@ describe('Test video source management', function () {
         await waitJobs(servers)
 
         const source = await checkSourceFile({ server: servers[0], fsCount: 1, uuid, fixture: replaceFixture })
+
+        const oldDownloadRes = await makeRawRequest({
+          url: oldSource.fileDownloadUrl,
+          token: servers[0].accessToken,
+          expectedStatus: HttpStatusCode.NOT_FOUND_404
+        })
+        expect(oldDownloadRes.body.detail).to.equal('Original video file not found')
+
+        const sources = await sqlCommand.getVideoSources(uuid)
+        expect(sources).to.have.lengthOf(2)
+        expect(sources[0].keptOriginalFilename).to.be.null
+        expect(sources[0].storage).to.be.null
+        expect(sources[1].keptOriginalFilename).to.exist
+        expect(sources[1].storage).to.equal(FileStorage.FILE_SYSTEM)
 
         expect(source.createdAt).to.exist
         expect(source.fps).to.equal(25)
@@ -370,6 +387,26 @@ describe('Test video source management', function () {
         expect(new Date(source.createdAt)).to.be.above(replaceDate)
       })
 
+      it('Should return the latest video source when listing videos in admin after replacement', async function () {
+        const source = await servers[0].videos.getSource({ id: uuid })
+
+        const { data } = await servers[0].videos.listAllForAdmin({ include: VideoInclude.SOURCE, search: 'fs with transcoding' })
+        const video = data.find(v => v.uuid === uuid)
+
+        expect(video?.videoSource).to.exist
+        expect(video.videoSource.inputFilename).to.equal('video_short_360p.mp4')
+        expect(video.videoSource.fileDownloadUrl).to.equal(source.fileDownloadUrl)
+        expect(video.videoSource.createdAt).to.equal(source.createdAt)
+        expect(video.videoSource.size).to.equal(source.size)
+
+        await makeRawRequest({
+          url: video.videoSource.fileDownloadUrl,
+          token: servers[0].accessToken,
+          redirects: 1,
+          expectedStatus: HttpStatusCode.OK_200
+        })
+      })
+
       it('Should not have regenerated miniatures that were previously uploaded', async function () {
         this.timeout(120000)
 
@@ -432,6 +469,50 @@ describe('Test video source management', function () {
           const files = getAllFiles(video)
           expect(files).to.have.lengthOf(8)
         }
+
+        await servers[0].config.rollback()
+      })
+
+      it('Should remove previously kept original file when replacing after disabling transcoding', async function () {
+        this.timeout(120000)
+
+        await servers[0].config.save()
+
+        const initialCount = await servers[0].servers.countFiles('original-video-files')
+
+        await servers[0].config.enableMinimumTranscoding({ keepOriginal: true })
+        const { uuid: replacedUUID } = await servers[0].videos.quickUpload({
+          name: 'keep then replace without transcoding',
+          fixture: 'video_short_720p.mp4'
+        })
+        await waitJobs(servers)
+
+        const oldSource = await checkSourceFile({
+          server: servers[0],
+          fsCount: initialCount + 1,
+          uuid: replacedUUID,
+          fixture: 'video_short_720p.mp4'
+        })
+
+        await servers[0].config.disableTranscoding()
+        await servers[0].videos.replaceSourceFile({ videoId: replacedUUID, fixture: 'video_short_360p.mp4' })
+        await waitJobs(servers)
+
+        expect(await servers[0].servers.countFiles('original-video-files')).to.equal(initialCount)
+
+        const oldDownloadRes = await makeRawRequest({
+          url: oldSource.fileDownloadUrl,
+          token: servers[0].accessToken,
+          expectedStatus: HttpStatusCode.NOT_FOUND_404
+        })
+        expect(oldDownloadRes.body.detail).to.equal('Original video file not found')
+
+        const sources = await sqlCommand.getVideoSources(replacedUUID)
+        expect(sources).to.have.lengthOf(2)
+        expect(sources[0].keptOriginalFilename).to.be.null
+        expect(sources[0].storage).to.be.null
+        expect(sources[1].keptOriginalFilename).to.be.null
+        expect(sources[1].storage).to.be.null
 
         await servers[0].config.rollback()
       })
@@ -563,7 +644,7 @@ describe('Test video source management', function () {
 
         await waitJobs(servers)
 
-        await checkSourceFile({
+        const oldSource = await checkSourceFile({
           server: servers[0],
           fixture: fixture1,
           fsCount: 0,
@@ -602,6 +683,20 @@ describe('Test video source management', function () {
           objectStorageBaseUrl: objectStorage?.getMockOriginalFileBaseUrl()
         })
 
+        const oldDownloadRes = await makeRawRequest({
+          url: oldSource.fileDownloadUrl,
+          token: servers[0].accessToken,
+          expectedStatus: HttpStatusCode.NOT_FOUND_404
+        })
+        expect(oldDownloadRes.body.detail).to.equal('Original video file not found')
+
+        const sources = await sqlCommand.getVideoSources(uuid)
+        expect(sources).to.have.lengthOf(2)
+        expect(sources[0].keptOriginalFilename).to.be.null
+        expect(sources[0].storage).to.be.null
+        expect(sources[1].keptOriginalFilename).to.exist
+        expect(sources[1].storage).to.equal(FileStorage.OBJECT_STORAGE)
+
         for (const server of servers) {
           const video = await server.videos.get({ id: uuid })
 
@@ -625,6 +720,7 @@ describe('Test video source management', function () {
   })
 
   after(async function () {
+    await sqlCommand?.cleanup()
     await cleanupTests(servers)
   })
 })

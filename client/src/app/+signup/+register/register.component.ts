@@ -216,6 +216,11 @@ export class RegisterComponent implements OnInit {
           this.requiresApproval = state.id === UserRegistrationState.PENDING
         }
 
+        this.hooks.runAction('action:signup.register.done', 'signup', {
+          requiresApproval: this.requiresApproval,
+          requiresEmailVerification: this.requiresEmailVerification
+        })
+
         if (this.requiresEmailVerification || this.requiresApproval) {
           this.signupSuccess = true
           return

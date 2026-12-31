@@ -1,11 +1,13 @@
 import { ServerBlock } from '@peertube/peertube-models'
-import { MServerBlocklist, MServerBlocklistAccountServer, MServerBlocklistFormattable } from '@server/types/models/index.js'
-import { FindOptions, Op, QueryTypes, Transaction } from 'sequelize'
+import { MServerBlocklist, MServerBlocklistFormattable } from '@server/types/models/index.js'
+import { Op, QueryTypes, Transaction } from 'sequelize'
 import { BelongsTo, Column, CreatedAt, ForeignKey, Table, UpdatedAt } from 'sequelize-typescript'
 import { AccountModel } from '../account/account.js'
 import { ServerModel } from '../server/server.js'
-import { SequelizeModel, createSafeIn, getSort, searchAttribute } from '../shared/index.js'
+import { SequelizeModel, createSafeIn } from '../shared/index.js'
 import { BlocklistSubscriptionModel } from './blocklist-subscription.js'
+import { buildMutedByHash } from './shared/muted-by-hash.js'
+import { ListBlocklistOptions, ServerBlocklistListQueryBuilder } from './sql/blocklist-list-query-builder.js'
 
 @Table({
   tableName: 'serverBlocklist',
@@ -73,29 +75,14 @@ export class ServerBlocklistModel extends SequelizeModel<ServerBlocklistModel> {
   })
   declare BlocklistSubscription: Awaited<BlocklistSubscriptionModel>
 
-  static isServerMutedByAccounts (accountIds: number[], targetServerId: number) {
-    const query = {
-      attributes: [ 'accountId', 'id' ],
-      where: {
-        accountId: {
-          [Op.in]: accountIds
-        },
-        targetServerId
-      },
+  static async isServerMutedByAccounts (accountIds: number[], targetServerId: number) {
+    const rows = await this.unscoped().findAll({
+      attributes: [ 'accountId' ],
+      where: { accountId: accountIds, targetServerId },
       raw: true
-    }
+    })
 
-    return ServerBlocklistModel.unscoped()
-      .findAll(query)
-      .then(rows => {
-        const result: { [accountId: number]: boolean } = {}
-
-        for (const accountId of accountIds) {
-          result[accountId] = !!rows.find(r => r.accountId === accountId)
-        }
-
-        return result
-      })
+    return buildMutedByHash(accountIds, rows)
   }
 
   static loadByAccountAndHost (accountId: number, host: string): Promise<MServerBlocklist> {
@@ -122,53 +109,25 @@ export class ServerBlocklistModel extends SequelizeModel<ServerBlocklistModel> {
       where: {
         accountId,
         targetServerId
-      }
+      },
+      transaction
     }
 
     return ServerBlocklistModel.findOne(query)
   }
 
   static listServersBlockedBy (accountIds: number[]): Promise<{ id: number, host: string }[]> {
-    const query = {
-      attributes: [ 'targetServerId' ],
-      where: {
-        accountId: {
-          [Op.in]: accountIds
-        }
-      },
-      include: [
-        {
-          attributes: [ 'host' ],
-          model: ServerModel.unscoped(),
-          required: true
-        }
-      ]
-    }
+    const query = 'SELECT "server"."id", "server"."host" FROM "serverBlocklist" ' +
+      'INNER JOIN "server" ON "server"."id" = "serverBlocklist"."targetServerId" ' +
+      `WHERE "serverBlocklist"."accountId" IN (${createSafeIn(this.sequelize, accountIds)})`
 
-    return ServerBlocklistModel.unscoped()
-      .findAll(query)
-      .then(entries => entries.map(e => ({ id: e.targetServerId, host: e.BlockedServer.host })))
+    return this.sequelize.query(query, { type: QueryTypes.SELECT })
   }
 
-  static listHostsBlockedBy (accountIds: number[]): Promise<string[]> {
-    const query = {
-      attributes: [],
-      where: {
-        accountId: {
-          [Op.in]: accountIds
-        }
-      },
-      include: [
-        {
-          attributes: [ 'host' ],
-          model: ServerModel.unscoped(),
-          required: true
-        }
-      ]
-    }
+  static async listHostsBlockedBy (accountIds: number[]) {
+    const servers = await this.listServersBlockedBy(accountIds)
 
-    return ServerBlocklistModel.findAll(query)
-      .then(entries => entries.map(e => e.BlockedServer.host))
+    return servers.map(s => s.host)
   }
 
   static getBlockStatus (
@@ -189,67 +148,10 @@ export class ServerBlocklistModel extends SequelizeModel<ServerBlocklistModel> {
     })
   }
 
-  static listForApi (parameters: {
-    start: number
-    count: number
-    sort: string
-    search?: string
-    subscriptionName?: string
-    accountId: number
-  }) {
-    const { start, count, sort, search, subscriptionName, accountId } = parameters
-
-    const baseQuery: FindOptions = {
-      offset: start,
-      limit: count,
-      order: getSort(sort),
-      where: {
-        accountId,
-
-        ...searchAttribute(search, '$BlockedServer.host$')
-      }
-    }
-
-    const withSubscriptionFilter = subscriptionName
-      ? {
-        model: BlocklistSubscriptionModel,
-        required: true,
-        where: { name: subscriptionName }
-      }
-      : {
-        model: BlocklistSubscriptionModel,
-        required: false
-      }
-
+  static listForApi (options: ListBlocklistOptions) {
     return Promise.all([
-      ServerBlocklistModel.count({
-        ...baseQuery,
-
-        include: [
-          {
-            model: ServerModel,
-            required: true
-          },
-          withSubscriptionFilter
-        ]
-      }),
-
-      ServerBlocklistModel.findAll<MServerBlocklistAccountServer>({
-        ...baseQuery,
-
-        include: [
-          {
-            model: AccountModel,
-            required: true
-          },
-          {
-            model: ServerModel,
-            required: true
-          },
-
-          withSubscriptionFilter
-        ]
-      })
+      new ServerBlocklistListQueryBuilder(this.sequelize, options).count(),
+      new ServerBlocklistListQueryBuilder(this.sequelize, options).list<ServerBlocklistModel>() as Promise<MServerBlocklistFormattable[]>
     ]).then(([ total, data ]) => ({ total, data }))
   }
 

@@ -7,7 +7,8 @@ import {
   isSafePath,
   isStableOrUnstableVersionValid,
   toBooleanOrNull,
-  toIntOrNull
+  toIntOrNull,
+  wildcardParamToPath
 } from '../../helpers/custom-validators/misc.js'
 import { isNpmPluginNameValid, isPluginNameValid, isPluginTypeValid } from '../../helpers/custom-validators/plugins.js'
 import { CONFIG } from '../../initializers/config.js'
@@ -86,6 +87,7 @@ export const getExternalAuthValidator = [
 
 export const pluginStaticDirectoryValidator = [
   param('staticEndpoint')
+    .customSanitizer(wildcardParamToPath)
     .custom(isSafePath),
 
   (req: express.Request, res: express.Response, next: express.NextFunction) => {

@@ -6,13 +6,14 @@ import {
   VideoStatsUserAgent,
   WatchActionObject
 } from '@peertube/peertube-models'
+import { isUUIDValid } from '@server/helpers/custom-validators/misc.js'
 import { CONSTRAINTS_FIELDS, MAX_SQL_DELETE_ITEMS } from '@server/initializers/constants.js'
 import { getActivityStreamDuration } from '@server/lib/activitypub/activity.js'
 import { buildGroupByAndBoundaries } from '@server/lib/timeserie.js'
 import { MLocalVideoViewer, MLocalVideoViewerWithWatchSections, MVideo } from '@server/types/models/index.js'
 import { Op, QueryOptionsWithType, QueryTypes } from 'sequelize'
-import { AllowNull, BelongsTo, Column, CreatedAt, DataType, Default, ForeignKey, HasMany, IsUUID, Table } from 'sequelize-typescript'
-import { safeBulkDestroy, SequelizeModel } from '../shared/index.js'
+import { AllowNull, BelongsTo, Column, CreatedAt, DataType, Default, ForeignKey, HasMany, Is, Table } from 'sequelize-typescript'
+import { safeBulkDestroy, SequelizeModel, throwIfNotValid } from '../shared/index.js'
 import { VideoModel } from '../video/video.js'
 import { LocalVideoViewerWatchSectionModel } from './local-video-viewer-watch-section.js'
 
@@ -72,7 +73,7 @@ export class LocalVideoViewerModel extends SequelizeModel<LocalVideoViewerModel>
 
   @AllowNull(false)
   @Default(DataType.UUIDV4)
-  @IsUUID(4)
+  @Is('LocalVideoViewerUUID', value => throwIfNotValid(value, isUUIDValid, 'uuid'))
   @Column(DataType.UUID)
   declare uuid: string
 
@@ -332,14 +333,15 @@ export class LocalVideoViewerModel extends SequelizeModel<LocalVideoViewerModel>
       aggregateWatchTime: 'SUM("localVideoViewer"."watchTime")'
     }
 
+    // The end of an interval is the start of the next one, so exclude it
     const intervalWhere: { [id in Extract<VideoStatsTimeserieMetric, 'viewers' | 'aggregateWatchTime'>]: string } = {
       // Viewer is still in the interval. Overlap algorithm
-      viewers: '"localVideoViewer"."startDate" <= "intervals"."endDate" ' +
+      viewers: '"localVideoViewer"."startDate" < "intervals"."endDate" ' +
         'AND "localVideoViewer"."endDate" >= "intervals"."startDate"',
 
       // We do an aggregation, so only sum things once. Arbitrary we use the end date for that purpose
       aggregateWatchTime: '"localVideoViewer"."endDate" >= "intervals"."startDate" ' +
-        'AND "localVideoViewer"."endDate" <= "intervals"."endDate"'
+        'AND "localVideoViewer"."endDate" < "intervals"."endDate"'
     }
 
     const query = `WITH "intervals" AS (

@@ -24,6 +24,21 @@ import { createSafeIn, parseRowCountResult } from '../../../shared/index.js'
  * We don't list classic SQL builder classes used by other models because for performance reasons
  */
 
+const UNINDEXED_SORTS = new Set([
+  'name',
+  'likes',
+  'random',
+  'trending',
+  'hot',
+  'best',
+  'match',
+  'localVideoFilesSize'
+])
+
+// Prevents PostgreSQL from converting the EXISTS to a join
+// So it checks videos one by one, in the order of the sort index, and stops as soon as the page is full
+const NO_JOIN = ' OFFSET 0'
+
 // Used to normalize ts_rank() into the [0, 1] range of word_similarity()
 const TS_RANK_NAME_MATCH = 0.61
 
@@ -56,17 +71,18 @@ function buildTSQueryTerms (search: string) {
     .join(' & ')
 }
 
-export type DisplayOnlyForFollowerOptions = {
-  actorId: number
-  orLocalVideos: boolean
-}
+export type VideosFollowScope =
+  // Local videos + videos of actors (instances, channels, accounts) followed by the server
+  | { type: 'instance', serverActorId: number }
+  // Only videos of channels/accounts followed by the user, or shared by actors followed by the user
+  | { type: 'subscriptions', userActorId: number }
 
 export type BuildVideosListQueryOptions = {
   attributes?: string[]
 
   serverAccountIdForBlock: number
 
-  displayOnlyForFollower: DisplayOnlyForFollowerOptions
+  followScope: VideosFollowScope
 
   count: number
   start: number
@@ -97,6 +113,8 @@ export type BuildVideosListQueryOptions = {
 
   stateOneOf?: VideoStateType[]
 
+  isBlocked?: boolean
+
   uuids?: string[]
   excludeVideoIds?: number[]
 
@@ -120,6 +138,12 @@ export type BuildVideosListQueryOptions = {
 
   trendingDays: number
 
+  // Sort videos that have the same trending score by views
+  trendingTieBreakByViews?: boolean
+
+  // Ignored when the list is filtered on a channel or an account
+  trendingMaxVideosPerChannel?: number
+
   // Used to include user history information, exclude blocked videos, include internal videos, adapt hot algorithm...
   user?: MUserAccountId
 
@@ -133,6 +157,8 @@ export type BuildVideosListQueryOptions = {
 
   durationMin?: number // seconds
   durationMax?: number // seconds
+
+  viewsMin?: number
 
   search?: string
 
@@ -150,6 +176,9 @@ export type BuildVideosListQueryOptions = {
   redundancyStrategy?: string
   includeRedundancy?: boolean
   localRedundancy?: boolean
+
+  // Only list videos that this actor can duplicate, and that it does not already duplicate
+  redundancyCandidateOfActorId?: number
 }
 
 type SortDirection = 'ASC' | 'DESC'
@@ -158,7 +187,7 @@ export class VideosIdListQueryBuilder extends AbstractRunQuery {
   protected replacements: any = {}
 
   private attributes: string[]
-  private joins: string[] = []
+  private readonly joins: string[] = []
 
   private readonly and: string[] = []
 
@@ -172,7 +201,7 @@ export class VideosIdListQueryBuilder extends AbstractRunQuery {
   private limit = ''
   private offset = ''
 
-  private builtChannelJoin = false
+  private readonly builtJoins = new Set<string>()
 
   queryVideoIds (options: BuildVideosListQueryOptions) {
     this.buildIdsListQuery(options)
@@ -256,18 +285,17 @@ export class VideosIdListQueryBuilder extends AbstractRunQuery {
 
     this.updateQueryForComplexSort({ ...options, column: sortColumn })
 
-    this.joins = this.joins.concat([
-      'INNER JOIN "videoChannel" ON "videoChannel"."id" = "video"."channelId"',
-      'INNER JOIN "account" ON "account"."id" = "videoChannel"."accountId"',
-      'INNER JOIN "actor" "accountActor" ON "account"."id" = "accountActor"."accountId"'
-    ])
+    // Otherwise PostgreSQL reads videos in the order of the sort index, and stops when the page is full
+    const checkAllVideos = options.isCount === true || !!options.group || UNINDEXED_SORTS.has(sortColumn)
 
-    if (!(options.include & VideoInclude.BLACKLISTED)) {
-      this.whereNotBlacklisted()
+    if (exists(options.isBlocked)) {
+      this.whereBlacklisted(options.isBlocked, { checkAllVideos })
+    } else if (!(options.include & VideoInclude.BLACKLISTED)) {
+      this.whereBlacklisted(false, { checkAllVideos })
     }
 
     if (options.serverAccountIdForBlock && !(options.include & VideoInclude.BLOCKED_OWNER)) {
-      this.whereNotBlocked(options.serverAccountIdForBlock, options.user)
+      this.whereNotBlocked({ serverAccountId: options.serverAccountIdForBlock, user: options.user, checkAllVideos })
     }
 
     // Only list published videos
@@ -303,11 +331,8 @@ export class VideosIdListQueryBuilder extends AbstractRunQuery {
       this.whereChannelOneOf(options.channelNameOneOf)
     }
 
-    // Every local video is displayed when the follower also accepts local videos: skip the costly follow constraint
-    const followConstraintIsNoop = options.isLocal === true && options.displayOnlyForFollower?.orLocalVideos === true
-
-    if (options.displayOnlyForFollower && !followConstraintIsNoop) {
-      this.whereFollowerActorId({ ...options.displayOnlyForFollower, isCount: options.isCount === true, sortColumn })
+    if (options.followScope) {
+      this.whereFollowScope(options.followScope, { isLocal: options.isLocal, checkAllVideos })
     }
 
     if (options.hasFiles === true) {
@@ -411,6 +436,10 @@ export class VideosIdListQueryBuilder extends AbstractRunQuery {
       this.whereDurationMax(options.durationMax)
     }
 
+    if (options.viewsMin) {
+      this.whereViewsMin(options.viewsMin)
+    }
+
     if (options.excludeAlreadyWatched) {
       if (exists(options.user.id)) {
         this.whereExcludeAlreadyWatched(options.user.id)
@@ -423,19 +452,79 @@ export class VideosIdListQueryBuilder extends AbstractRunQuery {
       this.whereRedundancyExists({ redundancyStrategy: options.redundancyStrategy, localRedundancy: options.localRedundancy })
     }
 
+    if (exists(options.redundancyCandidateOfActorId)) {
+      this.whereRedundancyCandidate(options.redundancyCandidateOfActorId)
+    }
+
     this.whereSearch(options)
 
     const cteString = this.cte.length !== 0
       ? `WITH ${this.cte.join(', ')} `
       : ''
 
+    const trendingCap = this.getTrendingCap(options)
+    if (trendingCap) {
+      this.replacements.trendingMaxVideosPerChannel = trendingCap.max
+
+      this.query = cteString + (options.isCount
+        ? this.buildTrendingCapCountQuery()
+        : this.buildTrendingCapQuery(trendingCap.direction))
+
+      return
+    }
+
     this.query = cteString +
       'SELECT ' + this.attributes.join(', ') + ' ' +
-      'FROM "video" ' + this.joins.join(' ') + ' ' +
-      'WHERE ' + this.and.join(' AND ') + ' ' +
+      this.buildFromAndWhere() + ' ' +
       this.group + ' ' +
       this.having + ' ' +
       this.sort + ' ' +
+      this.limit + ' ' +
+      this.offset
+  }
+
+  // ---------------------------------------------------------------------------
+
+  private getTrendingCap (options: BuildVideosListQueryOptions): { max: number, direction: SortDirection } | undefined {
+    const max = forceNumber(options.trendingMaxVideosPerChannel ?? 0)
+    if (!max || max <= 0) return undefined
+    if (!options.sort) return undefined
+
+    if (options.videoChannelId || options.accountId || options.videoPlaylistId || options.historyOfUser) return undefined
+    if (options.channelNameOneOf && options.channelNameOneOf.length !== 0) return undefined
+
+    const { field, direction } = buildSortDirectionAndField(options.sort)
+    if (![ 'hot', 'best', 'trending' ].includes(field)) return undefined
+
+    return { max, direction }
+  }
+
+  private buildFromAndWhere () {
+    return 'FROM "video" ' + this.joins.join(' ') + ' WHERE ' + this.and.join(' AND ')
+  }
+
+  private buildTrendingCapCountQuery () {
+    return 'SELECT COALESCE(SUM("channelTotal"), 0)::integer AS "total" FROM (' +
+      '  SELECT LEAST(COUNT(*), :trendingMaxVideosPerChannel) AS "channelTotal" ' +
+      ' ' + this.buildFromAndWhere() + ' ' +
+      '  GROUP BY "video"."channelId"' +
+      ') AS "channelCounts"'
+  }
+
+  private buildTrendingCapQuery (direction: SortDirection) {
+    const attributesStr = [ ...this.attributes, '"video"."channelId" AS "trendingChannelId"' ].join(', ')
+    const scored = 'SELECT ' + attributesStr + ' ' +
+      this.buildFromAndWhere() + ' ' +
+      this.group + ' ' +
+      this.having
+
+    const ranked = 'SELECT *, ROW_NUMBER() OVER (' +
+      `  PARTITION BY "trendingChannelId" ORDER BY "score" ${direction}, "id" ASC` +
+      `) AS "channelRank" FROM (${scored}) AS "scored"`
+
+    return `SELECT * FROM (${ranked}) AS "ranked" ` +
+      'WHERE "channelRank" <= :trendingMaxVideosPerChannel ' +
+      `ORDER BY "score" ${direction}, "id" ASC ` +
       this.limit + ' ' +
       this.offset
   }
@@ -454,7 +543,7 @@ export class VideosIdListQueryBuilder extends AbstractRunQuery {
     }
 
     if (exists(sortColumn)) {
-      this.setSort(sortColumn, sortDirection)
+      this.setSort(sortColumn, sortDirection, options)
     }
 
     if (exists(options.count)) {
@@ -501,10 +590,23 @@ export class VideosIdListQueryBuilder extends AbstractRunQuery {
   }
 
   private joinChannel () {
-    if (this.builtChannelJoin) return
-    this.builtChannelJoin = true
+    this.joinOnce('INNER JOIN "videoChannel" ON "videoChannel"."id" = "video"."channelId"')
+  }
 
-    this.joins.push('INNER JOIN "actor" "channelActor" ON "videoChannel"."id" = "channelActor"."videoChannelId"')
+  private joinChannelActor () {
+    this.joinOnce('INNER JOIN "actor" "channelActor" ON "channelActor"."videoChannelId" = "video"."channelId"')
+  }
+
+  private joinAccountActor () {
+    this.joinChannel()
+    this.joinOnce('INNER JOIN "actor" "accountActor" ON "accountActor"."accountId" = "videoChannel"."accountId"')
+  }
+
+  private joinOnce (join: string) {
+    if (this.builtJoins.has(join)) return
+
+    this.builtJoins.add(join)
+    this.joins.push(join)
   }
 
   private whereRedundancyExists (options: {
@@ -527,6 +629,25 @@ export class VideosIdListQueryBuilder extends AbstractRunQuery {
         'WHERE "videoStreamingPlaylist"."videoId" = "video"."id"' + strategySql +
         ')'
     )
+  }
+
+  // Videos of servers we allowed the redundancy of, with HLS files (web videos are not duplicated)
+  private whereRedundancyCandidate (actorId: number) {
+    this.and.push(
+      'EXISTS (' +
+        'SELECT 1 FROM "actor" ' +
+        'INNER JOIN "server" ON "server"."id" = "actor"."serverId" ' +
+        'WHERE "actor"."videoChannelId" = "video"."channelId" AND "server"."redundancyAllowed" IS TRUE' +
+        ')',
+      'EXISTS (SELECT 1 FROM "videoStreamingPlaylist" WHERE "videoStreamingPlaylist"."videoId" = "video"."id")',
+      'NOT EXISTS (' +
+        'SELECT 1 FROM "videoStreamingPlaylist" ' +
+        'INNER JOIN "videoRedundancy" ON "videoRedundancy"."videoStreamingPlaylistId" = "videoStreamingPlaylist"."id" ' +
+        'WHERE "videoStreamingPlaylist"."videoId" = "video"."id" AND "videoRedundancy"."actorId" = :redundancyCandidateOfActorId' +
+        ')'
+    )
+
+    this.replacements.redundancyCandidateOfActorId = actorId
   }
 
   private whereStateAvailable (options: {
@@ -570,6 +691,8 @@ export class VideosIdListQueryBuilder extends AbstractRunQuery {
   }
 
   private whereHost (host: string) {
+    this.joinAccountActor()
+
     // Local instance
     if (host === WEBSERVER.HOST) {
       this.and.push('"accountActor"."serverId" IS NULL')
@@ -583,13 +706,15 @@ export class VideosIdListQueryBuilder extends AbstractRunQuery {
   }
 
   private whereAccountId (accountId: number) {
-    this.and.push('"account"."id" = :accountId')
+    this.joinChannel()
+
+    this.and.push('"videoChannel"."accountId" = :accountId')
     this.replacements.accountId = accountId
   }
 
   private whereOnlyCollaborated (accountId: number) {
     this.joins.push(
-      'INNER JOIN "videoChannelCollaborator" ON "videoChannelCollaborator"."channelId" = "videoChannel".id ' +
+      'INNER JOIN "videoChannelCollaborator" ON "videoChannelCollaborator"."channelId" = "video"."channelId" ' +
         'AND "videoChannelCollaborator"."state" = :channelCollaboratorState ' +
         // Ensure we join with max 1 collaborator to not duplicate rows
         'AND "videoChannelCollaborator"."accountId" = :accountId'
@@ -600,35 +725,42 @@ export class VideosIdListQueryBuilder extends AbstractRunQuery {
   }
 
   private whereChannelId (channelId: number) {
-    this.and.push('"videoChannel"."id" = :videoChannelId')
+    this.and.push('"video"."channelId" = :videoChannelId')
     this.replacements.videoChannelId = channelId
   }
 
   private whereChannelOneOf (channelOneOf: string[]) {
-    this.joinChannel()
+    this.joinChannelActor()
 
     this.and.push('"channelActor"."preferredUsername" IN (:channelOneOf)')
     this.replacements.channelOneOf = channelOneOf
   }
 
-  private whereFollowerActorId (options: { sortColumn: string, actorId: number, orLocalVideos: boolean, isCount: boolean }) {
-    const complexSorts = new Set([
-      'trending',
-      'hot',
-      'best',
-      'match',
-      'localVideoFilesSize'
-    ])
-    const isComplexSort = options.sortColumn && complexSorts.has(options.sortColumn)
+  private whereFollowScope (scope: VideosFollowScope, options: {
+    isLocal: boolean
+    checkAllVideos: boolean
+  }) {
+    if (scope.type === 'subscriptions') {
+      return this.whereInUserSubscriptions(scope.userActorId)
+    }
 
-    // EXISTS doesn't work very well with COUNT queries or complex sorts where PostgreSQL has to compute follow constraint for many rows
-    // So we use a CTE instead
-    if (options.isCount || isComplexSort) {
-      // Don't use CTE on purpose, that seems to be slower in this case
-      const targetActorIdQuery =
-        `SELECT "targetActorId" FROM "actorFollow" WHERE "actorFollow"."actorId" = :followerActorId AND "actorFollow"."state" = 'accepted'`
+    // Every local video is in the instance scope: skip the costly follow constraint
+    if (options.isLocal === true) return
 
-      let cteQuery = '"videoCandidates" AS (' +
+    return this.whereKnownByInstance(scope.serverActorId, options)
+  }
+
+  private whereKnownByInstance (serverActorId: number, options: {
+    checkAllVideos: boolean
+  }) {
+    this.replacements.followerActorId = serverActorId
+
+    // Few videos are known by the instance compared to the size of the video table: start from them if we have to check all videos
+    if (options.checkAllVideos) {
+      const targetActorIdQuery = this.buildFollowedActorIdQuery()
+
+      // Don't merge channel and account queries: PostgreSQL has worse estimations and may choose a slower plan
+      const cteQuery = '"videoCandidates" AS (' +
         `SELECT "videoShare"."videoId" FROM "videoShare" WHERE "videoShare"."actorId" IN (${targetActorIdQuery}) ` +
         `UNION ` +
         `SELECT "video"."id" FROM "video" INNER JOIN "videoChannel" ON "videoChannel"."id" = "video"."channelId" ` +
@@ -638,46 +770,62 @@ export class VideosIdListQueryBuilder extends AbstractRunQuery {
         `SELECT "video"."id" FROM "video" INNER JOIN "videoChannel" ON "videoChannel"."id" = "video"."channelId" ` +
         `  INNER JOIN "account" ON "account"."id" = "videoChannel"."accountId" ` +
         `  INNER JOIN "actor" "accountActor" ON "account"."id" = "accountActor"."accountId" ` +
-        `  WHERE "accountActor"."id" IN (${targetActorIdQuery}) `
-
-      if (options.orLocalVideos) {
-        cteQuery += 'UNION SELECT "video"."id" FROM "video" WHERE "remote" = false'
-      }
-
-      cteQuery += ')'
+        `  WHERE "accountActor"."id" IN (${targetActorIdQuery}) ` +
+        `UNION ` +
+        `SELECT "video"."id" FROM "video" WHERE "remote" = false` +
+        ')'
 
       this.cte.push(cteQuery)
 
       this.joins.push('INNER JOIN "videoCandidates" ON "video"."id" = "videoCandidates"."videoId"')
-    } else {
-      this.joinChannel()
-
-      // PostgreSQL evaluates OR operands in order: check the cheap local condition first to skip the EXISTS subquery for local videos
-      const query = '(' +
-        (options.orLocalVideos ? '"video"."remote" = false OR ' : '') +
-        '  EXISTS (' + // Videos shared by actors (instances, channels) we follow
-        '    SELECT 1 FROM "videoShare" ' +
-        '    INNER JOIN "actorFollow" "actorFollowShare" ON "actorFollowShare"."targetActorId" = "videoShare"."actorId" ' +
-        '    AND "actorFollowShare"."actorId" = :followerActorId AND "actorFollowShare"."state" = \'accepted\' ' +
-        '    WHERE "videoShare"."videoId" = "video"."id"' +
-        '    UNION ALL ' +
-        '    SELECT 1 from "actorFollow" ' + // Videos published by accounts we follow
-        '    WHERE "actorFollow"."targetActorId" = "accountActor"."id" ' +
-        '    AND "actorFollow"."actorId" = :followerActorId ' +
-        '    AND "actorFollow"."state" = \'accepted\'' +
-        '    UNION ALL ' +
-        '    SELECT 1 from "actorFollow" ' + // Videos published by channels we follow
-        '    WHERE "actorFollow"."targetActorId" = "channelActor"."id" ' +
-        '    AND "actorFollow"."actorId" = :followerActorId ' +
-        '    AND "actorFollow"."state" = \'accepted\'' +
-        '    LIMIT 1' +
-        '  )' +
-        ')'
-
-      this.and.push(query)
+      return
     }
 
-    this.replacements.followerActorId = options.actorId
+    this.joinAccountActor()
+    this.joinChannelActor()
+
+    // PostgreSQL evaluates OR operands in order: check the cheapest conditions first
+    this.and.push(
+      '(' +
+        '"video"."remote" = false ' +
+        `OR ${this.buildFollowExistsQuery('"channelActor"."id"')} ` + // Videos published by channels we follow
+        `OR ${this.buildFollowExistsQuery('"accountActor"."id"')} ` + // Videos published by accounts we follow
+        'OR EXISTS (' + // Videos shared by actors (instances, channels) we follow
+        '  SELECT 1 FROM "videoShare" ' +
+        `  WHERE "videoShare"."videoId" = "video"."id" AND ${this.buildFollowExistsQuery('"videoShare"."actorId"')}${NO_JOIN}` +
+        ')' +
+        ')'
+    )
+  }
+
+  // A user follows few actors: build the channel/video id lists once instead of using EXISTS. Includes:
+  //  * Videos of followed channels (or of channels of followed accounts)
+  //  * Videos shared by followed actors that are not channels (a channel only shares its own videos)
+  private whereInUserSubscriptions (userActorId: number) {
+    this.replacements.followerActorId = userActorId
+
+    this.and.push(
+      '(' +
+        '"video"."channelId" = ANY(ARRAY(' +
+        '  SELECT "videoChannel"."id" FROM "actor" ' +
+        '  INNER JOIN "videoChannel" ON "videoChannel"."id" = "actor"."videoChannelId" OR "videoChannel"."accountId" = "actor"."accountId" ' +
+        `  WHERE "actor"."id" IN (${this.buildFollowedActorIdQuery()})` +
+        ')) ' +
+        'OR "video"."id" = ANY(ARRAY(' +
+        '  SELECT "videoShare"."videoId" FROM "videoShare" ' +
+        '  INNER JOIN "actor" ON "actor"."id" = "videoShare"."actorId" AND "actor"."videoChannelId" IS NULL ' +
+        `  WHERE "videoShare"."actorId" IN (${this.buildFollowedActorIdQuery()})` +
+        '))' +
+        ')'
+    )
+  }
+
+  private buildFollowedActorIdQuery () {
+    return `SELECT "targetActorId" FROM "actorFollow" WHERE "actorFollow"."actorId" = :followerActorId AND "actorFollow"."state" = 'accepted'`
+  }
+
+  private buildFollowExistsQuery (targetActorId: string) {
+    return `EXISTS (${this.buildFollowedActorIdQuery()} AND "actorFollow"."targetActorId" = ${targetActorId}${NO_JOIN})`
   }
 
   private whereFileExists () {
@@ -853,21 +1001,30 @@ export class VideosIdListQueryBuilder extends AbstractRunQuery {
     this.and.push('"video"."isLive" = false')
   }
 
-  private whereNotBlocked (serverAccountId: number, user?: MUserAccountId) {
+  private whereNotBlocked (options: {
+    serverAccountId: number
+    user?: MUserAccountId
+    checkAllVideos: boolean
+  }) {
+    const { serverAccountId, user, checkAllVideos } = options
+
     const blockerIds = [ serverAccountId ]
     if (user) blockerIds.push(user.Account.id)
 
+    this.joinAccountActor()
+
     const inClause = createSafeIn(this.sequelize, blockerIds)
+    const suffix = checkAllVideos ? '' : NO_JOIN
 
     this.and.push(
       'NOT EXISTS (' +
         '  SELECT 1 FROM "accountBlocklist" ' +
         '  WHERE "accountBlocklist"."accountId" IN (' + inClause + ') ' +
-        '  AND "accountBlocklist"."targetAccountId" = "account"."id" ' +
-        ')' +
+        '  AND "accountBlocklist"."targetAccountId" = "videoChannel"."accountId"' + suffix +
+        ') ' +
         'AND NOT EXISTS (' +
         '  SELECT 1 FROM "serverBlocklist" WHERE "serverBlocklist"."accountId" IN (' + inClause + ') ' +
-        '  AND "serverBlocklist"."targetServerId" = "accountActor"."serverId"' +
+        '  AND "serverBlocklist"."targetServerId" = "accountActor"."serverId"' + suffix +
         ')'
     )
   }
@@ -979,8 +1136,14 @@ export class VideosIdListQueryBuilder extends AbstractRunQuery {
     this.attributes.push(`FLOOR(${attribute} * ${SIMILARITY_STEPS}) as similarity`)
   }
 
-  private whereNotBlacklisted () {
-    this.and.push('NOT EXISTS (SELECT 1 FROM "videoBlacklist" WHERE "videoBlacklist"."videoId" = "video"."id")')
+  private whereBlacklisted (blacklisted: boolean, options: {
+    checkAllVideos: boolean
+  }) {
+    const prefix = blacklisted ? '' : 'NOT '
+    // Few videos are blacklisted: PostgreSQL can start from them if we only want blacklisted videos
+    const suffix = blacklisted || options.checkAllVideos ? '' : NO_JOIN
+
+    this.and.push(`${prefix}EXISTS (SELECT 1 FROM "videoBlacklist" WHERE "videoBlacklist"."videoId" = "video"."id"${suffix})`)
   }
 
   private whereStartDate (startDate: string) {
@@ -1011,6 +1174,11 @@ export class VideosIdListQueryBuilder extends AbstractRunQuery {
   private whereDurationMax (durationMax: number) {
     this.and.push('"video"."duration" <= :durationMax')
     this.replacements.durationMax = durationMax
+  }
+
+  private whereViewsMin (viewsMin: number) {
+    this.and.push('"video"."views" >= :viewsMin')
+    this.replacements.viewsMin = viewsMin
   }
 
   private whereExcludeAlreadyWatched (userId: number) {
@@ -1135,7 +1303,7 @@ export class VideosIdListQueryBuilder extends AbstractRunQuery {
     return videoAttributesForSort
   }
 
-  private setSort (column: string, direction: 'ASC' | 'DESC') {
+  private setSort (column: string, direction: SortDirection, options: Pick<BuildVideosListQueryOptions, 'trendingTieBreakByViews'>) {
     throwOnInvalidSortColumnName(column)
 
     if (column === 'random') {
@@ -1150,7 +1318,11 @@ export class VideosIdListQueryBuilder extends AbstractRunQuery {
 
     // Sort by aggregation
     if ([ 'trending', 'hot', 'best' ].includes(column)) {
-      this.sort = `ORDER BY "score" ${direction}`
+      const tieBreak = column === 'trending' && options.trendingTieBreakByViews
+        ? `"video"."views" ${direction}, `
+        : ''
+
+      this.sort = `ORDER BY "score" ${direction}, ${tieBreak}"video"."id" ASC`
       return
     }
 

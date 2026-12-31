@@ -3,7 +3,6 @@ import { WEBSERVER } from '@server/initializers/constants.js'
 import { MAbuseId, MUserId } from '@server/types/models/index.js'
 
 export const instanceFollowingUrl = `${WEBSERVER.URL}/admin/settings/follows/following-list`
-export const instanceFollowersUrl = `${WEBSERVER.URL}/admin/follows/followers-list`
 export const videoAutoBlacklistUrl = `${WEBSERVER.URL}/admin/moderation/video-blocks/list`
 export const myAccountImportExportUrl = `${WEBSERVER.URL}/my-account/import-export`
 export const loginUrl = `${WEBSERVER.URL}/login`

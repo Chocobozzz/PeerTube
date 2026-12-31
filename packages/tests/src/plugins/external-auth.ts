@@ -57,7 +57,7 @@ describe('Test external auth plugins', function () {
     const config = await server.config.getConfig()
 
     const auths = config.plugin.registeredExternalAuths
-    expect(auths).to.have.lengthOf(10)
+    expect(auths).to.have.lengthOf(12)
 
     const auth2 = auths.find(a => a.authName === 'external-auth-2')
     expect(auth2).to.exist
@@ -345,7 +345,7 @@ describe('Test external auth plugins', function () {
     const config = await server.config.getConfig()
 
     const auths = config.plugin.registeredExternalAuths
-    expect(auths).to.have.lengthOf(9)
+    expect(auths).to.have.lengthOf(11)
 
     const auth1 = auths.find(a => a.authName === 'external-auth-2')
     expect(auth1).to.not.exist
@@ -426,7 +426,7 @@ describe('Test external auth plugins', function () {
     const config = await server.config.getConfig()
 
     const auths = config.plugin.registeredExternalAuths
-    expect(auths).to.have.lengthOf(8)
+    expect(auths).to.have.lengthOf(10)
 
     const auth2 = auths.find(a => a.authName === 'external-auth-2')
     expect(auth2).to.not.exist
@@ -482,6 +482,22 @@ describe('Test external auth plugins', function () {
     const externalAuthToken = searchParams.externalAuthToken as string
 
     await server.login.loginUsingExternalToken({ username: 'cid', externalAuthToken, expectedStatus: HttpStatusCode.OK_200 })
+  })
+
+  it('Should redirect to the login page if the plugin throws', async function () {
+    for (const authName of [ 'external-auth-sync-error', 'external-auth-async-error' ]) {
+      const res = await server.plugins.getExternalAuth({
+        npmName: 'test-external-auth-three',
+        npmVersion: '0.0.1',
+        authName,
+        expectedStatus: HttpStatusCode.FOUND_302
+      })
+
+      expect(res.header.location).to.equal('/login?externalAuthError=true')
+    }
+
+    // Server must not have crashed
+    await server.config.getConfig()
   })
 
   after(async function () {

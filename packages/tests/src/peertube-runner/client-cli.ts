@@ -55,7 +55,12 @@ describe('Test peertube-runner program client CLI', function () {
   it('Should still have the configuration after a restart', async function () {
     peertubeRunner.kill()
 
-    await peertubeRunner.runServer()
+    await peertubeRunner.runServer({ autoDeleteConfig: false })
+
+    const data = await peertubeRunner.listRegisteredPeerTubeInstances()
+
+    expect(data).to.contain(server.url)
+    expect(data).to.contain('my super runner')
   })
 
   it('Should unregister the PeerTube instance', async function () {

@@ -3,6 +3,7 @@ import { ChangeDetectionStrategy, Component, inject, OnDestroy, OnInit } from '@
 import { FormArray, FormControl, FormGroup, FormsModule, ReactiveFormsModule } from '@angular/forms'
 import { ActivatedRoute, RouterLink } from '@angular/router'
 import { CanComponentDeactivate, ServerService } from '@app/core'
+import { deepMerge } from '@app/helpers'
 import { URL_VALIDATOR } from '@app/shared/form-validators/common-validators'
 import {
   ADMIN_EMAIL_VALIDATOR,
@@ -16,7 +17,9 @@ import {
   FormReactiveErrorsTyped,
   FormReactiveMessagesTyped
 } from '@app/shared/form-validators/form-validator.model'
+import { CustomMarkupPreviewVisibilityComponent } from '@app/shared/shared-custom-markup/custom-markup-preview-visibility.component'
 import { CustomMarkupService } from '@app/shared/shared-custom-markup/custom-markup.service'
+import { DynamicElementService } from '@app/shared/shared-custom-markup/dynamic-element.service'
 import { FormReactiveErrors, FormReactiveMessages, FormReactiveService } from '@app/shared/shared-forms/form-reactive.service'
 import { FormValidatorService } from '@app/shared/shared-forms/form-validator.service'
 import { SelectOptionsComponent } from '@app/shared/shared-forms/select/select-options.component'
@@ -26,13 +29,13 @@ import {
   ActorImage,
   ConstantLabel,
   CustomConfig,
+  CustomMarkupVisibility,
   INSTANCE_TRANSLATABLE_FIELDS,
   InstanceTranslatableField,
   InstanceTranslation,
   NSFWPolicyType
 } from '@peertube/peertube-models'
 import { SelectOptionsItem } from '@pt-types'
-import merge from 'lodash-es/merge'
 import { distinctUntilChanged, map, Subscription } from 'rxjs'
 import { AdminConfigService } from '../../../shared/shared-admin/admin-config.service'
 import { CustomMarkupHelpComponent } from '../../../shared/shared-custom-markup/custom-markup-help.component'
@@ -100,6 +103,7 @@ type Form = {
     SelectRadioComponent,
     CommonModule,
     CustomMarkupHelpComponent,
+    CustomMarkupPreviewVisibilityComponent,
     MarkdownTextareaComponent,
     SelectCheckboxComponent,
     RouterLink,
@@ -109,7 +113,9 @@ type Form = {
     AdminSaveBarComponent,
     SelectOptionsComponent,
     ButtonComponent
-  ]
+  ],
+  // Not provided in admin routes because CustomMarkupService imports many components
+  providers: [ CustomMarkupService, DynamicElementService ]
 })
 export class AdminConfigInformationComponent implements OnInit, OnDestroy, CanComponentDeactivate {
   private customMarkup = inject(CustomMarkupService)
@@ -155,6 +161,8 @@ export class AdminConfigInformationComponent implements OnInit, OnDestroy, CanCo
   newTranslationItems: SelectOptionsItem[] = []
   editedTranslationLanguage: string
   newTranslationLanguage: string
+
+  descriptionPreviewVisibility: CustomMarkupVisibility = 'logged-out'
 
   // Short description and description have a specific UI
   translationMarkdownFields: { id: InstanceTranslatableField, label: string }[] = [
@@ -250,7 +258,7 @@ export class AdminConfigInformationComponent implements OnInit, OnDestroy, CanCo
       }
     }
 
-    const defaultValues: FormDefaultTyped<Form> = merge(
+    const defaultValues: FormDefaultTyped<Form> = deepMerge(
       this.customConfig,
       {
         instance: {
@@ -288,7 +296,7 @@ export class AdminConfigInformationComponent implements OnInit, OnDestroy, CanCo
   }
 
   getCustomMarkdownRenderer () {
-    return this.customMarkup.getCustomMarkdownRenderer()
+    return this.customMarkup.getCustomMarkdownRenderer(this.descriptionPreviewVisibility)
   }
 
   // ---------------------------------------------------------------------------

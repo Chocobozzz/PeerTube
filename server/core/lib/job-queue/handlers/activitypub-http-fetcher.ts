@@ -15,7 +15,7 @@ import { addVideoComments } from '../../activitypub/video-comments.js'
 
 const logger = createLogger()
 
-async function processActivityPubHttpFetcher (job: Job) {
+async function processActivityPubHttpFetcher (job: Job, signal?: AbortSignal) {
   logger.info('Processing ActivityPub fetcher in job %s.', job.id)
 
   const payload = job.data as ActivitypubHttpFetcherPayload
@@ -41,7 +41,7 @@ async function processActivityPubHttpFetcher (job: Job) {
   }
 
   return logger.withContext(context, () => {
-    return crawlCollectionPage(payload.uri, fetcherType[payload.type], cleanerType[payload.type], payload.abortSignal)
+    return crawlCollectionPage(payload.uri, fetcherType[payload.type], cleanerType[payload.type], signal)
   })
 }
 

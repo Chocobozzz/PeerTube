@@ -6,7 +6,15 @@ export type LoggerHook = (message: LoggerMessage, meta?: LoggerMeta) => void
 export type LoggerLevel = 'info' | 'warn' | 'error'
 
 export type LoggerMessage = string | Error | object
-export type LoggerMeta = Error | { [ id: string ]: any, err?: Error }
+export type LoggerMeta = Error | { [id: string]: any, err?: Error }
+
+// Same limits as the server
+const SERVER_LOG_MAX_LENGTHS = {
+  message: 1000,
+  stackTrace: 15000,
+  meta: 15000,
+  userAgent: 200
+}
 
 declare global {
   interface Window {
@@ -82,12 +90,12 @@ class Logger {
     if (!message) return null
 
     return {
-      message: this.buildMessageServerLogPayload(message),
-      userAgent: navigator.userAgent,
+      message: this.truncate(this.buildMessageServerLogPayload(message), SERVER_LOG_MAX_LENGTHS.message),
+      userAgent: this.truncate(navigator.userAgent, SERVER_LOG_MAX_LENGTHS.userAgent),
       url: window.location.href,
       level,
-      stackTrace: this.buildStackServerLogPayload(message, meta),
-      meta: this.buildMetaServerLogPayload(meta)
+      stackTrace: this.truncate(this.buildStackServerLogPayload(message, meta), SERVER_LOG_MAX_LENGTHS.stackTrace),
+      meta: this.truncate(this.buildMetaServerLogPayload(meta), SERVER_LOG_MAX_LENGTHS.meta)
     }
   }
 
@@ -131,6 +139,14 @@ class Logger {
 
       hookObj.hook(message, meta)
     }
+  }
+
+  private truncate (value: string | undefined, maxLength: number) {
+    if (!value || value.length <= maxLength) return value
+
+    const suffix = '... (truncated)'
+
+    return value.slice(0, maxLength - suffix.length) + suffix
   }
 
   private buildStack (err: Error) {

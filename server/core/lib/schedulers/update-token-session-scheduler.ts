@@ -31,20 +31,12 @@ export class UpdateTokenSessionScheduler extends AbstractScheduler {
     // Log only on production instances to reduce noise on development/test instances
     if (isProdInstance()) logger.debug('Running update token session scheduler')
 
-    const entriesToUpdate = this.toUpdate.entries()
+    if (this.toUpdate.size === 0) return
+
+    const activities = Array.from(this.toUpdate, ([ id, payload ]) => ({ id, ...payload }))
     this.toUpdate = new Map()
 
-    for (const [ id, payload ] of entriesToUpdate) {
-      await OAuthTokenModel.update({
-        lastActivityDate: payload.lastActivityDate,
-        lastActivityIP: payload.lastActivityIP,
-        lastActivityDevice: payload.lastActivityDevice
-      }, {
-        where: { id },
-        // Prevent tokens cache invalidation, we don't update fields that are meaningful for this cache
-        hooks: false
-      })
-    }
+    await OAuthTokenModel.updateSessionActivities(activities)
   }
 
   static get Instance () {

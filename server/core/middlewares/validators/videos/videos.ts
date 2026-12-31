@@ -8,12 +8,11 @@ import {
 } from '@peertube/peertube-models'
 import { isHostValid } from '@server/helpers/custom-validators/servers.js'
 import { VideoLoadType } from '@server/lib/model-loaders/video.js'
-import { Redis } from '@server/lib/redis/index.js'
 import {
   buildVideoUploadXFile,
   makeUploadXFileAvailableForHookIfNeeded,
-  safeUploadXCleanup,
   stageResumableUploadImagesIfNeeded,
+  validateCompletedUploadX,
   videoUploadx
 } from '@server/lib/uploadx.js'
 import { getMaxQualityBytesWithPendingAudioTracks } from '@server/lib/video-audio-tracks.js'
@@ -66,7 +65,6 @@ import { getVideoWithAttributes } from '../../../helpers/video.js'
 import { CONFIG } from '../../../initializers/config.js'
 import { CONSTRAINTS_FIELDS, OVERVIEWS } from '../../../initializers/constants.js'
 import { VideoModel } from '../../../models/video/video.js'
-import { checkUploadSessionCanStart } from '../resumable-upload.js'
 import {
   areValidationErrors,
   checkCanAccessVideoStaticFiles,
@@ -138,40 +136,41 @@ export const videosAddLegacyValidator = [
  */
 export const videosAddResumableValidator = [
   async (req: express.Request, res: express.Response, next: express.NextFunction) => {
-    if (!await checkUploadSessionCanStart(req, res)) return
+    const file = await validateCompletedUploadX({
+      req,
+      res,
+      uploadxInstance: videoUploadx,
+      buildFile: () => buildVideoUploadXFile(req.body as express.CustomUploadXFile<express.UploadNewVideoXFileMetadata>),
+      validate: async file => {
+        const channelOk = await doesChannelIdExist({
+          id: file.metadata.channelId,
+          req,
+          res,
+          checkCanManage: true,
+          checkIsLocal: true,
+          checkIsOwner: false
+        })
+        if (!channelOk) return false
 
-    const file = await buildVideoUploadXFile(req.body as express.CustomUploadXFile<express.UploadNewVideoXFileMetadata>)
-    const cleanup = () => {
-      safeUploadXCleanup(file, videoUploadx)
+        // The quota was checked when the upload started, but other uploads may have been completed since
+        if (!await checkUserQuota({ channelUser: { id: res.locals.videoChannel.Account.userId }, uploadSize: file.size, req, res })) {
+          return false
+        }
 
-      Redis.Instance.deleteUploadSession(req.query.upload_id)
-        .catch(err => logger.error('Cannot delete upload session', { err }))
-    }
+        await makeUploadXFileAvailableForHookIfNeeded(file, 'filter:api.video.upload.accept.result')
 
-    if (
-      !await doesChannelIdExist({ id: file.metadata.channelId, req, res, checkCanManage: true, checkIsLocal: true, checkIsOwner: false })
-    ) {
-      return cleanup()
-    }
+        if (!await addDurationToVideoFileIfNeeded({ uploadFile: file, res, middlewareName: 'videosAddResumableValidator' })) return false
 
-    try {
-      await makeUploadXFileAvailableForHookIfNeeded(file, 'filter:api.video.upload.accept.result')
-    } catch (err) {
-      cleanup()
-      throw err
-    }
-
-    if (!await addDurationToVideoFileIfNeeded({ uploadFile: file, res, middlewareName: 'videosAddResumableValidator' })) return cleanup()
-
-    if (
-      !await isVideoFileAccepted({
-        req,
-        res,
-        uploadFile: file,
-        videoBody: file.metadata,
-        hook: 'filter:api.video.upload.accept.result'
-      })
-    ) return cleanup()
+        return isVideoFileAccepted({
+          req,
+          res,
+          uploadFile: file,
+          videoBody: file.metadata,
+          hook: 'filter:api.video.upload.accept.result'
+        })
+      }
+    })
+    if (!file) return
 
     res.locals.uploadVideoFileResumable = { ...file, originalname: file.filename }
 
@@ -372,6 +371,10 @@ export const videoFileMetadataGetValidator = [
 
 export const videosDownloadValidator = [
   isValidVideoIdParam('id'),
+
+  param('resolution')
+    .optional()
+    .isInt({ min: 0 }),
 
   async (req: express.Request, res: express.Response, next: express.NextFunction) => {
     if (areValidationErrors(req, res)) return
@@ -616,6 +619,10 @@ export const commonVideosFiltersValidatorFactory = (options: {
       .optional()
       .customSanitizer(toArray)
       .custom(isNumberArray).withMessage('Should have a valid stateOneOf array'),
+    query('isBlocked')
+      .optional()
+      .customSanitizer(toBooleanOrNull)
+      .custom(isBooleanValid).withMessage('Should have a valid isBlocked boolean'),
     query('host')
       .optional()
       .custom(isHostValid),
@@ -636,11 +643,15 @@ export const commonVideosFiltersValidatorFactory = (options: {
 
       if ((user?.hasRight(UserRight.SEE_ALL_VIDEOS) !== true)) {
         if (
-          query.include || (options.allowPrivacyFilterForAllUsers !== true && query.privacyOneOf) || query.autoTagOneOf || query.stateOneOf
+          query.include ||
+          (options.allowPrivacyFilterForAllUsers !== true && query.privacyOneOf) ||
+          query.autoTagOneOf ||
+          query.stateOneOf ||
+          exists(query.isBlocked)
         ) {
           return res.fail({
             status: HttpStatusCode.UNAUTHORIZED_401,
-            message: req.t('You are not allowed to see all videos, specify a custom include, auto tags or state filter')
+            message: req.t('You are not allowed to see all videos, specify a custom include, auto tags, state or block filter')
           })
         }
       }

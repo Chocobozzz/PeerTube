@@ -9,12 +9,14 @@ import {
   PlaylistObject,
   VideoCommentObject,
   VideoObject,
+  VideoStatisticsObject,
   WatchActionObject
 } from './objects/index.js'
 
 export type ActivityUpdateObject =
   | Extract<ActivityObject, VideoObject | CacheFileObject | PlaylistObject | ActivityPubActor | PlayerSettingsObject | string>
   | ActivityPubActor
+  | VideoStatisticsObject
 
 // Cannot Extract from Activity because of circular reference
 export type ActivityUndoObject =

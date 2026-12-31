@@ -1,5 +1,7 @@
-import { PickWith } from '@peertube/peertube-typescript-utils'
+import { PickWith, PickWithOpt } from '@peertube/peertube-typescript-utils'
+import { VideoModel } from '../../../models/video/video.js'
 import { VideoBlacklistModel } from '../../../models/video/video-blacklist.js'
+import { MVideoAutomaticTagWithTag } from '../automatic-tag/video-automatic-tag.js'
 import { MVideo, MVideoFormattable } from './video.js'
 
 type Use<K extends keyof VideoBlacklistModel, M> = PickWith<VideoBlacklistModel, K, M>
@@ -27,4 +29,4 @@ export type MVideoBlacklistVideo =
 
 export type MVideoBlacklistFormattable =
   & MVideoBlacklist
-  & Use<'Video', MVideoFormattable>
+  & Use<'Video', MVideoFormattable & PickWithOpt<VideoModel, 'VideoAutomaticTags', MVideoAutomaticTagWithTag[]>>

@@ -8,7 +8,7 @@ import { MStoryboard } from './storyboard.js'
 import { MTag } from './tag.js'
 import { MThumbnail } from './thumbnail.js'
 import { MVideoBlacklist, MVideoBlacklistLight, MVideoBlacklistUnfederated } from './video-blacklist.js'
-import { MVideoCaptionLanguage, MVideoCaptionLanguageUrl } from './video-caption.js'
+import { MVideoCaptionLanguageUrl } from './video-caption.js'
 import { MVideoShare } from './video-share.js'
 import {
   MChannelAccountAudience,
@@ -16,7 +16,6 @@ import {
   MChannelAccountIdUrl,
   MChannelAccountLight,
   MChannelAccountSummaryFormattable,
-  MChannelActor,
   MChannelFormattable,
   MChannelHostOnly,
   MChannelSummary
@@ -106,14 +105,6 @@ export type MVideoWithSchedule =
   & MVideo
   & PickWithOpt<VideoModel, 'ScheduleVideoUpdate', MScheduleVideoUpdate>
 
-export type MVideoWithCaptions =
-  & MVideo
-  & Use<'VideoCaptions', MVideoCaptionLanguage[]>
-
-export type MVideoWithStreamingPlaylist =
-  & MVideo
-  & Use<'VideoStreamingPlaylists', MStreamingPlaylistFiles[]>
-
 export type MVideoSeo =
   & MVideo
   & Use<'Thumbnails', MThumbnail[]>
@@ -135,10 +126,6 @@ export type MVideoSitemap =
 // ############################################################################
 
 // Associations with not all their attributes
-
-export type MVideoUserHistory =
-  & MVideo
-  & Use<'UserVideoHistories', MUserVideoHistoryTime[]>
 
 export type MVideoWithBlacklistLight =
   & MVideo
@@ -190,15 +177,6 @@ export type MVideoAccountDefault =
 export type MVideoAccountIdUrl =
   & MVideo
   & Use<'VideoChannel', MChannelAccountIdUrl>
-
-export type MVideoThumbnailAccountDefault =
-  & MVideo
-  & Use<'Thumbnails', MThumbnail[]>
-  & Use<'VideoChannel', MChannelAccountDefault>
-
-export type MVideoWithChannelActor =
-  & MVideo
-  & Use<'VideoChannel', MChannelActor>
 
 export type MVideoSummary =
   & Pick<
@@ -258,13 +236,6 @@ export type MVideoDetails =
   & Use<'VideoStreamingPlaylists', MStreamingPlaylistFormattable[]>
   & Use<'VideoFiles', MVideoFile[]>
   & Use<'Trackers', MTrackerUrl[]>
-
-export type MVideoForUser =
-  & MVideo
-  & Use<'VideoChannel', MChannelAccountDefault>
-  & Use<'ScheduleVideoUpdate', MScheduleVideoUpdate>
-  & Use<'VideoBlacklist', MVideoBlacklistLight>
-  & Use<'Thumbnails', MThumbnail[]>
 
 export type MVideoForRedundancyAPI =
   & MVideo

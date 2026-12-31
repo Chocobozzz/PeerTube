@@ -2,7 +2,7 @@ import { VideoViewEvent } from '@peertube/peertube-models'
 import { isTestOrDevInstance } from '@peertube/peertube-node-utils'
 import { GeoIP } from '@server/helpers/geo-ip.js'
 import { createLogger } from '@server/helpers/logger.js'
-import { MAX_LOCAL_VIEWER_WATCH_SECTIONS, VIEW_LIFETIME } from '@server/initializers/constants.js'
+import { CONSTRAINTS_FIELDS, MAX_LOCAL_VIEWER_WATCH_SECTIONS, VIEW_LIFETIME } from '@server/initializers/constants.js'
 import { runTransaction } from '@server/helpers/database-utils.js'
 import { sendCreateWatchAction } from '@server/lib/activitypub/send/index.js'
 import { getLocalVideoViewerActivityPubUrl } from '@server/lib/activitypub/url.js'
@@ -11,7 +11,7 @@ import { LocalVideoViewerWatchSectionModel } from '@server/models/stat/local-vid
 import { LocalVideoViewerModel } from '@server/models/stat/local-video-viewer.js'
 import { VideoModel } from '@server/models/video/video.js'
 import { MVideo, MVideoImmutable } from '@server/types/models/index.js'
-import { Transaction } from 'sequelize'
+import { DatabaseError, Transaction, ValidationError } from 'sequelize'
 
 const logger = createLogger('views')
 
@@ -141,6 +141,12 @@ export class VideoViewerStats {
           await Redis.Instance.deleteLocalVideoViewersKeys(key)
         } catch (err) {
           logger.error('Cannot process viewer stats for Redis key %s.', key, { err, stats })
+
+          // These stats will never be saved: don't retry them forever
+          if (isInvalidDataError(err)) {
+            await Redis.Instance.deleteLocalVideoViewersKeys(key)
+              .catch(err => logger.error('Cannot delete invalid viewer stats for Redis key %s.', key, { err }))
+          }
         }
       }
     } catch (err) {
@@ -159,7 +165,7 @@ export class VideoViewerStats {
       watchTime: stats.watchTime,
       client: stats.client,
       device: stats.device,
-      operatingSystem: stats.operatingSystem,
+      operatingSystem: stats.operatingSystem?.slice(0, CONSTRAINTS_FIELDS.VIDEO_VIEW.OPERATING_SYSTEM_COLUMN.max),
       country: stats.country,
       subdivisionName: stats.subdivisionName,
       videoId: video.id
@@ -178,4 +184,13 @@ export class VideoViewerStats {
 
     return statsModel
   }
+}
+
+// ---------------------------------------------------------------------------
+
+function isInvalidDataError (err: any) {
+  if (err instanceof ValidationError) return true
+  if (err instanceof DatabaseError) return (err.parent as any)?.code?.startsWith('22') === true
+
+  return false
 }

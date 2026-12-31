@@ -11,10 +11,13 @@ import { moveToNextState } from '../video-state.js'
 export async function onTranscodingEnded (options: {
   video: MVideo
   moveVideoToNextState: boolean
+  releasePendingTranscode?: boolean // default true
 }) {
-  const { video, moveVideoToNextState } = options
+  const { video, moveVideoToNextState, releasePendingTranscode = true } = options
 
-  await VideoJobInfoModel.decrease(video.uuid, 'pendingTranscode')
+  if (releasePendingTranscode) {
+    await VideoJobInfoModel.decrease(video.uuid, 'pendingTranscode')
+  }
 
   if (moveVideoToNextState) {
     const changedState = await retryTransactionWrapper(() => moveToNextState({ video }))

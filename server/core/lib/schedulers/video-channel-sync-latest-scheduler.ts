@@ -53,9 +53,9 @@ export class VideoChannelSyncLatestScheduler extends AbstractScheduler {
         let skipPublishedBeforeOrEq: Date
 
         if (!this.isPlaylistUrl(sync.externalChannelUrl)) {
-          const lastImport = await VideoImportModel.loadLastImportBySyncId({ channelSyncId: sync.id })
+          const lastImport = await VideoImportModel.loadLastImportBySyncId(sync.id)
 
-          if (lastImport && lastImport.Video?.originallyPublishedAt) {
+          if (lastImport?.Video?.originallyPublishedAt) {
             skipPublishedBeforeOrEq = lastImport.Video.originallyPublishedAt
           } else {
             skipPublishedBeforeOrEq = sync.lastSyncAt || sync.createdAt

@@ -5,6 +5,7 @@ import { createLogger } from '@server/helpers/logger.js'
 import { CONFIG } from '@server/initializers/config.js'
 import { SequelizeModel } from '@server/models/shared/sequelize-type.js'
 import { VideoPlaylistElementModel } from '@server/models/video/video-playlist-element.js'
+import { VideoModel } from '@server/models/video/video.js'
 import { Mutex } from 'async-mutex'
 import { copy, remove } from 'fs-extra/esm'
 import { extname, join } from 'path'
@@ -67,17 +68,20 @@ export function regeneratePlaylistThumbnailIfNeeded (videoPlaylist: MVideoPlayli
     const hadThumbnail = videoPlaylist.hasThumbnail()
     await videoPlaylist.removeThumbnails(undefined)
 
-    const firstElement = await VideoPlaylistElementModel.loadFirstVisibleElementWithVideoThumbnail(videoPlaylist.id)
+    const firstElement = await VideoPlaylistElementModel.loadFirstVisibleElement(videoPlaylist.id)
     if (!firstElement) return hadThumbnail
 
-    await generateThumbnailForPlaylist(videoPlaylist, firstElement.Video)
+    const video = await VideoModel.loadWithThumbnails(firstElement.videoId)
+    if (!video) return hadThumbnail
+
+    await generateThumbnailForPlaylist(videoPlaylist, video)
 
     return true
   })
 }
 
 export async function getFirstVisiblePlaylistElementId (videoPlaylist: { id: number }) {
-  const element = await VideoPlaylistElementModel.loadFirstVisibleElementId(videoPlaylist.id)
+  const element = await VideoPlaylistElementModel.loadFirstVisibleElement(videoPlaylist.id)
 
   return element?.id
 }

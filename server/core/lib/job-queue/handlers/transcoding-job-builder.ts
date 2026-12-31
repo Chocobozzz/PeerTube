@@ -20,6 +20,27 @@ async function processTranscodingJobBuilder (job: Job) {
 
   logger.info('Processing transcoding job builder in job %s.', job.id)
 
+  try {
+    await createJobs(payload)
+  } finally {
+    // After having counted the next jobs, so the video is always considered as being transcoded
+    if (payload.releaseParentPendingTranscode === true) {
+      await VideoJobInfoModel.decrease(payload.videoUUID, 'pendingTranscode')
+    }
+  }
+}
+
+// ---------------------------------------------------------------------------
+
+export {
+  processTranscodingJobBuilder
+}
+
+// ---------------------------------------------------------------------------
+// Private
+// ---------------------------------------------------------------------------
+
+async function createJobs (payload: TranscodingJobBuilderPayload) {
   if (payload.optimizeJob) {
     const video = await VideoModel.loadFull(payload.videoUUID)
     const user = await UserModel.loadByVideoId(video.id)
@@ -43,10 +64,4 @@ async function processTranscodingJobBuilder (job: Job) {
 
     await VideoJobInfoModel.increaseOrCreate(payload.videoUUID, 'pendingTranscode', sequentialJobs.filter(s => !!s).length)
   }
-}
-
-// ---------------------------------------------------------------------------
-
-export {
-  processTranscodingJobBuilder
 }

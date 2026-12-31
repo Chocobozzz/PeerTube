@@ -11,7 +11,7 @@ import {
   setDefaultChannelAvatar,
   waitJobs
 } from '@peertube/peertube-server-commands'
-import { checkVideoFilesWereRemoved, checkThumbnails, completeVideoCheck } from '@tests/shared/videos.js'
+import { checkThumbnails, checkVideoFilesWereRemoved, completeVideoCheck } from '@tests/shared/videos.js'
 import { expect } from 'chai'
 
 describe('Test a single server', function () {
@@ -92,7 +92,8 @@ describe('Test a single server', function () {
     before(async function () {
       this.timeout(30000)
 
-      server = await createSingleServer(1, {})
+      // Don't limit trending lists
+      server = await createSingleServer(1, { trending: { videos: { max_videos_per_channel: 0 } } })
 
       await setAccessTokensToServers([ server ])
       await setDefaultChannelAvatar(server)

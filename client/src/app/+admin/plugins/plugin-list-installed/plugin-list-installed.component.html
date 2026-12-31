@@ -7,6 +7,13 @@
 <div class="plugins" myInfiniteScroller (nearOfBottom)="onNearOfBottom()" [dataObservable]="onDataSubject.asObservable()">
   @for (plugin of plugins; track plugin) {
     <my-plugin-card [plugin]="plugin" [version]="plugin.version" [pluginType]="pluginType">
+      <div ngProjectAs="badges">
+        @if (plugin.deprecated) {
+          <span class="pt-badge badge-warning" i18n i18n-title title="This plugin or theme is no longer maintained, consider uninstalling it"
+          >Deprecated</span>
+        }
+      </div>
+
       <div ngProjectAs="buttons">
         @if (!isTheme(plugin)) {
           <my-button

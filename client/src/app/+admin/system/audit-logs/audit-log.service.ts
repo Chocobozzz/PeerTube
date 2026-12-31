@@ -171,7 +171,7 @@ export class AuditLogService {
       case 'registration':
         if (!entity.username) return null
 
-        return { routerLink: '/admin/moderation/registrations/list', queryParams: { search: entity.username } }
+        return { routerLink: '/admin/moderation/registrations/list', queryParams: { search: entity.username, state: 'all' } }
 
       case 'abuse':
         return this.buildAbuseLink(entity.id)
@@ -244,6 +244,6 @@ export class AuditLogService {
   private buildAbuseLink (abuseId: number | undefined): AuditLogEntityLink | null {
     if (!abuseId) return null
 
-    return { routerLink: '/admin/moderation/abuses/list', queryParams: { id: abuseId } }
+    return { routerLink: '/admin/moderation/abuses/list', queryParams: { id: abuseId, state: 'all' } }
   }
 }

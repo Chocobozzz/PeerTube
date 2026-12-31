@@ -60,6 +60,7 @@ export class UserNotification {
         case UserNotificationType.NEW_ABUSE_FOR_MODERATORS:
           this.url = '/admin/moderation/abuses/list'
           this.queryParams.id = payload.abuse.id + ''
+          this.queryParams.state = 'all'
           break
 
         case UserNotificationType.ABUSE_STATE_CHANGE:
@@ -72,6 +73,7 @@ export class UserNotification {
             ? '/admin/moderation/abuses/list'
             : '/my-account/abuses'
           this.queryParams.id = payload.abuse.id + ''
+          this.queryParams.state = 'all'
           break
 
         case UserNotificationType.VIDEO_AUTO_BLACKLIST_FOR_MODERATORS:

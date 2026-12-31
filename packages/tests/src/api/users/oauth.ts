@@ -53,12 +53,6 @@ describe('Test oauth', function () {
       expect(body.type).to.contain('#' + OAuth2ErrorCode.INVALID_CLIENT.replace(/_/g, '-'))
     }
 
-    it('Should create a new client')
-
-    it('Should return the first client')
-
-    it('Should remove the last client')
-
     it('Should not login with an invalid client id', async function () {
       const client = { id: 'client', secret: server.store.client.secret }
       const body = await server.login.login({ client, expectedStatus: HttpStatusCode.BAD_REQUEST_400 })
@@ -350,8 +344,12 @@ describe('Test oauth', function () {
         expect(total).to.equal(3)
         expect(data.length).to.equal(3)
 
+        expect(data[0].currentSession).to.be.true
+      }
+
+      {
+        const { data } = await server.login.listSessions({ userId: user10.id, sort: 'createdAt' })
         const session = data[0]
-        expect(session.currentSession).to.be.true
 
         expect(new Date(session.lastActivityDate).getTime()).to.be.above(now.getTime())
         expect(new Date(session.loginDate).getTime()).to.be.below(now.getTime())
@@ -362,6 +360,44 @@ describe('Test oauth', function () {
         expect(session.loginDevice).to.equal('web')
         expect(session.lastActivityDevice).to.equal('web 2')
       }
+    })
+
+    it('Should truncate a too long device and still update the other sessions', async function () {
+      const now = new Date()
+      const otherToken = await server.login.getAccessToken({ username: 'user20', password: 'password' })
+
+      await server.users.getMyInfo({ token: otherToken, userAgent: 'a'.repeat(600) })
+      await server.users.getMyInfo({ token: user10Token, userAgent: 'web 3', xForwardedFor: '0.0.0.43,127.0.0.1' })
+      await wait(3000)
+
+      {
+        const { data } = await server.login.listSessions({ userId: user10.id, sort: 'createdAt' })
+
+        expect(data[0].lastActivityDevice).to.equal('web 3')
+        expect(new Date(data[0].lastActivityDate).getTime()).to.be.above(now.getTime())
+      }
+
+      {
+        const { data } = await server.login.listSessions({ userId: user20.id, sort: '-createdAt' })
+
+        expect(data[0].lastActivityDevice).to.equal('a'.repeat(500))
+      }
+    })
+
+    it('Should keep the last known device if the request does not have a user agent', async function () {
+      await server.users.getMyInfo({ token: user10Token, userAgent: 'web 4', xForwardedFor: '0.0.0.43,127.0.0.1' })
+      await wait(3000)
+
+      const now = new Date()
+
+      await server.users.getMyInfo({ token: user10Token, xForwardedFor: '0.0.0.44,127.0.0.1' })
+      await wait(3000)
+
+      const { data } = await server.login.listSessions({ userId: user10.id, token: user10Token, sort: 'createdAt' })
+
+      expect(new Date(data[0].lastActivityDate).getTime()).to.be.above(now.getTime())
+      expect(data[0].lastActivityIP).to.equal('0.0.0.44')
+      expect(data[0].lastActivityDevice).to.equal('web 4')
     })
 
     it('Should update last activity of a session even after a server restart', async function () {

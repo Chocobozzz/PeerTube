@@ -105,7 +105,7 @@ describe('DNS helpers', function () {
       })
     }
 
-    // Like PeerTube agents, don't keep alive sockets: a socket opened by a previous request would be reused without DNS lookup
+    // Don't keep alive sockets: a socket opened by a previous request would be reused without DNS lookup
     const options = {
       retry: { limit: 0 },
       timeout: { request: 3000 },
@@ -142,6 +142,26 @@ describe('DNS helpers', function () {
 
       expect(error).to.exist
       expect(hits).to.equal(0)
+    })
+
+    it('Should not reuse a socket opened by an instance without SSRF protection', async function () {
+      const { agent: _, ...optionsWithoutAgent } = options
+      const agent = new Agent({ keepAlive: true })
+
+      const unsafeGot = got.extend({ ...optionsWithoutAgent, agent: { http: agent } })
+      const safeGot = buildSSRFSafeGot(unsafeGot, buildDNSCache())
+
+      const url = 'http://attacker.example:' + port
+
+      await unsafeGot(url, { dnsCache: buildDNSCache() })
+      expect(hits).to.equal(1)
+      expect(Object.keys(agent.freeSockets)).to.have.lengthOf(1)
+
+      const error = await getRejection(safeGot(url))
+      expect(error).to.exist
+      expect(hits).to.equal(1)
+
+      agent.destroy()
     })
 
     it('Should forbid non unicast IP hostnames', async function () {

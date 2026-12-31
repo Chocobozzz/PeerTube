@@ -66,19 +66,6 @@ export class CommentAutomaticTagModel extends SequelizeModel<CommentAutomaticTag
   })
   declare VideoComment: Awaited<VideoCommentModel>
 
-  static deleteAllOfAccountAndComment (options: {
-    accountId: number
-    commentId: number
-    transaction: Transaction
-  }) {
-    const { accountId, commentId, transaction } = options
-
-    return this.destroy({
-      where: { accountId, commentId },
-      transaction
-    })
-  }
-
   static listByAccountIdsAndCommentId (options: {
     accountIds: number[]
     commentId: number

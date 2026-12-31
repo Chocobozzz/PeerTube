@@ -23,15 +23,15 @@ async function processActivityPubHttpUnicast (job: Job) {
     headers: await buildGlobalHTTPHeaders(body)
   }
 
-  try {
-    await httpUnicastFromWorker({ uri, requestOptions: options })
-  } catch (err) {
-    await ActorFollowHealthCache.Instance.updateActorFollowsHealth([], [ uri ])
+  const delivery = await httpUnicastFromWorker({ uri, requestOptions: options })
 
-    throw err
-  }
+  await ActorFollowHealthCache.Instance.updateActorFollowsHealth({
+    goodInboxes: delivery.result === 'good' ? [ uri ] : [],
+    refusedInboxes: delivery.result === 'refused' ? [ uri ] : [],
+    badInboxes: delivery.result === 'bad' ? [ uri ] : []
+  })
 
-  await ActorFollowHealthCache.Instance.updateActorFollowsHealth([ uri ], [])
+  if (delivery.result !== 'good') throw delivery.err
 }
 
 // ---------------------------------------------------------------------------

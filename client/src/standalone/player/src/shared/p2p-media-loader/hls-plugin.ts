@@ -369,8 +369,9 @@ export class Html5Hlsjs {
     }
 
     // Google Bot doesn't support our codecs, but it should not prevent indexing
-    if (!/googlebot/i.test(navigator.userAgent)) {
-      if (data.fatal) logger.error(error.message, { currentTime: this.player.currentTime(), data })
+    // Browsers without H.264 support (Chromium builds without proprietary codecs, often bots) can't play our videos
+    if (!/googlebot/i.test(navigator.userAgent) && !this.isUnsupportedCodecsError(data)) {
+      if (data.fatal) logger.error(error.message, this.buildErrorLogMeta(data))
       else logger.clientWarn(error.message)
     }
 
@@ -385,6 +386,61 @@ export class Html5Hlsjs {
       this._handleMediaError(error)
     } else if (data.fatal) {
       this._handleUnrecoverableError(error)
+    }
+  }
+
+  private isUnsupportedCodecsError (data: ErrorData) {
+    if (data.details !== Hlsjs.ErrorDetails.MANIFEST_INCOMPATIBLE_CODECS_ERROR) return false
+
+    const mediaSource: typeof MediaSource = (window as any).ManagedMediaSource || window.MediaSource
+
+    return mediaSource?.isTypeSupported('video/mp4;codecs="avc1.42E01E"') !== true
+  }
+
+  private buildErrorLogMeta (data: ErrorData) {
+    return {
+      currentTime: this.player.currentTime(),
+      err: data.error,
+
+      type: data.type,
+      details: data.details,
+      fatal: data.fatal,
+      reason: data.reason,
+      url: data.url,
+      level: data.level,
+      parent: data.parent,
+      mimeType: data.mimeType,
+      sourceBufferName: data.sourceBufferName,
+      buffer: data.buffer,
+
+      response: data.response
+        ? { code: data.response.code, text: data.response.text }
+        : undefined,
+
+      context: data.context
+        ? {
+          type: data.context.type,
+          url: data.context.url,
+          level: data.context.level,
+          id: data.context.id,
+          groupId: data.context.groupId
+        }
+        : undefined,
+
+      frag: data.frag
+        ? {
+          type: data.frag.type,
+          sn: data.frag.sn,
+          level: data.frag.level,
+          url: data.frag.url,
+          start: data.frag.start,
+          duration: data.frag.duration
+        }
+        : undefined,
+
+      errorAction: data.errorAction
+        ? { action: data.errorAction.action, retryCount: data.errorAction.retryCount }
+        : undefined
     }
   }
 
@@ -652,7 +708,12 @@ export class Html5Hlsjs {
     this.hls.on(Hlsjs.Events.MANIFEST_PARSED, (event, data) => this._onMetaData(event, data))
     this.hls.on(Hlsjs.Events.LEVEL_LOADED, (_event, data) => {
       // The DVR plugin will auto seek to "live edge" on start up
-      if (this.hlsjsConfig.liveSyncDuration) {
+      // hls.js target latency includes the one set by p2p-media-loader if it places the player in the live window
+      const targetLatency = this.hls.targetLatency
+
+      if (typeof targetLatency === 'number' && isFinite(targetLatency)) {
+        this.edgeMargin = targetLatency
+      } else if (this.hlsjsConfig.liveSyncDuration) {
         this.edgeMargin = this.hlsjsConfig.liveSyncDuration
       } else if (this.hlsjsConfig.liveSyncDurationCount) {
         this.edgeMargin = this.hlsjsConfig.liveSyncDurationCount * data.details.targetduration

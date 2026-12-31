@@ -7,9 +7,7 @@ import {
   MActorDefault,
   MActorDefaultAccountChannel,
   MActorDefaultChannelId,
-  MActorFormattable,
-  MActorHostOnly,
-  MActorUsername
+  MActorFormattable
 } from './actor.js'
 
 type Use<K extends keyof ActorFollowModel, M> = PickWith<ActorFollowModel, K, M>
@@ -17,12 +15,6 @@ type Use<K extends keyof ActorFollowModel, M> = PickWith<ActorFollowModel, K, M>
 // ############################################################################
 
 export type MActorFollow = Omit<ActorFollowModel, 'ActorFollower' | 'ActorFollowing'>
-
-// ############################################################################
-
-export type MActorFollowFollowingHost =
-  & MActorFollow
-  & Use<'ActorFollowing', MActorUsername & MActorHostOnly>
 
 // ############################################################################
 

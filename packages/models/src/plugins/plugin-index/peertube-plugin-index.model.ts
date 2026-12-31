@@ -12,6 +12,8 @@ export interface PeerTubePluginIndex {
   official: boolean
   recommended: boolean
 
+  deprecated?: boolean
+
   name?: string
   installed?: boolean
 }

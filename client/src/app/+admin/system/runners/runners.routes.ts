@@ -1,9 +1,6 @@
 import { Routes } from '@angular/router'
 import { UserRightGuard } from '@app/core'
 import { UserRight } from '@peertube/peertube-models'
-import { RunnerJobListComponent } from './runner-job-list'
-import { RunnerListComponent } from './runner-list'
-import { RunnerRegistrationTokenListComponent } from './runner-registration-token-list'
 
 export const RunnersRoutes: Routes = [
   {
@@ -21,7 +18,7 @@ export const RunnersRoutes: Routes = [
 
       {
         path: 'jobs-list',
-        component: RunnerJobListComponent,
+        loadComponent: () => import('./runner-job-list/runner-job-list.component').then(m => m.RunnerJobListComponent),
         data: {
           meta: {
             title: $localize`List runner jobs`
@@ -31,7 +28,7 @@ export const RunnersRoutes: Routes = [
 
       {
         path: 'runners-list',
-        component: RunnerListComponent,
+        loadComponent: () => import('./runner-list/runner-list.component').then(m => m.RunnerListComponent),
         data: {
           meta: {
             title: $localize`List remote runners`
@@ -41,7 +38,9 @@ export const RunnersRoutes: Routes = [
 
       {
         path: 'registration-tokens-list',
-        component: RunnerRegistrationTokenListComponent,
+        loadComponent: () =>
+          import('./runner-registration-token-list/runner-registration-token-list.component')
+            .then(m => m.RunnerRegistrationTokenListComponent),
         data: {
           meta: {
             title: $localize`List registration runner tokens`

@@ -1,3 +1,4 @@
+import { isDeepStrictEqual } from 'util'
 import { ActivityPubActor, ActorImageType } from '@peertube/peertube-models'
 import { resetSequelizeInstance, runInReadCommittedTransaction } from '@server/helpers/database-utils.js'
 import { createLogger } from '@server/helpers/logger.js'
@@ -9,6 +10,7 @@ import { upsertAPPlayerSettings } from '../player-settings.js'
 import { checkUrlsSameHost, isLocalUrl } from '../url.js'
 import { getOrCreateAPOwner } from './get.js'
 import { updateActorImages } from './image.js'
+import { buildRemoteActorProfile, runRemoteActorHook } from './shared/hooks.js'
 import { fetchActorFollowsCount } from './shared/index.js'
 import { getImagesInfoFromObject } from './shared/object-to-model-attributes.js'
 
@@ -30,6 +32,8 @@ export class APActorUpdater {
 
     const avatarsInfo = getImagesInfoFromObject(this.actorObject, ActorImageType.AVATAR)
     const bannersInfo = getImagesInfoFromObject(this.actorObject, ActorImageType.BANNER)
+
+    const profileBefore = buildRemoteActorProfile(this.actor, this.accountOrChannel)
 
     try {
       await this.updateActorInstance(this.actor, this.actorObject)
@@ -90,7 +94,6 @@ export class APActorUpdater {
         await this.actor.save({ transaction: t })
       })
 
-      // Update the following line to template string
       logger.info(`Remote account ${this.actorObject.id} updated`)
     } catch (err) {
       if (this.actor !== undefined) {
@@ -104,6 +107,11 @@ export class APActorUpdater {
       // This is just a debug because we will retry the insert
       logger.debug('Cannot update the remote account.', { err })
       throw err
+    }
+
+    // Only notify plugins of an actual profile change
+    if (!isDeepStrictEqual(profileBefore, buildRemoteActorProfile(this.actor, this.accountOrChannel))) {
+      await runRemoteActorHook({ actor: this.actor, actorObject: this.actorObject, event: 'updated' })
     }
   }
 

@@ -1,6 +1,8 @@
 /* oxlint-disable @typescript-eslint/no-unused-expressions,@typescript-eslint/require-await */
 
 import { checkBadCountPagination, checkBadSort, checkBadStartPagination } from '@tests/shared/checks.js'
+import { expect } from 'chai'
+import { get } from 'http'
 import { HttpStatusCode, PeerTubePlugin, PluginType } from '@peertube/peertube-models'
 import {
   cleanupTests,
@@ -25,6 +27,17 @@ describe('Test server plugins API validators', function () {
   let themeVersion: string
 
   // ---------------------------------------------------------------
+
+  // Some HTTP clients resolve ".." and "%2E%2E" before sending the request
+  function getRawRequestStatus (path: string) {
+    return new Promise<number>((res, rej) => {
+      get({ hostname: server.hostname, port: server.port, path }, response => {
+        response.resume()
+
+        res(response.statusCode)
+      }).on('error', rej)
+    })
+  }
 
   before(async function () {
     this.timeout(60000)
@@ -98,12 +111,35 @@ describe('Test server plugins API validators', function () {
         '/plugins/' + pluginName + '/' + npmVersion + '/static/images/../chocobo.png',
         '/plugins/' + pluginName + '/' + npmVersion + '/client-scripts/h/o/../client/common-client-plugin.js',
         '/themes/' + themeName + '/' + themeVersion + '/static/hola/a/../images/chocobo.png',
-        '/themes/' + themeName + '/' + themeVersion + '/client-scripts/client/video-watch-client-plugin.js/..',
-        '/themes/' + themeName + '/' + themeVersion + '/css/hiha//j../assets/style1.css'
+        '/themes/' + themeName + '/' + themeVersion + '/client-scripts/client/video-watch-client-plugin.js/..'
       ]
 
       for (const p of paths) {
-        await makeGetRequest({ url: server.url, path: p, expectedStatus: HttpStatusCode.NOT_FOUND_404 })
+        await makeGetRequest({ url: server.url, path: p, expectedStatus: HttpStatusCode.BAD_REQUEST_400 })
+      }
+
+      await makeGetRequest({
+        url: server.url,
+        path: '/themes/' + themeName + '/' + themeVersion + '/css/hiha//j../assets/style1.css',
+        expectedStatus: HttpStatusCode.NOT_FOUND_404
+      })
+    })
+
+    it('Should fail with encoded parent directories', async function () {
+      const pluginBase = '/plugins/' + pluginName + '/' + npmVersion
+      const themeBase = '/themes/' + themeName + '/' + themeVersion
+
+      const paths = [
+        pluginBase + '/static/images/%2E%2E/%2E%2E/package.json',
+        pluginBase + '/static/images/..%2F..%2Fpackage.json',
+        pluginBase + '/static/images/../../package.json',
+        pluginBase + '/client-scripts/client/%2E%2E/package.json',
+        themeBase + '/static/images/%2E%2E/%2E%2E/package.json',
+        themeBase + '/css/assets/%2E%2E/package.json'
+      ]
+
+      for (const path of paths) {
+        expect(await getRawRequestStatus(path), path).to.equal(HttpStatusCode.BAD_REQUEST_400)
       }
     })
 

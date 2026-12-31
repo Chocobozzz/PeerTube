@@ -237,7 +237,7 @@ describe('Test video transcoding limits', function () {
           const fps = await getVideoStreamFPS(path)
           const dataResolution = await getVideoStreamDimensionsInfo(path)
 
-          expect(resolution).to.equal(resolution)
+          expect(dataResolution.resolution).to.equal(resolution)
 
           const maxBitrate = getMaxTheoreticalBitrate({ ...dataResolution, fps })
           expect(bitrate).to.be.below(maxBitrate)

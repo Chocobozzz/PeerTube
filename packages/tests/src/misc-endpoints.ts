@@ -182,6 +182,7 @@ describe('Test misc endpoints', function () {
       const pageUrls = [ ...index.text.matchAll(/<loc>([^<]+)<\/loc>/g) ].map(m => m[1])
 
       const pages: string[] = []
+      let cached = index.headers['x-api-cache-cached'] === 'true'
 
       for (const pageUrl of pageUrls) {
         const res = await makeGetRequest({
@@ -190,9 +191,11 @@ describe('Test misc endpoints', function () {
           expectedStatus: HttpStatusCode.OK_200
         })
         pages.push(res.text)
+
+        cached &&= res.headers['x-api-cache-cached'] === 'true'
       }
 
-      return { index: index.text, pageUrls, pages, text: pages.join('\n') }
+      return { index: index.text, pageUrls, pages, text: pages.join('\n'), cached }
     }
 
     function extractLastmod (text: string, loc: string) {
@@ -204,6 +207,7 @@ describe('Test misc endpoints', function () {
 
     it('Should get the empty sitemap', async function () {
       const res = await getSitemap()
+      expect(res.cached).to.be.false
 
       expect(res.index).to.contain('<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"')
       expect(res.pageUrls).to.deep.equal([ server.url + '/sitemaps/pages.xml' ])
@@ -216,6 +220,7 @@ describe('Test misc endpoints', function () {
 
     it('Should get the empty cached sitemap', async function () {
       const res = await getSitemap()
+      expect(res.cached).to.be.true
 
       expect(res.text).to.contain('xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"')
       expect(res.text).to.contain('<url><loc>' + server.url + '/about/instance/home</loc></url>')
@@ -462,7 +467,7 @@ describe('Test misc endpoints', function () {
       const video = await server.videos.get({ id: uuid1 })
 
       {
-        const res = await getSitemap('3')
+        const res = await getSitemap('env-before')
 
         const url = server.url + '/w/' + uuidToShort(video.uuid)
         expect(res.text).to.contain(`<loc>${url}</loc>`)
@@ -472,11 +477,73 @@ describe('Test misc endpoints', function () {
       await server.run({}, { env: { EXPERIMENTAL_SITEMAP_VIDEO_URL: 'true' } })
 
       {
-        const res = await getSitemap('4')
+        const res = await getSitemap('env-after')
 
         const url = server.url + '/videos/watch/' + video.uuid
         expect(res.text).to.contain(`<loc>${url}</loc>`)
       }
+    })
+  })
+
+  describe('Test routes', function () {
+    it('Should serve ActivityPub accounts on singular and plural routes', async function () {
+      for (const path of [ '/account/peertube', '/accounts/peertube' ]) {
+        const res = await makeGetRequest({
+          url: server.url,
+          path,
+          accept: 'application/activity+json',
+          expectedStatus: HttpStatusCode.OK_200
+        })
+
+        expect(res.body.id).to.equal(server.url + '/accounts/peertube')
+      }
+    })
+
+    it('Should support array query params with brackets', async function () {
+      const video = await server.videos.quickUpload({ name: 'category' })
+      await server.videos.update({ id: video.uuid, attributes: { category: 2 } })
+
+      for (
+        const { query, total } of [ { query: 'categoryOneOf[]=2&categoryOneOf[]=3', total: 1 }, { query: 'categoryOneOf[]=3', total: 0 } ]
+      ) {
+        const res = await makeGetRequest({ url: server.url, path: '/api/v1/videos?' + query, expectedStatus: HttpStatusCode.OK_200 })
+
+        expect(res.body.total).to.equal(total)
+      }
+    })
+
+    it('Should use default pagination and sanitize query params', async function () {
+      const { body: defaultBody } = await makeGetRequest({ url: server.url, path: '/api/v1/videos', expectedStatus: HttpStatusCode.OK_200 })
+      expect(defaultBody.data).to.have.lengthOf.at.most(15)
+
+      const { body } = await makeGetRequest({
+        url: server.url,
+        path: '/api/v1/videos?count=1&start=0',
+        expectedStatus: HttpStatusCode.OK_200
+      })
+      expect(body.data).to.have.lengthOf(1)
+      expect(body.total).to.be.above(1)
+    })
+
+    it('Should not download a video with an invalid resolution', async function () {
+      const { uuid } = await server.videos.quickUpload({ name: 'download' })
+
+      await makeGetRequest({
+        url: server.url,
+        path: `/download/web-videos/${uuid}-invalid.mp4`,
+        expectedStatus: HttpStatusCode.BAD_REQUEST_400
+      })
+      await makeGetRequest({
+        url: server.url,
+        path: `/download/web-videos/${uuid}-720.mp4`,
+        redirects: 0,
+        expectedStatus: HttpStatusCode.OK_200
+      })
+    })
+
+    it('Should answer an error on unknown API routes and client files', async function () {
+      await makeGetRequest({ url: server.url, path: '/api/v1/unknown/route', expectedStatus: HttpStatusCode.BAD_REQUEST_400 })
+      await makeGetRequest({ url: server.url, path: '/client/unknown/file.js', expectedStatus: HttpStatusCode.NOT_FOUND_404 })
     })
   })
 

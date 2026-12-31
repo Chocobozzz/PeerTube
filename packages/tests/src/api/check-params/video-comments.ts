@@ -597,9 +597,16 @@ describe('Test video comments API validator', function () {
   })
 
   describe('When a video has comments disabled', function () {
+    // Thread created before comments were disabled
+    let disabledThreadId: number
+
     before(async function () {
       video = await server.videos.upload({ attributes: { commentsPolicy: VideoCommentPolicy.DISABLED } })
       pathThread = `/api/v1/videos/${video.uuid}/comment-threads`
+
+      await server.videos.update({ id: video.uuid, attributes: { commentsPolicy: VideoCommentPolicy.ENABLED } })
+      disabledThreadId = (await server.comments.createThread({ videoId: video.uuid, text: 'thread' })).id
+      await server.videos.update({ id: video.uuid, attributes: { commentsPolicy: VideoCommentPolicy.DISABLED } })
     })
 
     it('Should return an empty thread list', async function () {
@@ -612,7 +619,13 @@ describe('Test video comments API validator', function () {
       expect(res.body.data).to.have.lengthOf(0)
     })
 
-    it('Should return an thread comments list')
+    it('Should not return the comments of an existing thread', async function () {
+      await makeGetRequest({
+        url: server.url,
+        path: pathThread + '/' + disabledThreadId,
+        expectedStatus: HttpStatusCode.NOT_FOUND_404
+      })
+    })
 
     it('Should return conflict on thread add', async function () {
       const fields = {
@@ -627,7 +640,15 @@ describe('Test video comments API validator', function () {
       })
     })
 
-    it('Should return conflict on comment thread add')
+    it('Should return conflict on comment reply add', async function () {
+      await makePostBodyRequest({
+        url: server.url,
+        path: `/api/v1/videos/${video.uuid}/comments/${disabledThreadId}`,
+        token: server.accessToken,
+        fields: { text: 'super reply' },
+        expectedStatus: HttpStatusCode.CONFLICT_409
+      })
+    })
   })
 
   describe('When listing admin/user comments', function () {

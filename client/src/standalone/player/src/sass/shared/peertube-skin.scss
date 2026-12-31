@@ -72,7 +72,7 @@ body {
       left: 2px;
     }
 
-    @include inject-icon("./svg/big-play-button.svg", var(--big-play-button-icon-size));
+    @include inject-icon(url("../svg/big-play-button.svg"), var(--big-play-button-icon-size));
   }
 
   // Show poster and controls when playing audio-only content
@@ -116,6 +116,12 @@ body {
       width: calc(100% + 2px);
       height: calc(100% + 2px);
     }
+  }
+
+  // The player has the video ratio, which may be different from the poster ratio (16:9)
+  // Fill the player instead of displaying black borders
+  &.vjs-auto-player-ratio .vjs-poster img {
+    object-fit: cover;
   }
 
   &.vjs-audio-poster-mode {

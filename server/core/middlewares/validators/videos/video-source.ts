@@ -1,23 +1,24 @@
 import { HttpStatusCode, UserRight } from '@peertube/peertube-models'
-import { createLogger } from '@server/helpers/logger.js'
 import { CONFIG } from '@server/initializers/config.js'
-import { Redis } from '@server/lib/redis/index.js'
-import { buildVideoUploadXFile, makeUploadXFileAvailableForHookIfNeeded, safeUploadXCleanup, videoUploadx } from '@server/lib/uploadx.js'
+import {
+  buildVideoUploadXFile,
+  makeUploadXFileAvailableForHookIfNeeded,
+  validateCompletedUploadX,
+  videoUploadx
+} from '@server/lib/uploadx.js'
 import { VideoSourceModel } from '@server/models/video/video-source.js'
 import { Metadata as UploadXMetadata } from '@uploadx/core'
 import express from 'express'
 import { param } from 'express-validator'
-import { checkUploadSessionCanStart } from '../resumable-upload.js'
 import {
   areValidationErrors,
   checkCanAccessVideoSourceFile,
   checkCanManageVideo,
+  checkUserQuota,
   doesVideoExist,
   isValidVideoIdParam
 } from '../shared/index.js'
 import { addDurationToVideoFileIfNeeded, checkVideoFileCanBeEdited, commonVideoFileChecks, isVideoFileAccepted } from './shared/index.js'
-
-const logger = createLogger()
 
 export const videoSourceGetLatestValidator = [
   isValidVideoIdParam('id'),
@@ -48,42 +49,34 @@ export const videoSourceGetLatestValidator = [
 
 export const replaceVideoSourceResumableValidator = [
   async (req: express.Request, res: express.Response, next: express.NextFunction) => {
-    if (!await checkUploadSessionCanStart(req, res)) return
+    const file = await validateCompletedUploadX({
+      req,
+      res,
+      uploadxInstance: videoUploadx,
+      buildFile: () => buildVideoUploadXFile(req.body as express.CustomUploadXFile<UploadXMetadata>),
+      validate: async file => {
+        if (!await checkCanUpdateVideoFile({ req, res })) return false
 
-    const file = await buildVideoUploadXFile(req.body as express.CustomUploadXFile<UploadXMetadata>)
-    const cleanup = () => {
-      safeUploadXCleanup(file, videoUploadx)
+        // The quota was checked when the upload started, but other uploads may have been completed since
+        const channelUser = { id: res.locals.videoFull.VideoChannel.Account.userId }
+        if (!await checkUserQuota({ channelUser, uploadSize: file.size, req, res })) return false
 
-      Redis.Instance.deleteUploadSession(req.query.upload_id)
-        .catch(err => logger.error('Cannot delete upload session', { err }))
-    }
+        await makeUploadXFileAvailableForHookIfNeeded(file, 'filter:api.video.update-file.accept.result')
 
-    if (!await checkCanUpdateVideoFile({ req, res })) {
-      return cleanup()
-    }
+        if (!await addDurationToVideoFileIfNeeded({ uploadFile: file, res, middlewareName: 'updateVideoFileResumableValidator' })) {
+          return false
+        }
 
-    try {
-      await makeUploadXFileAvailableForHookIfNeeded(file, 'filter:api.video.update-file.accept.result')
-    } catch (err) {
-      cleanup()
-      throw err
-    }
-
-    if (!await addDurationToVideoFileIfNeeded({ uploadFile: file, res, middlewareName: 'updateVideoFileResumableValidator' })) {
-      return cleanup()
-    }
-
-    if (
-      !await isVideoFileAccepted({
-        req,
-        res,
-        uploadFile: file,
-        videoBody: file.metadata,
-        hook: 'filter:api.video.update-file.accept.result'
-      })
-    ) {
-      return cleanup()
-    }
+        return isVideoFileAccepted({
+          req,
+          res,
+          uploadFile: file,
+          videoBody: file.metadata,
+          hook: 'filter:api.video.update-file.accept.result'
+        })
+      }
+    })
+    if (!file) return
 
     res.locals.updateVideoFileResumable = { ...file, originalname: file.filename }
 

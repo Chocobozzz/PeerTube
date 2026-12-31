@@ -3,7 +3,9 @@ import { About, ActorImageType, ActorImageType_Type, CustomConfig, HttpStatusCod
 import { createReqFiles } from '@server/helpers/express-utils.js'
 import { guessLanguageFromReq } from '@server/helpers/i18n.js'
 import { ConfigDistribution } from '@server/initializers/config/config-distribution.js'
+import { convertCustomConfigBody, pickCustomConfigKeys } from '@server/initializers/config/custom-config.js'
 import { LANGUAGE_HEADER, MIMETYPES } from '@server/initializers/constants.js'
+import { buildCommonConfig } from '@server/lib/config-formatter.js'
 import { getInstanceInformation } from '@server/lib/instance-translation.js'
 import { deleteLocalActorImageFile, updateLocalActorImageFiles } from '@server/lib/local-actor.js'
 import { Hooks } from '@server/lib/plugins/hooks.js'
@@ -24,12 +26,12 @@ import {
   ensureUserHasRight,
   openapiOperationDoc,
   primaryOnly,
-  updateAvatarValidator,
   updateBannerValidator
 } from '../../middlewares/index.js'
 import {
   customConfigUpdateValidator,
   ensureConfigIsEditable,
+  updateInstanceAvatarValidator,
   updateInstanceLogoValidator,
   updateOrDeleteLogoValidator
 } from '../../middlewares/validators/config.js'
@@ -80,8 +82,8 @@ configRouter.delete(
 configRouter.post(
   '/instance-banner/pick',
   authenticate,
-  createReqFiles([ 'bannerfile' ], MIMETYPES.IMAGE.MIMETYPE_EXT),
   ensureUserHasRight(UserRight.MANAGE_CONFIGURATION),
+  createReqFiles([ 'bannerfile' ], MIMETYPES.IMAGE.MIMETYPE_EXT),
   updateBannerValidator,
   asyncMiddleware(updateInstanceImageFactory(ActorImageType.BANNER))
 )
@@ -95,12 +97,13 @@ configRouter.delete(
 
 // ---------------------------------------------------------------------------
 
+// Accept SVG, converted into a PNG
 configRouter.post(
   '/instance-avatar/pick',
   authenticate,
-  createReqFiles([ 'avatarfile' ], MIMETYPES.IMAGE.MIMETYPE_EXT),
   ensureUserHasRight(UserRight.MANAGE_CONFIGURATION),
-  updateAvatarValidator,
+  createReqFiles([ 'avatarfile' ], MIMETYPES.LOGO_IMAGE.MIMETYPE_EXT),
+  updateInstanceAvatarValidator,
   asyncMiddleware(updateInstanceImageFactory(ActorImageType.AVATAR))
 )
 
@@ -116,8 +119,8 @@ configRouter.delete(
 configRouter.post(
   '/instance-logo/:logoType/pick',
   authenticate,
-  createReqFiles([ 'logofile' ], MIMETYPES.LOGO_IMAGE.MIMETYPE_EXT),
   ensureUserHasRight(UserRight.MANAGE_CONFIGURATION),
+  createReqFiles([ 'logofile' ], MIMETYPES.LOGO_IMAGE.MIMETYPE_EXT),
   updateOrDeleteLogoValidator,
   updateInstanceLogoValidator,
   asyncMiddleware(updateInstanceLogo)
@@ -216,7 +219,8 @@ async function deleteCustomConfig (req: express.Request, res: express.Response) 
 async function updateCustomConfig (req: express.Request, res: express.Response) {
   const oldConfigAuditEntity = auditLog.snapshot(() => buildConfigAuditEntity(customConfig()))
 
-  await writeJSON(CONFIG.CUSTOM_FILE, res.locals.customConfigFile, { spaces: 2 })
+  const customConfigFile = pickCustomConfigKeys(res.locals.customConfigFile, convertCustomConfigBody(customConfig()))
+  await writeJSON(CONFIG.CUSTOM_FILE, customConfigFile, { spaces: 2 })
 
   await reloadConfig()
   ClientHtml.invalidateCache()
@@ -247,7 +251,8 @@ function updateInstanceImageFactory (imageType: ActorImageType_Type) {
       accountOrChannel: serverActor.Account,
       imagePhysicalFile,
       type: imageType,
-      sendActorUpdate: false
+      sendActorUpdate: false,
+      allowSVG: imageType === ActorImageType.AVATAR
     })
 
     await updateServerActorImages(imageType)
@@ -336,6 +341,8 @@ export {
 // ---------------------------------------------------------------------------
 
 function customConfig (): CustomConfig {
+  const common = buildCommonConfig()
+
   return {
     instance: {
       name: CONFIG.INSTANCE.NAME,
@@ -367,36 +374,16 @@ function customConfig (): CustomConfig {
         text: CONFIG.INSTANCE.SUPPORT.TEXT
       },
 
-      social: {
-        blueskyLink: CONFIG.INSTANCE.SOCIAL.BLUESKY,
-        mastodonLink: CONFIG.INSTANCE.SOCIAL.MASTODON_LINK,
-        xLink: CONFIG.INSTANCE.SOCIAL.X_LINK,
-        externalLink: CONFIG.INSTANCE.SOCIAL.EXTERNAL_LINK
-      },
+      social: common.instanceSocial,
 
       defaultClientRoute: CONFIG.INSTANCE.DEFAULT_CLIENT_ROUTE,
 
-      customizations: {
-        css: CONFIG.INSTANCE.CUSTOMIZATIONS.CSS,
-        javascript: CONFIG.INSTANCE.CUSTOMIZATIONS.JAVASCRIPT
-      }
+      customizations: common.instanceCustomizations
     },
     theme: {
       default: CONFIG.THEME.DEFAULT,
 
-      customization: {
-        primaryColor: CONFIG.THEME.CUSTOMIZATION.PRIMARY_COLOR,
-        onPrimaryColor: CONFIG.THEME.CUSTOMIZATION.ON_PRIMARY_COLOR,
-        foregroundColor: CONFIG.THEME.CUSTOMIZATION.FOREGROUND_COLOR,
-        backgroundColor: CONFIG.THEME.CUSTOMIZATION.BACKGROUND_COLOR,
-        backgroundSecondaryColor: CONFIG.THEME.CUSTOMIZATION.BACKGROUND_SECONDARY_COLOR,
-        menuForegroundColor: CONFIG.THEME.CUSTOMIZATION.MENU_FOREGROUND_COLOR,
-        menuBackgroundColor: CONFIG.THEME.CUSTOMIZATION.MENU_BACKGROUND_COLOR,
-        menuBorderRadius: CONFIG.THEME.CUSTOMIZATION.MENU_BORDER_RADIUS,
-        headerForegroundColor: CONFIG.THEME.CUSTOMIZATION.HEADER_FOREGROUND_COLOR,
-        headerBackgroundColor: CONFIG.THEME.CUSTOMIZATION.HEADER_BACKGROUND_COLOR,
-        inputBorderRadius: CONFIG.THEME.CUSTOMIZATION.INPUT_BORDER_RADIUS
-      }
+      customization: common.themeCustomization
     },
     services: {
       twitter: {
@@ -404,24 +391,14 @@ function customConfig (): CustomConfig {
       }
     },
     client: {
-      header: {
-        hideInstanceName: CONFIG.CLIENT.HEADER.HIDE_INSTANCE_NAME
-      },
+      header: common.clientHeader,
       videos: {
         miniature: {
           preferAuthorDisplayName: CONFIG.CLIENT.VIDEOS.MINIATURE.PREFER_AUTHOR_DISPLAY_NAME
         }
       },
-      browseVideos: {
-        defaultSort: CONFIG.CLIENT.BROWSE_VIDEOS.DEFAULT_SORT,
-        defaultScope: CONFIG.CLIENT.BROWSE_VIDEOS.DEFAULT_SCOPE,
-        includeScheduledLive: CONFIG.CLIENT.BROWSE_VIDEOS.INCLUDE_SCHEDULED_LIVE
-      },
-      menu: {
-        login: {
-          redirectOnSingleExternalAuth: CONFIG.CLIENT.MENU.LOGIN.REDIRECT_ON_SINGLE_EXTERNAL_AUTH
-        }
-      }
+      browseVideos: common.clientBrowseVideos,
+      menu: common.clientMenu
     },
     signup: {
       enabled: CONFIG.SIGNUP.ENABLED,
@@ -605,55 +582,10 @@ function customConfig (): CustomConfig {
         }
       }
     },
-    broadcastMessage: {
-      enabled: CONFIG.BROADCAST_MESSAGE.ENABLED,
-      message: CONFIG.BROADCAST_MESSAGE.MESSAGE,
-      level: CONFIG.BROADCAST_MESSAGE.LEVEL,
-      dismissable: CONFIG.BROADCAST_MESSAGE.DISMISSABLE
-    },
-    search: {
-      remoteUri: {
-        users: CONFIG.SEARCH.REMOTE_URI.USERS,
-        anonymous: CONFIG.SEARCH.REMOTE_URI.ANONYMOUS
-      },
-      searchIndex: {
-        enabled: CONFIG.SEARCH.SEARCH_INDEX.ENABLED,
-        url: CONFIG.SEARCH.SEARCH_INDEX.URL,
-        disableLocalSearch: CONFIG.SEARCH.SEARCH_INDEX.DISABLE_LOCAL_SEARCH,
-        isDefaultSearch: CONFIG.SEARCH.SEARCH_INDEX.IS_DEFAULT_SEARCH
-      }
-    },
-    storyboards: {
-      enabled: CONFIG.STORYBOARDS.ENABLED,
-      remoteRunners: {
-        enabled: CONFIG.STORYBOARDS.REMOTE_RUNNERS.ENABLED
-      }
-    },
-    defaults: {
-      publish: {
-        downloadEnabled: CONFIG.DEFAULTS.PUBLISH.DOWNLOAD_ENABLED,
-        commentsPolicy: CONFIG.DEFAULTS.PUBLISH.COMMENTS_POLICY,
-        recommendationScope: CONFIG.DEFAULTS.PUBLISH.RECOMMENDATION_SCOPE,
-        privacy: CONFIG.DEFAULTS.PUBLISH.PRIVACY,
-        licence: CONFIG.DEFAULTS.PUBLISH.LICENCE
-      },
-      live: {
-        saveReplay: CONFIG.DEFAULTS.LIVE.SAVE_REPLAY
-      },
-      p2p: {
-        webapp: {
-          enabled: CONFIG.DEFAULTS.P2P.WEBAPP.ENABLED
-        },
-
-        embed: {
-          enabled: CONFIG.DEFAULTS.P2P.EMBED.ENABLED
-        }
-      },
-      player: {
-        theme: CONFIG.DEFAULTS.PLAYER.THEME,
-        autoPlay: CONFIG.DEFAULTS.PLAYER.AUTO_PLAY
-      }
-    },
+    broadcastMessage: common.broadcastMessage,
+    search: common.search,
+    storyboards: common.storyboards,
+    defaults: common.defaults,
 
     email: {
       body: {

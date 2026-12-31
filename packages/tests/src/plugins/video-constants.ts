@@ -76,7 +76,7 @@ describe('Test plugin altering video constants', function () {
     await server.videos.upload({ attributes, expectedStatus: HttpStatusCode.BAD_REQUEST_400 })
   })
 
-  it('Should not be able to create a video with this privacy', async function () {
+  it('Should not be able to create a playlist with this privacy', async function () {
     const attributes = { displayName: 'video playlist', privacy: VideoPlaylistPrivacy.PRIVATE }
     await server.playlists.create({ attributes, expectedStatus: HttpStatusCode.BAD_REQUEST_400 })
   })

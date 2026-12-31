@@ -1,11 +1,11 @@
 import { HttpStatusCode, UserImportState } from '@peertube/peertube-models'
-import { auditLog, buildUserImportAuditEntity, getAuditActorFromRes } from '@server/lib/audit-log/index.js'
 import { saveInTransactionWithRetries } from '@server/helpers/database-utils.js'
 import { createLogger } from '@server/helpers/logger.js'
+import { auditLog, buildUserImportAuditEntity, getAuditActorFromRes } from '@server/lib/audit-log/index.js'
 import { JobQueue } from '@server/lib/job-queue/job-queue.js'
 import { getFSUserImportFilePath } from '@server/lib/paths.js'
 import { Redis } from '@server/lib/redis/index.js'
-import { setupUploadResumableRoutes, userImportsUploadx } from '@server/lib/uploadx.js'
+import { cleanupUploadXAndEndSession, setupUploadResumableRoutes, userImportsUploadx } from '@server/lib/uploadx.js'
 import {
   getLatestImportStatusValidator,
   userImportRequestResumableInitValidator,
@@ -49,11 +49,20 @@ export {
 // ---------------------------------------------------------------------------
 
 async function addUserImportResumable (req: express.Request, res: express.Response) {
+  let response: Awaited<ReturnType<typeof doAddUserImportResumable>>
+
   try {
-    await doAddUserImportResumable(req, res)
-  } finally {
-    await Redis.Instance.deleteUploadSession(req.query.upload_id)
+    response = await doAddUserImportResumable(req, res)
+  } catch (err) {
+    await cleanupUploadXAndEndSession(res.locals.importUserFileResumable, userImportsUploadx, req.query.upload_id)
+
+    throw err
   }
+
+  await Redis.Instance.deleteUploadSession(req.query.upload_id)
+
+  // If the user reuploads the same file
+  return res.json(response)
 }
 
 async function doAddUserImportResumable (req: express.Request, res: express.Response) {
@@ -84,11 +93,11 @@ async function doAddUserImportResumable (req: express.Request, res: express.Resp
 
   logger.info('User import request job created for user ' + user.username)
 
-  return res.json({
+  return {
     userImport: {
       id: userImport.id
     }
-  })
+  }
 }
 
 async function getLatestImport (req: express.Request, res: express.Response) {

@@ -17,7 +17,7 @@ import {
   stopFfmpeg,
   waitJobs
 } from '@peertube/peertube-server-commands'
-import { expectEndWith, expectStartWith, testImageSize } from '@tests/shared/checks.js'
+import { expectEndWith, expectStartWith, testImageSize, waitUntilAssertionsPass } from '@tests/shared/checks.js'
 import * as chai from 'chai'
 import chaiJSONSChema from 'chai-json-schema'
 import chaiXML from 'chai-xml'
@@ -192,6 +192,32 @@ describe('Test syndication feeds', () => {
         accept: 'application/xml',
         expectedStatus: HttpStatusCode.OK_200
       })
+    })
+
+    it('Should forbid indexation of feeds, including cached responses', async function () {
+      const paths = [
+        '/feeds/videos.xml',
+        '/feeds/videos.json',
+        '/feeds/video-comments.xml'
+      ]
+
+      for (const path of paths) {
+        for (let i = 0; i < 2; i++) {
+          const res = await makeGetRequest({ url: servers[0].url, path, accept: '*/*', expectedStatus: HttpStatusCode.OK_200 })
+
+          expect(res.headers['x-robots-tag'], path).to.equal('noindex')
+        }
+      }
+    })
+
+    it('Should not forbid indexation of podcast feeds', async function () {
+      const path = '/feeds/podcast/videos.xml?videoChannelId=' + rootChannelIdServer1
+
+      for (let i = 0; i < 2; i++) {
+        const res = await makeGetRequest({ url: servers[0].url, path, accept: '*/*', expectedStatus: HttpStatusCode.OK_200 })
+
+        expect(res.headers['x-robots-tag']).to.not.exist
+      }
     })
 
     it('Should refuse to serve the endpoint without accept header', async function () {
@@ -1094,6 +1120,51 @@ describe('Test syndication feeds', () => {
       }
     })
 
+    it('Should not list comments of videos of muted accounts', async function () {
+      const server = servers[0]
+
+      // The comment author is not muted
+      const { uuid } = await server.videos.quickUpload({ name: 'video of john', token: userAccessToken })
+      await server.comments.createThread({ videoId: uuid, text: 'comment of root on john video' })
+
+      const getContents = async (query: { videoId?: string } = {}) => {
+        const json = await server.feed.getJSON({ feed: 'video-comments', query, ignoreCache: true })
+
+        return JSON.parse(json).items.map(i => i.content_html as string)
+      }
+      const isListed = (contents: string[]) => contents.some(c => c.includes('comment of root on john video'))
+
+      expect(isListed(await getContents())).to.be.true
+
+      await server.blocklist.addToServerBlocklist({ account: 'john' })
+      expect(isListed(await getContents())).to.be.false
+      expect(isListed(await getContents({ videoId: uuid }))).to.be.true
+
+      await server.blocklist.removeFromServerBlocklist({ account: 'john' })
+      expect(isListed(await getContents())).to.be.true
+
+      await server.videos.remove({ id: uuid })
+      await waitJobs(servers)
+    })
+
+    it('Should not list comments of blocked videos', async function () {
+      const getTotal = async (query: { accountId?: number } = {}) => {
+        const json = await servers[0].feed.getJSON({ feed: 'video-comments', query, ignoreCache: true })
+
+        return JSON.parse(json).items.length
+      }
+
+      const total = await getTotal()
+      expect(await getTotal({ accountId: rootAccountId })).to.equal(2)
+
+      await servers[0].blacklist.add({ videoId: videoIdWithComments, unfederate: false })
+      expect(await getTotal()).to.equal(total - 2)
+      expect(await getTotal({ accountId: rootAccountId })).to.equal(0)
+
+      await servers[0].blacklist.remove({ videoId: videoIdWithComments })
+      expect(await getTotal()).to.equal(total)
+    })
+
     it('Should filter by isLocal/onLocalVideo', async function () {
       await servers[1].blocklist.removeFromMyBlocklist({ account: 'root@' + servers[0].host })
 
@@ -1262,6 +1333,16 @@ describe('Test syndication feeds', () => {
       })
     }
 
+    // The cache is filled and cleared in the background
+    function waitUntilPodcastCache (options: { cached: boolean }) {
+      return waitUntilAssertionsPass(async () => {
+        const res = await doPodcastRequest()
+
+        if (options.cached) expect(res.headers['x-api-cache-cached']).to.exist
+        else expect(res.headers['x-api-cache-cached']).to.not.exist
+      })
+    }
+
     function doVideosRequest (query: { [id: string]: string } = {}) {
       return makeGetRequest({
         url: servers[0].url,
@@ -1299,38 +1380,24 @@ describe('Test syndication feeds', () => {
     })
 
     it('Should invalidate the podcast feed cache after video deletion', async function () {
-      await doPodcastRequest()
-
-      {
-        const res = await doPodcastRequest()
-        expect(res.headers['x-api-cache-cached']).to.exist
-      }
+      await waitUntilPodcastCache({ cached: true })
 
       await servers[0].videos.remove({ id: uuids[0] })
 
-      {
-        const res = await doPodcastRequest()
-        expect(res.headers['x-api-cache-cached']).to.not.exist
-      }
+      await waitUntilPodcastCache({ cached: false })
     })
 
     it('Should invalidate the podcast feed cache after video deletion, even after server restart', async function () {
       this.timeout(120000)
 
-      await doPodcastRequest()
-
-      {
-        const res = await doPodcastRequest()
-        expect(res.headers['x-api-cache-cached']).to.exist
-      }
+      await waitUntilPodcastCache({ cached: true })
 
       await servers[0].kill()
       await servers[0].run()
 
       await servers[0].videos.remove({ id: uuids[1] })
 
-      const res = await doPodcastRequest()
-      expect(res.headers['x-api-cache-cached']).to.not.exist
+      await waitUntilPodcastCache({ cached: false })
     })
   })
 

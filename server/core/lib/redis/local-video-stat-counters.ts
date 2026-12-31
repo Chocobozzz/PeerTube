@@ -1,23 +1,13 @@
-import { addToSet, deleteFromSet, deleteKey, getSet, getValue, increment, StatKind } from './redis-client.js'
+import { addToSet, deleteFromSet, getAndDeleteValue, getSet, increment, StatKind } from './redis-client.js'
 
-export function incrementLocalVideoStatCounter (kind: StatKind, videoId: number) {
+export function incrementLocalVideoStatCounter (kind: StatKind, videoId: number, by = 1) {
   const { videoKey, setKey } = generateLocalVideoStatCounterKeys(kind, videoId)
 
   return Promise.all([
-    addToSet(setKey, videoId.toString()),
-    increment(videoKey)
+    // Before adding the video to the set, see getAndDeleteLocalVideoStatCounters()
+    increment(videoKey, by),
+    addToSet(setKey, videoId.toString())
   ])
-}
-
-export async function getLocalVideoStatCounters (kind: StatKind, videoId: number) {
-  const { videoKey } = generateLocalVideoStatCounterKeys(kind, videoId)
-
-  const valueString = await getValue(videoKey)
-  const valueInt = parseInt(valueString, 10)
-
-  if (isNaN(valueInt)) return undefined
-
-  return valueInt
 }
 
 export async function listLocalVideoIdsWithStatCounters () {
@@ -26,15 +16,16 @@ export async function listLocalVideoIdsWithStatCounters () {
   return (await getSet(setKey)).map(s => parseInt(s, 10))
 }
 
-export async function deleteLocalVideoStatCounters (videoId: number) {
-  for (const kind of ([ 'views', 'downloads' ] as StatKind[])) {
-    const { setKey, videoKey } = generateLocalVideoStatCounterKeys(kind, videoId)
+// Interactions added at the same time are not lost: they are returned here, or by the next call
+export async function getAndDeleteLocalVideoStatCounters (videoId: number) {
+  const { setKey, videoKey: viewsKey } = generateLocalVideoStatCounterKeys('views', videoId)
+  const { videoKey: downloadsKey } = generateLocalVideoStatCounterKeys('downloads', videoId)
 
-    await Promise.all([
-      deleteFromSet(setKey, videoId.toString()),
-      deleteKey(videoKey)
-    ])
-  }
+  await deleteFromSet(setKey, videoId.toString())
+
+  const [ views, downloads ] = await Promise.all([ getAndDeleteValue(viewsKey), getAndDeleteValue(downloadsKey) ])
+
+  return { views: parseInt(views ?? '0', 10), downloads: parseInt(downloads ?? '0', 10) }
 }
 
 // ---------------------------------------------------------------------------

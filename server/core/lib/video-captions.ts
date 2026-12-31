@@ -72,7 +72,7 @@ export async function createLocalCaption (options: {
 // ---------------------------------------------------------------------------
 
 export async function createAllCaptionPlaylistsIfNeeded (video: MVideo) {
-  const captions = await VideoCaptionModel.listVideoCaptions(video.id)
+  const captions = await VideoCaptionModel.listVideoCaptions(video)
 
   for (const caption of captions) {
     if (caption.m3u8Filename) continue

@@ -390,7 +390,7 @@ describe('Test my user API validators', function () {
       const attaches = {
         avatarfile: buildAbsoluteFixturePath('video_short.mp4')
       }
-      await makeUploadRequest({ url: server.url, path: path + '/me/avatar/pick', token: server.accessToken, fields, attaches })
+      await makeUploadRequest({ url: server.url, path: path + 'me/avatar/pick', token: server.accessToken, fields, attaches })
     })
 
     it('Should fail with a big file', async function () {
@@ -398,7 +398,7 @@ describe('Test my user API validators', function () {
       const attaches = {
         avatarfile: buildAbsoluteFixturePath('avatar-big.png')
       }
-      await makeUploadRequest({ url: server.url, path: path + '/me/avatar/pick', token: server.accessToken, fields, attaches })
+      await makeUploadRequest({ url: server.url, path: path + 'me/avatar/pick', token: server.accessToken, fields, attaches })
     })
 
     it('Should fail with an unauthenticated user', async function () {
@@ -408,7 +408,7 @@ describe('Test my user API validators', function () {
       }
       await makeUploadRequest({
         url: server.url,
-        path: path + '/me/avatar/pick',
+        path: path + 'me/avatar/pick',
         fields,
         attaches,
         expectedStatus: HttpStatusCode.UNAUTHORIZED_401
@@ -422,7 +422,7 @@ describe('Test my user API validators', function () {
       }
       await makeUploadRequest({
         url: server.url,
-        path: path + '/me/avatar/pick',
+        path: path + 'me/avatar/pick',
         token: server.accessToken,
         fields,
         attaches,

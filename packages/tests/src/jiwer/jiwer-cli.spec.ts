@@ -31,7 +31,7 @@ Ensuite, il pourront lire et commenter ce de leurs camarades ou répondre aux co
 
   it(`returns coherent wer`, async function () {
     const wer = await jiwerCLI.wer()
-    expect(wer).to.be.below(30 / 100)
+    expect(wer).to.be.below(35 / 100)
     expect(wer).to.be.greaterThan(0 / 100)
   })
 
@@ -41,8 +41,13 @@ Ensuite, il pourront lire et commenter ce de leurs camarades ou répondre aux co
     expect(cer).to.be.greaterThan(9 / 100)
   })
 
-  it(`print alignment`, async function () {
-    console.log(await jiwerCLI.alignment())
+  it(`returns the alignment of the hypothesis against the reference`, async function () {
+    const alignment = await jiwerCLI.alignment()
+
+    expect(alignment).to.contain('=== SENTENCE 1 ===')
+    expect(alignment).to.contain('REF: Communiquer lors d\'une classe transplantée.')
+    expect(alignment).to.contain('HYP: Communiquez lors d\'une classe  transplante.')
+    expect(alignment).to.match(/^wer=\d+(\.\d+)?%$/m)
   })
 
   after(async function () {

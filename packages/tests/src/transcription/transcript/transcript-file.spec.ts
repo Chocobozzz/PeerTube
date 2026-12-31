@@ -29,8 +29,12 @@ describe('Transcript File', function () {
   })
 
   it(`may creates a txt transcript file object from a transcript without providing the format explicitly`, function () {
-    TranscriptFile.fromPath(buildAbsoluteFixturePath('transcription/videos/the_last_man_on_earth.srt'), 'en')
-    TranscriptFile.fromPath(buildAbsoluteFixturePath('transcription/videos/the_last_man_on_earth.txt'), 'en')
+    for (const format of [ 'srt', 'txt' ] as const) {
+      const transcript = TranscriptFile.fromPath(buildAbsoluteFixturePath('transcription/videos/the_last_man_on_earth.' + format), 'fr')
+
+      expect(transcript.format).to.equal(format)
+      expect(transcript.language).to.equal('fr')
+    }
   })
 
   it(`fails when loading a file which is obviously not a transcript`, function () {

@@ -15,8 +15,6 @@ import { CommentAutomaticTagModel } from '@server/models/automatic-tag/comment-a
 import { VideoAutomaticTagModel } from '@server/models/automatic-tag/video-automatic-tag.js'
 import {
   MAccountId,
-  MComment,
-  MCommentAdminOrUserFormattable,
   MCommentAutomaticTagWithTag,
   MCommentId,
   MCommentVideo,
@@ -24,118 +22,88 @@ import {
   MVideoAutomaticTagWithTag,
   MVideoId
 } from '@server/types/models/index.js'
-import { Transaction } from 'sequelize'
+import { ModelStatic, Op, Transaction } from 'sequelize'
 import { acquireDistributedLock } from '../distributed-lock.js'
 import { CreateJobOptions, CreateJobTypeAndPayload, JobQueue } from '../job-queue/job-queue.js'
 import { AutomaticTagger } from './automatic-tagger.js'
 
 const logger = createLogger('automatic-tags')
 
-export async function setAndSaveCommentAutomaticTags (options: {
-  comment: MComment
+export async function saveCommentAutomaticTags (options: {
+  comment: MCommentId
   automaticTagsByAccount: Record<number, string[]>
 }) {
   const { comment, automaticTagsByAccount } = options
-  if (Object.keys(automaticTagsByAccount).length === 0) return
 
-  const { toCreateItems, toDeleteItems } = await _buildAutomaticTagItems({
-    automaticTagsByAccount,
-    existingAutomaticTagsGetter: (accountIds: number[]) => {
-      return CommentAutomaticTagModel.listByAccountIdsAndCommentId({ commentId: comment.id, accountIds })
-    }
+  const accountIds = Object.keys(automaticTagsByAccount).map(id => Number(id))
+  if (accountIds.length === 0) return
+
+  await saveAutomaticTags({
+    model: CommentAutomaticTagModel,
+    object: { commentId: comment.id },
+    existing: await CommentAutomaticTagModel.listByAccountIdsAndCommentId({ commentId: comment.id, accountIds }),
+    automaticTagsByAccount
   })
-
-  for (const item of toDeleteItems) {
-    await item.destroy()
-  }
-
-  const commentAutomaticTags: MCommentAutomaticTagWithTag[] = []
-
-  for (const tag of toCreateItems) {
-    const automaticTagInstance = await AutomaticTagModel.findOrCreateAutomaticTag({ tag: tag.name })
-
-    const [ commentAutomaticTag ] = await CommentAutomaticTagModel.upsert({
-      accountId: tag.accountId,
-      automaticTagId: automaticTagInstance.id,
-      commentId: comment.id
-    })
-
-    commentAutomaticTag.AutomaticTag = automaticTagInstance
-
-    commentAutomaticTags.push(commentAutomaticTag)
-  }
-
-  ;(comment as MCommentAdminOrUserFormattable).CommentAutomaticTags = commentAutomaticTags
 }
 
-export async function setAndSaveVideoAutomaticTags (options: {
-  video: Pick<MVideo, 'id'>
+export async function saveVideoAutomaticTags (options: {
+  video: MVideoId
   automaticTagsByAccount: Record<number, string[]>
 }) {
   const { video, automaticTagsByAccount } = options
 
-  if (Object.keys(automaticTagsByAccount).length === 0) return
+  const accountIds = Object.keys(automaticTagsByAccount).map(id => Number(id))
+  if (accountIds.length === 0) return
 
   await retryTransactionWrapper(() => {
     return runTransaction(async transaction => {
-      const { toCreateItems, toDeleteItems } = await _buildAutomaticTagItems({
+      await saveAutomaticTags({
+        model: VideoAutomaticTagModel,
+        object: { videoId: video.id },
+        existing: await VideoAutomaticTagModel.listByAccountIdsAndVideoId({ videoId: video.id, accountIds, transaction }),
         automaticTagsByAccount,
-
-        existingAutomaticTagsGetter: accountIds => {
-          return VideoAutomaticTagModel.listByAccountIdsAndVideoId({ videoId: video.id, accountIds, transaction })
-        }
+        transaction
       })
-
-      for (const item of toDeleteItems) {
-        await item.destroy({ transaction })
-      }
-
-      const videoAutomaticTags: MVideoAutomaticTagWithTag[] = []
-
-      for (const tag of toCreateItems) {
-        const automaticTagInstance = await AutomaticTagModel.findOrCreateAutomaticTag({ tag: tag.name, transaction })
-
-        const [ videoAutomaticTag ] = await VideoAutomaticTagModel.upsert({
-          accountId: tag.accountId,
-          automaticTagId: automaticTagInstance.id,
-          videoId: video.id
-        }, { transaction })
-
-        videoAutomaticTag.AutomaticTag = automaticTagInstance
-
-        videoAutomaticTags.push(videoAutomaticTag)
-      }
     })
   })
 }
 
-async function _buildAutomaticTagItems<T extends MCommentAutomaticTagWithTag | MVideoAutomaticTagWithTag> (options: {
+// Keep the automatic tags that already exist, because they may have been reviewed
+async function saveAutomaticTags (options: {
+  model: ModelStatic<CommentAutomaticTagModel | VideoAutomaticTagModel>
+  object: { commentId: number } | { videoId: number }
+  existing: (MCommentAutomaticTagWithTag | MVideoAutomaticTagWithTag)[]
   automaticTagsByAccount: Record<number, string[]>
-  existingAutomaticTagsGetter: (accountIds: number[]) => Promise<T[]>
+  transaction?: Transaction
 }) {
-  const { automaticTagsByAccount, existingAutomaticTagsGetter } = options
+  const { model, object, existing, automaticTagsByAccount, transaction } = options
 
-  const accountIds = Object.keys(automaticTagsByAccount).map(id => Number(id))
+  const buildKey = (accountId: number, name: string) => `${accountId}:${name}`
 
-  // Convert automaticTagsByAccount to a flat list of { accountId, name }
-  const automaticTags: { accountId: number, name: string }[] = []
-  for (const [ accountId, tags ] of Object.entries(automaticTagsByAccount)) {
-    for (const tag of tags) {
-      automaticTags.push({ accountId: Number(accountId), name: tag })
-    }
+  const wanted = Object.entries(automaticTagsByAccount)
+    .flatMap(([ accountId, names ]) => names.map(name => ({ accountId: Number(accountId), name })))
+
+  const wantedKeys = new Set(wanted.map(t => buildKey(t.accountId, t.name)))
+  const existingKeys = new Set(existing.map(t => buildKey(t.accountId, t.AutomaticTag.name)))
+
+  const toDelete = existing.filter(t => !wantedKeys.has(buildKey(t.accountId, t.AutomaticTag.name)))
+  if (toDelete.length !== 0) {
+    await model.destroy({
+      where: { ...object, [Op.or]: toDelete.map(({ accountId, automaticTagId }) => ({ accountId, automaticTagId })) },
+      transaction
+    })
   }
 
-  const existingVideoAutomaticTags = await existingAutomaticTagsGetter(accountIds)
+  const toCreate = wanted.filter(t => !existingKeys.has(buildKey(t.accountId, t.name)))
+  if (toCreate.length === 0) return
 
-  const existingByKey = new Map(existingVideoAutomaticTags.map(tag => [ `${tag.accountId}:${tag.AutomaticTag.name}`, tag ]))
-  const desiredKeys = new Set(automaticTags.map(tag => `${tag.accountId}:${tag.name}`))
+  const tags = await AutomaticTagModel.findOrCreateMultiple({ tags: toCreate.map(t => t.name), transaction })
+  const tagIds = new Map(tags.map(t => [ t.name, t.id ]))
 
-  const toDeleteItems = existingVideoAutomaticTags
-    .filter(tag => !desiredKeys.has(`${tag.accountId}:${tag.AutomaticTag.name}`))
-
-  const toCreateItems = automaticTags.filter(tag => !existingByKey.has(`${tag.accountId}:${tag.name}`))
-
-  return { toDeleteItems, toCreateItems }
+  await model.bulkCreate(
+    toCreate.map(({ accountId, name }) => ({ ...object, accountId, automaticTagId: tagIds.get(name) })),
+    { ignoreDuplicates: true, transaction }
+  )
 }
 
 // ---------------------------------------------------------------------------
@@ -150,15 +118,12 @@ export async function setAccountAutomaticTagsPolicy (options: {
 
   await AccountAutomaticTagPolicyModel.deleteOfAccount({ account, policy, transaction })
 
-  for (const tag of tags) {
-    const automaticTagInstance = await AutomaticTagModel.findOrCreateAutomaticTag({ tag, transaction })
+  const automaticTags = await AutomaticTagModel.findOrCreateMultiple({ tags, transaction })
 
-    await AccountAutomaticTagPolicyModel.create({
-      policy,
-      accountId: account.id,
-      automaticTagId: automaticTagInstance.id
-    }, { transaction })
-  }
+  await AccountAutomaticTagPolicyModel.bulkCreate(
+    automaticTags.map(({ id }) => ({ policy, accountId: account.id, automaticTagId: id })),
+    { transaction }
+  )
 }
 
 export async function createRebuildAutomaticTagsJob (options: {
@@ -195,7 +160,7 @@ export async function buildAndSaveVideoAutomaticTags (options: {
     trigger
   })
 
-  await setAndSaveVideoAutomaticTags({ video, automaticTagsByAccount })
+  await saveVideoAutomaticTags({ video, automaticTagsByAccount })
 
   return automaticTagsByAccount
 }
@@ -219,7 +184,7 @@ export async function buildAndSaveCommentAutomaticTags (options: {
     trigger
   })
 
-  await setAndSaveCommentAutomaticTags({ comment, automaticTagsByAccount })
+  await saveCommentAutomaticTags({ comment, automaticTagsByAccount })
 
   return automaticTagsByAccount
 }

@@ -17,6 +17,12 @@ import { getServerActor } from '@server/models/application/application.js'
 import { VideoChannelActivityModel } from '@server/models/video/video-channel-activity.js'
 import { MChannelBannerAccountDefault } from '@server/types/models/index.js'
 import express from 'express'
+import { resetSequelizeInstance, runTransaction } from '../../../helpers/database-utils.js'
+import { buildAIUsageFilters, buildNSFWFilters, getCountVideos, isUserAbleToSearchRemoteURI } from '../../../helpers/express-utils.js'
+import { createLogger } from '../../../helpers/logger.js'
+import { createPrivateAndPublicKeys } from '../../../helpers/peertube-crypto.js'
+import { getFormattedObjects } from '../../../helpers/utils.js'
+import { sendUpdateActor } from '../../../lib/activitypub/send/index.js'
 import {
   auditLog,
   buildChannelAuditEntity,
@@ -25,13 +31,8 @@ import {
   buildChannelVideosImportAuditEntity,
   getAuditActorFromRes
 } from '../../../lib/audit-log/index.js'
-import { resetSequelizeInstance, runTransaction } from '../../../helpers/database-utils.js'
-import { buildAIUsageFilters, buildNSFWFilters, getCountVideos, isUserAbleToSearchRemoteURI } from '../../../helpers/express-utils.js'
-import { createLogger } from '../../../helpers/logger.js'
-import { getFormattedObjects } from '../../../helpers/utils.js'
-import { sendUpdateActor } from '../../../lib/activitypub/send/index.js'
 import { JobQueue } from '../../../lib/job-queue/index.js'
-import { createLocalVideoChannelWithoutKeys, federateAllVideosOfChannel } from '../../../lib/video-channel.js'
+import { createLocalVideoChannel, federateAllVideosOfChannel } from '../../../lib/video-channel.js'
 import {
   apiRateLimiter,
   asyncMiddleware,
@@ -197,7 +198,8 @@ async function listVideoChannels (req: express.Request, res: express.Response) {
     actorId: serverActor.id,
     start: req.query.start,
     count: req.query.count,
-    sort: req.query.sort
+    sort: req.query.sort,
+    search: req.query.search
   }, 'filter:api.video-channels.list.params')
 
   const resultList = await Hooks.wrapPromiseFun(
@@ -212,15 +214,12 @@ async function listVideoChannels (req: express.Request, res: express.Response) {
 async function createVideoChannel (req: express.Request, res: express.Response) {
   const videoChannelInfo: VideoChannelCreate = req.body
 
+  const keys = await createPrivateAndPublicKeys()
+
   const videoChannelCreated = await runTransaction(async t => {
     const account = await AccountModel.load(res.locals.oauth.token.User.Account.id, t)
 
-    return createLocalVideoChannelWithoutKeys(videoChannelInfo, account, t)
-  })
-
-  await JobQueue.Instance.createJob({
-    type: 'actor-keys',
-    payload: { actorId: videoChannelCreated.Actor.id }
+    return createLocalVideoChannel({ body: videoChannelInfo, account, keys, transaction: t })
   })
 
   auditLog.create(getAuditActorFromRes(res), () => buildChannelAuditEntity(videoChannelCreated.toFormattedJSON()))
@@ -240,6 +239,7 @@ async function updateVideoChannel (req: express.Request, res: express.Response) 
   const oldChannelAuditEntity = auditLog.snapshot(() => buildChannelAuditEntity(videoChannelInstance.toFormattedJSON()))
   const body = req.body as VideoChannelUpdate
   let doBulkVideoUpdate = false
+  let videoChannelUpdated: MChannelBannerAccountDefault
 
   try {
     await runTransaction(async t => {
@@ -274,7 +274,7 @@ async function updateVideoChannel (req: express.Request, res: express.Response) 
         transaction: t
       })
 
-      Hooks.runAction('action:api.video-channel.updated', { videoChannel: videoChannelInstanceUpdated, req, res })
+      videoChannelUpdated = videoChannelInstanceUpdated
 
       logger.info('Video channel %s updated.', videoChannelInstance.Actor.url)
     })
@@ -287,6 +287,8 @@ async function updateVideoChannel (req: express.Request, res: express.Response) 
 
     throw err
   }
+
+  Hooks.runAction('action:api.video-channel.updated', { videoChannel: videoChannelUpdated, req, res })
 
   res.type('json').status(HttpStatusCode.NO_CONTENT_204).end()
 
@@ -407,11 +409,11 @@ async function listVideoChannelVideos (req: express.Request, res: express.Respon
 
   const videoChannelInstance = res.locals.videoChannel
 
-  const displayOnlyForFollower = isUserAbleToSearchRemoteURI(res)
+  const followScope = isUserAbleToSearchRemoteURI(res)
     ? null
     : {
-      actorId: serverActor.id,
-      orLocalVideos: true
+      type: 'instance' as const,
+      serverActorId: serverActor.id
     }
 
   const countVideos = getCountVideos(req)
@@ -422,7 +424,7 @@ async function listVideoChannelVideos (req: express.Request, res: express.Respon
     ...buildNSFWFilters({ req, res }),
     ...buildAIUsageFilters({ req, res }),
 
-    displayOnlyForFollower,
+    followScope,
     videoChannelId: videoChannelInstance.id,
     user: res.locals.oauth ? res.locals.oauth.token.User : undefined,
     countVideos

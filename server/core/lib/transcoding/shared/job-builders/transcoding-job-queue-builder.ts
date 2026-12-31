@@ -47,30 +47,38 @@ export class TranscodingJobQueueBuilder extends AbstractJobBuilder<FullPayload> 
       })
     })
 
+    // No parent job to wait for: directly create the transcoding jobs so the video is immediately considered as being transcoded
+    if (!parent) {
+      for (const sequentialJobs of nextTranscodingSequentialJobs) {
+        await JobQueue.Instance.createSequentialJobFlow(...sequentialJobs)
+
+        await VideoJobInfoModel.increaseOrCreate(video.uuid, 'pendingTranscode', sequentialJobs.length)
+      }
+
+      return
+    }
+
     const transcodingJobBuilderJob: CreateJobTypeAndPayload = {
       type: 'transcoding-job-builder',
       payload: {
         videoUUID: video.uuid,
+        releaseParentPendingTranscode: true,
         sequentialJobs: nextTranscodingSequentialJobs
       }
     }
 
-    const parentJob = parent
-      ? this.buildTranscodingJob({
-        payload: parent,
+    const parentJob = this.buildTranscodingJob({
+      payload: { ...parent, pendingTranscodeReleasedByJobBuilder: true },
 
-        priority: parent.transcodingPriority === 'required'
-          ? requiredPriority
-          : optionalPriority
-      })
-      : undefined
+      priority: parent.transcodingPriority === 'required'
+        ? requiredPriority
+        : optionalPriority
+    })
 
     await JobQueue.Instance.createSequentialJobFlow(parentJob, transcodingJobBuilderJob)
 
-    // transcoding-job-builder job will increase pendingTranscode
-    if (parentJob) {
-      await VideoJobInfoModel.increaseOrCreate(video.uuid, 'pendingTranscode')
-    }
+    // transcoding-job-builder job will increase pendingTranscode for the next jobs, and then release the one of the parent job
+    await VideoJobInfoModel.increaseOrCreate(video.uuid, 'pendingTranscode')
   }
 
   private buildTranscodingJob (options: {

@@ -17,10 +17,10 @@ import { VideoUploadService } from '@app/+videos-publish-manage/shared-manage/co
 import { VideoManageController } from '@app/+videos-publish-manage/shared-manage/video-manage-controller.service'
 import { AuthService, CanComponentDeactivate, HooksService, MetaService, Notifier, ServerService } from '@app/core'
 import { NgbTooltip } from '@ng-bootstrap/ng-bootstrap'
+import { sliceWithoutSplittingGraphemes } from '@peertube/peertube-core-utils'
 import { UserVideoQuota, VideoPrivacyType } from '@peertube/peertube-models'
 import { SelectChannelItem } from '@pt-types'
 import debug from 'debug'
-import { truncate } from 'lodash-es'
 import { Subscription } from 'rxjs'
 import { ImageInputComponent } from '../../../shared/shared-forms/image-input.component'
 import { SelectChannelUserComponent } from '../../../shared/shared-forms/select/channel/select-channel-user.component'
@@ -244,15 +244,12 @@ export class VideoUploadComponent implements OnInit, OnDestroy, AfterViewInit, C
 
   private buildVideoFilename (filename: string) {
     const nameWithoutExtension = filename.replace(/\.[^/.]+$/, '')
-    let name = nameWithoutExtension.length < 3
+    const name = nameWithoutExtension.length < 3
       ? filename
       : nameWithoutExtension
 
     const videoNameMaxSize = 110
-    if (name.length > videoNameMaxSize) {
-      name = truncate(name, { length: videoNameMaxSize, omission: '' })
-    }
 
-    return name
+    return sliceWithoutSplittingGraphemes(name, videoNameMaxSize)
   }
 }

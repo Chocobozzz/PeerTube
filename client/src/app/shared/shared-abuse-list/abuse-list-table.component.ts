@@ -2,23 +2,27 @@ import { ChangeDetectionStrategy, Component, inject, input, OnDestroy, OnInit, v
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser'
 import { ConfirmService, HooksService, MarkdownService, Notifier, PluginService } from '@app/core'
 import { formatICU } from '@app/helpers'
+import { NgClass } from '@angular/common'
 import { NgbTooltip } from '@ng-bootstrap/ng-bootstrap'
-import { AbuseState, AbuseStateType, AdminAbuse, ResultList, UserAbuse } from '@peertube/peertube-models'
+import { uniqify, uniqifyBy } from '@peertube/peertube-core-utils'
+import { AbuseFilter, AbuseState, AbuseStateType, AdminAbuse, ResultList, UserAbuse } from '@peertube/peertube-models'
 import { logger } from '@root-helpers/logger'
 import debug from 'debug'
 import { map, switchMap } from 'rxjs'
 import { ActorAvatarComponent } from '../shared-actor-image/actor-avatar.component'
 import { AdvancedFilterDef } from '../shared-forms/advanced-input-filter.component'
-import { GlobalIconComponent } from '../shared-icons/global-icon.component'
+import { GlobalIconComponent, GlobalIconName } from '../shared-icons/global-icon.component'
 import { Account } from '../shared-main/account/account.model'
 import { Actor } from '../shared-main/account/actor.model'
 import { buildDropdownSimpleAndBulkActions, DropdownActionForBuilder } from '../shared-main/buttons/action-dropdown-helpers'
+import { buildMuteHostsLabel } from '../shared-moderation/mute-labels'
 import { ActionDropdownComponent, DropdownAction } from '../shared-main/buttons/action-dropdown.component'
 import { PTDatePipe } from '../shared-main/common/date.pipe'
 import { NumberFormatterPipe } from '../shared-main/common/number-formatter.pipe'
 import { Video } from '../shared-main/video/video.model'
 import { VideoService } from '../shared-main/video/video.service'
 import { AbuseService } from '../shared-moderation/abuse.service'
+import { ModerationCommentModalComponent } from '../shared-moderation/moderation-comment-modal.component'
 import { AccountBlockBadgesComponent } from '../shared-moderation/account-block-badges.component'
 import { BlocklistService } from '../shared-moderation/blocklist.service'
 import { VideoBlockService } from '../shared-moderation/video-block.service'
@@ -27,7 +31,6 @@ import { VideoCellComponent } from '../shared-tables/video-cell.component'
 import { VideoCommentService } from '../shared-video-comment/video-comment.service'
 import { AbuseDetailsComponent } from './abuse-details.component'
 import { AbuseMessageModalComponent } from './abuse-message-modal.component'
-import { ModerationCommentModalComponent } from './moderation-comment-modal.component'
 import { ProcessedAbuse } from './processed-abuse.model'
 import { DisplayHandlePipe } from '@app/shared/shared-main/common/display-handle.pipe'
 import { DisplayHostPipe } from '@app/shared/shared-main/common/display-host.pipe'
@@ -42,6 +45,7 @@ type DataLoaderParameter = Parameters<AbuseListTableComponent['_dataLoader']>[0]
   styleUrls: [ '../shared-moderation/moderation.scss', './abuse-list-table.component.scss' ],
   changeDetection: ChangeDetectionStrategy.Eager,
   imports: [
+    NgClass,
     NgbTooltip,
     ActionDropdownComponent,
     ActorAvatarComponent,
@@ -80,6 +84,8 @@ export class AbuseListTableComponent implements OnInit, OnDestroy {
   abuseActions: DropdownAction<ProcessedAbuse>[][] = []
   bulkActions: DropdownAction<ProcessedAbuse[]>[][] = []
 
+  defaultInputFilterValues: Partial<DataLoaderParameter> = {}
+
   inputFilters: AdvancedFilterDef<DataLoaderParameter>[] = [
     {
       type: 'options',
@@ -88,8 +94,8 @@ export class AbuseListTableComponent implements OnInit, OnDestroy {
       options: [
         { value: 'all', label: $localize`All` },
         { value: AbuseState.PENDING, label: $localize`Unsolved reports` },
-        { value: AbuseState.ACCEPTED, label: $localize`Accepted reports` },
-        { value: AbuseState.REJECTED, label: $localize`Refused reports` }
+        { value: AbuseState.ACCEPTED, label: $localize`Valid reports` },
+        { value: AbuseState.REJECTED, label: $localize`Dismissed reports` }
       ]
     },
     {
@@ -131,7 +137,8 @@ export class AbuseListTableComponent implements OnInit, OnDestroy {
   ]
 
   columns: TableColumnInfo<string>[] = [
-    { id: 'target', label: $localize`Video/Comment/Account`, sortable: false },
+    { id: 'type', label: $localize`Type`, sortable: false },
+    { id: 'target', label: $localize`Reported content`, sortable: false },
     { id: 'createdAt', label: $localize`Created`, sortable: true },
     { id: 'state', label: $localize`State`, sortable: true },
     { id: 'comment', label: $localize`Messages`, sortable: false }
@@ -147,6 +154,8 @@ export class AbuseListTableComponent implements OnInit, OnDestroy {
     const viewType = this.viewType()
 
     if (viewType === 'admin') {
+      this.defaultInputFilterValues = { state: AbuseState.PENDING }
+
       this.pluginService.addAction('admin-abuse-list:load-data', () => this.table().loadData())
 
       this.columns = [
@@ -188,7 +197,10 @@ export class AbuseListTableComponent implements OnInit, OnDestroy {
   }
 
   openModerationCommentModal (abuses: AdminAbuse[]) {
-    this.moderationCommentModal().openModal(abuses)
+    this.moderationCommentModal().openModal({
+      currentComments: abuses.map(a => a.moderationComment),
+      save: moderationComment => this.abuseService.updateAbuse(abuses, { moderationComment })
+    })
   }
 
   onModerationCommentUpdated () {
@@ -209,6 +221,10 @@ export class AbuseListTableComponent implements OnInit, OnDestroy {
 
   getCommentUrl (abuse: AdminAbuse) {
     return Video.buildWatchUrl(abuse.comment.video) + ';threadId=' + abuse.comment.threadId
+  }
+
+  getCommentVideoUrl (abuse: AdminAbuse) {
+    return Video.buildWatchUrl(abuse.comment.video)
   }
 
   getAccountUrl (abuse: ProcessedAbuse) {
@@ -244,6 +260,20 @@ export class AbuseListTableComponent implements OnInit, OnDestroy {
     if (!abuse.reporterAccount) return false
 
     return Actor.IS_LOCAL(abuse.reporterAccount.host)
+  }
+
+  getAbuseTypeLabel (abuse: ProcessedAbuse) {
+    if (abuse.type === 'video') return $localize`Video`
+    if (abuse.type === 'comment') return $localize`Comment`
+
+    return $localize`Account`
+  }
+
+  getAbuseTypeIcon (abuse: ProcessedAbuse): GlobalIconName {
+    if (abuse.type === 'video') return 'film'
+    if (abuse.type === 'comment') return 'message-circle'
+
+    return 'user'
   }
 
   getSendMessageButtonLabel (abuse: AdminAbuse) {
@@ -298,6 +328,8 @@ export class AbuseListTableComponent implements OnInit, OnDestroy {
 
           abuses.push({
             ...abuse,
+
+            type: this.getAbuseType(abuse),
 
             video,
 
@@ -359,19 +391,19 @@ export class AbuseListTableComponent implements OnInit, OnDestroy {
 
     return [
       {
-        label: () => $localize`Accept/Reject`,
+        label: () => $localize`Resolve report`,
         isHeader: true,
         enableBulk: true
       },
 
       {
-        label: () => $localize`Mark as accepted`,
+        label: () => $localize`Mark as valid (action taken)`,
         handler: abuses => this.updateAbusesState(abuses, AbuseState.ACCEPTED),
         isDisplayed: abuse => this.isAdminView() && !this.isAbuseAccepted(abuse),
         enableBulk: true
       },
       {
-        label: () => $localize`Mark as rejected`,
+        label: () => $localize`Dismiss report`,
         handler: abuses => this.updateAbusesState(abuses, AbuseState.REJECTED),
         isDisplayed: abuse => this.isAdminView() && !this.isAbuseRejected(abuse),
         enableBulk: true
@@ -405,24 +437,28 @@ export class AbuseListTableComponent implements OnInit, OnDestroy {
 
     return [
       {
-        label: entries => {
-          return formatICU($localize`Actions for the flagged {count, plural, =1 {account} other {accounts}}`, { count: entries.length })
-        },
+        label: entries =>
+          formatICU($localize`{count, plural, =1 {Flagged account} other {Flagged accounts}}`, {
+            count: this.getUniqueAccounts(entries.map(e => e.flaggedAccount)).length
+          }),
         isHeader: true,
         isDisplayed: abuse => abuse.flaggedAccount && !abuse.comment && !abuse.video,
         enableBulk: true
       },
 
       {
-        label: entries => formatICU($localize`Mute flagged {count, plural, =1 {account} other {accounts}}`, { count: entries.length }),
+        label: entries =>
+          formatICU($localize`{count, plural, =1 {Mute account} other {Mute accounts}}`, {
+            count: this.getUniqueAccounts(entries.map(e => e.flaggedAccount)).length
+          }),
         isDisplayed: abuse => abuse.flaggedAccount && !abuse.comment && !abuse.video,
         handler: abuses => this.muteFlaggedAccounts(abuses),
         enableBulk: true
       },
 
       {
-        label: entries => formatICU($localize`Mute flagged {count, plural, =1 {platform} other {platforms}}`, { count: entries.length }),
-        isDisplayed: abuse => abuse.flaggedAccount && !abuse.comment && !abuse.video,
+        label: entries => buildMuteHostsLabel(entries.map(e => e.flaggedAccount.host), 'mute'),
+        isDisplayed: abuse => abuse.flaggedAccount && !abuse.comment && !abuse.video && !Actor.IS_LOCAL(abuse.flaggedAccount.host),
         handler: abuses => this.muteFlaggedAccountServers(abuses),
         enableBulk: true
       }
@@ -434,22 +470,28 @@ export class AbuseListTableComponent implements OnInit, OnDestroy {
 
     return [
       {
-        label: entries => formatICU($localize`Actions for the {count, plural, =1 {reporter} other {reporters}}`, { count: entries.length }),
+        label: entries =>
+          formatICU($localize`{count, plural, =1 {Reporter} other {Reporters}}`, {
+            count: this.getUniqueAccounts(entries.map(e => e.reporterAccount)).length
+          }),
         isHeader: true,
         isDisplayed: abuse => !!abuse.reporterAccount,
         enableBulk: true
       },
 
       {
-        label: entries => formatICU($localize`Mute {count, plural, =1 {reporter} other {reporters}}`, { count: entries.length }),
+        label: entries =>
+          formatICU($localize`{count, plural, =1 {Mute account} other {Mute accounts}}`, {
+            count: this.getUniqueAccounts(entries.map(e => e.reporterAccount)).length
+          }),
         isDisplayed: abuse => !!abuse.reporterAccount,
         handler: abuses => this.muteReporters(abuses),
         enableBulk: true
       },
 
       {
-        label: entries => formatICU($localize`Mute reporter {count, plural, =1 {platform} other {platforms}}`, { count: entries.length }),
-        isDisplayed: abuse => abuse.reporterAccount && !abuse.reporterAccount.userId,
+        label: entries => buildMuteHostsLabel(entries.map(e => e.reporterAccount.host), 'mute'),
+        isDisplayed: abuse => abuse.reporterAccount && !Actor.IS_LOCAL(abuse.reporterAccount.host),
         handler: abuses => this.muteReporterServers(abuses),
         enableBulk: true
       }
@@ -461,25 +503,25 @@ export class AbuseListTableComponent implements OnInit, OnDestroy {
 
     return [
       {
-        label: entries => formatICU($localize`Actions for the {count, plural, =1 {video} other {videos}}`, { count: entries.length }),
+        label: entries => formatICU($localize`{count, plural, =1 {Video} other {Videos}}`, { count: entries.length }),
         isHeader: true,
         isDisplayed: abuse => abuse.video && !abuse.video.deleted,
         enableBulk: true
       },
       {
-        label: entries => formatICU($localize`Block the {count, plural, =1 {video} other {videos}}`, { count: entries.length }),
+        label: entries => formatICU($localize`{count, plural, =1 {Block video} other {Block videos}}`, { count: entries.length }),
         isDisplayed: abuse => abuse.video && !abuse.video.deleted && !abuse.video.blacklisted,
         handler: abuses => this.blockAbuseVideos(abuses),
         enableBulk: true
       },
       {
-        label: entries => formatICU($localize`Unblock the {count, plural, =1 {video} other {videos}}`, { count: entries.length }),
+        label: entries => formatICU($localize`{count, plural, =1 {Unblock video} other {Unblock videos}}`, { count: entries.length }),
         isDisplayed: abuse => abuse.video && !abuse.video.deleted && abuse.video.blacklisted,
         handler: abuses => this.unblockAbuseVideos(abuses),
         enableBulk: true
       },
       {
-        label: entries => formatICU($localize`Delete the {count, plural, =1 {video} other {videos}}`, { count: entries.length }),
+        label: entries => formatICU($localize`{count, plural, =1 {Delete video} other {Delete videos}}`, { count: entries.length }),
         isDisplayed: abuse => abuse.video && !abuse.video.deleted,
         handler: abuses => this.deleteAbuseVideos(abuses),
         enableBulk: true
@@ -492,9 +534,7 @@ export class AbuseListTableComponent implements OnInit, OnDestroy {
 
     return [
       {
-        label: entries => {
-          return formatICU($localize`Actions for {count, plural, =1 {the comment} other {the comments}}`, { count: entries.length })
-        },
+        label: entries => formatICU($localize`{count, plural, =1 {Comment} other {Comments}}`, { count: entries.length }),
         isHeader: true,
         isDisplayed: abuse => abuse.comment && !abuse.comment.deleted,
         enableBulk: true
@@ -547,7 +587,7 @@ export class AbuseListTableComponent implements OnInit, OnDestroy {
   }
 
   private muteFlaggedAccounts (abuses: ProcessedAbuse[]) {
-    const accounts = abuses.map(abuse => abuse.flaggedAccount)
+    const accounts = this.getUniqueAccounts(abuses.map(abuse => abuse.flaggedAccount))
 
     this.blocklistService.blockAccountByInstance(accounts)
       .subscribe({
@@ -567,7 +607,7 @@ export class AbuseListTableComponent implements OnInit, OnDestroy {
   }
 
   private muteFlaggedAccountServers (abuses: ProcessedAbuse[]) {
-    const hosts = abuses.map(abuse => abuse.flaggedAccount.host)
+    const hosts = this.getUniqueHosts(abuses.map(abuse => abuse.flaggedAccount.host))
 
     this.blocklistService.blockServerByInstance(hosts)
       .subscribe({
@@ -587,7 +627,8 @@ export class AbuseListTableComponent implements OnInit, OnDestroy {
   }
 
   private muteReporters (abuses: ProcessedAbuse[]) {
-    const accounts = abuses.map(abuse => abuse.reporterAccount)
+    const allAccounts = abuses.map(abuse => abuse.reporterAccount)
+    const accounts = this.getUniqueAccounts(allAccounts)
 
     this.blocklistService.blockAccountByInstance(accounts)
       .subscribe({
@@ -599,7 +640,7 @@ export class AbuseListTableComponent implements OnInit, OnDestroy {
             )
           )
 
-          for (const account of accounts) {
+          for (const account of allAccounts) {
             account.mutedByInstance = true
           }
         },
@@ -609,7 +650,7 @@ export class AbuseListTableComponent implements OnInit, OnDestroy {
   }
 
   private muteReporterServers (abuses: ProcessedAbuse[]) {
-    const hosts = abuses.map(abuse => abuse.reporterAccount.host)
+    const hosts = this.getUniqueHosts(abuses.map(abuse => abuse.reporterAccount.host))
 
     this.blocklistService.blockServerByInstance(hosts)
       .subscribe({
@@ -624,6 +665,14 @@ export class AbuseListTableComponent implements OnInit, OnDestroy {
 
         error: err => this.notifier.handleError(err)
       })
+  }
+
+  private getUniqueAccounts (accounts: Account[]) {
+    return uniqifyBy(accounts.filter(a => !!a), a => a.nameWithHost)
+  }
+
+  private getUniqueHosts (hosts: string[]) {
+    return uniqify(hosts.filter(h => !!h))
   }
 
   private blockAbuseVideos (abuses: ProcessedAbuse[]) {
@@ -726,6 +775,13 @@ export class AbuseListTableComponent implements OnInit, OnDestroy {
 
         error: err => this.notifier.handleError(err)
       })
+  }
+
+  private getAbuseType (abuse: UserAbuse | AdminAbuse): AbuseFilter {
+    if (abuse.video) return 'video'
+    if (abuse.comment) return 'comment'
+
+    return 'account'
   }
 
   private async toHtml (text: string) {

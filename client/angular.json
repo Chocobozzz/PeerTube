@@ -184,7 +184,7 @@
             "outputPath": {
               "base": "dist"
             },
-            "index": "src/index.html",
+            "index": { "input": "src/index.html", "preloadInitial": true },
             "tsConfig": "tsconfig.json",
             "polyfills": [
               "src/polyfills.ts",
@@ -214,7 +214,6 @@
               "linkifyjs/lib/linkify-html",
               "linkifyjs/lib/plugins/mention",
               "debug",
-              "@peertube/p2p-media-loader-hlsjs",
               "video.js",
               "sha.js",
               "postcss",

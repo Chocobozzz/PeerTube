@@ -31,6 +31,8 @@ import { get } from 'http'
 import { basename } from 'path'
 
 describe('Test video static file privacy', function () {
+  const fixture = 'video_short_240p.mp4'
+
   let server: PeerTubeServer
   let editorToken: string
   let userToken: string
@@ -106,7 +108,7 @@ describe('Test video static file privacy', function () {
         this.timeout(120000)
 
         for (const privacy of [ VideoPrivacy.PRIVATE, VideoPrivacy.INTERNAL ]) {
-          const { uuid } = await server.videos.quickUpload({ name: 'video', privacy })
+          const { uuid } = await server.videos.quickUpload({ name: 'video', fixture, privacy })
           await waitJobs([ server ])
 
           await checkPrivateFiles(uuid)
@@ -114,6 +116,7 @@ describe('Test video static file privacy', function () {
 
         const { uuid } = await server.videos.quickUpload({
           name: 'video',
+          fixture,
           privacy: VideoPrivacy.PASSWORD_PROTECTED,
           videoPasswords: [ 'my super password' ]
         })
@@ -126,7 +129,7 @@ describe('Test video static file privacy', function () {
         this.timeout(120000)
 
         for (const privacy of [ VideoPrivacy.PRIVATE, VideoPrivacy.INTERNAL ]) {
-          const { uuid } = await server.videos.quickUpload({ name: 'video', privacy: VideoPrivacy.PUBLIC })
+          const { uuid } = await server.videos.quickUpload({ name: 'video', fixture, privacy: VideoPrivacy.PUBLIC })
           await waitJobs([ server ])
 
           await server.videos.update({ id: uuid, attributes: { privacy } })
@@ -139,7 +142,7 @@ describe('Test video static file privacy', function () {
       it('Should upload a private video and update it to unlisted to have a public static path', async function () {
         this.timeout(120000)
 
-        const { uuid } = await server.videos.quickUpload({ name: 'video', privacy: VideoPrivacy.PRIVATE })
+        const { uuid } = await server.videos.quickUpload({ name: 'video', fixture, privacy: VideoPrivacy.PRIVATE })
         await waitJobs([ server ])
 
         await server.videos.update({ id: uuid, attributes: { privacy: VideoPrivacy.UNLISTED } })
@@ -151,7 +154,7 @@ describe('Test video static file privacy', function () {
       it('Should upload an internal video and update it to public to have a public static path', async function () {
         this.timeout(120000)
 
-        const { uuid } = await server.videos.quickUpload({ name: 'video', privacy: VideoPrivacy.INTERNAL })
+        const { uuid } = await server.videos.quickUpload({ name: 'video', fixture, privacy: VideoPrivacy.INTERNAL })
         await waitJobs([ server ])
 
         await server.videos.update({ id: uuid, attributes: { privacy: VideoPrivacy.PUBLIC } })
@@ -165,6 +168,7 @@ describe('Test video static file privacy', function () {
 
         const attributes = {
           name: 'video',
+          fixture,
           privacy: VideoPrivacy.PRIVATE,
           scheduleUpdate: {
             updateAt: new Date(Date.now() + 1000).toISOString(),
@@ -240,14 +244,14 @@ describe('Test video static file privacy', function () {
     before(async function () {
       await server.config.enableMinimumTranscoding()
 
-      const { uuid } = await server.videos.quickUpload({ name: 'another video' })
+      const { uuid } = await server.videos.quickUpload({ name: 'another video', fixture })
       unrelatedFileToken = await server.videoToken.getVideoFileToken({ videoId: uuid })
     })
 
     it('Should not be able to access a private video files without user token and file token', async function () {
       this.timeout(120000)
 
-      const { uuid } = await server.videos.quickUpload({ name: 'video', privacy: VideoPrivacy.PRIVATE })
+      const { uuid } = await server.videos.quickUpload({ name: 'video', fixture, privacy: VideoPrivacy.PRIVATE })
       await waitJobs([ server ])
 
       await checkVideoFiles({ id: uuid, expectedStatus: HttpStatusCode.UNAUTHORIZED_401, token: null, videoFileToken: null })
@@ -259,6 +263,7 @@ describe('Test video static file privacy', function () {
 
       const { uuid } = await server.videos.quickUpload({
         name: 'password protected video',
+        fixture,
         privacy: VideoPrivacy.PASSWORD_PROTECTED,
         videoPasswords: [ videoPassword ]
       })
@@ -279,6 +284,7 @@ describe('Test video static file privacy', function () {
 
       const { uuid } = await server.videos.quickUpload({
         name: 'password protected video',
+        fixture,
         privacy: VideoPrivacy.PASSWORD_PROTECTED,
         videoPasswords: [ videoPassword ]
       })
@@ -296,7 +302,7 @@ describe('Test video static file privacy', function () {
     it('Should not be able to access an private video files without appropriate user token and file token', async function () {
       this.timeout(120000)
 
-      const { uuid } = await server.videos.quickUpload({ name: 'video', privacy: VideoPrivacy.PRIVATE })
+      const { uuid } = await server.videos.quickUpload({ name: 'video', fixture, privacy: VideoPrivacy.PRIVATE })
       await waitJobs([ server ])
 
       await checkVideoFiles({
@@ -310,7 +316,7 @@ describe('Test video static file privacy', function () {
     it('Should be able to access a private video files with appropriate user token or file token', async function () {
       this.timeout(120000)
 
-      const { uuid } = await server.videos.quickUpload({ name: 'video', privacy: VideoPrivacy.PRIVATE })
+      const { uuid } = await server.videos.quickUpload({ name: 'video', fixture, privacy: VideoPrivacy.PRIVATE })
       await waitJobs([ server ])
 
       for (const token of [ server.accessToken, editorToken ]) {
@@ -326,6 +332,7 @@ describe('Test video static file privacy', function () {
 
       const { uuid } = await server.videos.quickUpload({
         name: 'video',
+        fixture,
         privacy: VideoPrivacy.PASSWORD_PROTECTED,
         videoPasswords: [ videoPassword ]
       })
@@ -341,8 +348,8 @@ describe('Test video static file privacy', function () {
     it('Should not reuse the access check of a public web video file for a private HLS file', async function () {
       this.timeout(120000)
 
-      const { uuid: publicUUID } = await server.videos.quickUpload({ name: 'public video' })
-      const { uuid: privateUUID } = await server.videos.quickUpload({ name: 'private video', privacy: VideoPrivacy.PRIVATE })
+      const { uuid: publicUUID } = await server.videos.quickUpload({ name: 'public video', fixture })
+      const { uuid: privateUUID } = await server.videos.quickUpload({ name: 'private video', fixture, privacy: VideoPrivacy.PRIVATE })
       await waitJobs([ server ])
 
       const publicVideo = await server.videos.get({ id: publicUUID })
@@ -397,7 +404,7 @@ describe('Test video static file privacy', function () {
     it('Should be able to access a private video of another user with an admin user token or file token', async function () {
       this.timeout(120000)
 
-      const { uuid } = await server.videos.quickUpload({ name: 'video', token: userToken, privacy: VideoPrivacy.PRIVATE })
+      const { uuid } = await server.videos.quickUpload({ name: 'video', fixture, token: userToken, privacy: VideoPrivacy.PRIVATE })
       const videoFileToken = await server.videoToken.getVideoFileToken({ videoId: uuid })
 
       await waitJobs([ server ])
@@ -410,7 +417,7 @@ describe('Test video static file privacy', function () {
 
       const { token: adminToken, userId } = await server.users.generate('admin_to_demote', UserRole.ADMINISTRATOR)
 
-      const { uuid } = await server.videos.quickUpload({ name: 'video', token: userToken, privacy: VideoPrivacy.PRIVATE })
+      const { uuid } = await server.videos.quickUpload({ name: 'video', fixture, token: userToken, privacy: VideoPrivacy.PRIVATE })
       await waitJobs([ server ])
 
       const videoFileToken = await server.videoToken.getVideoFileToken({ videoId: uuid, token: adminToken })
@@ -436,7 +443,7 @@ describe('Test video static file privacy', function () {
         this.timeout(120000)
 
         // Any logged in user can see an internal video
-        const video = await server.videos.quickUpload({ name: 'internal video', privacy: VideoPrivacy.INTERNAL })
+        const video = await server.videos.quickUpload({ name: 'internal video', fixture, privacy: VideoPrivacy.INTERNAL })
         uuid = video.uuid
 
         await waitJobs([ server ])
@@ -489,7 +496,7 @@ describe('Test video static file privacy', function () {
 
     describe('Revoked video tokens', function () {
       async function uploadVideo (attributes: { privacy: VideoPrivacyType, videoPasswords?: string[] }) {
-        const { uuid } = await server.videos.quickUpload({ name: 'video', ...attributes })
+        const { uuid } = await server.videos.quickUpload({ name: 'video', fixture, ...attributes })
         await waitJobs([ server ])
 
         return uuid
@@ -714,7 +721,7 @@ describe('Test video static file privacy', function () {
     before(async function () {
       await server.config.enableMinimumTranscoding()
 
-      const { uuid } = await server.videos.quickUpload({ name: 'another video' })
+      const { uuid } = await server.videos.quickUpload({ name: 'another video', fixture })
       unrelatedFileToken = await server.videoToken.getVideoFileToken({ videoId: uuid })
 
       await server.config.enableLive({
@@ -841,7 +848,7 @@ describe('Test video static file privacy', function () {
 
       await server.config.enableMinimumTranscoding()
 
-      const { uuid } = await server.videos.quickUpload({ name: 'video', privacy: VideoPrivacy.PRIVATE })
+      const { uuid } = await server.videos.quickUpload({ name: 'video', fixture, privacy: VideoPrivacy.PRIVATE })
       await waitJobs([ server ])
 
       const video = await server.videos.getWithToken({ id: uuid })
@@ -874,7 +881,7 @@ describe('Test video static file privacy', function () {
         }
       })
 
-      const { uuid } = await server.videos.quickUpload({ name: 'video', privacy: VideoPrivacy.INTERNAL })
+      const { uuid } = await server.videos.quickUpload({ name: 'video', fixture, privacy: VideoPrivacy.INTERNAL })
       videoUUID = uuid
 
       await waitJobs([ server ])

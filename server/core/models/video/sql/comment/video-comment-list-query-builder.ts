@@ -1,6 +1,6 @@
-import { buildLikeSearch } from '@server/models/shared/query.js'
 import { VideoChannelCollaboratorState, VideoPrivacy } from '@peertube/peertube-models'
 import { AbstractListQuery, AbstractListQueryOptions } from '@server/models/shared/abstract-list-query.js'
+import { buildLikeSearch } from '@server/models/shared/query.js'
 import { buildSortDirectionAndField } from '@server/models/shared/sort.js'
 import { getAccountJoin, getActorJoin, getAvatarsJSONJoin, getChannelJoin } from '@server/models/shared/sql/actor-helpers.js'
 import { Sequelize } from 'sequelize'
@@ -42,6 +42,9 @@ export interface ListVideoCommentsOptions extends AbstractListQueryOptions {
   onLocalVideo?: boolean
 
   onPublicVideo?: boolean
+  // Requires `blockerAccountIds`
+  onNotMutedVideoOwner?: boolean
+
   videoChannelOwnerId?: number
   videoAccountOwnerId?: number
   videoAccountOwnerIncludeCollaborations?: boolean
@@ -182,6 +185,14 @@ export class VideoCommentListQueryBuilder extends AbstractListQuery {
       this.buildVideoJoin()
 
       where.push(`"Video"."privacy" = ${VideoPrivacy.PUBLIC}`)
+      where.push('NOT EXISTS (SELECT 1 FROM "videoBlacklist" WHERE "videoBlacklist"."videoId" = "Video"."id")')
+    }
+
+    if (this.options.onNotMutedVideoOwner === true) {
+      this.buildVideoChannelJoin()
+
+      // Same check as for the comment author, but on the owner of the video
+      where = where.concat(this.getBlockWhere('Video->VideoChannel', 'Video->VideoChannel'))
     }
 
     if (this.options.videoAccountOwnerId) {
@@ -614,7 +625,8 @@ export class VideoCommentListQueryBuilder extends AbstractListQuery {
     this.subQueryJoin += ' INNER JOIN "replyTree" ON "replyTree"."id" = "VideoCommentModel"."id" '
   }
 
-  private getBlockWhere (commentTableName: string, channelTableName: string) {
+  // `mutedTableName` is the table with the `accountId` that may be muted
+  private getBlockWhere (mutedTableName: string, channelTableName: string) {
     const where: string[] = []
 
     const blockerIdsString = createSafeIn(
@@ -626,7 +638,7 @@ export class VideoCommentListQueryBuilder extends AbstractListQuery {
     where.push(
       `NOT EXISTS (` +
         `SELECT 1 FROM "accountBlocklist" ` +
-        `WHERE "targetAccountId" = "${commentTableName}"."accountId" ` +
+        `WHERE "targetAccountId" = "${mutedTableName}"."accountId" ` +
         `AND "accountId" IN (${blockerIdsString})` +
         `)`
     )
@@ -636,7 +648,7 @@ export class VideoCommentListQueryBuilder extends AbstractListQuery {
         `SELECT 1 FROM "account" ` +
         `INNER JOIN "actor" ON account."id" = actor."accountId" ` +
         `INNER JOIN "serverBlocklist" ON "actor"."serverId" = "serverBlocklist"."targetServerId" ` +
-        `WHERE "account"."id" = "${commentTableName}"."accountId" ` +
+        `WHERE "account"."id" = "${mutedTableName}"."accountId" ` +
         `AND "serverBlocklist"."accountId" IN (${blockerIdsString})` +
         `)`
     )

@@ -64,7 +64,7 @@ describe('Test automatic migration scripts', function () {
     // Let the scheduler do its first run (1 second after startup in tests)
     await wait(2000)
 
-    expect(await getScriptsRun()).to.include.members([ 'peertube-8.1', 'peertube-8.3' ])
+    expect(await getScriptsRun()).to.include.members([ 'peertube-8.1', 'peertube-8.3', 'peertube-9.1' ])
 
     // Marked by the installer, not by the scheduler
     await expectLogDoesNotContain(server, 'Running migration script peertube-8.3')
@@ -239,6 +239,34 @@ describe('Test automatic migration scripts', function () {
 
     expect(await pathExists(server.servers.buildDirectory(join('cache', 'video-captions', remoteCaptionFilename)))).to.be.false
     expect(await pathExists(server.servers.buildDirectory(join('cache', 'avatars', remoteAvatarFilename)))).to.be.false
+  })
+
+  it('Should refuse to start if the database is too old to be migrated', async function () {
+    this.timeout(120000)
+
+    const getVersion = async () => {
+      const rows = await sqlCommand.selectQuery<{ migrationVersion: number }>(`SELECT "migrationVersion" FROM "application"`)
+
+      return rows[0].migrationVersion
+    }
+
+    const currentVersion = await getVersion()
+
+    await killallServers([ server ])
+    await sqlCommand.updateQuery(`UPDATE "application" SET "migrationVersion" = 860`)
+
+    let error: Error
+    try {
+      await server.run()
+    } catch (err) {
+      error = err
+    }
+
+    expect(error?.message).to.include('its schema version (860) is too old')
+    expect(await getVersion()).to.equal(860)
+
+    await sqlCommand.updateQuery(`UPDATE "application" SET "migrationVersion" = :currentVersion`, { currentVersion })
+    await server.run()
   })
 
   after(async function () {

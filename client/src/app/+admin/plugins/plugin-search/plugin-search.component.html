@@ -53,6 +53,11 @@
           <span class="pt-badge badge-primary" i18n i18n-title title="This plugin is recommended by Framasoft, the not-for-profit that develops PeerTube"
           >Recommended</span>
         }
+
+        @if (plugin.deprecated) {
+          <span class="pt-badge badge-warning" i18n i18n-title title="This plugin or theme is no longer maintained, avoid installing it"
+          >Deprecated</span>
+        }
       </div>
 
       <div ngProjectAs="buttons">

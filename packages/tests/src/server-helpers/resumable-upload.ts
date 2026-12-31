@@ -2,6 +2,7 @@
 
 import { HttpStatusCode } from '@peertube/peertube-models'
 import { buildVideoUploadFileExtension } from '@peertube/peertube-server/core/helpers/upload.js'
+import { isUploadMetaNotFoundError } from '@peertube/peertube-server/core/lib/uploadx-s3-storage.js'
 import { resumableChunkSizeValidatorFactory } from '@peertube/peertube-server/core/middlewares/validators/resumable-upload.js'
 import { expect } from 'chai'
 import express from 'express'
@@ -97,5 +98,18 @@ describe('Resumable video upload file extension', function () {
     expect(buildVideoUploadFileExtension({ filename: 'playlist.m3u8', mimetype: 'application/octet-stream' })).to.equal('')
     expect(buildVideoUploadFileExtension({ filename: 'manifest.mpd', mimetype: 'unknown/type' })).to.equal('')
     expect(buildVideoUploadFileExtension({ filename: 'video', mimetype: 'application/octet-stream' })).to.equal('')
+  })
+})
+
+describe('Resumable upload meta errors', function () {
+  it('Should only consider a missing or corrupted meta as not found', async function () {
+    const s3Error = (name: string, httpStatusCode?: number) => Object.assign(new Error(name), { name, $metadata: { httpStatusCode } })
+
+    expect(isUploadMetaNotFoundError(s3Error('NoSuchKey', 404))).to.be.true
+    expect(isUploadMetaNotFoundError(s3Error('AccessDenied', 403))).to.be.true
+    expect(isUploadMetaNotFoundError(new SyntaxError('corrupted'))).to.be.true
+
+    expect(isUploadMetaNotFoundError(s3Error('SlowDown', 503))).to.be.false
+    expect(isUploadMetaNotFoundError(s3Error('TimeoutError'))).to.be.false
   })
 })

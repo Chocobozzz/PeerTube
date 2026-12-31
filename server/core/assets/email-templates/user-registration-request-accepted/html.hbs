@@ -3,9 +3,11 @@
     {{t "Your registration request has been accepted."}}
   </p>
 
-  <p>
-    {{t "Moderators sent you the following message:"}}
-  </p>
+  {{#if moderationResponse}}
+    <p>
+      {{t "Moderators sent you the following message:"}}
+    </p>
 
-  <blockquote style="white-space: pre-wrap">{{moderationResponse}}</blockquote>
+    <blockquote style="white-space: pre-wrap">{{moderationResponse}}</blockquote>
+  {{/if}}
 {{/base}}

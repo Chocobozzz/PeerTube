@@ -14,7 +14,6 @@ export type JobType =
   | 'activitypub-http-fetcher'
   | 'activitypub-http-unicast'
   | 'activitypub-refresher'
-  | 'actor-keys'
   | 'after-video-channel-import'
   | 'build-automatic-tags'
   | 'build-object-automatic-tags'
@@ -68,6 +67,7 @@ export type ActivitypubHttpBroadcastPayload = {
   contextType: ContextType
   body: any
   signatureActorId?: number
+  skipJsonLDSignature?: boolean
 }
 
 export type ActivitypubFollowPayload = {
@@ -84,13 +84,13 @@ export type ActivitypubHttpFetcherPayload = {
   type: FetchType
   videoId?: number
   accountId?: number
-  abortSignal?: AbortSignal
 }
 
 export type ActivitypubHttpUnicastPayload = {
   uri: string
   contextType: ContextType
   signatureActorId?: number
+  skipJsonLDSignature?: boolean
   body: object
 }
 
@@ -165,6 +165,10 @@ export type ManageVideoTorrentPayload = {
 interface BaseTranscodingPayload {
   videoUUID: string
   canMoveVideoState: boolean
+
+  // A transcoding-job-builder job runs after this one: it releases the pending transcode of this job when it has created the next jobs
+  // So the video is still considered as being transcoded between the two jobs
+  pendingTranscodeReleasedByJobBuilder?: boolean
 }
 
 export interface HLSTranscodingPayload extends BaseTranscodingPayload {
@@ -217,10 +221,6 @@ export interface VideoLiveEndingPayload {
   streamingPlaylistId: number
 
   replayDirectory?: string
-}
-
-export interface ActorKeysPayload {
-  actorId: number
 }
 
 // ---------------------------------------------------------------------------
@@ -398,6 +398,9 @@ export interface FederateVideoPayload {
 
 export interface TranscodingJobBuilderPayload {
   videoUUID: string
+
+  // Release the pending transcode of the parent transcoding job, that has `pendingTranscodeReleasedByJobBuilder` set
+  releaseParentPendingTranscode?: boolean
 
   // This is a transcoding job to optimize the video
   // Set {} for now, can accept more options in the future

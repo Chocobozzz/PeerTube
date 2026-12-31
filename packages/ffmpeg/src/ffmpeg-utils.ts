@@ -102,6 +102,30 @@ export function buildInputFormatWhitelistOptions (input: unknown, options: { dis
   return []
 }
 
+// Reduce number of requests when seeking HTTP sources (we seek a lot for fragmented mp4)
+const HTTP_SHORT_SEEK_SIZE = 8 * 1024 * 1024
+
+// Requires ffmpeg >= 4.4
+export function buildInputHttpOptions (input: unknown): string[] {
+  if (typeof input !== 'string') return []
+  if (!/^https?:\/\//i.test(input)) return []
+
+  return [ '-short_seek_size', HTTP_SHORT_SEEK_SIZE + '' ]
+}
+
+// Recent ffmpeg versions check TLS certificates by default
+// PeerTube reads its own RTMPS lives using 127.0.0.1, that can't match the certificate of the instance
+export function buildInputTLSOptions (input: unknown): string[] {
+  if (typeof input !== 'string') return []
+  if (!/^rtmps:\/\/127\.0\.0\.1:\d+\//i.test(input)) return []
+
+  return [ '-tls_verify', '0' ]
+}
+
+export function buildImageInputFormatWhitelistOptions (): string[] {
+  return [ '-format_whitelist', IMAGE_INPUT_FORMATS.join(',') ]
+}
+
 function isLocalFileInput (input: string) {
   if (/^file:/i.test(input)) return true
   // Windows drive letter

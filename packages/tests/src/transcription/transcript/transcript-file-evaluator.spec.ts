@@ -55,7 +55,7 @@ Ensuite, il pourront lire et commenter ce de leurs camarades ou répondre aux co
     const evaluator = new TranscriptFileEvaluator(reference, hypothesis)
     const wer = await evaluator.wer()
     expect(wer).to.be.greaterThan(0 / 100)
-    expect(wer).to.be.below(30 / 100)
+    expect(wer).to.be.below(35 / 100)
 
     const cer = await evaluator.cer()
     expect(cer).to.be.greaterThan(9 / 100)

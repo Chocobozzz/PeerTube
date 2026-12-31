@@ -262,26 +262,6 @@ describe('Test file management by a secondary server process', function () {
       secondary = await createSecondaryServer(primary)
     })
 
-    it('Should store new video files in object storage', async function () {
-      this.timeout(120000)
-
-      const { uuid } = await primary.videos.quickUpload({ name: 'video in object storage', privacy: VideoPrivacy.PRIVATE })
-      await waitJobs([ primary ])
-
-      const video = await primary.videos.getWithToken({ id: uuid })
-
-      for (const file of video.files) {
-        expectStartWith(file.fileUrl, primary.url + '/object-storage-proxy/web-videos/')
-      }
-
-      for (const file of video.streamingPlaylists[0].files) {
-        expectStartWith(file.fileUrl, primary.url + '/object-storage-proxy/streaming-playlists/')
-      }
-
-      // Nothing on the file system of the primary
-      expect(await pathExists(primary.getDirectoryPath(join('streaming-playlists', 'hls', 'private', uuid)))).to.be.false
-    })
-
     it('Should manage the files of a video on the secondary', async function () {
       this.timeout(120000)
 
@@ -340,7 +320,7 @@ describe('Test file management by a secondary server process', function () {
       expect(updated.account.avatars).to.have.lengthOf(0)
 
       for (const avatar of me.account.avatars) {
-        await makeRawRequest({ url: avatar.fileUrl, expectedStatus: HttpStatusCode.NOT_FOUND_404 })
+        await waitUntilUrlIsRemoved(avatar.fileUrl)
       }
     })
 

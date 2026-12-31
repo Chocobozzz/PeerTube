@@ -1,3 +1,4 @@
+import { exists } from '@peertube/peertube-core-utils'
 import { ChangeOwnershipStateType, VideoChannelCollaboratorState } from '@peertube/peertube-models'
 import { AbstractListQuery, AbstractListQueryOptions } from '@server/models/shared/abstract-list-query.js'
 import { getActorJoin, getAvatarsJoin, getChannelJoin } from '@server/models/shared/sql/actor-helpers.js'
@@ -51,7 +52,7 @@ export class ChangeOwnershipListQueryBuilder extends AbstractListQuery {
       where.push(`"ChangeOwnershipModel"."videoId" IS NOT NULL`)
     }
 
-    if (this.options.accountId) {
+    if (exists(this.options.accountId)) {
       this.buildVideoJoin()
       this.buildChannelJoin()
 
@@ -79,17 +80,17 @@ export class ChangeOwnershipListQueryBuilder extends AbstractListQuery {
       this.replacements.state = this.options.state
     }
 
-    if (this.options.videoId) {
+    if (exists(this.options.videoId)) {
       where.push(`"ChangeOwnershipModel"."videoId" = :videoId`)
       this.replacements.videoId = this.options.videoId
     }
 
-    if (this.options.videoChannelId) {
+    if (exists(this.options.videoChannelId)) {
       where.push(`"ChangeOwnershipModel"."videoChannelId" = :videoChannelId`)
       this.replacements.videoChannelId = this.options.videoChannelId
     }
 
-    if (this.options.id) {
+    if (this.options.id !== undefined) {
       where.push(`"ChangeOwnershipModel"."id" = :id`)
       this.replacements.id = this.options.id
     }

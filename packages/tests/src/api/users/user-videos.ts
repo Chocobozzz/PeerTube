@@ -1,7 +1,7 @@
 /* oxlint-disable @typescript-eslint/no-unused-expressions,@typescript-eslint/require-await */
 
 import { expect } from 'chai'
-import { HttpStatusCode } from '@peertube/peertube-models'
+import { HttpStatusCode, VideoPrivacy } from '@peertube/peertube-models'
 import {
   cleanupTests,
   createSingleServer,
@@ -89,6 +89,41 @@ describe('Test user videos', function () {
         const body = await server.accounts.listRatings({ accountName: 'user', token, rating: 'dislike' })
         expect(body.data.length).to.equal(0)
       }
+    })
+
+    it('Should not list the videos the account cannot see anymore', async function () {
+      const checkIds = async (ids: number[]) => {
+        const { total, data } = await server.accounts.listRatings({ accountName: 'user', token })
+
+        expect(total).to.equal(ids.length)
+        expect(data.map(d => d.video.id)).to.have.members(ids)
+      }
+
+      const { id } = await server.videos.quickUpload({ name: 'rated video' })
+      await server.videos.rate({ id, token, rating: 'like' })
+      await checkIds([ videoId, id ])
+
+      await server.videos.update({ id, attributes: { privacy: VideoPrivacy.INTERNAL } })
+      await checkIds([ videoId, id ])
+
+      await server.videos.update({ id, attributes: { privacy: VideoPrivacy.PRIVATE } })
+      await checkIds([ videoId ])
+
+      await server.videos.update({ id, attributes: { privacy: VideoPrivacy.PASSWORD_PROTECTED, videoPasswords: [ 'password' ] } })
+      await checkIds([ videoId ])
+
+      await server.videos.update({ id, attributes: { privacy: VideoPrivacy.PUBLIC } })
+      await checkIds([ videoId, id ])
+
+      await server.blacklist.add({ videoId: id })
+      await checkIds([ videoId ])
+
+      // Owned videos are always listed
+      await server.blacklist.add({ videoId })
+      await checkIds([ videoId ])
+      await server.blacklist.remove({ videoId })
+
+      await server.videos.remove({ id })
     })
   })
 

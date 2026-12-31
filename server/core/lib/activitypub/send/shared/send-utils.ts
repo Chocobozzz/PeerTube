@@ -1,5 +1,4 @@
 import { Activity, ActivityAudience, ActivitypubHttpBroadcastPayload, ContextType } from '@peertube/peertube-models'
-import { ActorFollowHealthCache } from '@server/lib/actor-follow-health-cache.js'
 import { getServerActor } from '@server/models/application/application.js'
 import { VideoShareModel } from '@server/models/video/video-share.js'
 import { VideoModel } from '@server/models/video/video.js'
@@ -12,6 +11,7 @@ import {
   MActor,
   MActorId,
   MActorLight,
+  MActorUrl,
   MActorWithInboxes,
   MVideoAccountLight,
   MVideoId,
@@ -19,6 +19,8 @@ import {
 } from '../../../../types/models/index.js'
 import { JobQueue } from '../../../job-queue/index.js'
 import { getDirectAudience, getVideoAudience } from '../../audience.js'
+import { ActivityBatcher } from './activity-batcher.js'
+import { broadcastTo } from './broadcast.js'
 
 const logger = createLogger()
 
@@ -27,10 +29,11 @@ async function sendVideoRelatedActivity (activityBuilder: (audience: ActivityAud
   video: MVideoAccountLight
   contextType: ContextType
   parallelizable?: boolean
+  batchable?: boolean // see broadcastToFollowers()
   transaction?: Transaction
   skipPrivacyCheck?: boolean
 }) {
-  const { byActor, transaction, contextType, parallelizable, video, skipPrivacyCheck } = options
+  const { byActor, transaction, contextType, parallelizable, batchable, video, skipPrivacyCheck } = options
 
   // Send to origin
   if (video.isLocal() === false) {
@@ -56,6 +59,7 @@ async function sendVideoRelatedActivity (activityBuilder: (audience: ActivityAud
     transaction,
     actorsException,
     parallelizable,
+    batchable,
     contextType
   })
 }
@@ -73,7 +77,7 @@ async function sendVideoRelatedActivityToOrigin (
 
   if (video.isLocal()) throw new Error('Cannot send activity to owned video origin ' + video.url)
 
-  let accountActor: MActorLight = (video as MVideoAccountLight).VideoChannel?.Account?.Actor
+  let accountActor: MActorUrl & MActorWithInboxes = (video as MVideoAccountLight).VideoChannel?.Account?.Actor
   if (!accountActor) accountActor = await ActorModel.loadAccountActorByVideoId(video.id, transaction)
 
   const audience = getDirectAudience(accountActor)
@@ -138,19 +142,25 @@ async function forwardVideoRelatedActivity (options: {
 
 async function broadcastToFollowers (options: {
   data: any
-  byActor: MActorId
+  byActor: MActorId & MActorUrl
   toFollowersOf: MActorId[]
   transaction: Transaction
   contextType: ContextType
 
   parallelizable?: boolean
+
+  // Can be sent a few seconds later, with other activities in the same request
+  batchable?: boolean
+
   actorsException?: MActorWithInboxes[]
 }) {
-  const { data, byActor, toFollowersOf, transaction, contextType, actorsException = [], parallelizable } = options
+  const { data, byActor, toFollowersOf, transaction, contextType, actorsException = [], parallelizable, batchable } = options
 
   const uris = await computeFollowerUris(toFollowersOf, actorsException, transaction)
 
   return afterCommitIfTransaction(transaction, () => {
+    if (batchable) return ActivityBatcher.Instance.add({ activity: data, byActor, contextType, uris })
+
     return broadcastTo({
       uris,
       data,
@@ -181,62 +191,6 @@ async function broadcastToActors (options: {
       contextType
     })
   })
-}
-
-async function broadcastTo (options: {
-  uris: string[]
-  data: any
-  byActor: MActorId
-  contextType: ContextType
-  parallelizable?: boolean // default to false
-}) {
-  const { uris, data, byActor, contextType, parallelizable } = options
-
-  if (uris.length === 0) return undefined
-
-  const broadcastUris: string[] = []
-  const unicastUris: string[] = []
-
-  // Bad URIs could be slow to respond, prefer to process them in a dedicated queue
-  const lastBadInboxes = await ActorFollowHealthCache.Instance.areLastBadInboxes(uris)
-
-  for (let i = 0; i < uris.length; i++) {
-    if (lastBadInboxes[i]) {
-      unicastUris.push(uris[i])
-    } else {
-      broadcastUris.push(uris[i])
-    }
-  }
-
-  logger.debug('Creating broadcast job.', { broadcastUris, unicastUris })
-
-  if (broadcastUris.length !== 0) {
-    const payload = {
-      uris: broadcastUris,
-      signatureActorId: byActor.id,
-      body: data,
-      contextType
-    }
-
-    JobQueue.Instance.createJobAsync({
-      type: parallelizable
-        ? 'activitypub-http-broadcast-parallel'
-        : 'activitypub-http-broadcast',
-
-      payload
-    })
-  }
-
-  for (const unicastUri of unicastUris) {
-    const payload = {
-      uri: unicastUri,
-      signatureActorId: byActor.id,
-      body: data,
-      contextType
-    }
-
-    JobQueue.Instance.createJobAsync({ type: 'activitypub-http-unicast', payload })
-  }
 }
 
 function unicastTo (options: {
@@ -275,6 +229,15 @@ export async function getActorsInvolvedInVideo (video: MVideoId, t: Transaction)
   return actors
 }
 
+export async function computeFollowerUris (toFollowersOf: MActorId[], actorsException: MActorWithInboxes[], t: Transaction) {
+  const toActorFollowerIds = toFollowersOf.map(a => a.id)
+
+  const sharedInboxes = await ActorFollowModel.listAcceptedFollowerSharedInboxUrls(toActorFollowerIds, t)
+  const sharedInboxesException = new Set(await buildSharedInboxesException(actorsException))
+
+  return sharedInboxes.filter(sharedInbox => sharedInboxesException.has(sharedInbox) === false)
+}
+
 // ---------------------------------------------------------------------------
 
 export {
@@ -287,15 +250,6 @@ export {
 }
 
 // ---------------------------------------------------------------------------
-
-async function computeFollowerUris (toFollowersOf: MActorId[], actorsException: MActorWithInboxes[], t: Transaction) {
-  const toActorFollowerIds = toFollowersOf.map(a => a.id)
-
-  const result = await ActorFollowModel.listAcceptedFollowerSharedInboxUrls(toActorFollowerIds, t)
-  const sharedInboxesException = await buildSharedInboxesException(actorsException)
-
-  return result.data.filter(sharedInbox => sharedInboxesException.includes(sharedInbox) === false)
-}
 
 async function computeUris (toActors: MActor[], actorsException: MActorWithInboxes[] = []) {
   const serverActor = await getServerActor()

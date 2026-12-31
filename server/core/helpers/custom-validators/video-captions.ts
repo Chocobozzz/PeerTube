@@ -27,11 +27,11 @@ export function isVideoCaptionFile (files: UploadFilesForCheck, field: string) {
 
 export async function isVTTFileValid (filePath: string) {
   const size = await getFileSize(filePath)
+  if (size > CONSTRAINTS_FIELDS.VIDEO_CAPTIONS.CAPTION_FILE.FILE_SIZE.max) return false
+
   const content = await readFile(filePath, 'utf8')
 
   logger.debug('Checking VTT file %s', filePath, { size, content })
-
-  if (size > CONSTRAINTS_FIELDS.VIDEO_CAPTIONS.CAPTION_FILE.FILE_SIZE.max) return false
 
   return !!content?.startsWith('WEBVTT')
 }

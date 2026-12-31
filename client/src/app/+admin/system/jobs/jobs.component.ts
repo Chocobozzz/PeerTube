@@ -49,7 +49,6 @@ export class JobsComponent {
     'activitypub-http-fetcher',
     'activitypub-http-unicast',
     'activitypub-refresher',
-    'actor-keys',
     'after-video-channel-import',
     'build-automatic-tags',
     'build-object-automatic-tags',

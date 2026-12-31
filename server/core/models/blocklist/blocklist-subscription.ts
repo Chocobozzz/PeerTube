@@ -1,9 +1,10 @@
 import { BlocklistSubscription, StreamSyncState, type StreamSyncStateType } from '@peertube/peertube-models'
 import { MBlocklistSubscription } from '@server/types/models/index.js'
-import { FindOptions, literal, Op } from 'sequelize'
+import { FindOptions, literal } from 'sequelize'
 import { AllowNull, BelongsTo, Column, CreatedAt, Default, ForeignKey, HasMany, Table, UpdatedAt } from 'sequelize-typescript'
 import { AccountModel } from '../account/account.js'
-import { getSort, searchAttribute, SequelizeModel } from '../shared/index.js'
+import { getSort, SequelizeModel } from '../shared/index.js'
+import { buildListSubscriptionWhere } from '../shared/list-subscription.js'
 import { AccountBlocklistModel } from './account-blocklist.js'
 import { BlocklistLogModel } from './blocklist-log.js'
 import { ServerBlocklistModel } from './server-blocklist.js'
@@ -125,18 +126,7 @@ export class BlocklistSubscriptionModel extends SequelizeModel<BlocklistSubscrip
   }) {
     const { start, count, sort, search, accountId } = parameters
 
-    const where = {
-      accountId,
-
-      ...(search
-        ? {
-          [Op.or]: [
-            searchAttribute(search, 'name'),
-            searchAttribute(search, 'url')
-          ]
-        }
-        : {})
-    }
+    const where = buildListSubscriptionWhere({ accountId, search })
 
     const findQuery: FindOptions = {
       attributes: {

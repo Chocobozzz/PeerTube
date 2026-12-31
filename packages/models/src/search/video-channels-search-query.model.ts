@@ -1,6 +1,9 @@
 import { SearchTargetQuery } from './search-target-query.model.js'
+import { VideosCommonQuery } from './videos-common-query.model.js'
 
-export interface VideoChannelsSearchQuery extends SearchTargetQuery {
+type ChannelsNSFWQuery = Pick<VideosCommonQuery, 'nsfw' | 'nsfwFlagsIncluded' | 'nsfwFlagsExcluded'>
+
+export interface VideoChannelsSearchQuery extends SearchTargetQuery, ChannelsNSFWQuery {
   search?: string
 
   start?: number

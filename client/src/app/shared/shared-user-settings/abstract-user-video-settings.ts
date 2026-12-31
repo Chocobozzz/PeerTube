@@ -2,8 +2,8 @@ import { booleanAttribute, Directive, inject, input, OnDestroy, OnInit } from '@
 import { FormGroup } from '@angular/forms'
 import { AuthService, Notifier, ServerService, User, UserService } from '@app/core'
 import { FormReactiveErrors, FormReactiveMessages, FormReactiveService } from '@app/shared/shared-forms/form-reactive.service'
+import { pick } from '@peertube/peertube-core-utils'
 import { UserUpdateMe } from '@peertube/peertube-models'
-import { pick } from 'lodash-es'
 import { Subject, Subscription } from 'rxjs'
 import { first } from 'rxjs/operators'
 import { BuildFormArgumentTyped } from '../form-validators/form-validator.model'
@@ -53,7 +53,7 @@ export abstract class AbstractUserVideoSettings<Form extends Record<string, any>
     let details = this.buildUpdateDetails()
     if (!details) return
 
-    if (onlyKeys) details = pick(details, this.expandOnlyKeys(onlyKeys))
+    if (onlyKeys) details = pick(details, this.expandOnlyKeys(onlyKeys) as (keyof UserUpdateMe)[])
 
     if (this.authService.isLoggedIn()) {
       return this.updateLoggedProfile(details)

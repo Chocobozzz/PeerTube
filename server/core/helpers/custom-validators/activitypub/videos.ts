@@ -37,7 +37,6 @@ import {
 import {
   isActivityPubUrlValid,
   isActivityPubVideoDurationValid,
-  isBaseActivityValid,
   setValidAttributedTo,
   setValidRemoteIcon,
   setValidRemoteSupport
@@ -45,11 +44,6 @@ import {
 import { setValidRemoteAudioTracks } from './video-audio-tracks.js'
 
 const logger = createLogger()
-
-export function sanitizeAndCheckVideoTorrentUpdateActivity (activity: any) {
-  return isBaseActivityValid(activity, 'Update') &&
-    sanitizeAndCheckVideoTorrentObject(activity.object)
-}
 
 export function sanitizeAndCheckVideoTorrentObject (video: VideoObject) {
   if (video?.type !== 'Video') return false

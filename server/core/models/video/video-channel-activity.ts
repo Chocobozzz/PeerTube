@@ -23,8 +23,8 @@ import { MChannelActivityFormattable } from '@server/types/models/video/video-ch
 import { Op, Transaction } from 'sequelize'
 import { AllowNull, BelongsTo, Column, CreatedAt, DataType, ForeignKey, Table, UpdatedAt } from 'sequelize-typescript'
 import { AccountModel } from '../account/account.js'
-import { ActorModel } from '../actor/actor.js'
-import { getSort, SequelizeModel } from '../shared/index.js'
+import { SequelizeModel } from '../shared/index.js'
+import { VideoChannelActivityListQueryBuilder } from './sql/channel/video-channel-activity-list-query-builder.js'
 import { VideoChannelSyncModel } from './video-channel-sync.js'
 import { VideoChannelModel } from './video-channel.js'
 import { VideoImportModel } from './video-import.js'
@@ -222,55 +222,10 @@ export class VideoChannelActivityModel extends SequelizeModel<VideoChannelActivi
     count: number
     sort: string
   }): Promise<ResultList<MChannelActivityFormattable>> {
-    const where = { videoChannelId: options.channelId }
-
-    const countQuery = VideoChannelActivityModel.count({ where })
-    const dataQuery = VideoChannelActivityModel.findAll({
-      where,
-      offset: options.start,
-      limit: options.count,
-      order: getSort(options.sort),
-      include: [
-        {
-          model: VideoChannelModel.unscoped(),
-          required: true,
-          include: [
-            {
-              attributes: [ 'preferredUsername', 'url' ],
-              model: ActorModel.unscoped()
-            }
-          ]
-        },
-        {
-          model: AccountModel,
-          required: false
-        },
-        {
-          model: VideoModel.unscoped(),
-          required: false
-        },
-        {
-          model: VideoPlaylistModel.unscoped(),
-          required: false
-        },
-        {
-          model: VideoChannelSyncModel.unscoped(),
-          required: false
-        },
-        {
-          model: VideoImportModel.unscoped(),
-          required: false,
-          include: [
-            {
-              model: VideoModel.unscoped(),
-              required: false
-            }
-          ]
-        }
-      ]
-    })
-
-    const [ total, data ] = await Promise.all([ countQuery, dataQuery ])
+    const [ total, data ] = await Promise.all([
+      new VideoChannelActivityListQueryBuilder(this.sequelize, options).count(),
+      new VideoChannelActivityListQueryBuilder(this.sequelize, options).list<MChannelActivityFormattable>()
+    ])
 
     return { total, data }
   }

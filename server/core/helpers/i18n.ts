@@ -37,8 +37,6 @@ export async function initI18n () {
 
 // ---------------------------------------------------------------------------
 
-export type TranslateFn = (key: string, context: Record<string, string | number>) => string
-
 export function useI18n (req: express.Request, res: express.Response, next: express.NextFunction) {
   req.t = (key: string, context: Record<string, string | number> = {}) => {
     // Use req special header language

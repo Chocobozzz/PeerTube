@@ -649,7 +649,9 @@ paths:
         '200':
           description: successful operation
         '403':
-          description: '**PeerTube >= 9.0** remote video that does not respect follow constraints (see `does_not_respect_follow_constraints` error code)'
+          description: |
+            - **PeerTube >= 9.0** remote video that does not respect follow constraints (see `does_not_respect_follow_constraints` error code)
+            - **PeerTube >= 9.1** request from a crawler, detected by its user agent (if `download_generate_video.block_crawlers` is enabled)
 
   '/feeds/video-comments.{format}':
     get:
@@ -1038,6 +1040,7 @@ paths:
         - $ref: '#/components/parameters/host'
         - $ref: '#/components/parameters/autoTagOneOfVideo'
         - $ref: '#/components/parameters/stateOneOfVideo'
+        - $ref: '#/components/parameters/isBlockedVideo'
         - $ref: '#/components/parameters/privacyOneOf'
         - $ref: '#/components/parameters/excludeAlreadyWatched'
         - $ref: '#/components/parameters/search'
@@ -1315,7 +1318,7 @@ paths:
                   format: binary
             encoding:
               avatarfile:
-                contentType: image/png, image/jpeg
+                contentType: image/png, image/jpeg, image/gif, image/webp, image/svg+xml
 
   '/api/v1/config/instance-avatar':
     delete:
@@ -1785,6 +1788,7 @@ paths:
       parameters:
         - $ref: '#/components/parameters/usersSearch'
         - $ref: '#/components/parameters/usersBlocked'
+        - $ref: '#/components/parameters/usersEmailVerified'
         - $ref: '#/components/parameters/usersRole'
         - $ref: '#/components/parameters/start'
         - $ref: '#/components/parameters/count'
@@ -2366,6 +2370,13 @@ paths:
               schema:
                 type: number
                 example: 0
+        '503':
+          description: a previous upload of the same file is still being processed
+          headers:
+            'Retry-After':
+              schema:
+                type: number
+                example: 300
     put:
       summary: Send chunk for the resumable user import
       description: "**PeerTube >= 6.1** Uses [a resumable protocol](https://github.com/kukhariev/node-uploadx/blob/master/proto.md) to continue, pause or resume the import of the archive"
@@ -2433,6 +2444,13 @@ paths:
               schema:
                 type: number
                 example: 0
+        '503':
+          description: upload is being processed and cannot be cancelled anymore
+          headers:
+            'Retry-After':
+              schema:
+                type: number
+                example: 300
 
   /api/v1/users/{userId}/imports/latest:
     get:
@@ -2782,6 +2800,7 @@ paths:
         - $ref: '#/components/parameters/host'
         - $ref: '#/components/parameters/autoTagOneOfVideo'
         - $ref: '#/components/parameters/stateOneOfVideo'
+        - $ref: '#/components/parameters/isBlockedVideo'
         - $ref: '#/components/parameters/privacyOneOf'
         - $ref: '#/components/parameters/excludeAlreadyWatched'
         - $ref: '#/components/parameters/search'
@@ -2895,6 +2914,7 @@ paths:
         - $ref: '#/components/parameters/host'
         - $ref: '#/components/parameters/autoTagOneOfVideo'
         - $ref: '#/components/parameters/stateOneOfVideo'
+        - $ref: '#/components/parameters/isBlockedVideo'
         - $ref: '#/components/parameters/privacyOneOf'
         - $ref: '#/components/parameters/excludeAlreadyWatched'
         - $ref: '#/components/parameters/search'
@@ -3245,6 +3265,10 @@ paths:
           - admin
           - moderator
       summary: Accept registration
+      description: |
+        Accept a pending registration, or a registration that has previously been rejected.
+        Creates the user, its account and its channel.
+        The moderation response, internal note and email status of a rejected registration are moved to `previousRejections`.
       operationId: acceptRegistration
       tags:
         - Register
@@ -3258,6 +3282,8 @@ paths:
       responses:
         '204':
           description: successful operation
+        '409':
+          description: the registration is already accepted, or a user, account or channel with the same name or email already exists
 
   /api/v1/users/registrations/{registrationId}/reject:
     post:
@@ -3266,6 +3292,7 @@ paths:
           - admin
           - moderator
       summary: Reject registration
+      description: Reject a pending registration
       operationId: rejectRegistration
       tags:
         - Register
@@ -3279,8 +3306,31 @@ paths:
       responses:
         '204':
           description: successful operation
+        '409':
+          description: the registration is already accepted or rejected
 
   /api/v1/users/registrations/{registrationId}:
+    put:
+      security:
+        - OAuth2:
+          - admin
+          - moderator
+      summary: Update registration
+      description: '**PeerTube >= 9.1** Update the internal moderation comment of the registration'
+      operationId: updateRegistration
+      tags:
+        - Register
+      parameters:
+        - $ref: '#/components/parameters/registrationId'
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserRegistrationUpdate'
+      responses:
+        '204':
+          description: successful operation
+
     delete:
       security:
         - OAuth2:
@@ -3325,6 +3375,8 @@ paths:
             - createdAt
             - state
             - -state
+            - processedAt
+            - -processedAt
         - name: stateOneOf
           in: query
           required: false
@@ -3332,6 +3384,12 @@ paths:
             type: array
             items:
               $ref: '#/components/schemas/UserRegistrationState'
+        - name: emailVerified
+          in: query
+          required: false
+          description: Filter results down to registrations that have (or have not) a verified email. Registrations with a non verified email include registrations requested when email verification was not required
+          schema:
+            type: boolean
       responses:
         '200':
           description: successful operation
@@ -3867,6 +3925,7 @@ paths:
         - $ref: '#/components/parameters/host'
         - $ref: '#/components/parameters/autoTagOneOfVideo'
         - $ref: '#/components/parameters/stateOneOfVideo'
+        - $ref: '#/components/parameters/isBlockedVideo'
         - $ref: '#/components/parameters/privacyOneOf'
         - $ref: '#/components/parameters/excludeAlreadyWatched'
         - $ref: '#/components/parameters/search'
@@ -4164,6 +4223,14 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ServerError'
+        '404':
+          description: |
+            Video not found, or owned by an account or a server muted by the instance.
+            Moderators, administrators and video managers can still get videos of muted owners
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServerError'
     delete:
       summary: Delete a video
       operationId: delVideo
@@ -4433,6 +4500,13 @@ paths:
             - `quota_reached` for quota limits whether daily or global
         '415':
           description: video type unsupported
+        '503':
+          description: a previous upload of the same file is still being processed
+          headers:
+            'Retry-After':
+              schema:
+                type: number
+                example: 300
     put:
       summary: Send chunk for the resumable upload of a video
       description: Uses [a resumable protocol](https://github.com/kukhariev/node-uploadx/blob/master/proto.md) to continue, pause or resume the upload of a video
@@ -4520,6 +4594,13 @@ paths:
                 example: 0
         '404':
           description: upload not found
+        '503':
+          description: upload is being processed and cannot be cancelled anymore
+          headers:
+            'Retry-After':
+              schema:
+                type: number
+                example: 300
 
   /api/v1/videos/imports:
     post:
@@ -4918,6 +4999,13 @@ paths:
             - `quota_reached` for quota limits whether daily or global
         '415':
           description: video type unsupported
+        '503':
+          description: a previous upload of the same file is still being processed
+          headers:
+            'Retry-After':
+              schema:
+                type: number
+                example: 300
     put:
       summary: Send chunk for the resumable replacement of a video
       description: "**PeerTube >= 6.0** Uses [a resumable protocol](https://github.com/kukhariev/node-uploadx/blob/master/proto.md) to continue, pause or resume the replacement of a video"
@@ -4999,6 +5087,13 @@ paths:
                 example: 0
         '404':
           description: source file replacement not found
+        '503':
+          description: upload is being processed and cannot be cancelled anymore
+          headers:
+            'Retry-After':
+              schema:
+                type: number
+                example: 300
 
   /api/v1/users/me/abuses:
     get:
@@ -5871,7 +5966,7 @@ paths:
         '204':
           description: successful operation
         '400':
-          description: video is not password protected
+          description: video is not password protected, or the video already has this password
 
   /api/v1/videos/{id}/passwords/{passwordId}:
     delete:
@@ -5897,6 +5992,7 @@ paths:
   /api/v1/video-channels:
     get:
       summary: List video channels
+      description: List channels of this platform and of the platforms it follows, including channels without videos
       operationId: getVideoChannels
       tags:
         - Video Channels
@@ -5904,6 +6000,12 @@ paths:
         - $ref: '#/components/parameters/start'
         - $ref: '#/components/parameters/count'
         - $ref: '#/components/parameters/sort'
+        - name: search
+          in: query
+          required: false
+          description: Search in channel display names and account names
+          schema:
+            type: string
       responses:
         '200':
           description: successful operation
@@ -6014,6 +6116,7 @@ paths:
         - $ref: '#/components/parameters/host'
         - $ref: '#/components/parameters/autoTagOneOfVideo'
         - $ref: '#/components/parameters/stateOneOfVideo'
+        - $ref: '#/components/parameters/isBlockedVideo'
         - $ref: '#/components/parameters/privacyOneOf'
         - $ref: '#/components/parameters/excludeAlreadyWatched'
         - $ref: '#/components/parameters/search'
@@ -6548,6 +6651,14 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/VideoPlaylist'
+        '404':
+          description: |
+            Video playlist not found, or owned by an account or a server muted by the instance.
+            Moderators, administrators and playlist managers can still get playlists of muted owners
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ServerError'
     put:
       summary: Update a video playlist
       operationId: updateVideoPlaylist
@@ -7311,6 +7422,7 @@ paths:
         - $ref: '#/components/parameters/host'
         - $ref: '#/components/parameters/autoTagOneOfVideo'
         - $ref: '#/components/parameters/stateOneOfVideo'
+        - $ref: '#/components/parameters/isBlockedVideo'
         - $ref: '#/components/parameters/privacyOneOf'
         - $ref: '#/components/parameters/excludeAlreadyWatched'
         - name: startDate
@@ -7380,6 +7492,9 @@ paths:
         - $ref: '#/components/parameters/sort'
         - $ref: '#/components/parameters/host'
         - $ref: '#/components/parameters/handles'
+        - $ref: '#/components/parameters/nsfw'
+        - $ref: '#/components/parameters/nsfwFlagsIncluded'
+        - $ref: '#/components/parameters/nsfwFlagsExcluded'
       responses:
         '200':
           description: successful operation
@@ -10152,6 +10267,13 @@ components:
       description: Filter results down to (un)banned users
       schema:
         type: boolean
+    usersEmailVerified:
+      name: emailVerified
+      in: query
+      required: false
+      description: Filter results down to users that have (or have not) verified their email. Users with a non verified email include users created by an admin or registered when email verification was not required
+      schema:
+        type: boolean
     usersRole:
       name: role
       in: query
@@ -10512,6 +10634,15 @@ components:
             $ref: '#/components/schemas/VideoStateConstant/properties/id'
       style: form
       explode: true
+    isBlockedVideo:
+      name: isBlocked
+      in: query
+      required: false
+      description: >
+        **PeerTube >= 9.1** **Admins and moderators only** if `true`, only list blocked videos.
+        If `false`, only list videos that are not blocked. Takes precedence over the `include` parameter for blocked videos
+      schema:
+        type: boolean
     channelNameOneOf:
       name: channelNameOneOf
       in: query
@@ -10961,7 +11092,7 @@ components:
       maxLength: 36
     shortUUID:
       type: string
-      description: translation of a uuid v4 with a bigger alphabet to have a shorter uuid
+      description: translation of a uuid with a bigger alphabet to have a shorter uuid
       example: 2y84q2MQUMWPbiEcxNXMgC
     username:
       type: string
@@ -12189,7 +12320,15 @@ components:
             - `2`: automatic block by instance policy
             - `3`: automatic block by auto-tag policy
         video:
-          $ref: '#/components/schemas/Video'
+          allOf:
+            - $ref: '#/components/schemas/Video'
+            - type: object
+              properties:
+                automaticTags:
+                  description: '**PeerTube >= 9.1** Automatic tags of the platform assigned to the video'
+                  type: array
+                  items:
+                    type: string
         createdAt:
           type: string
           format: date-time
@@ -13627,7 +13766,6 @@ components:
         - activitypub-http-fetcher
         - activitypub-http-unicast
         - activitypub-refresher
-        - actor-keys
         - after-video-channel-import
         - build-automatic-tags
         - build-object-automatic-tags
@@ -14423,12 +14561,29 @@ components:
       properties:
         moderationResponse:
           type: string
-          description: Moderation response to send to the user
+          nullable: true
+          minLength: 2
+          maxLength: 3000
+          description: Optional moderation response sent to the user
         preventEmailDelivery:
           type: boolean
           description: Set it to true if you don't want PeerTube to send an email to the user
-      required:
-        - moderationResponse
+        moderationComment:
+          type: string
+          nullable: true
+          minLength: 2
+          maxLength: 3000
+          description: '**PeerTube >= 9.1** Internal note, only visible by moderators. Empty string or `null` to remove it'
+
+    UserRegistrationUpdate:
+      type: object
+      properties:
+        moderationComment:
+          type: string
+          nullable: true
+          minLength: 2
+          maxLength: 3000
+          description: Internal note, only visible by moderators. Empty string or `null` to remove it
 
     AuditLogAction:
       type: string
@@ -14574,6 +14729,35 @@ components:
         - 3
       description: 'The ownership change state (Pending = `1`, Rejected = `2`, Accepted = `3`)'
 
+    UserRegistrationPreviousRejection:
+      properties:
+        username:
+          type: string
+        email:
+          type: string
+          format: email
+        channelHandle:
+          type: string
+          nullable: true
+        registrationReason:
+          type: string
+        moderationResponse:
+          type: string
+          nullable: true
+        moderationComment:
+          type: string
+          nullable: true
+        moderationEmailSent:
+          type: boolean
+          nullable: true
+        createdAt:
+          type: string
+          format: date-time
+        processedAt:
+          type: string
+          format: date-time
+          nullable: true
+
     UserRegistration:
       properties:
         id:
@@ -14590,6 +14774,10 @@ components:
         moderationResponse:
           type: string
           nullable: true
+        moderationComment:
+          type: string
+          nullable: true
+          description: '**PeerTube >= 9.1** Internal note, only visible by moderators'
         username:
           type: string
         email:
@@ -14603,12 +14791,31 @@ components:
           type: string
         channelDisplayName:
           type: string
+        moderationEmailSent:
+          type: boolean
+          nullable: true
+          description: |
+            **PeerTube >= 9.1** Whether an email has been queued to inform the user that the registration has been accepted or rejected.
+            `null` if the registration has not been processed yet, or has been processed before PeerTube 9.1
         createdAt:
           type: string
           format: date-time
         updatedAt:
           type: string
           format: date-time
+        processedAt:
+          type: string
+          format: date-time
+          nullable: true
+          description: |
+            **PeerTube >= 9.1** Date the registration was accepted or rejected
+        previousRejections:
+          type: array
+          description: |
+            **PeerTube >= 9.1** Rejected registrations of the same username or email, deleted when the user requested this registration,
+            and the rejection of this registration if it has been accepted afterwards. Most recent first
+          items:
+            $ref: '#/components/schemas/UserRegistrationPreviousRejection'
         user:
           type: object
           nullable: true
@@ -15314,6 +15521,9 @@ components:
         latestVersion:
           type: string
           example: 0.0.3
+        deprecated:
+          type: boolean
+          description: The plugin index marks this plugin as deprecated (no longer maintained)
         version:
           type: string
           example: 0.0.1

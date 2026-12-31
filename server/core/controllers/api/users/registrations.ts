@@ -2,20 +2,23 @@ import { pick } from '@peertube/peertube-core-utils'
 import {
   HttpStatusCode,
   UserRegister,
+  UserRegistrationPreviousRejection,
   UserRegistrationRequest,
   UserRegistrationState,
+  UserRegistrationUpdate,
   UserRegistrationUpdateState,
   UserRight
 } from '@peertube/peertube-models'
-import { USER_REGISTRATION_STATES } from '@server/initializers/constants.js'
+import { USER_REGISTRATION_MAX_PREVIOUS_REJECTIONS, USER_REGISTRATION_STATES } from '@server/initializers/constants.js'
 import { Emailer } from '@server/lib/emailer.js'
 import { Hooks } from '@server/lib/plugins/hooks.js'
 import { Redis } from '@server/lib/redis/index.js'
 import { UserRegistrationModel } from '@server/models/user/user-registration.js'
+import { MRegistration } from '@server/types/models/index.js'
 import express from 'express'
 import { runInReadCommittedTransaction } from '../../../helpers/database-utils.js'
 import { createLogger } from '../../../helpers/logger.js'
-import { CONFIG } from '../../../initializers/config.js'
+import { CONFIG, isEmailEnabled } from '../../../initializers/config.js'
 import {
   auditLog,
   buildRegistrationAuditEntity,
@@ -32,7 +35,7 @@ import {
   sendVerifyRegistrationRequestEmail
 } from '../../../lib/user.js'
 import {
-  acceptOrRejectRegistrationValidator,
+  acceptRegistrationValidator,
   asyncMiddleware,
   asyncRetryTransactionMiddleware,
   authenticate,
@@ -44,8 +47,10 @@ import {
   getRegistrationValidator,
   listRegistrationsValidator,
   paginationValidator,
+  rejectRegistrationValidator,
   setDefaultPagination,
   setDefaultSort,
+  updateRegistrationValidator,
   userRegistrationsSortValidator,
   usersRegistrationValidator,
   usersRequestRegistrationValidator
@@ -90,15 +95,23 @@ registrationsRouter.post(
   '/registrations/:registrationId/accept',
   authenticate,
   ensureUserHasRight(UserRight.MANAGE_REGISTRATIONS),
-  asyncMiddleware(acceptOrRejectRegistrationValidator),
+  asyncMiddleware(acceptRegistrationValidator),
   asyncRetryTransactionMiddleware(acceptRegistration)
 )
 registrationsRouter.post(
   '/registrations/:registrationId/reject',
   authenticate,
   ensureUserHasRight(UserRight.MANAGE_REGISTRATIONS),
-  asyncMiddleware(acceptOrRejectRegistrationValidator),
+  asyncMiddleware(rejectRegistrationValidator),
   asyncRetryTransactionMiddleware(rejectRegistration)
+)
+
+registrationsRouter.put(
+  '/registrations/:registrationId',
+  authenticate,
+  ensureUserHasRight(UserRight.MANAGE_REGISTRATIONS),
+  asyncMiddleware(updateRegistrationValidator),
+  asyncMiddleware(updateRegistration)
 )
 
 registrationsRouter.delete(
@@ -172,6 +185,8 @@ async function requestRegistration (req: express.Request, res: express.Response)
       await r.destroy({ transaction })
     }
 
+    registration.previousRejections = buildPreviousRejections(registration, existing)
+
     await registration.save({ transaction })
 
     return { conflict: false, deletedRegistrations: existing }
@@ -201,7 +216,25 @@ async function requestRegistration (req: express.Request, res: express.Response)
 
   Hooks.runAction('action:api.user.requested-registration', { body, registration, req, res })
 
-  return res.json(registration.toFormattedJSON())
+  return res.json(registration.toRequesterFormattedJSON())
+}
+
+function buildPreviousRejections (registration: MRegistration, deletedRegistrations: MRegistration[]) {
+  // Only keep rejections of the same user, not of another user that used the same channel name
+  const previousRejections: UserRegistrationPreviousRejection[] = deletedRegistrations
+    .filter(r => r.username === registration.username || r.email.toLowerCase() === registration.email.toLowerCase())
+    .flatMap(r => r.toPreviousRejections())
+    .sort((a, b) => getRejectionTime(b) - getRejectionTime(a))
+    .slice(0, USER_REGISTRATION_MAX_PREVIOUS_REJECTIONS)
+
+  if (previousRejections.length === 0) return null
+
+  return previousRejections
+}
+
+function getRejectionTime (rejection: UserRegistrationPreviousRejection) {
+  // processedAt is null for registrations rejected before PeerTube 6.1
+  return new Date(rejection.processedAt ?? rejection.createdAt).getTime()
 }
 
 // ---------------------------------------------------------------------------
@@ -221,8 +254,6 @@ async function acceptRegistration (req: express.Request, res: express.Response) 
   // We already encrypted password in registration model
   userToCreate.skipPasswordEncryption = true
 
-  // TODO: handle conflicts if someone else created a channel handle/user handle/user email between registration and approval
-
   const { user } = await createUserAccountAndChannelAndPlaylist({
     userToCreate,
     userDisplayName: registration.accountDisplayName,
@@ -234,11 +265,21 @@ async function acceptRegistration (req: express.Request, res: express.Response) 
       : undefined
   })
 
+  const sendEmail = isEmailEnabled() && body.preventEmailDelivery !== true
+
+  // Keep the history of the rejection, before overwriting it with the acceptance
+  if (registration.state === UserRegistrationState.REJECTED) {
+    registration.previousRejections = registration.toPreviousRejections().slice(0, USER_REGISTRATION_MAX_PREVIOUS_REJECTIONS)
+    registration.moderationComment = null
+  }
+
   registration.userId = user.id
   registration.state = UserRegistrationState.ACCEPTED
-  registration.moderationResponse = body.moderationResponse
+  registration.moderationResponse = body.moderationResponse || null
+  registration.moderationEmailSent = sendEmail
+  if (body.moderationComment !== undefined) registration.moderationComment = body.moderationComment || null
 
-  if (!registration.processedAt) registration.processedAt = new Date()
+  registration.processedAt = new Date()
 
   await registration.save()
 
@@ -248,7 +289,7 @@ async function acceptRegistration (req: express.Request, res: express.Response) 
 
   logger.info('Registration of %s accepted', registration.username)
 
-  if (body.preventEmailDelivery !== true) {
+  if (sendEmail) {
     const signupClient = await Redis.Instance.getRegistrationSignupClient(registration.id)
 
     Emailer.Instance.addUserRegistrationRequestProcessedJob(registration, signupClient)
@@ -263,16 +304,20 @@ async function rejectRegistration (req: express.Request, res: express.Response) 
 
   const oldRegistrationAuditEntity = auditLog.snapshot(() => buildRegistrationAuditEntity(registration))
 
-  registration.state = UserRegistrationState.REJECTED
-  registration.moderationResponse = body.moderationResponse
+  const sendEmail = isEmailEnabled() && body.preventEmailDelivery !== true
 
-  if (!registration.processedAt) registration.processedAt = new Date()
+  registration.state = UserRegistrationState.REJECTED
+  registration.moderationResponse = body.moderationResponse || null
+  registration.moderationEmailSent = sendEmail
+  if (body.moderationComment !== undefined) registration.moderationComment = body.moderationComment || null
+
+  registration.processedAt = new Date()
 
   await registration.save()
 
   auditLog.update(getAuditActorFromRes(res), () => buildRegistrationAuditEntity(registration), oldRegistrationAuditEntity)
 
-  if (body.preventEmailDelivery !== true) {
+  if (sendEmail) {
     Emailer.Instance.addUserRegistrationRequestProcessedJob(registration)
   }
 
@@ -282,6 +327,21 @@ async function rejectRegistration (req: express.Request, res: express.Response) 
 }
 
 // ---------------------------------------------------------------------------
+
+async function updateRegistration (req: express.Request, res: express.Response) {
+  const registration = res.locals.userRegistration
+  const body: UserRegistrationUpdate = req.body
+
+  const oldRegistrationAuditEntity = auditLog.snapshot(() => buildRegistrationAuditEntity(registration))
+
+  if (body.moderationComment !== undefined) registration.moderationComment = body.moderationComment || null
+
+  await registration.save()
+
+  auditLog.update(getAuditActorFromRes(res), () => buildRegistrationAuditEntity(registration), oldRegistrationAuditEntity)
+
+  return res.sendStatus(HttpStatusCode.NO_CONTENT_204)
+}
 
 async function deleteRegistration (req: express.Request, res: express.Response) {
   const registration = res.locals.userRegistration
@@ -303,7 +363,8 @@ async function listRegistrations (req: express.Request, res: express.Response) {
     count: req.query.count,
     sort: req.query.sort,
     search: req.query.search,
-    stateOneOf: req.query.stateOneOf
+    stateOneOf: req.query.stateOneOf,
+    emailVerified: req.query.emailVerified
   })
 
   return res.json({

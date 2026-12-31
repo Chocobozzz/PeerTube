@@ -4,7 +4,6 @@ import {
   ActivitypubHttpBroadcastPayload,
   ActivitypubHttpFetcherPayload,
   ActivitypubHttpUnicastPayload,
-  ActorKeysPayload,
   AfterVideoChannelImportPayload,
   BuildAutomaticTagsPayload,
   BuildObjectAutomaticTagsPayload,
@@ -72,7 +71,6 @@ import {
 import { processActivityPubHttpFetcher } from './handlers/activitypub-http-fetcher.js'
 import { processActivityPubHttpUnicast } from './handlers/activitypub-http-unicast.js'
 import { refreshAPObject } from './handlers/activitypub-refresher.js'
-import { processActorKeys } from './handlers/actor-keys.js'
 import { processAfterVideoChannelImport } from './handlers/after-video-channel-import.js'
 import { processBuildAutomaticTags } from './handlers/build-automatic-tags.js'
 import { processRegeneratePlaylistThumbnails } from './handlers/regenerate-playlist-thumbnails.js'
@@ -119,7 +117,6 @@ export type CreateJobTypeAndPayload =
   | { type: 'activitypub-refresher', payload: RefreshPayload }
   | { type: 'videos-stats', payload: {} }
   | { type: 'video-live-ending', payload: VideoLiveEndingPayload }
-  | { type: 'actor-keys', payload: ActorKeysPayload }
   | { type: 'video-redundancy', payload: VideoRedundancyPayload }
   | { type: 'video-studio-edition', payload: VideoStudioEditionPayload }
   | { type: 'video-duplicate', payload: VideoDuplicatePayload }
@@ -159,7 +156,6 @@ const handlers: { [id in JobType]: (job: Job, signal?: AbortSignal) => Promise<a
   'activitypub-http-fetcher': processActivityPubHttpFetcher,
   'activitypub-http-unicast': processActivityPubHttpUnicast,
   'activitypub-refresher': refreshAPObject,
-  'actor-keys': processActorKeys,
   'after-video-channel-import': processAfterVideoChannelImport,
   'email': processEmail,
   'federate-video': processFederateVideo,
@@ -202,7 +198,6 @@ const jobTypes: JobType[] = [
   'activitypub-http-fetcher',
   'activitypub-http-unicast',
   'activitypub-refresher',
-  'actor-keys',
   'after-video-channel-import',
   'email',
   'federate-video',
@@ -238,6 +233,8 @@ const secondaryProcessJobTypes = new Set<JobType>([
   'activitypub-http-broadcast-parallel',
   'activitypub-http-broadcast',
   'activitypub-http-unicast',
+  'activitypub-http-fetcher',
+  'activitypub-refresher',
 
   // The import reads the staged archive and creates videos, avatars, etc. in object storage
   'import-user-archive',
@@ -843,19 +840,21 @@ class JobQueue {
     return JOB_CONCURRENCY[jobType]
   }
 
-  private buildJobRemovalOptions (queueName: string) {
+  private buildJobRemovalOptions (queueName: JobType) {
+    const count = JOB_REMOVAL_OPTIONS.COUNT[queueName] ?? JOB_REMOVAL_OPTIONS.COUNT.DEFAULT
+
     return {
       removeOnComplete: {
         // Wants seconds
-        age: (JOB_REMOVAL_OPTIONS.SUCCESS[queueName] || JOB_REMOVAL_OPTIONS.SUCCESS.DEFAULT) / 1000,
+        age: (JOB_REMOVAL_OPTIONS.SUCCESS[queueName] ?? JOB_REMOVAL_OPTIONS.SUCCESS.DEFAULT) / 1000,
 
-        count: JOB_REMOVAL_OPTIONS.COUNT
+        count
       },
       removeOnFail: {
         // Wants seconds
-        age: (JOB_REMOVAL_OPTIONS.FAILURE[queueName] || JOB_REMOVAL_OPTIONS.FAILURE.DEFAULT) / 1000,
+        age: (JOB_REMOVAL_OPTIONS.FAILURE[queueName] ?? JOB_REMOVAL_OPTIONS.FAILURE.DEFAULT) / 1000,
 
-        count: JOB_REMOVAL_OPTIONS.COUNT
+        count
       }
     }
   }

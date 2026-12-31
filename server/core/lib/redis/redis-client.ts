@@ -15,10 +15,12 @@ export type StatKind = 'views' | 'downloads'
 
 export type IoRedisWithScripts = IoRedis & {
   mergeLocalVideoViewer: (...args: (string | number)[]) => Promise<[number, number]>
-  addVideoViewerCounter: (...args: (string | number)[]) => Promise<[number, number, number, number]>
+  addVideoViewerCounter: (...args: (string | number)[]) => Promise<[number, number, number, number, number]>
   releaseLock: (...args: (string | number)[]) => Promise<number>
   extendLock: (...args: (string | number)[]) => Promise<number>
   incrementRateLimit: (...args: (string | number)[]) => Promise<[number, number]>
+  reserveLoginAttempt: (...args: (string | number)[]) => Promise<number>
+  releaseLoginAttempt: (...args: (string | number)[]) => Promise<number>
 }
 
 // ---------------------------------------------------------------------------
@@ -63,6 +65,8 @@ export function initRedisClient () {
   client.defineCommand('releaseLock', { numberOfKeys: 1, lua: readLuaScript('release-lock') })
   client.defineCommand('extendLock', { numberOfKeys: 1, lua: readLuaScript('extend-lock') })
   client.defineCommand('incrementRateLimit', { numberOfKeys: 1, lua: readLuaScript('increment-rate-limit') })
+  client.defineCommand('reserveLoginAttempt', { numberOfKeys: 1, lua: readLuaScript('reserve-login-attempt') })
+  client.defineCommand('releaseLoginAttempt', { numberOfKeys: 1, lua: readLuaScript('release-login-attempt') })
 
   client.on('error', err => logger.error('Redis failed to connect', { err }))
   client.on('connect', () => {
@@ -231,13 +235,6 @@ export async function areSetMembers (key: string, values: string[]) {
   return results.map(r => r === 1)
 }
 
-export async function replaceSet (key: string, values: string[]) {
-  const multi = client.multi().del(prefix + key)
-  if (values.length !== 0) multi.sadd(prefix + key, ...values)
-
-  throwIfMultiFailed(await multi.exec())
-}
-
 // Read and delete in one atomic command
 export async function popSetMembers (key: string) {
   const results = await client.multi()
@@ -254,19 +251,23 @@ export function deleteFromSet (key: string, value: string) {
   return client.srem(prefix + key, value)
 }
 
+export function deleteValuesFromSet (key: string, values: string[]) {
+  return client.srem(prefix + key, ...values)
+}
+
 export function deleteKey (key: string) {
   return client.del(prefix + key)
 }
 
-export function increment (key: string) {
-  return client.incr(prefix + key)
+export function increment (key: string, by = 1) {
+  return client.incrby(prefix + key, by)
 }
 
 // The expiration is only set by the first increment, so the counter is reset at the end of a fixed window
-export async function incrementInWindow (key: string, windowMs: number) {
+export async function incrementInWindow (key: string, windowMs: number, by = 1) {
   const results = await client.multi()
     .set(prefix + key, 0, 'PX', windowMs, 'NX')
-    .incr(prefix + key)
+    .incrby(prefix + key, by)
     .exec()
 
   throwIfMultiFailed(results)
@@ -290,6 +291,31 @@ export function deleteHashFields (key: string, fields: string[]) {
   return client.hdel(prefix + key, ...fields)
 }
 
+// Redis can only expire a whole key, not the members of a set
+// So we use a sorted set where the score of each member is its expiration date (timestamp in ms), to count unique values still active
+// Adding an existing value again updates its expiration
+export async function addToExpiringSet (key: string, value: string, expires: number) {
+  const results = await client.multi()
+    .zadd(prefix + key, expires, value)
+    // Delete the whole key when its last member expires: values are expected to be added with increasing expirations
+    .pexpireat(prefix + key, expires)
+    .exec()
+
+  throwIfMultiFailed(results)
+}
+
+// Remove expired members (score in the past) before counting the remaining ones
+export async function countExpiringSetMembers (key: string) {
+  const results = await client.multi()
+    .zremrangebyscore(prefix + key, '-inf', new Date().getTime())
+    .zcard(prefix + key)
+    .exec()
+
+  throwIfMultiFailed(results)
+
+  return results[1][1] as number
+}
+
 // Don't collide with `exists` from custom-validators/misc.js
 export async function keyExists (key: string) {
   const result = await client.exists(prefix + key)
@@ -299,6 +325,20 @@ export async function keyExists (key: string) {
 
 export function setExpiration (key: string, ms: number) {
   return client.expire(prefix + key, ms / 1000)
+}
+
+export async function deleteKeysStartingWith (keyPrefix: string) {
+  const stream = client.scanStream({ match: escapeGlob(prefix + keyPrefix) + '*', count: 500 })
+
+  let deleted = 0
+
+  for await (const keys of stream) {
+    if ((keys as string[]).length === 0) continue
+
+    deleted += await client.unlink(...keys as string[])
+  }
+
+  return deleted
 }
 
 // ---------------------------------------------------------------------------
@@ -374,6 +414,25 @@ export function runIncrementRateLimit (options: {
   return getScriptedRedisClient().incrementRateLimit(prefix + options.key, options.hits, options.windowMs)
 }
 
+export function runReserveLoginAttempt (options: {
+  key: string
+  field: string
+  maxFailures: number
+  maxPerIP: number
+  windowMs: number
+}) {
+  const { key, field, maxFailures, maxPerIP, windowMs } = options
+
+  return getScriptedRedisClient().reserveLoginAttempt(prefix + key, field, maxFailures, maxPerIP, windowMs)
+}
+
+export function runReleaseLoginAttempt (options: {
+  key: string
+  field: string
+}) {
+  return getScriptedRedisClient().releaseLoginAttempt(prefix + options.key, options.field)
+}
+
 // ---------------------------------------------------------------------------
 // Locks
 // ---------------------------------------------------------------------------
@@ -397,6 +456,11 @@ function throwIfMultiFailed (results: [Error | null, unknown][] | null) {
   for (const [ err ] of results) {
     if (err) throw err
   }
+}
+
+// The host in the prefix can contain IPv6 brackets
+function escapeGlob (value: string) {
+  return value.replace(/[*?[\]\\]/g, c => '\\' + c)
 }
 
 function readLuaScript (name: string) {

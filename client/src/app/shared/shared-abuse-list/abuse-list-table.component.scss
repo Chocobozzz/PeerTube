@@ -1,11 +1,119 @@
 @use '_variables' as *;
 @use '_mixins' as *;
 
-.comment-flagged-account,
-.account-flagged-handle,
-.video-owner {
-  font-size: 11px;
+// Keep in sync with the small size of my-video-cell
+$target-media-height: 45px;
+$target-media-width: 80px;
+
+.abuse-type {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.125rem 0.5rem;
+  border-radius: 1rem;
+  white-space: nowrap;
+  font-size: 0.8125rem;
+  font-weight: $font-semibold;
   color: pvar(--fg-300);
+  background-color: pvar(--bg-secondary-400);
+
+  my-global-icon {
+    @include global-icon-size(16px);
+  }
+
+  @media screen and (max-width: $mobile-view) {
+    padding: 0.25rem;
+
+    // Keep the label for screen readers
+    .abuse-type-label {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+      white-space: nowrap;
+    }
+  }
+}
+
+.abuse-target {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+
+  // Center the round avatar in the same box as video thumbnails, so titles stay aligned
+  > a:has(my-actor-avatar) {
+    display: flex;
+    justify-content: center;
+    flex-shrink: 0;
+    width: $target-media-width;
+  }
+}
+
+.abuse-target-placeholder {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  height: $target-media-height;
+  width: $target-media-width;
+  color: pvar(--fg-200);
+  background-color: pvar(--bg-secondary-400);
+
+  my-global-icon {
+    @include global-icon-size(20px);
+  }
+
+  &.abuse-target-placeholder-video {
+    border-radius: 4px;
+  }
+
+  &.abuse-target-placeholder-account {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    margin-inline: calc(($target-media-width - 40px) / 2);
+  }
+}
+
+.abuse-target-title {
+  color: pvar(--fg);
+  font-weight: $font-bold;
+  text-decoration: none;
+  max-width: 300px;
+}
+
+.abuse-target-subtitle {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  margin-top: 0.125rem;
+  font-size: 0.8125rem;
+  color: pvar(--fg-300);
+
+  a {
+    color: pvar(--fg-200);
+    font-weight: $font-semibold;
+  }
+}
+
+.abuse-target-subtitle-separator {
+  margin-inline: 0.375rem;
+}
+
+.abuse-comment {
+  max-width: 450px;
+  padding-inline-start: 0.75rem;
+  border-inline-start: 3px solid pvar(--bg-secondary-450);
+}
+
+.abuse-comment-text {
+  font-style: italic;
+
+  &.abuse-comment-deleted {
+    color: pvar(--fg-300);
+  }
 }
 
 .abuse-messages {
@@ -18,7 +126,6 @@
   }
 }
 
-.table-video-text my-global-icon,
 my-video-cell my-global-icon {
   position: relative;
   top: -2px;

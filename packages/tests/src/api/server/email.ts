@@ -258,7 +258,7 @@ describe('Test emails', function () {
   })
 
   describe('When blacklisting a video', function () {
-    it('Should send the notification email', async function () {
+    it('Should send the notification email when blocking a video', async function () {
       const reason = 'my super reason'
       await server.blacklist.add({ videoId: videoUserUUID, reason })
 
@@ -275,7 +275,7 @@ describe('Test emails', function () {
       expect(email['text']).contains('my super reason')
     })
 
-    it('Should send the notification email', async function () {
+    it('Should send the notification email when unblocking a video', async function () {
       await server.blacklist.remove({ videoId: videoUserUUID })
 
       await waitJobs(server)

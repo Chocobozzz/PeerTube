@@ -3,11 +3,11 @@ import { t } from '@server/helpers/i18n.js'
 import { createLogger } from '@server/helpers/logger.js'
 import { WEBSERVER } from '@server/initializers/constants.js'
 import { MUserWithNotificationSetting } from '@server/types/models/index.js'
-import { AbstractChannelChangeOwnershipResponse } from './abstract-channel-change-ownership-response.js'
+import { AbstractChangeOwnershipResponse } from './abstract-change-ownership-response.js'
 
 const logger = createLogger()
 
-export class ChannelChangeOwnershipRejected extends AbstractChannelChangeOwnershipResponse {
+export class ChannelChangeOwnershipRejected extends AbstractChangeOwnershipResponse {
   log () {
     logger.info(
       'Notifying source channel members that ownership change of channel %s was rejected.',

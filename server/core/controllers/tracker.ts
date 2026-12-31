@@ -79,6 +79,12 @@ if (CONFIG.TRACKER.ENABLED !== false) {
       return
     }
 
+    // The peer closed its websocket while we were processing its request
+    if (message.startsWith('WebSocket is not open')) {
+      logger.debug('Cannot reply to a closing websocket in tracker.', { err })
+      return
+    }
+
     logger.warn('Warning in tracker.', { err })
   })
 }

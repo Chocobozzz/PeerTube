@@ -1,11 +1,11 @@
 import { promiseMap } from '@peertube/peertube-core-utils'
-import { pipelinePromise } from '@peertube/peertube-node-utils'
 import { isArray } from '@server/helpers/custom-validators/misc.js'
 import { CONFIG } from '@server/initializers/config.js'
 import { createReadStream, createWriteStream } from 'fs'
 import { ensureDir } from 'fs-extra/esm'
 import { dirname } from 'path'
 import { Readable } from 'stream'
+import { pipeline } from 'stream/promises'
 import { getClient } from './shared/client.js'
 import { objectStorageLogger as logger } from './shared/logger.js'
 
@@ -280,8 +280,9 @@ async function makeAvailable (options: {
   key: string
   destination: string
   bucketInfo: BucketInfo
+  signal?: AbortSignal
 }) {
-  const { key, destination, bucketInfo } = options
+  const { key, destination, bucketInfo, signal } = options
 
   await ensureDir(dirname(options.destination))
 
@@ -293,13 +294,13 @@ async function makeAvailable (options: {
   })
 
   const client = await getClient()
-  const response = await client.send(command)
+  const response = await client.send(command, { abortSignal: signal })
     .catch(err => {
       throw parseS3Error(err)
     })
 
   const file = createWriteStream(destination)
-  await pipelinePromise(response.Body as Readable, file)
+  await pipeline(response.Body as Readable, file, { signal })
 
   file.close()
 }

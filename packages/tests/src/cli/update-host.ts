@@ -70,6 +70,13 @@ describe('Test update host CLI', function () {
     await server.cli.execWithEnv(`npm run update-host`)
   })
 
+  it('Should have recorded the host change in the audit log', async function () {
+    const [ log ] = await server.logs.waitAuditLogs({ entityType: 'instance-host', action: 'update', total: 1 })
+
+    expect(log.user.username).to.equal('cli')
+    expect(log.changes).to.deep.equal({ host: { old: '127.0.0.1:9256', new: server.host } })
+  })
+
   it('Should have updated videos url', async function () {
     const { total, data } = await server.videos.list()
     expect(total).to.equal(2)
@@ -77,7 +84,7 @@ describe('Test update host CLI', function () {
     for (const video of data) {
       const { body } = await makeActivityPubGetRequest(server.url, '/videos/watch/' + video.uuid)
 
-      expect(body.id).to.equal('http://127.0.0.1:9002/videos/watch/' + video.uuid)
+      expect(body.id).to.equal(server.url + '/videos/watch/' + video.uuid)
 
       const videoDetails = await server.videos.get({ id: video.uuid })
 
@@ -94,7 +101,7 @@ describe('Test update host CLI', function () {
     for (const channel of data) {
       const { body } = await makeActivityPubGetRequest(server.url, '/video-channels/' + channel.name)
 
-      expect(body.id).to.equal('http://127.0.0.1:9002/video-channels/' + channel.name)
+      expect(body.id).to.equal(server.url + '/video-channels/' + channel.name)
     }
   })
 
@@ -106,7 +113,7 @@ describe('Test update host CLI', function () {
       const usernameWithDomain = account.name
       const { body } = await makeActivityPubGetRequest(server.url, '/accounts/' + usernameWithDomain)
 
-      expect(body.id).to.equal('http://127.0.0.1:9002/accounts/' + usernameWithDomain)
+      expect(body.id).to.equal(server.url + '/accounts/' + usernameWithDomain)
     }
   })
 
@@ -116,13 +123,13 @@ describe('Test update host CLI', function () {
 
     for (const playlist of body.data) {
       const { body } = await makeActivityPubGetRequest(server.url, '/video-playlists/' + playlist.uuid)
-      expect(body.id).to.equal('http://127.0.0.1:9002/video-playlists/' + playlist.uuid)
+      expect(body.id).to.equal(server.url + '/video-playlists/' + playlist.uuid)
 
       const { data: elements } = await server.playlists.listVideos({ playlistId: playlist.id })
 
       for (const element of elements) {
         const { body } = await makeActivityPubGetRequest(server.url, `/video-playlists/${playlist.uuid}/videos/${element.id}`)
-        expect(body.id).to.equal(`http://127.0.0.1:9002/video-playlists/${playlist.uuid}/videos/${element.id}`)
+        expect(body.id).to.equal(`${server.url}/video-playlists/${playlist.uuid}/videos/${element.id}`)
       }
     }
   })
@@ -140,17 +147,17 @@ describe('Test update host CLI', function () {
       expect(files).to.have.lengthOf(8)
 
       for (const file of files) {
-        expect(file.magnetUri).to.contain('127.0.0.1%3A9002%2Ftracker%2Fsocket')
-        expect(file.magnetUri).to.contain('127.0.0.1%3A9002%2Fstatic%2F')
+        expect(file.magnetUri).to.contain(encodeURIComponent(`${server.host}/tracker/socket`))
+        expect(file.magnetUri).to.contain(encodeURIComponent(`${server.host}/static/`))
 
         const torrent = await parseTorrentVideo(server, file)
-        const announceWS = torrent.announce.find(a => a === 'ws://127.0.0.1:9002/tracker/socket')
+        const announceWS = torrent.announce.find(a => a === `ws://${server.host}/tracker/socket`)
         expect(announceWS).to.not.be.undefined
 
-        const announceHttp = torrent.announce.find(a => a === 'http://127.0.0.1:9002/tracker/announce')
+        const announceHttp = torrent.announce.find(a => a === server.url + '/tracker/announce')
         expect(announceHttp).to.not.be.undefined
 
-        expect(torrent.urlList[0]).to.contain('http://127.0.0.1:9002/static/')
+        expect(torrent.urlList[0]).to.contain(server.url + '/static/')
       }
     }
   })

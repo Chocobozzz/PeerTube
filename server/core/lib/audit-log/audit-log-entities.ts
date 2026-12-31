@@ -16,7 +16,7 @@ import {
   VideoImport
 } from '@peertube/peertube-models'
 import { CONFIG } from '@server/initializers/config.js'
-import { MAbuseFull, MAccountLight, MActor, MChannelId, MUserFormattable } from '@server/types/models/index.js'
+import { MAbuseSummary, MAccountSummary, MActor, MChannelId, MUserFormattable } from '@server/types/models/index.js'
 import { createHmac } from 'crypto'
 import { AuditLogEntity } from './audit-log.js'
 
@@ -434,6 +434,8 @@ export function buildRegistrationAuditEntity (registration: {
   emailVerified: boolean
   registrationReason: string
   moderationResponse: string
+  moderationComment: string
+  moderationEmailSent: boolean
   accountDisplayName: string
   channelHandle: string
   channelDisplayName: string
@@ -447,6 +449,8 @@ export function buildRegistrationAuditEntity (registration: {
     emailVerified: registration.emailVerified,
     registrationReason: registration.registrationReason,
     moderationResponse: registration.moderationResponse,
+    moderationComment: registration.moderationComment,
+    moderationEmailSent: registration.moderationEmailSent,
     accountDisplayName: registration.accountDisplayName,
     channelHandle: registration.channelHandle,
     channelDisplayName: registration.channelDisplayName,
@@ -521,7 +525,7 @@ export function buildUserImportAuditEntity (options: {
 // ---------------------------------------------------------------------------
 
 // Built from the model: the formatted JSON needs associations that are not always loaded
-export function buildAbuseAuditEntity (abuse: MAbuseFull) {
+export function buildAbuseAuditEntity (abuse: MAbuseSummary) {
   const video = abuse.VideoAbuse?.Video
   const comment = abuse.VideoCommentAbuse?.VideoComment
 
@@ -813,7 +817,7 @@ function buildActorSummary (actor: Account | AccountSummary | VideoChannelSummar
   }
 }
 
-function buildAccountModelSummary (account: MAccountLight) {
+function buildAccountModelSummary (account: MAccountSummary) {
   return {
     id: account.id,
     name: account.Actor.preferredUsername,

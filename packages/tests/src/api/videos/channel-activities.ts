@@ -24,6 +24,8 @@ import { FIXTURE_URLS } from '@tests/shared/fixture-urls.js'
 import { expect } from 'chai'
 
 describe('Test channel activities', function () {
+  const fixture = 'video_short_240p.mp4'
+
   let server: PeerTubeServer
   let editorToken: string
   let channelId: number
@@ -195,6 +197,7 @@ describe('Test channel activities', function () {
       const a = await getActivityAfterAction(async () => {
         video = await server.videos.quickUpload({
           name: 'uploaded video',
+          fixture,
           channelId
         })
       })
@@ -320,7 +323,7 @@ describe('Test channel activities', function () {
     it('Should add a source file', async function () {
       this.timeout(60000)
 
-      const video = await server.videos.quickUpload({ name: 'video with source file', channelId })
+      const video = await server.videos.quickUpload({ name: 'video with source file', fixture, channelId })
       await waitJobs([ server ])
 
       const a = await getActivityAfterAction(async () => {
@@ -352,7 +355,7 @@ describe('Test channel activities', function () {
 
       await server.config.enableStudio()
 
-      const video = await server.videos.quickUpload({ name: 'video for studio', channelId })
+      const video = await server.videos.quickUpload({ name: 'video for studio', fixture, channelId })
       await waitJobs([ server ])
 
       const a = await getActivityAfterAction(async () => {
@@ -408,7 +411,7 @@ describe('Test channel activities', function () {
     })
 
     it('Should update the channel of a video', async function () {
-      const video = await server.videos.quickUpload({ name: 'video to change channel', channelId })
+      const video = await server.videos.quickUpload({ name: 'video to change channel', fixture, channelId })
 
       {
         const a = await getActivityAfterAction(() => {
@@ -565,7 +568,7 @@ describe('Test channel activities', function () {
     })
 
     it('Should add elements in a playlist', async function () {
-      const video = await server.videos.quickUpload({ name: 'playlist video 1', channelId })
+      const video = await server.videos.quickUpload({ name: 'playlist video 1', fixture, channelId })
 
       const a = await getActivityAfterAction(async () => {
         playlistElement = await server.playlists.addElement({
@@ -724,7 +727,7 @@ describe('Test channel activities', function () {
     let userToken: string
 
     before(async function () {
-      video = await server.videos.quickUpload({ name: 'video for ownership change', channelId })
+      video = await server.videos.quickUpload({ name: 'video for ownership change', fixture, channelId })
       userToken = await server.users.generateUserAndToken('user_ownership_change')
     })
 
@@ -779,7 +782,7 @@ describe('Test channel activities', function () {
     })
 
     it('Should delete an ownership request', async function () {
-      video = await server.videos.quickUpload({ name: 'video 2 for ownership change', channelId })
+      video = await server.videos.quickUpload({ name: 'video 2 for ownership change', fixture, channelId })
 
       await server.changeOwnership.createVideo({ videoId: video.id, username: 'user_ownership_change' })
       const { data } = await server.changeOwnership.listOfVideo({ videoId: video.id })
@@ -814,6 +817,7 @@ describe('Test channel activities', function () {
 
       const { uuid } = await server.videos.quickUpload({
         name: 'Inaya',
+        fixture,
         channelId
       })
 
@@ -871,7 +875,7 @@ describe('Test channel activities', function () {
     it('Should still display activities if the account is deleted', async function () {
       const editor2Token = await server.channelCollaborators.createEditor('editor2', 'soprano_channel')
 
-      await server.videos.quickUpload({ name: 'deleted account', channelId, token: editor2Token })
+      await server.videos.quickUpload({ name: 'deleted account', fixture, channelId, token: editor2Token })
       await server.users.deleteMe({ token: editor2Token })
 
       const { data } = await server.channels.listActivities({

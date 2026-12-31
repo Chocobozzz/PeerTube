@@ -1,7 +1,9 @@
 import { ActivityPubActorType, ActorImageType, ActorImageType_Type, FileStorage, FileStorageType } from '@peertube/peertube-models'
 import { buildUUID, getLowercaseExtension } from '@peertube/peertube-node-utils'
-import { processImage, processImagesOrCleanup } from '@server/helpers/image-utils.js'
-import { storeCommonFile, withLocalCommonFile } from '@server/lib/object-storage/common-files.js'
+import { convertSVGToPNG, InvalidImageError, processImage, processImagesOrCleanup } from '@server/helpers/image-utils.js'
+import { createLogger } from '@server/helpers/logger.js'
+import { removeCommonFileObjectStorage, storeCommonFile, withLocalCommonFile } from '@server/lib/object-storage/common-files.js'
+import { ActorImageModel } from '@server/models/actor/actor-image.js'
 import { ActorReservedModel } from '@server/models/actor/actor-reserved.js'
 import { ActorModel } from '@server/models/actor/actor.js'
 import { remove } from 'fs-extra/esm'
@@ -10,9 +12,11 @@ import { Transaction } from 'sequelize'
 import { retryTransactionWrapper, runTransaction } from '../helpers/database-utils.js'
 import { CONFIG } from '../initializers/config.js'
 import { ACTOR_IMAGES_SIZE, MIMETYPES, WEBSERVER } from '../initializers/constants.js'
-import { MAccountDefault, MActor, MChannelDefault } from '../types/models/index.js'
+import { MAccountDefault, MActor, MActorImages, MChannelDefault } from '../types/models/index.js'
 import { deleteActorImages, updateActorImages } from './activitypub/actors/index.js'
 import { sendUpdateActor } from './activitypub/send/index.js'
+
+const logger = createLogger()
 
 export function buildActorInstance (type: ActivityPubActorType, url: string, preferredUsername: string) {
   return new ActorModel({
@@ -36,16 +40,32 @@ export async function updateLocalActorImageFiles (options: {
   imagePhysicalFile: { path: string }
   type: ActorImageType_Type
   sendActorUpdate: boolean
+
+  // Convert SVG to PNG, before generating the image sizes
+  allowSVG?: boolean // default false
 }) {
-  const { accountOrChannel, imagePhysicalFile, type, sendActorUpdate } = options
+  const { accountOrChannel, imagePhysicalFile, type, sendActorUpdate, allowSVG = false } = options
 
   let processedImages: ProcessedActorImage[]
+  let pngPath: string
 
   try {
+    let imagePath = imagePhysicalFile.path
+
+    if (getLowercaseExtension(imagePath) === '.svg') {
+      if (allowSVG !== true) throw new InvalidImageError('SVG files are not supported for this actor image')
+
+      pngPath = join(CONFIG.STORAGE.TMP_DIR, buildUUID() + '.png')
+      await convertSVGToPNG({ path: imagePath, destination: pngPath, minSize: getMaxActorImageSize(type) })
+
+      imagePath = pngPath
+    }
+
     // Uploads happen here, before the transaction is opened
-    processedImages = await generateActorImageSizes(imagePhysicalFile.path, type)
+    processedImages = await generateActorImageSizes(imagePath, type)
   } finally {
     await remove(imagePhysicalFile.path)
+    if (pngPath) await remove(pngPath)
   }
 
   return saveLocalActorImages({ accountOrChannel, processedImages, type, sendActorUpdate })
@@ -54,6 +74,8 @@ export async function updateLocalActorImageFiles (options: {
 export async function deleteLocalActorImageFile (accountOrChannel: MAccountDefault | MChannelDefault, type: ActorImageType_Type) {
   return retryTransactionWrapper(() => {
     return runTransaction(async t => {
+      await reloadActorImages(accountOrChannel.Actor, type, t)
+
       const updatedActor = await deleteActorImages(accountOrChannel.Actor, type, t)
       await updatedActor.save({ transaction: t })
 
@@ -78,9 +100,8 @@ export async function regenerateActorImageFiles (options: {
   if (!image) return
 
   return withLocalCommonFile('avatars', image, async physicalFilePath => {
-    // Keep the original image if generation fails, since it is still used by the actor
+    // Keep the original image: it is still used by the actor until the new images are saved, that remove the old ones
     const processedImages = await generateActorImageSizes(physicalFilePath, type)
-    await remove(physicalFilePath)
 
     return saveLocalActorImages({ accountOrChannel, processedImages, type, sendActorUpdate: true })
   })
@@ -111,6 +132,13 @@ export async function loadReservedActorName (baseName: string, transaction?: Tra
 // ---------------------------------------------------------------------------
 
 type ProcessedActorImage = { imageName: string, imageSize: { width: number, height: number }, storage: FileStorageType }
+
+function getMaxActorImageSize (type: ActorImageType_Type) {
+  return {
+    width: Math.max(...ACTOR_IMAGES_SIZE[type].map(s => s.width)),
+    height: Math.max(...ACTOR_IMAGES_SIZE[type].map(s => s.height))
+  }
+}
 
 function getActorImageExtension (path: string) {
   const extension = getLowercaseExtension(path)
@@ -158,7 +186,30 @@ async function generateActorImageSizes (path: string, type: ActorImageType_Type)
   }))
 }
 
-function saveLocalActorImages (options: {
+async function saveLocalActorImages (options: {
+  accountOrChannel: MAccountDefault | MChannelDefault
+  processedImages: ProcessedActorImage[]
+  type: ActorImageType_Type
+  sendActorUpdate: boolean
+}) {
+  const { processedImages } = options
+
+  try {
+    return await saveLocalActorImagesInDB(options)
+  } catch (err) {
+    await Promise.all(processedImages.map(({ imageName, storage }) => {
+      const promise = storage === FileStorage.OBJECT_STORAGE
+        ? removeCommonFileObjectStorage('avatars', imageName)
+        : remove(join(CONFIG.STORAGE.ACTOR_IMAGES_DIR, imageName))
+
+      return promise.catch(removeErr => logger.error('Cannot remove generated actor image %s.', imageName, { err: removeErr }))
+    }))
+
+    throw err
+  }
+}
+
+function saveLocalActorImagesInDB (options: {
   accountOrChannel: MAccountDefault | MChannelDefault
   processedImages: ProcessedActorImage[]
   type: ActorImageType_Type
@@ -177,6 +228,8 @@ function saveLocalActorImages (options: {
         storage
       }))
 
+      await reloadActorImages(accountOrChannel.Actor, type, t)
+
       const updatedActor = await updateActorImages(accountOrChannel.Actor, type, actorImagesInfo, t)
       await updatedActor.save({ transaction: t })
 
@@ -189,4 +242,11 @@ function saveLocalActorImages (options: {
         : updatedActor.Banners
     })
   )
+}
+
+async function reloadActorImages (actor: MActorImages, type: ActorImageType_Type, transaction: Transaction) {
+  const images = await ActorImageModel.listByActor(actor, type, transaction)
+
+  if (type === ActorImageType.AVATAR) actor.Avatars = images
+  else actor.Banners = images
 }

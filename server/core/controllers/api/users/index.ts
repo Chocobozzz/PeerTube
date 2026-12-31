@@ -272,6 +272,7 @@ async function listUsers (req: express.Request, res: express.Response) {
     sort: req.query.sort,
     search: req.query.search,
     blocked: req.query.blocked,
+    emailVerified: req.query.emailVerified,
     role: req.query.role
   })
 
@@ -355,21 +356,27 @@ async function updateUser (req: express.Request, res: express.Response) {
 
 async function askResetUserPassword (req: express.Request, res: express.Response) {
   const user = res.locals.user
+  const auditActor = getAuditAnonymousActor(req)
+
+  // Reply before sending the email: the response time must not reveal that the account exists
+  res.status(HttpStatusCode.NO_CONTENT_204).end()
 
   return logger.withContext([ user.username ], async () => {
-    const verificationString = await Redis.Instance.setResetPasswordVerificationString(user.id)
-    Emailer.Instance.addPasswordResetEmailJob({
-      username: user.username,
-      to: user.email,
-      language: user.getLanguage(),
-      resetPasswordUrl: getResetPasswordUrl(user, verificationString)
-    })
+    try {
+      const verificationString = await Redis.Instance.setResetPasswordVerificationString(user.id)
+      Emailer.Instance.addPasswordResetEmailJob({
+        username: user.username,
+        to: user.email,
+        language: user.getLanguage(),
+        resetPasswordUrl: getResetPasswordUrl(user, verificationString)
+      })
 
-    auditLog.create(getAuditAnonymousActor(req), () => buildPasswordResetAuditEntity(user))
+      auditLog.create(auditActor, () => buildPasswordResetAuditEntity(user))
 
-    logger.info(`User ${user.username} asked password reset.`)
-
-    return res.status(HttpStatusCode.NO_CONTENT_204).end()
+      logger.info(`User ${user.username} asked password reset.`)
+    } catch (err) {
+      logger.error(`Cannot send password reset email to user ${user.username}.`, { err })
+    }
   })
 }
 
@@ -403,10 +410,12 @@ async function changeUserBlock (res: express.Response, user: MUserAccountDefault
   user.blocked = block
   user.blockedReason = reason || null
 
-  await runTransaction(async transaction => {
-    await OAuthTokenModel.deleteUserToken({ userId: user.id, transaction })
+  await retryTransactionWrapper(() => {
+    return runTransaction(async transaction => {
+      await OAuthTokenModel.deleteUserToken({ userId: user.id, transaction })
 
-    await user.save({ transaction })
+      await user.save({ transaction })
+    })
   })
 
   if (block) {

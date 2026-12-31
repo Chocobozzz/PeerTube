@@ -30,6 +30,14 @@
             <span i18n-title title="The video was blocked due to automatic blocking of videos with specific tags" class="pt-badge badge-info badge-small" i18n>Auto block - Auto-tag policy</span>
           }
         </div>
+
+        @if (videoBlock.video.automaticTags?.length) {
+          <div>
+            @for (tag of videoBlock.video.automaticTags; track tag) {
+              <span i18n-title title="Automatic tag" class="pt-badge badge-secondary badge-small me-1">{{ tag }}</span>
+            }
+          </div>
+        }
       </my-video-cell>
     </td>
 
@@ -68,14 +76,14 @@
       <div class="d-flex moderation-expanded">
         <div class="left">
           @if (videoBlock.reasonHtml) {
-            <div>
+            <div class="d-flex">
               <span class="moderation-expanded-label" i18n>Block reason:</span>
               <span class="moderation-expanded-text" [innerHTML]="videoBlock.reasonHtml"></span>
             </div>
           }
 
           @if (videoBlock.internalNote) {
-            <div>
+            <div class="d-flex">
               <span class="moderation-expanded-label" i18n>Internal note:</span>
               <span class="moderation-expanded-text" [innerHTML]="videoBlock.internalNote | nl2br"></span>
             </div>
@@ -98,5 +106,5 @@
   </ng-template>
 </my-table>
 
-<my-video-block-internal-note-modal #internalNoteModal (internalNoteUpdated)="table.loadData()"></my-video-block-internal-note-modal>
+<my-moderation-comment-modal #internalNoteModal kind="video-block" (commentUpdated)="table.loadData()"></my-moderation-comment-modal>
 

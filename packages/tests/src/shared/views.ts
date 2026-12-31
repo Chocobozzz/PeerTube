@@ -36,8 +36,9 @@ async function prepareViewsServers (options: {
   trustViewerSessionId?: boolean // default true
   singleServer?: boolean // default false
   configOverride?: object
+  env?: { [id: string]: string }
 } = {}) {
-  const { viewExpiration = '1 second', trustViewerSessionId = true, singleServer, configOverride = {} } = options
+  const { viewExpiration = '1 second', trustViewerSessionId = true, singleServer, configOverride = {}, env } = options
 
   const config = {
     ...configOverride,
@@ -51,7 +52,10 @@ async function prepareViewsServers (options: {
     }
   }
 
-  const servers = await (singleServer ? Promise.all([ createSingleServer(1, config) ]) : createMultipleServers(2, config))
+  const servers = singleServer
+    ? [ await createSingleServer(1, config, { env }) ]
+    : await createMultipleServers(2, config, { env })
+
   await setAccessTokensToServers(servers)
   await setDefaultVideoChannel(servers)
 

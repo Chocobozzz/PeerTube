@@ -82,7 +82,7 @@ export class VideoSourceModel extends SequelizeModel<VideoSourceModel> {
   static loadLatest (videoId: number, transaction?: Transaction) {
     return VideoSourceModel.findOne<MVideoSource>({
       where: { videoId },
-      order: getSort('-createdAt'),
+      order: getSort('-createdAt', [ 'id', 'DESC' ]),
       transaction
     })
   }

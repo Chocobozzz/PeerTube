@@ -347,6 +347,18 @@ export class UsersCommand extends AbstractCommand {
     })
   }
 
+  deleteMyAvatar (options: OverrideCommandOptions = {}) {
+    const path = '/api/v1/users/me/avatar'
+
+    return this.deleteRequest({
+      ...options,
+
+      path,
+      implicitToken: true,
+      defaultExpectedStatus: HttpStatusCode.OK_200
+    })
+  }
+
   // ---------------------------------------------------------------------------
 
   get (
@@ -374,6 +386,7 @@ export class UsersCommand extends AbstractCommand {
     sort?: string
     search?: string
     blocked?: boolean
+    emailVerified?: boolean
     role?: UserRoleType
   } = {}) {
     const path = '/api/v1/users'
@@ -382,7 +395,7 @@ export class UsersCommand extends AbstractCommand {
       ...options,
 
       path,
-      query: pick(options, [ 'start', 'count', 'sort', 'search', 'blocked', 'role' ]),
+      query: pick(options, [ 'start', 'count', 'sort', 'search', 'blocked', 'emailVerified', 'role' ]),
       implicitToken: true,
       defaultExpectedStatus: HttpStatusCode.OK_200
     })

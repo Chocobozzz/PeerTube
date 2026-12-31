@@ -1,0 +1,398 @@
+import { getAllFiles, getHLS } from '@peertube/peertube-core-utils'
+import { VideoStudioTask } from '@peertube/peertube-models'
+import {
+  cleanupTests,
+  createMultipleServers,
+  doubleFollow,
+  PeerTubeServer,
+  setAccessTokensToServers,
+  setDefaultVideoChannel,
+  VideoStudioCommand,
+  waitJobs
+} from '@peertube/peertube-server-commands'
+import { checkVideoDuration } from '@tests/shared/checks.js'
+import { checkPersistentTmpIsEmpty } from '@tests/shared/directories.js'
+import { completeCheckHlsPlaylist } from '@tests/shared/streaming-playlists.js'
+import { expect } from 'chai'
+
+describe('Test video studio with HLS only videos', function () {
+  let servers: PeerTubeServer[] = []
+  let videoUUID: string
+
+  async function renewVideo (fixture = 'video_short.webm') {
+    const video = await servers[0].videos.quickUpload({ name: 'video', fixture })
+    videoUUID = video.uuid
+
+    await waitJobs(servers)
+  }
+
+  async function createTasks (tasks: VideoStudioTask[]) {
+    await servers[0].videoStudio.createEditionTasks({ videoId: videoUUID, tasks })
+    await waitJobs(servers)
+  }
+
+  before(async function () {
+    this.timeout(120_000)
+
+    servers = await createMultipleServers(2)
+
+    await setAccessTokensToServers(servers)
+    await setDefaultVideoChannel(servers)
+
+    await doubleFollow(servers[0], servers[1])
+
+    await servers[0].config.enableMinimumTranscoding()
+
+    await servers[0].config.enableStudio()
+  })
+
+  function runCommonTests () {
+    describe('Cutting', function () {
+      it('Should cut the beginning of the video', async function () {
+        this.timeout(120_000)
+
+        await renewVideo()
+        await waitJobs(servers)
+
+        const beforeTasks = new Date()
+
+        await createTasks([
+          {
+            name: 'cut',
+            options: {
+              start: 2
+            }
+          }
+        ])
+
+        for (const server of servers) {
+          await checkVideoDuration(server, videoUUID, 3)
+
+          const video = await server.videos.get({ id: videoUUID })
+          expect(new Date(video.publishedAt)).to.be.below(beforeTasks)
+        }
+      })
+
+      it('Should cut the end of the video', async function () {
+        this.timeout(120_000)
+        await renewVideo()
+
+        await createTasks([
+          {
+            name: 'cut',
+            options: {
+              end: 2
+            }
+          }
+        ])
+
+        for (const server of servers) {
+          await checkVideoDuration(server, videoUUID, 2)
+        }
+      })
+
+      it('Should cut start/end of the video', async function () {
+        this.timeout(120_000)
+        await renewVideo('video_short1.webm') // 10 seconds video duration
+
+        await createTasks([
+          {
+            name: 'cut',
+            options: {
+              start: 2,
+              end: 6
+            }
+          }
+        ])
+
+        for (const server of servers) {
+          await checkVideoDuration(server, videoUUID, 4)
+        }
+      })
+
+      it('Should cut start/end of the audio', async function () {
+        this.timeout(120_000)
+
+        await servers[0].config.save()
+        await servers[0].config.enableMinimumTranscoding({ splitAudioAndVideo: true })
+        await renewVideo('video_short1.webm')
+
+        const video = await servers[0].videos.get({ id: videoUUID })
+        for (const file of video.files) {
+          if (file.resolution.id === 0) continue
+
+          await servers[0].videos.removeWebVideoFile({ fileId: file.id, videoId: videoUUID })
+        }
+
+        for (const file of getHLS(video).files) {
+          if (file.resolution.id === 0) continue
+
+          await servers[0].videos.removeHLSFile({ fileId: file.id, videoId: videoUUID })
+        }
+
+        await createTasks([
+          {
+            name: 'cut',
+            options: {
+              start: 2,
+              end: 6
+            }
+          }
+        ])
+
+        for (const server of servers) {
+          try {
+            await checkVideoDuration(server, videoUUID, 4)
+          } catch {
+            // FIXME: workaround for ffmpeg 5.1, to remove on upgrade
+            await checkVideoDuration(server, videoUUID, 5)
+          }
+        }
+
+        await servers[0].config.rollback()
+      })
+    })
+
+    describe('Intro/Outro', function () {
+      it('Should add an intro', async function () {
+        this.timeout(120_000)
+        await renewVideo()
+
+        await createTasks([
+          {
+            name: 'add-intro',
+            options: {
+              file: 'video_short.webm'
+            }
+          }
+        ])
+
+        for (const server of servers) {
+          await checkVideoDuration(server, videoUUID, 10)
+        }
+      })
+
+      it('Should add an outro', async function () {
+        this.timeout(120_000)
+        await renewVideo()
+
+        await createTasks([
+          {
+            name: 'add-outro',
+            options: {
+              file: 'video_very_short_240p.mp4'
+            }
+          }
+        ])
+
+        for (const server of servers) {
+          await checkVideoDuration(server, videoUUID, 7)
+        }
+      })
+
+      it('Should add an intro/outro', async function () {
+        this.timeout(120_000)
+        await renewVideo()
+
+        await createTasks([
+          {
+            name: 'add-intro',
+            options: {
+              file: 'video_very_short_240p.mp4'
+            }
+          },
+          {
+            name: 'add-outro',
+            options: {
+              // Different frame rate
+              file: 'video_short2.webm'
+            }
+          }
+        ])
+
+        for (const server of servers) {
+          await checkVideoDuration(server, videoUUID, 12)
+        }
+      })
+
+      it('Should add an intro to a video without audio', async function () {
+        this.timeout(120_000)
+        await renewVideo('video_short_no_audio.mp4')
+
+        await createTasks([
+          {
+            name: 'add-intro',
+            options: {
+              file: 'video_very_short_240p.mp4'
+            }
+          }
+        ])
+
+        for (const server of servers) {
+          await checkVideoDuration(server, videoUUID, 7)
+        }
+      })
+
+      it('Should add an outro without audio to a video with audio', async function () {
+        this.timeout(120_000)
+        await renewVideo()
+
+        await createTasks([
+          {
+            name: 'add-outro',
+            options: {
+              file: 'video_short_no_audio.mp4'
+            }
+          }
+        ])
+
+        for (const server of servers) {
+          await checkVideoDuration(server, videoUUID, 10)
+        }
+      })
+
+      it('Should add an outro without audio to a video without audio', async function () {
+        this.timeout(120_000)
+        await renewVideo('video_short_no_audio.mp4')
+
+        await createTasks([
+          {
+            name: 'add-outro',
+            options: {
+              file: 'video_short_no_audio.mp4'
+            }
+          }
+        ])
+
+        for (const server of servers) {
+          await checkVideoDuration(server, videoUUID, 10)
+        }
+      })
+    })
+
+    describe('Removing segments', function () {
+      it('Should remove a single segment from the middle of the video', async function () {
+        this.timeout(120_000)
+        await renewVideo('video_short1.webm') // 10 seconds
+
+        await createTasks([
+          {
+            name: 'remove-segments',
+            options: {
+              segments: [ { start: 2, end: 6 } ] // removes 4s → 6s remaining
+            }
+          }
+        ])
+
+        for (const server of servers) {
+          await checkVideoDuration(server, videoUUID, 6)
+        }
+      })
+
+      it('Should remove multiple segments from the video', async function () {
+        this.timeout(120_000)
+        await renewVideo('video_short1.webm') // 10 seconds
+
+        await createTasks([
+          {
+            name: 'remove-segments',
+            options: {
+              segments: [
+                { start: 1, end: 3 }, // removes 2s
+                { start: 6, end: 8 } // removes 2s → 6s remaining
+              ]
+            }
+          }
+        ])
+
+        for (const server of servers) {
+          await checkVideoDuration(server, videoUUID, 6)
+        }
+      })
+    })
+
+    describe('Watermark', function () {
+      it('Should add a watermark to the video', async function () {
+        this.timeout(120_000)
+        await renewVideo()
+
+        const video = await servers[0].videos.get({ id: videoUUID })
+        const oldFileUrls = getAllFiles(video).map(f => f.fileUrl)
+
+        await createTasks([
+          {
+            name: 'add-watermark',
+            options: {
+              file: 'custom-thumbnail.png'
+            }
+          }
+        ])
+
+        for (const server of servers) {
+          const video = await server.videos.get({ id: videoUUID })
+          const fileUrls = getAllFiles(video).map(f => f.fileUrl)
+
+          for (const oldUrl of oldFileUrls) {
+            expect(fileUrls).to.not.include(oldUrl)
+          }
+        }
+      })
+    })
+  }
+
+  describe('HLS only studio edition', function () {
+    before(async function () {
+      await servers[0].config.enableMinimumTranscoding({ webVideo: false, hls: true })
+    })
+
+    runCommonTests()
+
+    it('Should run a complex task', async function () {
+      this.timeout(240_000)
+      await renewVideo()
+
+      await createTasks(VideoStudioCommand.getComplexTask())
+
+      for (const server of servers) {
+        const video = await server.videos.get({ id: videoUUID })
+        expect(video.files).to.have.lengthOf(0)
+
+        await checkVideoDuration(server, videoUUID, VideoStudioCommand.getComplexTaskVideoDuration())
+
+        await completeCheckHlsPlaylist({ servers, videoUUID, hlsOnly: true, resolutions: [ 720, 240 ] })
+      }
+    })
+  })
+
+  describe('HLS with splitted audio studio edition', function () {
+    before(async function () {
+      await servers[0].config.enableMinimumTranscoding({ webVideo: false, hls: true, splitAudioAndVideo: true })
+    })
+
+    runCommonTests()
+
+    it('Should run a complex task', async function () {
+      this.timeout(240_000)
+      await renewVideo()
+
+      await createTasks(VideoStudioCommand.getComplexTask())
+
+      for (const server of servers) {
+        const video = await server.videos.get({ id: videoUUID })
+        expect(video.files).to.have.lengthOf(0)
+
+        await checkVideoDuration(server, videoUUID, VideoStudioCommand.getComplexTaskVideoDuration())
+
+        await completeCheckHlsPlaylist({ servers, videoUUID, hlsOnly: true, splittedAudio: true, resolutions: [ 720, 240 ] })
+      }
+    })
+  })
+
+  it('Should have an empty persistent tmp directory', async function () {
+    await checkPersistentTmpIsEmpty(servers[0])
+  })
+
+  after(async function () {
+    await cleanupTests(servers)
+  })
+})

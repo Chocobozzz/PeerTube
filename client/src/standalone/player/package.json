@@ -19,6 +19,10 @@
     ".": {
       "types": "./src/index.ts",
       "default": "./build/peertube-player.js"
+    },
+    "./local-storage": {
+      "types": "./src/peertube-player-local-storage.ts",
+      "default": "./build/peertube-player-local-storage.js"
     }
   },
   "types": "./src/index.ts",

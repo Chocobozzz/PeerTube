@@ -2,7 +2,7 @@ import { WatchedWordsList } from '@peertube/peertube-models'
 import { afterCommitIfTransaction } from '@server/helpers/database-utils.js'
 import { createLogger } from '@server/helpers/logger.js'
 import { wordsToRegExp } from '@server/helpers/regexp.js'
-import { RedisChannels } from '@server/lib/redis/index.js'
+import { currentProcessId, RedisChannels } from '@server/lib/redis/index.js'
 import { MAccountId, MWatchedWordsList } from '@server/types/models/index.js'
 import { LRUCache } from 'lru-cache'
 import { Transaction } from 'sequelize'
@@ -79,7 +79,11 @@ export class WatchedWordsListModel extends SequelizeModel<WatchedWordsListModel>
   // Keep in sync with the changes made by the other processes of this platform
   static async listenForRegexCacheInvalidations () {
     await RedisChannels.watchedWordsInvalidation.subscribe(payload => {
-      if (payload?.accountId) WatchedWordsListModel.clearLocalRegexCache(payload.accountId)
+      if (!payload?.accountId || payload.senderId === currentProcessId) return
+
+      logger.debug('Clearing the watched words regex cache of account %d, changed by another process.', payload.accountId)
+
+      WatchedWordsListModel.clearLocalRegexCache(payload.accountId)
     })
   }
 
@@ -138,6 +142,15 @@ export class WatchedWordsListModel extends SequelizeModel<WatchedWordsListModel>
       },
       transaction
     })
+  }
+
+  static async countListsAndSubscriptionsOf (accountId: number, transaction?: Transaction) {
+    const [ lists, subscriptions ] = await Promise.all([
+      WatchedWordsListModel.count({ where: { accountId, watchedWordsSubscriptionId: null }, transaction }),
+      WatchedWordsSubscriptionModel.count({ where: { accountId }, transaction })
+    ])
+
+    return lists + subscriptions
   }
 
   // ---------------------------------------------------------------------------
@@ -215,7 +228,10 @@ export class WatchedWordsListModel extends SequelizeModel<WatchedWordsListModel>
       where: { accountId }
     })
 
-    const result = models.map(m => ({ listName: m.listName, regex: wordsToRegExp(m.words) }))
+    // An empty list cannot match anything, and must not prevent the other lists from being tested
+    const result = models
+      .filter(m => m.words?.length > 0)
+      .map(m => ({ listName: m.listName, regex: wordsToRegExp(m.words) }))
 
     if (invalidationsBefore === WatchedWordsListModel.regexCacheInvalidations) {
       WatchedWordsListModel.regexCache.set(accountId, result)
@@ -268,7 +284,7 @@ export class WatchedWordsListModel extends SequelizeModel<WatchedWordsListModel>
     afterCommitIfTransaction(transaction, () => {
       WatchedWordsListModel.clearLocalRegexCache(accountId)
 
-      RedisChannels.watchedWordsInvalidation.broadcast({ accountId })
+      RedisChannels.watchedWordsInvalidation.broadcast({ accountId, senderId: currentProcessId })
     })
   }
 

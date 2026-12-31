@@ -91,6 +91,8 @@ async function register ({ registerHook, registerSetting, settingsManager, stora
       'action:api.user.updated',
       'action:api.user.oauth2-got-token',
 
+      'action:api.account.updated',
+
       'action:api.video-playlist-element.created'
     ]
 
@@ -106,6 +108,37 @@ async function register ({ registerHook, registerSetting, settingsManager, stora
         target: h,
         handler: ({ video, videoAPObject }) => {
           peertubeHelpers.logger.debug('Run hook %s - AP %s - video %s.', h, video.name, videoAPObject.name )
+        }
+      })
+    }
+
+    for (const h of [ 'action:activity-pub.remote-account.created', 'action:activity-pub.remote-account.updated' ]) {
+      registerHook({
+        target: h,
+        handler: ({ account, actorAPObject }) => {
+          peertubeHelpers.logger.debug(
+            'Run hook %s - AP %s - account %s - avatars %d.',
+            h,
+            actorAPObject.name,
+            account.Actor.getFullIdentifier(),
+            account.Actor.Avatars.length
+          )
+        }
+      })
+    }
+
+    for (const h of [ 'action:activity-pub.remote-video-channel.created', 'action:activity-pub.remote-video-channel.updated' ]) {
+      registerHook({
+        target: h,
+        handler: ({ videoChannel, actorAPObject }) => {
+          peertubeHelpers.logger.debug(
+            'Run hook %s - AP %s - channel %s of %s - banners %d.',
+            h,
+            actorAPObject.name,
+            videoChannel.Actor.getFullIdentifier(),
+            videoChannel.Account.Actor.getFullIdentifier(),
+            videoChannel.Actor.Banners.length
+          )
         }
       })
     }
@@ -370,6 +403,16 @@ async function register ({ registerHook, registerSetting, settingsManager, stora
   })
 
   registerHook({
+    target: 'filter:api.video-thread-comments.list.params',
+    handler: obj => {
+      // Do not change the replies of other tests
+      if (obj.repliesPerLevel === 29) return { ...obj, repliesPerLevel: 1 }
+
+      return obj
+    }
+  })
+
+  registerHook({
     target: 'filter:api.video-thread-comments.list.result',
     handler: obj => {
       obj.data.forEach(c => c.text += ' <3')
@@ -520,6 +563,19 @@ async function register ({ registerHook, registerSetting, settingsManager, stora
   // ---------------------------------------------------------------------------
 
   registerHook({
+    target: 'filter:pwa.manifest.result',
+    handler: manifest => {
+      return {
+        ...manifest,
+        theme_color: '#2f5fd0',
+        icons: manifest.icons.concat({ src: '/plugins/test/static/maskable.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' })
+      }
+    }
+  })
+
+  // ---------------------------------------------------------------------------
+
+  registerHook({
     target: 'filter:api.server.stats.get.result',
     handler: (result) => {
       return { ...result, customStats: 14 }
@@ -582,6 +638,17 @@ async function register ({ registerHook, registerSetting, settingsManager, stora
       }
 
       return subject
+    }
+  })
+
+  registerHook({
+    target: 'filter:email.message.result',
+    handler: (message, { template, to }) => {
+      if (template === 'password-reset') {
+        return { ...message, headers: { ...message.headers, 'X-Custom-Header': 'custom value', 'X-Recipient': to.email } }
+      }
+
+      return message
     }
   })
 

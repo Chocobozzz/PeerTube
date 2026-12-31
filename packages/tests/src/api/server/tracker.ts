@@ -7,13 +7,18 @@ import {
   PeerTubeServer,
   setAccessTokensToServers
 } from '@peertube/peertube-server-commands'
+import { HttpStatusCode } from '@peertube/peertube-models'
 import { magnetUriDecode, magnetUriEncode } from '@tests/shared/p2p.js'
+import { checkTrackerInfohash } from '@tests/shared/tracker.js'
+import { expect } from 'chai'
 import WebTorrent from 'webtorrent'
+import WebSocket from 'ws'
 
 describe('Test tracker', function () {
   let server: PeerTubeServer
   let badMagnet: string
   let goodMagnet: string
+  let goodInfohash: string
   let webtorrent: WebTorrent
 
   before(async function () {
@@ -27,6 +32,8 @@ describe('Test tracker', function () {
       goodMagnet = video.files[0].magnetUri
 
       const parsed = await magnetUriDecode(goodMagnet)
+      goodInfohash = parsed.infoHash
+
       parsed.infoHash = '010597bb88b1968a5693a4fa8267c592ca65f2e9'
 
       badMagnet = await magnetUriEncode(parsed)
@@ -39,6 +46,11 @@ describe('Test tracker', function () {
 
   afterEach(() => {
     webtorrent.destroy()
+  })
+
+  it('Should accept the announce of a known infohash', async function () {
+    // The web torrent download below also succeeds through the HTTP web seed, even if the tracker refuses the infohash
+    await checkTrackerInfohash(server.url, goodInfohash)
   })
 
   it('Should succeed with the correct infohash', function (done) {
@@ -99,17 +111,21 @@ describe('Test tracker', function () {
       })
   })
 
-  it('Should block the IP after the failed infohash', function (done) {
-    const webtorrent = new WebTorrent()
+  it('Should block the IP after the failed infohash', async function () {
+    const statusCode = await new Promise<number>((res, rej) => {
+      const ws = new WebSocket('ws://' + server.host + '/tracker/socket')
 
-    const torrent = webtorrent.add(goodMagnet)
-
-    torrent.on('error', done)
-    torrent.on('warning', warn => {
-      const message = typeof warn === 'string' ? warn : warn.message
-      if (message.includes('Unsupported tracker protocol')) return done()
-      if (message.includes('Error connecting')) return done()
+      ws.on('open', () => {
+        ws.close()
+        rej(new Error('The tracker accepted the websocket of a blocked IP'))
+      })
+      ws.on('unexpected-response', (_req, response) => res(response.statusCode))
+      ws.on('error', err => rej(err))
     })
+
+    expect(statusCode).to.equal(HttpStatusCode.FORBIDDEN_403)
+
+    await server.servers.waitUntilLog('Blocking IP', 1, false)
   })
 
   after(async function () {

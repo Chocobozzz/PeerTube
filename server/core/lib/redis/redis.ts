@@ -12,6 +12,7 @@ import * as inboxStats from './inbox-stats.js'
 import * as locks from './locks.js'
 import * as localVideoStatCounters from './local-video-stat-counters.js'
 import * as loginFailures from './login-failures.js'
+import * as pluginSharedState from './plugin-shared-state.js'
 import * as primaryRegisteredPlugins from './primary-registered-plugins.js'
 import * as processHeartbeats from './process-heartbeats.js'
 import { ProcessHeartbeat } from './process-heartbeats.js'
@@ -34,6 +35,7 @@ import * as sharedInstanceConfig from './shared-instance-config.js'
 import * as signupClient from './signup-client.js'
 import * as twoFactorRequest from './two-factor-request.js'
 import * as uploadSession from './upload-session.js'
+import * as videoDownload from './video-download.js'
 import * as videoStatCounters from './video-stat-counters.js'
 import * as videoTokens from './video-tokens.js'
 import { VideoTokenPayload } from './video-tokens.js'
@@ -117,8 +119,12 @@ export class Redis {
 
   /* ************ Login failures ************ */
 
-  addLoginFailure (userId: number, ip: string) {
-    return loginFailures.addLoginFailure(userId, ip)
+  reserveLoginAttempt (userId: number, ip: string) {
+    return loginFailures.reserveLoginAttempt(userId, ip)
+  }
+
+  releaseLoginAttempt (userId: number, ip: string) {
+    return loginFailures.releaseLoginAttempt(userId, ip)
   }
 
   getLoginFailures (userId: number) {
@@ -207,22 +213,24 @@ export class Redis {
     return videoView.doesVideoSessionIdViewExist(sessionId, videoUUID)
   }
 
-  /* ************ Video stats ************ */
+  /* ************ Downloads per IP ************ */
 
-  incrementVideoStatCounter (kind: StatKind, videoId: number) {
-    return videoStatCounters.incrementVideoStatCounter(kind, videoId)
+  markLocalVideoDownloadOfIp (ip: string, videoUUID: string) {
+    return videoDownload.markLocalVideoDownloadOfIp(ip, videoUUID)
   }
 
-  getVideoStatCounters (kind: StatKind, videoId: number, hour: number) {
-    return videoStatCounters.getVideoStatCounters(kind, videoId, hour)
+  /* ************ Video stats ************ */
+
+  incrementVideoStatCounter (kind: StatKind, videoId: number, by?: number) {
+    return videoStatCounters.incrementVideoStatCounter(kind, videoId, by)
   }
 
   listVideosStatCounters (hour: number) {
     return videoStatCounters.listVideosStatCounters(hour)
   }
 
-  deleteVideoStatCounters (videoId: number, hour: number) {
-    return videoStatCounters.deleteVideoStatCounters(videoId, hour)
+  getAndDeleteVideoStatCounters (videoId: number, hour: number) {
+    return videoStatCounters.getAndDeleteVideoStatCounters(videoId, hour)
   }
 
   /* ************ Remote video stats de-duplication ************ */
@@ -235,8 +243,20 @@ export class Redis {
     return remoteVideoStats.markRemoteDownloadAsProcessed(downloadId)
   }
 
-  incrementRemoteDownloadsOfHost (options: { host: string, videoId: number }) {
+  incrementRemoteDownloadsOfHost (options: { host: string, videoId: number, by?: number }) {
     return remoteVideoStats.incrementRemoteDownloadsOfHost(options)
+  }
+
+  incrementRemoteViewsOfHost (options: { host: string, videoId: number, by: number }) {
+    return remoteVideoStats.incrementRemoteViewsOfHost(options)
+  }
+
+  markRemoteVideoCountersAsProcessed (activityId: string) {
+    return remoteVideoStats.markRemoteVideoCountersAsProcessed(activityId)
+  }
+
+  markRemoteVideoCountersAsLast (options: { kind: 'totals' | 'viewers', videoId: number, updated: Date }) {
+    return remoteVideoStats.markRemoteVideoCountersAsLast(options)
   }
 
   /* ************ Remote abuses ************ */
@@ -247,20 +267,16 @@ export class Redis {
 
   /* ************ Local video stats buffer ************ */
 
-  incrementLocalVideoStatCounter (kind: StatKind, videoId: number) {
-    return localVideoStatCounters.incrementLocalVideoStatCounter(kind, videoId)
-  }
-
-  getLocalVideoStatCounters (kind: StatKind, videoId: number) {
-    return localVideoStatCounters.getLocalVideoStatCounters(kind, videoId)
+  incrementLocalVideoStatCounter (kind: StatKind, videoId: number, by?: number) {
+    return localVideoStatCounters.incrementLocalVideoStatCounter(kind, videoId, by)
   }
 
   listLocalVideoIdsWithStatCounters () {
     return localVideoStatCounters.listLocalVideoIdsWithStatCounters()
   }
 
-  deleteLocalVideoStatCounters (videoId: number) {
-    return localVideoStatCounters.deleteLocalVideoStatCounters(videoId)
+  getAndDeleteLocalVideoStatCounters (videoId: number) {
+    return localVideoStatCounters.getAndDeleteLocalVideoStatCounters(videoId)
   }
 
   /* ************ Video viewers stats ************ */
@@ -305,6 +321,28 @@ export class Redis {
     return primaryRegisteredPlugins.deletePrimaryRegisteredPlugins()
   }
 
+  /* ************ State shared by the processes of a plugin ************ */
+
+  getPluginSharedValue (npmName: string, key: string) {
+    return pluginSharedState.getPluginSharedValue(npmName, key)
+  }
+
+  setPluginSharedValue (npmName: string, key: string, value: string, ttlMs?: number) {
+    return pluginSharedState.setPluginSharedValue(npmName, key, value, ttlMs)
+  }
+
+  deletePluginSharedValue (npmName: string, key: string) {
+    return pluginSharedState.deletePluginSharedValue(npmName, key)
+  }
+
+  deletePluginSharedValues (npmName: string) {
+    return pluginSharedState.deletePluginSharedValues(npmName)
+  }
+
+  buildPluginSharedLockKey (npmName: string, key: string) {
+    return pluginSharedState.buildPluginSharedLockKey(npmName, key)
+  }
+
   /* ************ yt-dlp cookies of the primary process ************ */
 
   setYoutubeDLCookies (encrypted: string) {
@@ -341,10 +379,22 @@ export class Redis {
     return videoViewerCounters.deleteAllVideoViewerCounters(videoId)
   }
 
+  addLocalViewerOfRemoteVideo (options: { videoId: number, viewerId: string, expires: number }) {
+    return videoViewerCounters.addLocalViewerOfRemoteVideo(options)
+  }
+
+  countLocalViewersOfRemoteVideo (videoId: number) {
+    return videoViewerCounters.countLocalViewersOfRemoteVideo(videoId)
+  }
+
   /* ************ Resumable uploads final responses ************ */
 
   startUploadSession (uploadId: string) {
     return uploadSession.startUploadSession(uploadId)
+  }
+
+  isUploadSessionStarted (uploadId: string) {
+    return uploadSession.isUploadSessionStarted(uploadId)
   }
 
   deleteUploadSession (uploadId: string) {
@@ -421,8 +471,8 @@ export class Redis {
     return actorFollowHealth.popActorFollowHealth(kind)
   }
 
-  setLastBadInboxes (inboxes: string[]) {
-    return actorFollowHealth.setLastBadInboxes(inboxes)
+  updateLastBadInboxes (options: { reachableInboxes: string[], badInboxes: string[] }) {
+    return actorFollowHealth.updateLastBadInboxes(options)
   }
 
   areLastBadInboxes (inboxes: string[]) {
@@ -479,6 +529,10 @@ export class Redis {
 
   generateSessionIdViewKey (sessionId: string, videoUUID: string) {
     return videoView.generateSessionIdViewKey(sessionId, videoUUID)
+  }
+
+  generateIpDownloadKey (ip: string, videoUUID: string) {
+    return videoDownload.generateIpDownloadKey(ip, videoUUID)
   }
 
   static get Instance () {

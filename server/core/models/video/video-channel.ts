@@ -12,7 +12,7 @@ import { CONFIG } from '@server/initializers/config.js'
 import { getLocalActorPlayerSettingsActivityPubUrl } from '@server/lib/activitypub/url.js'
 import { InternalEventEmitter } from '@server/lib/internal-event-emitter.js'
 import { MAccountIdHost } from '@server/types/models/index.js'
-import { FindOptions, Includeable, literal, Op, QueryTypes, Transaction, WhereOptions } from 'sequelize'
+import { literal, Op, QueryTypes, Transaction, WhereOptions } from 'sequelize'
 import {
   AfterCreate,
   AfterDestroy,
@@ -24,12 +24,10 @@ import {
   CreatedAt,
   DataType,
   Default,
-  DefaultScope,
   ForeignKey,
   HasMany,
   HasOne,
   Is,
-  Scopes,
   Table,
   UpdatedAt
 } from 'sequelize-typescript'
@@ -51,112 +49,17 @@ import {
   MChannelSummaryFormattable,
   type MChannel
 } from '../../types/models/video/index.js'
-import { AccountModel, ScopeNames as AccountModelScopeNames } from '../account/account.js'
-import { ActorImageModel } from '../actor/actor-image.js'
-import { ActorModel, actorSummaryAttributes } from '../actor/actor.js'
-import { ServerModel, serverSummaryAttributes } from '../server/server.js'
+import { AccountModel } from '../account/account.js'
+import { ActorModel } from '../actor/actor.js'
 import { buildSQLAttributes, buildTrigramSearchIndex, SequelizeModel, setAsUpdated, throwIfNotValid } from '../shared/index.js'
 import { ListVideoChannelsOptions, VideoChannelListQueryBuilder } from './sql/channel/video-channel-list-query-builder.js'
+import { LoadVideoChannelOptions, VideoChannelLoadQueryBuilder } from './sql/channel/video-channel-load-query-builder.js'
 import { VideoChannelCollaboratorModel } from './video-channel-collaborator.js'
 import { VideoPlaylistModel } from './video-playlist.js'
 import { VideoModel } from './video.js'
 
-const channelSummaryAttributes = [ 'id', 'name', 'description' ] as const satisfies (keyof AttributesOnly<AccountModel>)[]
+export const channelSummaryAttributes = [ 'id', 'name', 'description' ] as const satisfies (keyof AttributesOnly<AccountModel>)[]
 
-export enum ScopeNames {
-  SUMMARY = 'SUMMARY',
-  WITH_ACCOUNT = 'WITH_ACCOUNT',
-  WITH_ACTOR = 'WITH_ACTOR',
-  WITH_ACTOR_BANNER = 'WITH_ACTOR_BANNER',
-  WITH_VIDEOS = 'WITH_VIDEOS'
-}
-
-export type SummaryOptions = {
-  actorRequired?: boolean // Default: true
-  withAccount?: boolean // Default: false
-  withAccountBlockerIds?: number[]
-}
-
-@DefaultScope(() => ({
-  include: [
-    {
-      model: ActorModel,
-      required: true
-    }
-  ]
-}))
-@Scopes(() => ({
-  [ScopeNames.SUMMARY]: (options: SummaryOptions = {}) => {
-    const include: Includeable[] = [
-      {
-        attributes: actorSummaryAttributes,
-        model: ActorModel.unscoped(),
-        required: options.actorRequired ?? true,
-        include: [
-          {
-            attributes: serverSummaryAttributes,
-            model: ServerModel.unscoped(),
-            required: false
-          },
-          {
-            model: ActorImageModel,
-            as: 'Avatars',
-            required: false
-          }
-        ]
-      }
-    ]
-
-    const base: FindOptions = {
-      attributes: channelSummaryAttributes
-    }
-
-    if (options.withAccount === true) {
-      include.push({
-        model: AccountModel.scope({
-          method: [ AccountModelScopeNames.SUMMARY, { withAccountBlockerIds: options.withAccountBlockerIds } ]
-        }),
-        required: true
-      })
-    }
-
-    base.include = include
-
-    return base
-  },
-  [ScopeNames.WITH_ACCOUNT]: {
-    include: [
-      {
-        model: AccountModel,
-        required: true
-      }
-    ]
-  },
-  [ScopeNames.WITH_ACTOR]: {
-    include: [
-      ActorModel
-    ]
-  },
-  [ScopeNames.WITH_ACTOR_BANNER]: {
-    include: [
-      {
-        model: ActorModel,
-        include: [
-          {
-            model: ActorImageModel,
-            required: false,
-            as: 'Banners'
-          }
-        ]
-      }
-    ]
-  },
-  [ScopeNames.WITH_VIDEOS]: {
-    include: [
-      VideoModel
-    ]
-  }
-}))
 @Table({
   tableName: 'videoChannel',
   indexes: [
@@ -459,21 +362,12 @@ export class VideoChannelModel extends SequelizeModel<VideoChannelModel> {
   // ---------------------------------------------------------------------------
 
   static listAllOwnedByAccount (accountId: number): Promise<MChannelDefault[]> {
-    const query = {
-      limit: CONFIG.VIDEO_CHANNELS.MAX_PER_USER,
-      include: [
-        {
-          attributes: [],
-          model: AccountModel.unscoped(),
-          where: {
-            id: accountId
-          },
-          required: true
-        }
-      ]
-    }
-
-    return VideoChannelModel.findAll(query)
+    return new VideoChannelLoadQueryBuilder(VideoChannelModel.sequelize).queryAll({
+      accountId,
+      includeAccount: false,
+      includeBanners: false,
+      limit: CONFIG.VIDEO_CHANNELS.MAX_PER_USER
+    })
   }
 
   // ---------------------------------------------------------------------------
@@ -483,35 +377,11 @@ export class VideoChannelModel extends SequelizeModel<VideoChannelModel> {
   }
 
   static loadAndPopulateAccount (id: number, transaction?: Transaction): Promise<MChannelBannerAccountDefault> {
-    return VideoChannelModel.unscoped()
-      .scope([ ScopeNames.WITH_ACTOR_BANNER, ScopeNames.WITH_ACCOUNT ])
-      .findByPk(id, { transaction })
+    return VideoChannelModel.loadFullChannel({ id, transaction })
   }
 
   static loadByUrlAndPopulateAccount (url: string, transaction?: Transaction): Promise<MChannelBannerAccountDefault> {
-    const query = {
-      transaction,
-      include: [
-        {
-          model: ActorModel,
-          required: true,
-          where: {
-            url
-          },
-          include: [
-            {
-              model: ActorImageModel,
-              required: false,
-              as: 'Banners'
-            }
-          ]
-        }
-      ]
-    }
-
-    return VideoChannelModel
-      .scope([ ScopeNames.WITH_ACCOUNT ])
-      .findOne(query)
+    return VideoChannelModel.loadFullChannel({ url, transaction })
   }
 
   static loadByHandleAndPopulateAccount (handle: string) {
@@ -523,59 +393,20 @@ export class VideoChannelModel extends SequelizeModel<VideoChannelModel> {
   }
 
   static loadLocalByNameAndPopulateAccount (name: string): Promise<MChannelBannerAccountDefault> {
-    const query = {
-      include: [
-        {
-          model: ActorModel,
-          required: true,
-          where: {
-            [Op.and]: [
-              ActorModel.wherePreferredUsername(name, 'Actor.preferredUsername'),
-              { serverId: null }
-            ]
-          },
-          include: [
-            {
-              model: ActorImageModel,
-              required: false,
-              as: 'Banners'
-            }
-          ]
-        }
-      ]
-    }
-
-    return VideoChannelModel.unscoped()
-      .scope([ ScopeNames.WITH_ACCOUNT ])
-      .findOne(query)
+    return VideoChannelModel.loadFullChannel({ nameAndHost: { name, host: null } })
   }
 
   static loadByNameAndHostAndPopulateAccount (name: string, host: string): Promise<MChannelBannerAccountDefault> {
-    const query = {
-      include: [
-        {
-          model: ActorModel,
-          required: true,
-          where: ActorModel.wherePreferredUsername(name, 'Actor.preferredUsername'),
-          include: [
-            {
-              model: ServerModel,
-              required: true,
-              where: { host }
-            },
-            {
-              model: ActorImageModel,
-              required: false,
-              as: 'Banners'
-            }
-          ]
-        }
-      ]
-    }
+    return VideoChannelModel.loadFullChannel({ nameAndHost: { name, host } })
+  }
 
-    return VideoChannelModel.unscoped()
-      .scope([ ScopeNames.WITH_ACCOUNT ])
-      .findOne(query)
+  private static loadFullChannel (options: Pick<LoadVideoChannelOptions, 'id' | 'url' | 'nameAndHost' | 'transaction'>) {
+    return new VideoChannelLoadQueryBuilder(VideoChannelModel.sequelize).queryOne({
+      ...options,
+
+      includeAccount: true,
+      includeBanners: true
+    }) as Promise<MChannelBannerAccountDefault>
   }
 
   // ---------------------------------------------------------------------------

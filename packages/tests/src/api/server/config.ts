@@ -684,6 +684,29 @@ describe('Test config', function () {
       expect(data).to.deep.equal(buildNewCustomConfig(server))
     })
 
+    it('Should not persist keys that are not part of the custom configuration', async function () {
+      this.timeout(30000)
+
+      const newCustomConfig = {
+        ...buildNewCustomConfig(server),
+
+        security: {
+          poweredByHeader: { enabled: false }
+        }
+      }
+
+      await server.config.updateCustomConfig({ newCustomConfig })
+
+      await killallServers([ server ])
+      await server.run()
+
+      const res = await makeGetRequest({ url: server.url, path: '/api/v1/config', expectedStatus: HttpStatusCode.OK_200 })
+      expect(res.headers['x-powered-by']).to.equal('PeerTube')
+
+      const data = await server.config.getCustomConfig()
+      expect(data).to.deep.equal(buildNewCustomConfig(server))
+    })
+
     it('Should fetch the about information', async function () {
       const { instance } = await server.config.getAbout()
 
@@ -928,6 +951,36 @@ describe('Test config', function () {
 
             avatarUrls.push(avatar.fileUrl)
           }
+        }
+      })
+
+      it('Should update instance avatar with an SVG converted into PNG', async function () {
+        await server.config.updateInstanceImage({ type: ActorImageType.AVATAR, fixture: 'peertube.svg' })
+
+        const { avatars } = await checkAndGetServerImages()
+        expect(avatars).to.have.lengthOf(4)
+
+        for (const avatar of avatars) {
+          expect(avatar.fileUrl).to.match(/\.png$/)
+
+          await testImage({ url: avatar.fileUrl, name: `avatar-svg-resized-${avatar.width}x${avatar.width}.png` })
+          await testFileExistsOnFSOrNot(server, 'avatars', basename(avatar.fileUrl), true)
+
+          avatarUrls.push(avatar.fileUrl)
+        }
+      })
+
+      it('Should fail to update instance avatar with an invalid SVG', async function () {
+        await server.config.updateInstanceImage({
+          type: ActorImageType.AVATAR,
+          fixture: 'invalid.svg',
+          expectedStatus: HttpStatusCode.BAD_REQUEST_400
+        })
+
+        const { avatars } = await checkAndGetServerImages()
+
+        for (const avatar of avatars) {
+          expect(avatar.fileUrl).to.match(/\.png$/)
         }
       })
 
@@ -1287,9 +1340,6 @@ describe('YAML config', function () {
     await server.users.create({ username: 'user10', password: 'short', expectedStatus: HttpStatusCode.BAD_REQUEST_400 })
 
     await server.users.create({ username: 'user10', password: 's'.repeat(10) })
-  })
-
-  it('Should still be able to login with an old password', async function () {
   })
 
   it('Should update the minimum length of a password but still allow to login', async function () {

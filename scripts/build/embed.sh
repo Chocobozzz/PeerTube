@@ -2,6 +2,6 @@
 
 set -eu
 
-(cd client/src/standalone/player && npm run build)
+bash ./scripts/build/client-packages.sh
 
 cd client && ./node_modules/.bin/vite -c ./src/standalone/videos/vite.config.mjs build --mode=production

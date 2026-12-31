@@ -59,12 +59,12 @@ export class VideosExporter extends AbstractUserExporter<VideoExportJSON> {
     let staticFiles: ExportResult<VideoExportJSON>['staticFiles'] = []
 
     let videoIds: number[] = []
-    let start = 0
-    const chunkSize = 100
+    let lastId = 0
+    const batchSize = 100
 
     do {
-      videoIds = await VideoModel.getAllIdsByAccount({ account: this.user.Account, start, count: chunkSize })
-      start += videoIds.length
+      videoIds = await VideoModel.batchListIdsOfAccount({ accountId: this.user.Account.id, lastId, batchSize })
+      lastId = videoIds.at(-1)
 
       await promiseMap(videoIds, async id => {
         try {
@@ -77,7 +77,7 @@ export class VideosExporter extends AbstractUserExporter<VideoExportJSON> {
           logger.warn('Cannot export video %d.', id, { err })
         }
       }, { concurrency: 10 })
-    } while (videoIds.length === chunkSize)
+    } while (videoIds.length === batchSize)
 
     return {
       json: { videos: sortBy(videosJSON, 'publishedAt') },
@@ -87,9 +87,10 @@ export class VideosExporter extends AbstractUserExporter<VideoExportJSON> {
   }
 
   private async exportVideo (videoId: number) {
-    const [ video, captions, source, chapters, playerSettings, embedPrivacyDomains ] = await Promise.all([
-      VideoModel.loadAP(videoId),
-      VideoCaptionModel.listVideoCaptions(videoId),
+    const video = await VideoModel.loadAP(videoId)
+
+    const [ captions, source, chapters, playerSettings, embedPrivacyDomains ] = await Promise.all([
+      VideoCaptionModel.listVideoCaptions(video),
       VideoSourceModel.loadLatest(videoId),
       VideoChapterModel.listChaptersOfVideo(videoId),
       PlayerSettingModel.loadByVideoId(videoId),

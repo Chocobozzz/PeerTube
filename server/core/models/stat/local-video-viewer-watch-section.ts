@@ -37,32 +37,20 @@ export class LocalVideoViewerWatchSectionModel extends SequelizeModel<LocalVideo
   })
   declare LocalVideoViewer: Awaited<LocalVideoViewerModel>
 
-  static async bulkCreateSections (options: {
+  static bulkCreateSections (options: {
     localVideoViewerId: number
     watchSections: {
       start: number
       end: number
     }[]
     transaction?: Transaction
-  }) {
+  }): Promise<MLocalVideoViewerWatchSection[]> {
     const { localVideoViewerId, watchSections, transaction } = options
-    const models: MLocalVideoViewerWatchSection[] = []
 
-    for (const section of watchSections) {
-      const watchStart = section.start || 0
-      const watchEnd = section.end || 0
+    const sections = watchSections
+      .map(s => ({ watchStart: s.start || 0, watchEnd: s.end || 0, localVideoViewerId }))
+      .filter(s => s.watchStart !== s.watchEnd)
 
-      if (watchStart === watchEnd) continue
-
-      const model = await this.create({
-        watchStart,
-        watchEnd,
-        localVideoViewerId
-      }, { transaction })
-
-      models.push(model)
-    }
-
-    return models
+    return this.bulkCreate(sections, { transaction })
   }
 }

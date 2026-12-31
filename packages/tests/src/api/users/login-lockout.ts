@@ -84,6 +84,30 @@ describe('Test login lockout', function () {
     expectGenericInvalidGrant(body)
   }
 
+  async function getMedianFailedLoginDuration (username: string) {
+    const durations: number[] = []
+
+    for (let i = 0; i < 9; i++) {
+      const start = performance.now()
+
+      await server.login.loginAndGetResponse({
+        user: { username, password: 'invalid password' },
+        expectedStatus: HttpStatusCode.BAD_REQUEST_400
+      })
+
+      durations.push(performance.now() - start)
+    }
+
+    return durations.sort((a, b) => a - b)[4]
+  }
+
+  async function expectSameFailedLoginDuration (username: string, existingUsername: string) {
+    const existing = await getMedianFailedLoginDuration(existingUsername)
+    const tested = await getMedianFailedLoginDuration(username)
+
+    expect(tested, `${username}: ${tested}ms, ${existingUsername}: ${existing}ms`).to.be.greaterThan(existing / 2)
+  }
+
   before(async function () {
     this.timeout(30000)
 
@@ -152,6 +176,29 @@ describe('Test login lockout', function () {
     expectLockedAccountEmailsCount(0)
   })
 
+  it('Should not lock the account from a single IPv6 subnet alone', async function () {
+    this.timeout(30000)
+
+    for (let i = 0; i < maxFailures * 2; i++) {
+      await failLogin('invalid password', undefined, `2001:db8:0:1::${i + 1},127.0.0.1`)
+    }
+
+    await server.login.login({
+      user: { username: userUsername, password: userPassword },
+      expectedStatus: HttpStatusCode.OK_200
+    })
+
+    await waitJobs(server)
+    expectLockedAccountEmailsCount(0)
+  })
+
+  it('Should not reveal that an account does not exist with the response time', async function () {
+    this.timeout(30000)
+
+    await expectSameFailedLoginDuration('a-username-that-does-not-exist', 'root')
+    await expectSameFailedLoginDuration('does-not-exist@example.com', 'root')
+  })
+
   it('Should lock the account after too many failures without leaking it over HTTP', async function () {
     this.timeout(30000)
 
@@ -181,6 +228,8 @@ describe('Test login lockout', function () {
     expectGenericInvalidGrant(unknownUserProblem)
     expectGenericInvalidGrant(lockedProblem)
     expect(lockedProblem.detail).to.equal(unknownUserProblem.detail)
+
+    await expectSameFailedLoginDuration(userUsername, 'root')
 
     await waitJobs(server)
 
@@ -233,6 +282,23 @@ describe('Test login lockout', function () {
     expectLockedAccountEmailsCount(2)
   })
 
+  it('Should not exceed the failure threshold with parallel requests', async function () {
+    this.timeout(30000)
+
+    await wait(lifetimeMs + 2000)
+
+    await Promise.all(
+      Array.from({ length: maxFailures * 2 }, (_, i) => failLogin('invalid password', undefined, xForwardedForAt(i * maxFailuresPerIP)))
+    )
+
+    await waitJobs(server)
+
+    // Every failure above the threshold would send another email
+    expectLockedAccountEmailsCount(3)
+
+    await wait(lifetimeMs + 2000)
+  })
+
   // Login lockout is disabled by default
   describe('When login lockout is disabled', function () {
     it('Should never lock an account however many failures it gets', async function () {
@@ -268,6 +334,55 @@ describe('Test login lockout', function () {
 
       expect(emails).to.have.lengthOf(emailsCountBefore)
     })
+
+    it('Should still limit invalid OTP codes per account', async function () {
+      this.timeout(60000)
+
+      const { userId: otherUserId, token: otherUserToken, password: otherUserPassword } = await server.users.generate('user_otp')
+
+      const { otpRequest } = await server.twoFactor.request({
+        userId: otherUserId,
+        token: otherUserToken,
+        currentPassword: otherUserPassword
+      })
+      await server.twoFactor.confirmRequest({
+        userId: otherUserId,
+        token: otherUserToken,
+        otpToken: TwoFactorCommand.buildOTP({ secret: otpRequest.secret }).generate(),
+        requestToken: otpRequest.requestToken
+      })
+
+      const login = (otpToken: string, i = 0) => {
+        return server.login.loginAndGetResponse({
+          user: { username: 'user_otp', password: otherUserPassword },
+          otpToken,
+          xForwardedFor: xForwardedForAt(i),
+          expectedStatus: HttpStatusCode.BAD_REQUEST_400
+        }).then(({ body }) => body as unknown as PeerTubeProblemDocument)
+      }
+
+      // Sync with OTP.MAX_ATTEMPTS: parallel requests must not exceed it
+      const bodies = await Promise.all(Array.from({ length: 12 }, (_, i) => login('123456', i)))
+      for (const body of bodies) {
+        expect(body.code).to.equal(ServerErrorCode.INVALID_TWO_FACTOR)
+      }
+      expect(bodies.filter(b => b.detail.includes('Too many'))).to.have.lengthOf(2)
+
+      // Even with the right code
+      {
+        const body = await login(TwoFactorCommand.buildOTP({ secret: otpRequest.secret }).generate())
+        expect(body.detail).to.contain('Too many')
+      }
+
+      // Sync with OTP.ATTEMPTS_WINDOW_MS of a test instance
+      await wait(7000)
+
+      await server.login.loginAndGetResponse({
+        user: { username: 'user_otp', password: otherUserPassword },
+        otpToken: TwoFactorCommand.buildOTP({ secret: otpRequest.secret }).generate(),
+        expectedStatus: HttpStatusCode.OK_200
+      })
+    })
   })
 
   describe('When root auth is disabled', function () {
@@ -294,6 +409,8 @@ describe('Test login lockout', function () {
 
         expectGenericInvalidGrant(body)
       }
+
+      await expectSameFailedLoginDuration('root', userUsername)
 
       // Can't use waitJobs because root tokens were invalidated
       await wait(2000)

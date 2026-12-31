@@ -1,10 +1,18 @@
 import { UserNotificationSettingValue, UserNotificationSettingValueType } from '@peertube/peertube-models'
-import { MRegistration, MUser, MUserDefault, MUserWithNotificationSetting } from '@server/types/models/user/index.js'
-import { MVideoBlacklistLightVideo, MVideoBlacklistVideo } from '@server/types/models/video/video-blacklist.js'
-import { createLogger } from '../../helpers/logger.js'
-import { hasUnverifiedEmail } from '../auth/auth-utils.js'
+import { bulkSaveInstances } from '@server/models/shared/index.js'
+import { UserNotificationModel } from '@server/models/user/user-notification.js'
 import {
-  MAbuseFull,
+  MRegistration,
+  MUser,
+  MUserDefault,
+  MUserWithNotificationSetting,
+  UserNotificationModelForApi
+} from '@server/types/models/user/index.js'
+import { MVideoBlacklistLightVideo, MVideoBlacklistVideo } from '@server/types/models/video/video-blacklist.js'
+import chunk from 'lodash-es/chunk.js'
+import { createLogger } from '../../helpers/logger.js'
+import {
+  MAbuseSummary,
   MAbuseMessage,
   MActorFollowFull,
   MApplication,
@@ -19,6 +27,7 @@ import {
   MVideoFull,
   MVideoWithSchedule
 } from '../../types/models/index.js'
+import { hasUnverifiedEmail } from '../auth/auth-utils.js'
 import { JobQueue } from '../job-queue/index.js'
 import { PeerTubeSocket } from '../peertube-socket.js'
 import { Hooks } from '../plugins/hooks.js'
@@ -37,6 +46,7 @@ import {
   ChannelChangeOwnershipRejected,
   CommentMention,
   DirectRegistrationForModerators,
+  DuplicationFailedForOwner,
   FollowForInstance,
   FollowForUser,
   ImportFinishedForOwner,
@@ -57,12 +67,21 @@ import {
   RegistrationRequestForModerators,
   RequestChannelChangeOwnership,
   StudioEditionFinishedForOwner,
-  DuplicationFailedForOwner,
   UnblacklistForOwner,
   VideoTranscriptionGeneratedForOwner
 } from './shared/index.js'
 
 const logger = createLogger('notifier')
+
+// A channel can have thousands of subscribers: don't create all the notifications in a single query
+const NOTIFICATIONS_CHUNK_SIZE = 500
+
+type NotificationToCreate = {
+  webNotificationEnabled: boolean
+  emailNotificationEnabled: boolean
+  user: MUserWithNotificationSetting
+  notification: UserNotificationModelForApi
+}
 
 class Notifier {
   private readonly notificationModels = {
@@ -271,7 +290,7 @@ class Notifier {
       .catch(err => logger.error('Cannot notify administrators of auto instance following %s.', actorFollow.ActorFollowing.url, { err }))
   }
 
-  notifyOnAbuseStateChange (abuse: MAbuseFull): void {
+  notifyOnAbuseStateChange (abuse: MAbuseSummary): void {
     const models = this.notificationModels.abuseStateChange
 
     logger.debug('Notify on abuse state change', { abuse: abuse.id })
@@ -280,7 +299,7 @@ class Notifier {
       .catch(err => logger.error('Cannot notify of abuse %d state change.', abuse.id, { err }))
   }
 
-  notifyOnAbuseMessage (abuse: MAbuseFull, message: MAbuseMessage): void {
+  notifyOnAbuseMessage (abuse: MAbuseSummary, message: MAbuseMessage): void {
     const models = this.notificationModels.newAbuseMessage
 
     logger.debug('Notify on abuse message', { abuse: abuse.id, message })
@@ -474,7 +493,18 @@ class Notifier {
 
     object.log()
 
-    const toUsers: MUserWithNotificationSetting[] = []
+    for (const usersChunk of chunk(users, NOTIFICATIONS_CHUNK_SIZE)) {
+      try {
+        await this.notifyUsers(object, usersChunk)
+      } catch (err) {
+        // Don't prevent the users of the next chunks from being notified
+        logger.error(`Cannot notify a chunk of ${usersChunk.length} users`, { err })
+      }
+    }
+  }
+
+  private async notifyUsers<T> (object: AbstractNotification<T>, users: MUserWithNotificationSetting[]) {
+    const toCreate: NotificationToCreate[] = []
 
     for (const user of users) {
       const setting = object.getSetting(user)
@@ -490,23 +520,53 @@ class Notifier {
         { user, notification }
       )
 
-      if (webNotificationEnabled) {
-        await notification.save()
-
-        PeerTubeSocket.Instance.sendNotification(user.id, notification)
-      }
-
-      if (emailNotificationEnabled) {
-        toUsers.push(user)
-      }
-
-      Hooks.runAction('action:notifier.notification.created', { webNotificationEnabled, emailNotificationEnabled, user, notification })
+      toCreate.push({ webNotificationEnabled, emailNotificationEnabled, user, notification })
     }
 
-    for (const to of toUsers) {
-      const payload = await object.createEmail(to)
+    const allCreated = await this.saveWebNotifications(toCreate)
+
+    for (const created of allCreated) {
+      if (created.webNotificationEnabled) {
+        PeerTubeSocket.Instance.sendNotification(created.user.id, created.notification)
+      }
+
+      Hooks.runAction('action:notifier.notification.created', created)
+    }
+
+    for (const { user, emailNotificationEnabled } of allCreated) {
+      if (!emailNotificationEnabled) continue
+
+      const payload = await object.createEmail(user)
       JobQueue.Instance.createJobAsync({ type: 'email', payload })
     }
+  }
+
+  // Returns `toCreate` without the notifications we could not save
+  private async saveWebNotifications (toCreate: NotificationToCreate[]) {
+    try {
+      await bulkSaveInstances({
+        model: UserNotificationModel,
+        instances: toCreate.filter(c => c.webNotificationEnabled).map(c => c.notification)
+      })
+
+      return toCreate
+    } catch (err) {
+      logger.warn('Cannot save notifications in bulk, saving them one by one', { err })
+    }
+
+    const saved: NotificationToCreate[] = []
+
+    for (const created of toCreate) {
+      try {
+        if (created.webNotificationEnabled) await created.notification.save()
+
+        saved.push(created)
+      } catch (err) {
+        logger.warn(`Cannot save notification of user ${created.user.username}, skipping it`, { err })
+      }
+    }
+
+    return saved
   }
 
   private isEmailEnabled (user: MUser, value: UserNotificationSettingValueType) {

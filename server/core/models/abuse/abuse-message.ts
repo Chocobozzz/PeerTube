@@ -1,11 +1,11 @@
-import { FindOptions } from 'sequelize'
 import { AllowNull, BelongsTo, Column, CreatedAt, DataType, ForeignKey, Is, Table, UpdatedAt } from 'sequelize-typescript'
 import { isAbuseMessageValid } from '@server/helpers/custom-validators/abuses.js'
 import { MAbuseMessage, MAbuseMessageFormattable } from '@server/types/models/index.js'
 import { AbuseMessage } from '@peertube/peertube-models'
-import { AccountModel, ScopeNames as AccountScopeNames } from '../account/account.js'
-import { SequelizeModel, getSort, throwIfNotValid } from '../shared/index.js'
+import { AccountModel } from '../account/account.js'
+import { SequelizeModel, throwIfNotValid } from '../shared/index.js'
 import { AbuseModel } from './abuse.js'
+import { AbuseMessageListQueryBuilder } from './sql/abuse-message-list-query-builder.js'
 
 @Table({
   tableName: 'abuseMessage',
@@ -61,27 +61,11 @@ export class AbuseMessageModel extends SequelizeModel<AbuseMessageModel> {
   declare Abuse: Awaited<AbuseModel>
 
   static listForApi (abuseId: number) {
-    const getQuery = (forCount: boolean) => {
-      const query: FindOptions = {
-        where: { abuseId },
-        order: getSort('createdAt')
-      }
-
-      if (forCount !== true) {
-        query.include = [
-          {
-            model: AccountModel.scope(AccountScopeNames.SUMMARY),
-            required: false
-          }
-        ]
-      }
-
-      return query
-    }
+    const options = { abuseId, sort: 'createdAt' }
 
     return Promise.all([
-      AbuseMessageModel.count(getQuery(true)),
-      AbuseMessageModel.findAll(getQuery(false))
+      new AbuseMessageListQueryBuilder(this.sequelize, options).count(),
+      new AbuseMessageListQueryBuilder(this.sequelize, options).list<MAbuseMessageFormattable>()
     ]).then(([ total, data ]) => ({ total, data }))
   }
 

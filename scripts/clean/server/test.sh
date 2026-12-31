@@ -2,6 +2,14 @@
 
 set -eu
 
+# Usage: test.sh [--drop-db] [server number]
+# --drop-db: don't create an empty database after having dropped the existing one
+
+dropDB () {
+  # The server has just been stopped by its test: don't fail if PostgreSQL has not closed its connections yet
+  dropdb --if-exists --force "peertube_test$1" 2>&1
+}
+
 recreateDB () {
   dbname="peertube_test$1"
 
@@ -25,6 +33,13 @@ dropRedis () {
   redis-cli -h "$host" KEYS "*redis-127.0.0.1:$port-" | grep -v empty | xargs -r redis-cli -h "$host" DEL
 }
 
+resetDB="recreateDB"
+
+if [ "${1:-}" = "--drop-db" ]; then
+  resetDB="dropDB"
+  shift
+fi
+
 seq=$(seq 1 6)
 
 if [ ! -z ${1+x} ]; then
@@ -33,7 +48,7 @@ fi
 
 
 for i in $seq; do
-  recreateDB "$i" &
+  "$resetDB" "$i" &
   dropRedis "$i" &
   removeFiles "$i" &
 done

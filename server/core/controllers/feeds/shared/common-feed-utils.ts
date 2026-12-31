@@ -7,15 +7,13 @@ import { CONFIG } from '@server/initializers/config.js'
 import { WEBSERVER } from '@server/initializers/constants.js'
 import { regenerateActorImageFiles } from '@server/lib/local-actor.js'
 import { ServerConfigManager } from '@server/lib/server-config-manager.js'
+import { createLogger } from '@server/helpers/logger.js'
 import { getServerActor } from '@server/models/application/application.js'
-import {
-  MAccountDefault,
-  MChannelBannerAccountDefault,
-  MChannelDefault,
-  MVideo,
-  MVideoPlaylistFull
-} from '@server/types/models/index.js'
+import { VideoChannelModel } from '@server/models/video/video-channel.js'
+import { MAccountDefault, MChannelBannerAccountDefault, MChannelDefault, MVideo, MVideoPlaylistFull } from '@server/types/models/index.js'
 import express from 'express'
+
+const logger = createLogger()
 
 export async function initFeed (parameters: {
   name: string
@@ -193,15 +191,42 @@ export async function buildFeedMetadata (options: {
 // Private
 // ---------------------------------------------------------------------------
 
+const actorsRegeneratingImages = new Map<number, Promise<string>>()
+
 async function getOrGenerateActorImageUrl (accountOrChannel: MChannelDefault | MAccountDefault) {
-  let image = accountOrChannel.Actor.getMaxQualityImage(ActorImageType.AVATAR)
+  const image = accountOrChannel.Actor.getMaxQualityImage(ActorImageType.AVATAR)
   if (!image) throw new Error('No avatar image found for the account or channel')
 
-  if (accountOrChannel.Actor.isLocal() && image.width < 1500) {
-    await regenerateActorImageFiles({ accountOrChannel, type: ActorImageType.AVATAR })
+  if (!accountOrChannel.Actor.isLocal() || image.width >= 1500) return image.getLocalFileUrl()
+
+  const actorId = accountOrChannel.Actor.id
+
+  let regeneration = actorsRegeneratingImages.get(actorId)
+
+  if (regeneration === undefined) {
+    regeneration = regenerateActorImageUrl(accountOrChannel)
+      .finally(() => actorsRegeneratingImages.delete(actorId))
+
+    actorsRegeneratingImages.set(actorId, regeneration)
   }
 
-  image = accountOrChannel.Actor.getMaxQualityImage(ActorImageType.AVATAR)
+  return regeneration
+}
 
-  return image.getLocalFileUrl()
+async function regenerateActorImageUrl (accountOrChannel: MChannelDefault | MAccountDefault) {
+  try {
+    // The channel of a playlist is loaded without its account, required to federate the update
+    const accountOrChannelFull = accountOrChannel instanceof VideoChannelModel
+      ? await VideoChannelModel.loadAndPopulateAccount(accountOrChannel.id)
+      : accountOrChannel
+
+    await regenerateActorImageFiles({ accountOrChannel: accountOrChannelFull, type: ActorImageType.AVATAR })
+
+    return accountOrChannelFull.Actor.getMaxQualityImage(ActorImageType.AVATAR).getLocalFileUrl()
+  } catch (err) {
+    // The previous images are kept
+    logger.error('Cannot regenerate avatar of actor %d for feed.', accountOrChannel.Actor.id, { err })
+
+    return accountOrChannel.Actor.getMaxQualityImage(ActorImageType.AVATAR).getLocalFileUrl()
+  }
 }

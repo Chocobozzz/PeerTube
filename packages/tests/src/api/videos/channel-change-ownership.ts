@@ -29,6 +29,7 @@ describe('Test channel change ownership', function () {
   let lastRequestId: number
 
   let videoId: string
+  let liveId: string
   let playlistId: string
   let privatePlaylistId1: string
   let privatePlaylistId2: string
@@ -51,6 +52,16 @@ describe('Test channel change ownership', function () {
     {
       const { uuid } = await servers[0].videos.quickUpload({ name: 'video 1', channelId: id })
       videoId = uuid
+    }
+
+    {
+      await servers[0].config.enableLive({ allowReplay: false })
+
+      const { uuid } = await servers[0].live.create({
+        token: firstUserToken,
+        fields: { name: 'live', channelId: id, privacy: VideoPrivacy.PUBLIC }
+      })
+      liveId = uuid
     }
 
     {
@@ -208,9 +219,16 @@ describe('Test channel change ownership', function () {
   })
 
   it('Should be possible to accept the change of ownership from second user', async function () {
+    const { streamKey: oldStreamKey } = await servers[0].live.get({ token: firstUserToken, videoId: liveId })
+
     await command.acceptChannel({ token: secondUserToken, ownershipId: lastRequestId })
 
     await waitJobs(servers)
+
+    // The previous owner must not be able to stream on the lives of the channel
+    const { streamKey: newStreamKey } = await servers[0].live.get({ token: secondUserToken, videoId: liveId })
+    expect(newStreamKey).to.exist
+    expect(newStreamKey).to.not.equal(oldStreamKey)
   })
 
   it('Should have the owner of the channel updated', async function () {
@@ -329,6 +347,43 @@ describe('Test channel change ownership', function () {
       expect(entry.state.id).to.equal(ChangeOwnershipState.ACCEPTED)
       expect(entry.state.label).to.equal('Accepted')
     }
+  })
+
+  it('Should delete pending ownership requests of the channel videos when the channel is transferred', async function () {
+    await command.createVideo({ token: firstUserEditorToken, videoId, username: 'unrelated' })
+
+    const { data } = await command.listVideos({ token: unrelatedUserToken })
+    expect(data).to.have.lengthOf(1)
+
+    // Not in the transferred channel
+    const { uuid: otherVideoId } = await servers[0].videos.quickUpload({ name: 'other video', token: firstUserToken })
+    await command.createVideo({ token: firstUserToken, videoId: otherVideoId, username: 'unrelated' })
+
+    await command.createChannel({ token: firstUserEditorToken, channelName: 'first_user_channel', username: secondUser })
+    const { data: channelRequests } = await command.listChannels({ token: secondUserToken })
+    await command.acceptChannel({ token: secondUserToken, ownershipId: channelRequests[0].id })
+
+    const { total: pendingTotal } = await command.listOfVideo({ videoId, state: ChangeOwnershipState.PENDING })
+    expect(pendingTotal).to.equal(0)
+
+    const { videoChannels } = await servers[0].users.getMyInfo({ token: unrelatedUserToken })
+    await command.acceptVideo({
+      token: unrelatedUserToken,
+      ownershipId: data[0].id,
+      channelId: videoChannels[0].id,
+      expectedStatus: HttpStatusCode.NOT_FOUND_404
+    })
+
+    const { data: remaining } = await command.listVideos({ token: unrelatedUserToken })
+    expect(remaining).to.have.lengthOf(1)
+    expect(remaining[0].video.uuid).to.equal(otherVideoId)
+
+    // Go back to the previous owner
+    await command.createChannel({ token: secondUserToken, channelName: 'first_user_channel', username: 'first_user_editor' })
+    const { data: backRequests } = await command.listChannels({ token: firstUserEditorToken })
+    await command.acceptChannel({ token: firstUserEditorToken, ownershipId: backRequests[0].id })
+
+    await waitJobs(servers)
   })
 
   it('Should not be possible to accept the change of ownership from second user because of exceeded quota', async function () {

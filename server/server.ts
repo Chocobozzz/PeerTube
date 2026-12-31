@@ -137,6 +137,9 @@ const app = express().disable('x-powered-by')
 // Trust our proxy (IP forwarding...)
 app.set('trust proxy', CONFIG.TRUST_PROXY)
 
+import { defaultBody, parseQueryString, writableQuery } from './core/middlewares/express-compat.js'
+app.set('query parser', parseQueryString)
+
 import { cacheRequestIp } from './core/middlewares/request-ip-cache.js'
 app.use(cacheRequestIp)
 
@@ -189,6 +192,7 @@ import { ServerConfigManager } from '@server/lib/server-config-manager.js'
 import { StatsManager } from '@server/lib/stat-manager.js'
 import { VideoStatsManager } from '@server/lib/stats/video-stats-manager.js'
 import { initUploadxStorages } from '@server/lib/uploadx.js'
+import { ActorFollowerInboxesCache } from '@server/models/actor/actor-follower-inboxes-cache.js'
 import { ApplicationModel, clearServerActorCache } from '@server/models/application/application.js'
 import { ModelCache } from '@server/models/shared/model-cache.js'
 import { WatchedWordsListModel } from '@server/models/watched-words/watched-words-list.js'
@@ -238,10 +242,14 @@ import { PluginsCheckScheduler } from './core/lib/schedulers/plugins-check-sched
 import { ProcessHeartbeatScheduler } from './core/lib/schedulers/process-heartbeat-scheduler.js'
 import { RemoveDanglingResumableUploadsScheduler } from './core/lib/schedulers/remove-dangling-resumable-uploads-scheduler.js'
 import { RemoveDanglingStagingFilesScheduler } from './core/lib/schedulers/remove-dangling-staging-files-scheduler.js'
+import { RemoveExpiredOAuthTokensScheduler } from './core/lib/schedulers/remove-expired-oauth-tokens-scheduler.js'
+import { RemoveFinishedRunnerJobsScheduler } from './core/lib/schedulers/remove-finished-runner-jobs-scheduler.js'
 import { RemoveOldAuditLogsScheduler } from './core/lib/schedulers/remove-old-audit-logs-scheduler.js'
 import { RemoveOldHistoryScheduler } from './core/lib/schedulers/remove-old-history-scheduler.js'
 import { RemoveOldStatsScheduler } from './core/lib/schedulers/remove-old-stats-scheduler.js'
 import { RemoveOldUserLoginDevicesScheduler } from './core/lib/schedulers/remove-old-user-login-devices-scheduler.js'
+import { RemoveOldUserNotificationsScheduler } from './core/lib/schedulers/remove-old-user-notifications-scheduler.js'
+import { RemoveUnusedTagsScheduler } from './core/lib/schedulers/remove-unused-tags-scheduler.js'
 import { RunnerJobWatchDogScheduler } from './core/lib/schedulers/runner-job-watch-dog-scheduler.js'
 import { UpdateVideosScheduler } from './core/lib/schedulers/update-videos-scheduler.js'
 import { VideoFilesLifecycleScheduler } from './core/lib/schedulers/video-files-lifecycle-scheduler.js'
@@ -286,6 +294,8 @@ if (CONFIG.LOG.LOG_HTTP_REQUESTS) {
 // Add .fail() helper to response
 app.use(apiFailMiddleware)
 
+app.use(writableQuery)
+
 // For body requests
 app.use(express.urlencoded({ extended: false }))
 app.use(express.json({
@@ -298,6 +308,7 @@ app.use(express.json({
     }
   }
 }))
+app.use(defaultBody)
 
 // W3C DNT Tracking Status
 app.use(advertiseDoNotTrack)
@@ -364,7 +375,12 @@ app.use((err, req, res: express.Response, _next) => {
   // Remove too big metadata and alter original error to keep type
   err.body = undefined
 
-  const status = err.status || getMulterErrorStatus(err) || HttpStatusCode.INTERNAL_SERVER_ERROR_500
+  // err.status may come from a library or a plugin, and res.status() throws if this is not a valid HTTP code
+  const errStatus = Number.isInteger(err.status) && err.status >= 400 && err.status <= 599
+    ? err.status
+    : undefined
+
+  const status = errStatus || getMulterErrorStatus(err) || HttpStatusCode.INTERNAL_SERVER_ERROR_500
 
   // Internal errors can contain SQL queries, paths... Only send an id that admins can find in the logs
   const hideDetails = status >= HttpStatusCode.INTERNAL_SERVER_ERROR_500 && !isTestOrDevInstance()
@@ -442,6 +458,7 @@ async function startApplication () {
 
   // Keep model cache in sync with the changes handled by the other ones
   await ModelCache.Instance.listenForInvalidations()
+  await ActorFollowerInboxesCache.Instance.listenForInvalidations()
   await WatchedWordsListModel.listenForRegexCacheInvalidations()
   await listenForMutedByServerInvalidations()
   await ServerConfigManager.Instance.listenForHomepageChanges()
@@ -474,6 +491,10 @@ async function startApplication () {
     RemoveOldHistoryScheduler.Instance.enable()
     RemoveOldAuditLogsScheduler.Instance.enable()
     RemoveOldStatsScheduler.Instance.enable()
+    RemoveOldUserNotificationsScheduler.Instance.enable()
+    RemoveExpiredOAuthTokensScheduler.Instance.enable()
+    RemoveFinishedRunnerJobsScheduler.Instance.enable()
+    RemoveUnusedTagsScheduler.Instance.enable()
     PluginsCheckScheduler.Instance.enable()
     PeerTubeVersionCheckScheduler.Instance.enable()
     AutoFollowIndexInstances.Instance.enable()
@@ -540,6 +561,8 @@ async function startApplication () {
     // The primary owns which plugins are installed and the secondary keeps in sync from the primary in its own plugin directory
     if (cliOptions.plugins) {
       try {
+        await PluginManager.Instance.listenForPluginBroadcasts()
+
         let syncedNpmNames: Set<string>
 
         if (secondary) {

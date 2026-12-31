@@ -1,6 +1,6 @@
 import { wait } from '@peertube/peertube-core-utils'
 import { sequelizeTypescript } from '@server/initializers/database.js'
-import { Transaction, TransactionOptions } from 'sequelize'
+import { ModelStatic, Model as SequelizeModel, Transaction, TransactionOptions } from 'sequelize'
 import { Model } from 'sequelize-typescript'
 import { addAfterCommitCallback, runSequelizeTransaction } from './database-transaction.js'
 import { createLogger } from './logger.js'
@@ -52,11 +52,12 @@ export async function retryTransactionWrapper<T> (
   }
 }
 
-// Don't collide concurrent serializations
+// Random delay so we don't collide concurrent serializations
+// Always wait at least half of the max delay: the conflict persists until the other transaction ends, and its commit can be slow
 function getRetryDelayMs (attempts: number) {
   const maxDelay = Math.min(RETRY_MAX_DELAY_MS, RETRY_BASE_DELAY_MS * 2 ** (attempts - 1))
 
-  return Math.floor(Math.random() * maxDelay)
+  return Math.floor(maxDelay / 2 + Math.random() * maxDelay / 2)
 }
 
 export function runTransaction<T> (fn: (t: Transaction) => PromiseLike<T>): Promise<T>
@@ -102,8 +103,60 @@ export function filterNonExistingModels<T extends { hasSameUniqueKeysThan(other:
   return fromDatabase.filter(f => !newModels.find(newModel => newModel.hasSameUniqueKeysThan(f)))
 }
 
-export function deleteAllModels<T extends Pick<Model, 'destroy'>> (models: T[], transaction: Transaction) {
-  return Promise.all(models.map(f => f.destroy({ transaction })))
+export async function deleteAllModels<T extends Pick<Model, 'destroy'>> (models: T[], transaction: Transaction) {
+  for (const model of models) {
+    await model.destroy({ transaction })
+  }
+}
+
+// ---------------------------------------------------------------------------
+
+// `pg` module deprecates concurrent queries on a single transaction connection
+export async function runQueryTasks<T extends (() => Promise<unknown>)[]> (
+  transaction: Transaction | undefined,
+  tasks: [...T]
+): Promise<{ [K in keyof T]: T[K] extends () => Promise<infer R> ? R : never }> {
+  if (!transaction) return Promise.all(tasks.map(task => task())) as any
+
+  const results: unknown[] = []
+
+  for (const task of tasks) {
+    results.push(await task())
+  }
+
+  return results as any
+}
+
+// Prevent concurrent queries that leads to `pg` deprecation notice, see above
+export async function setBelongsToManyRows (options: {
+  throughModel: ModelStatic<SequelizeModel>
+  sourceKey: string
+  sourceId: number
+  targetKey: string
+  targetIds: number[]
+  transaction?: Transaction
+}) {
+  const { throughModel, sourceKey, sourceId, targetKey, targetIds, transaction } = options
+
+  const currentRows = await throughModel.findAll({
+    attributes: [ targetKey ],
+    where: { [sourceKey]: sourceId },
+    raw: true,
+    transaction
+  })
+
+  const currentIds = new Set<number>(currentRows.map(r => r[targetKey]))
+  const newIds = new Set(targetIds)
+
+  const toRemove = Array.from(currentIds).filter(id => !newIds.has(id))
+  if (toRemove.length !== 0) {
+    await throughModel.destroy({ where: { [sourceKey]: sourceId, [targetKey]: toRemove }, transaction })
+  }
+
+  const toAdd = Array.from(newIds).filter(id => !currentIds.has(id))
+  if (toAdd.length !== 0) {
+    await throughModel.bulkCreate(toAdd.map(id => ({ [sourceKey]: sourceId, [targetKey]: id })), { transaction })
+  }
 }
 
 // ---------------------------------------------------------------------------

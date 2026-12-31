@@ -8,6 +8,7 @@ import {
   createSecondaryServer,
   createSingleServer,
   makeGetRequest,
+  makePostBodyRequest,
   ObjectStorageCommand,
   PeerTubeServer,
   PluginsCommand,
@@ -110,6 +111,29 @@ describe('Test plugins of a secondary server process', function () {
     it('Should serve the plugin websockets on the primary only', async function () {
       expect(await getWebSocketStatus(primary)).to.equal(HttpStatusCode.FORBIDDEN_403)
       expect(await getWebSocketStatus(secondary)).to.equal(HttpStatusCode.MISDIRECTED_REQUEST_421)
+    })
+  })
+
+  describe('Shared state', function () {
+    it('Should read on the secondary a value set by the primary', async function () {
+      await secondary.servers.waitUntilLog('Shared state value read by secondary: primary', 1, false)
+    })
+
+    it('Should broadcast messages to the other processes', async function () {
+      await primary.servers.waitUntilLog('Shared state broadcast received by primary from secondary', 1, false)
+
+      await makePostBodyRequest({
+        url: primary.url,
+        path: '/plugins/test-secondary/router/broadcast',
+        expectedStatus: HttpStatusCode.NO_CONTENT_204
+      })
+
+      await secondary.servers.waitUntilLog('Shared state broadcast received by secondary from primary', 1, false)
+
+      await wait(1000)
+
+      const logs = await primary.servers.getLogContent()
+      expect(logs.toString()).to.not.contain('Shared state broadcast received by primary from primary')
     })
   })
 

@@ -1,5 +1,6 @@
 import { promiseMap } from '@peertube/peertube-core-utils'
 import { createLogger } from '@server/helpers/logger.js'
+import { isRefusedPayloadError } from '@server/helpers/remote-errors.js'
 import { doRequest, PeerTubeRequestOptions } from '@server/helpers/requests.js'
 import { BROADCAST_CONCURRENCY } from '@server/initializers/constants.js'
 
@@ -13,6 +14,7 @@ async function httpBroadcast (payload: {
 
   const badUrls: string[] = []
   const goodUrls: string[] = []
+  const refusedUrls: string[] = []
 
   await promiseMap(uris, async uri => {
     try {
@@ -20,11 +22,13 @@ async function httpBroadcast (payload: {
       goodUrls.push(uri)
     } catch (err) {
       logger.debug('HTTP broadcast to %s failed.', uri, { err })
-      badUrls.push(uri)
+
+      if (isRefusedPayloadError(err)) refusedUrls.push(uri)
+      else badUrls.push(uri)
     }
   }, { concurrency: BROADCAST_CONCURRENCY })
 
-  return { goodUrls, badUrls }
+  return { goodUrls, refusedUrls, badUrls }
 }
 
 export default httpBroadcast

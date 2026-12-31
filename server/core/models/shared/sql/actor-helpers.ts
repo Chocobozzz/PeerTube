@@ -111,9 +111,9 @@ export function getAvatarsJSONJoin (options: {
   const { attributes, base, on } = options
 
   return `LEFT JOIN LATERAL (` +
-    `SELECT json_agg(` +
+    `SELECT COALESCE(json_agg(` +
     `  jsonb_build_object(${attributes})` +
-    `) AS "Avatars"` +
+    `), '[]'::json) AS "Avatars"` +
     ` FROM "actorImage" WHERE "actorId" = ${on} AND "type" = ${ActorImageType.AVATAR}` +
     `) AS "${base}AvatarsJSON" ON TRUE `
 }
@@ -133,9 +133,9 @@ export function getBannersJSONJoin (options: {
   const { attributes, base, on } = options
 
   return `LEFT JOIN LATERAL (` +
-    `SELECT json_agg(` +
+    `SELECT COALESCE(json_agg(` +
     `  jsonb_build_object(${attributes})` +
-    `) AS "Banners"` +
+    `), '[]'::json) AS "Banners"` +
     ` FROM "actorImage" WHERE "actorId" = ${on} AND "type" = ${ActorImageType.BANNER}` +
     `) AS "${base}BannersJSON" ON TRUE `
 }

@@ -1,12 +1,27 @@
-import express, { VideoLegacyUploadFile } from 'express'
-import { PathLike } from 'fs-extra/esm'
-import { Transaction } from 'sequelize'
-import { auditLog, buildAbuseAuditEntity, getAuditActorFromAccount } from '@server/lib/audit-log/index.js'
-import { afterCommitIfTransaction } from '@server/helpers/database-utils.js'
+import { abusePredefinedReasonsMap, uniqify } from '@peertube/peertube-core-utils'
+import {
+  AbusePredefinedReasonsString,
+  AbuseState,
+  LiveVideoCreate,
+  VideoAudioTrackCreate,
+  VideoCommentCreate,
+  VideoCreate,
+  VideoImportCreate
+} from '@peertube/peertube-models'
+import { afterCommitIfTransaction, runTransaction } from '@server/helpers/database-utils.js'
 import { createLogger } from '@server/helpers/logger.js'
+import {
+  AuditLogActor,
+  auditLog,
+  buildAbuseAuditEntity,
+  getAuditActorFromAccount,
+  getAuditPluginActor
+} from '@server/lib/audit-log/index.js'
 import { AbuseModel } from '@server/models/abuse/abuse.js'
 import { VideoAbuseModel } from '@server/models/abuse/video-abuse.js'
 import { VideoCommentAbuseModel } from '@server/models/abuse/video-comment-abuse.js'
+import { AccountModel } from '@server/models/account/account.js'
+import { getServerAccount } from '@server/models/application/application.js'
 import { VideoFileModel } from '@server/models/video/video-file.js'
 import { FilteredModelAttributes } from '@server/types/index.js'
 import {
@@ -22,7 +37,9 @@ import {
   MVideoAbuseVideoFull,
   MVideoAccountLightBlacklist
 } from '@server/types/models/index.js'
-import { LiveVideoCreate, VideoAudioTrackCreate, VideoCommentCreate, VideoCreate, VideoImportCreate } from '@peertube/peertube-models'
+import express, { VideoLegacyUploadFile } from 'express'
+import { PathLike } from 'fs-extra/esm'
+import { Transaction } from 'sequelize'
 import { UserModel } from '../models/user/user.js'
 import { VideoCommentModel } from '../models/video/video-comment.js'
 import { VideoModel } from '../models/video/video.js'
@@ -191,8 +208,13 @@ function createAccountAbuse (options: {
   transaction: Transaction
   reporterAccount: MAccountDefault
   skipNotification: boolean
+
+  // Default to true
+  forwardToRemote?: boolean
+  // Default to the reporter account
+  auditActor?: AuditLogActor
 }) {
-  const { baseAbuse, accountInstance, transaction, reporterAccount, skipNotification } = options
+  const { baseAbuse, accountInstance, transaction, reporterAccount, skipNotification, forwardToRemote, auditActor } = options
 
   const associateFun = () => {
     return Promise.resolve({ isLocal: accountInstance.isLocal() })
@@ -204,24 +226,60 @@ function createAccountAbuse (options: {
     flaggedAccount: accountInstance,
     transaction,
     skipNotification,
+    forwardToRemote,
+    auditActor,
     associateFun
+  })
+}
+
+function createAccountAbuseByPlugin (options: {
+  npmName: string
+  accountInstance: MAccountDefault
+  reason: string
+  predefinedReasons: AbusePredefinedReasonsString[]
+  forwardToRemote: boolean
+}) {
+  const { npmName, accountInstance, reason, predefinedReasons, forwardToRemote } = options
+
+  return runTransaction(async t => {
+    const reporterAccount = await AccountModel.load((await getServerAccount()).id, t)
+
+    const baseAbuse = {
+      reporterAccountId: reporterAccount.id,
+      reason,
+      state: AbuseState.PENDING,
+      predefinedReasons: predefinedReasons
+        ? uniqify(predefinedReasons).map(r => abusePredefinedReasonsMap[r])
+        : undefined
+    }
+
+    return createAccountAbuse({
+      baseAbuse,
+      accountInstance,
+      reporterAccount,
+      transaction: t,
+      skipNotification: false,
+      forwardToRemote,
+      auditActor: getAuditPluginActor(npmName)
+    })
   })
 }
 
 // ---------------------------------------------------------------------------
 
 export {
-  isLocalLiveVideoAccepted,
-  isLocalVideoAudioTrackAccepted,
-  isLocalVideoFileAccepted,
-  isLocalVideoThreadAccepted,
-  isRemoteVideoCommentAccepted,
-  isLocalVideoCommentReplyAccepted,
-  isPreImportVideoAccepted,
-  isPostImportVideoAccepted,
+  createAccountAbuse,
+  createAccountAbuseByPlugin,
   createVideoAbuse,
   createVideoCommentAbuse,
-  createAccountAbuse
+  isLocalLiveVideoAccepted,
+  isLocalVideoAudioTrackAccepted,
+  isLocalVideoCommentReplyAccepted,
+  isLocalVideoFileAccepted,
+  isLocalVideoThreadAccepted,
+  isPostImportVideoAccepted,
+  isPreImportVideoAccepted,
+  isRemoteVideoCommentAccepted
 }
 
 // ---------------------------------------------------------------------------
@@ -233,8 +291,10 @@ async function createAbuse (options: {
   associateFun: (abuseInstance: MAbuseFull) => Promise<{ isLocal: boolean }>
   skipNotification: boolean
   transaction: Transaction
+  forwardToRemote?: boolean // default true
+  auditActor?: AuditLogActor
 }) {
-  const { base, reporterAccount, flaggedAccount, associateFun, transaction, skipNotification } = options
+  const { base, reporterAccount, flaggedAccount, associateFun, transaction, skipNotification, forwardToRemote = true, auditActor } = options
 
   const abuseAttributes = Object.assign({}, base, { flaggedAccountId: flaggedAccount.id })
   const abuseInstance: MAbuseFull = await AbuseModel.create(abuseAttributes, { transaction })
@@ -245,12 +305,12 @@ async function createAbuse (options: {
   const { isLocal } = await associateFun(abuseInstance)
 
   // Only forward reports of our users: we cannot sign an activity on behalf of a remote reporter
-  if (isLocal === false && reporterAccount.Actor.isLocal()) {
+  if (forwardToRemote && isLocal === false && reporterAccount.Actor.isLocal()) {
     sendAbuse(reporterAccount.Actor, abuseInstance, abuseInstance.FlaggedAccount, transaction)
   }
 
   const abuseJSON = abuseInstance.toFormattedAdminJSON()
-  auditLog.create(getAuditActorFromAccount(reporterAccount), () => buildAbuseAuditEntity(abuseInstance), { transaction })
+  auditLog.create(auditActor ?? getAuditActorFromAccount(reporterAccount), () => buildAbuseAuditEntity(abuseInstance), { transaction })
 
   if (!skipNotification) {
     afterCommitIfTransaction(transaction, () => {

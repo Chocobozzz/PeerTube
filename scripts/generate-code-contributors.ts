@@ -22,6 +22,9 @@ async function run () {
   }
 
   {
+    console.log('\n\n# Logo\n')
+    console.log(' * Originally created by Bennett Purdy and adapted by La Coopérative des Internets under CC BY-SA 4.0')
+
     console.log('\n\n# Design\n')
     console.log(' * [Olivier Massain](https://dribbble.com/omassain)')
     console.log(' * [Marie-Cécile Godwin Paccard](https://mcgodwin.com/)')

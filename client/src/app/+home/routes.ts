@@ -24,9 +24,8 @@ export default [
       AbuseService
     ],
     data: {
-      meta: {
-        title: $localize`Homepage`
-      },
+      // No subtitle: the homepage title is the instance name, like the HTML the server sends
+      meta: {},
       reuse: {
         enabled: true,
         key: 'home'

@@ -27,7 +27,3 @@ export function isEachUniqueHostValid (hosts: string[]) {
 export function isValidContactBody (value: any) {
   return exists(value) && validator.default.isLength(value, CONSTRAINTS_FIELDS.CONTACT_FORM.BODY)
 }
-
-export function isValidContactFromName (value: any) {
-  return exists(value) && validator.default.isLength(value, CONSTRAINTS_FIELDS.CONTACT_FORM.FROM_NAME)
-}

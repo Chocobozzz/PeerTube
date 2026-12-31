@@ -93,7 +93,7 @@
         <th scope="col" width="25px"></th>
       }
 
-      @if (expandedRow) {
+      @if (hasExpanderColumn) {
         <th>
           <div class="visually-hidden">{{ expandedIconTooltip() }}</div>
         </th>
@@ -195,7 +195,7 @@
         </td>
       }
 
-      @if (expandedRow) {
+      @if (hasExpanderColumn) {
         <td class="expand-cell">
           @if (hasExpandedRow()(item)) {
             <my-table-expander-icon

@@ -32,7 +32,8 @@ function pickCommonVideoQuery (query: VideosCommonQueryAfterSanitize) {
     'search',
     'excludeAlreadyWatched',
     'autoTagOneOf',
-    'stateOneOf'
+    'stateOneOf',
+    'isBlocked'
   ])
 }
 
@@ -62,7 +63,10 @@ function pickSearchChannelQuery (query: VideoChannelsSearchQueryAfterSanitize) {
     'count',
     'sort',
     'host',
-    'handles'
+    'handles',
+    'nsfw',
+    'nsfwFlagsIncluded',
+    'nsfwFlagsExcluded'
   ])
 }
 

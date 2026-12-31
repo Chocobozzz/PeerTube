@@ -9,7 +9,6 @@ import { Account } from '@app/shared/shared-main/account/account.model'
 import { NgbModal, NgbModalRef } from '@ng-bootstrap/ng-bootstrap'
 import { abusePredefinedReasonsMap } from '@peertube/peertube-core-utils'
 import { AbusePredefinedReasonsString } from '@peertube/peertube-models'
-import { mapValues, pickBy } from 'lodash-es'
 import { PeertubeCheckboxComponent } from '../../shared-forms/peertube-checkbox.component'
 import { GlobalIconComponent } from '../../shared-icons/global-icon.component'
 import { PeerTubeTemplateDirective } from '../../shared-main/common/peertube-template.directive'
@@ -59,7 +58,7 @@ export class AccountReportComponent extends FormReactive implements OnInit {
   ngOnInit () {
     this.buildForm({
       reason: ABUSE_REASON_VALIDATOR,
-      predefinedReasons: mapValues(abusePredefinedReasonsMap, _ => null as any)
+      predefinedReasons: Object.fromEntries(Object.keys(abusePredefinedReasonsMap).map(k => [ k, null as any ]))
     })
 
     this.predefinedReasons = this.abuseService.getPredefinedReasons('account')
@@ -80,7 +79,9 @@ export class AccountReportComponent extends FormReactive implements OnInit {
 
   report () {
     const reason = this.form.get('reason').value
-    const predefinedReasons = Object.keys(pickBy(this.form.get('predefinedReasons').value)) as AbusePredefinedReasonsString[]
+    const predefinedReasons = Object.entries(this.form.get('predefinedReasons').value)
+      .filter(([ , checked ]) => !!checked)
+      .map(([ reason ]) => reason) as AbusePredefinedReasonsString[]
 
     this.abuseService.reportVideo({
       reason,

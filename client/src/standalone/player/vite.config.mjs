@@ -2,43 +2,29 @@ import { dirname, resolve } from 'path'
 import { fileURLToPath } from 'url'
 import { defineConfig } from 'vite'
 import checker from 'vite-plugin-checker'
-import { nodePolyfills } from 'vite-plugin-node-polyfills'
 
-import { getAliasConfig, getCSSConfig } from '../build-tools/vite-utils.js'
+import { getAliasConfig, getCSSConfig, getDefineConfig, getNodePolyfillsPlugin, getResolveConditions } from '../build-tools/vite-utils.js'
 
-// See https://github.com/davidmyersdev/vite-plugin-node-polyfills/issues/81
-// Remove when upstream bug is fixed
-const nodePolyfillsFix = (options) => {
-  const origPlugin = nodePolyfills(options)
-  return {
-    ...origPlugin,
-    resolveId(source, importer, opts) {
-      const m = /^vite-plugin-node-polyfills\/shims\/(buffer|global|process)$/.exec(source)
-      if (m) {
-        return `node_modules/vite-plugin-node-polyfills/shims/${m[1]}/dist/index.cjs`
-      } else {
-        if (typeof origPlugin.resolveId === 'function') {
-          return origPlugin.resolveId.call(this, source, importer, opts)
-        }
-      }
-    }
-  }
-}
-
-const __dirname = dirname(fileURLToPath(import.meta.url));
+const __dirname = dirname(fileURLToPath(import.meta.url))
 const root = resolve(__dirname, '../../../')
 
-export default defineConfig(() => {
+export default defineConfig(({ mode }) => {
   return {
     build: {
       outDir: resolve(__dirname, 'build'),
       emptyOutDir: false,
       minify: false,
+      sourcemap: mode === 'dev',
       lib: {
         formats: [ 'es' ],
-        entry: resolve(__dirname, './src/index.ts'),
+        entry: {
+          'peertube-player': resolve(__dirname, './src/bundle-entry.ts'),
+
+          // So the web app can use local storage helpers without loading the whole player
+          'peertube-player-local-storage': resolve(__dirname, './src/peertube-player-local-storage.ts')
+        },
         name: 'PeerTubePlayer',
-        fileName: 'peertube-player',
+        fileName: (_format, entryName) => `${entryName}.js`,
         cssFileName: 'peertube-player'
       }
     },
@@ -49,12 +35,11 @@ export default defineConfig(() => {
 
     css: getCSSConfig(root),
 
+    define: getDefineConfig(),
+
     resolve: {
       alias: getAliasConfig(root),
-
-      conditions: [
-        'p2pml:core-as-bundle', 'defaultClientConditions'
-      ]
+      conditions: getResolveConditions()
     },
 
     plugins: [
@@ -64,7 +49,7 @@ export default defineConfig(() => {
         }
       }),
 
-      nodePolyfillsFix()
+      getNodePolyfillsPlugin(root)
     ]
   }
 })

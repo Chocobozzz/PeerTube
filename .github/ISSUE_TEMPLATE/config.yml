@@ -4,7 +4,7 @@ contact_links:
     url: https://framagit.org/framasoft/peertube/mobile-application/-/issues
     about: Use the mobile application repository to report bugs or request new features
   - name: 🤷 Question/Forum
-    url: https://framacolibri.org/c/peertube
+    url: https://forum.peertube.org
     about: You can ask and answer other questions here
   - name: 💬 Matrix
     url: https://matrix.to/#/#peertube:matrix.org

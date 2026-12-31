@@ -15,9 +15,11 @@
             <div i18n>Square icon is used in the mobile application and can be used on your custom homepage.</div>
             <div i18n>It's also used as a fallback for the favicon, header icon and social media logo.</div>
           </div>
+
+          <p i18n>If the image is in .svg format, it will be converted to .png format.</p>
         </div>
 
-        <my-image-input class="avatar-preview" formControlName="avatar" inputName="avatar" displayDelete="true" [fileConstraints]="avatarFileConstraints"></my-image-input>
+        <my-image-input class="avatar-preview" formControlName="avatar" inputName="avatar" displayDelete="true" [fileConstraints]="logoFileConstraints"></my-image-input>
       </div>
 
       <div class="form-group">

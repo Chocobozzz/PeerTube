@@ -64,12 +64,13 @@ export class BlacklistCommand extends AbstractCommand {
     start?: number
     count?: number
     sort?: string
+    search?: string
     type?: VideoBlacklistType_Type
   } = {}) {
-    const { start, count, sort, type } = options
+    const { start, count, sort, search, type } = options
     const path = '/api/v1/videos/blacklist/'
 
-    const query = { start, count, sort, type }
+    const query = { start, count, sort, search, type }
 
     return this.getRequestBody<ResultList<VideoBlacklist>>({
       ...options,

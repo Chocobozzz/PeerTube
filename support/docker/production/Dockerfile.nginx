@@ -3,4 +3,6 @@ FROM nginx:alpine
 COPY ./support/docker/production/entrypoint.nginx.sh /docker-entrypoint.d/99-entrypoint.nginx.sh
 RUN chmod +x /docker-entrypoint.d/99-entrypoint.nginx.sh
 
+COPY ./support/nginx/errors /var/www/peertube/peertube-latest/support/nginx/errors
+
 EXPOSE 80 443

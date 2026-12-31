@@ -25,7 +25,7 @@ import { VideoLiveScheduleModel } from '@server/models/video/video-live-schedule
 import { VideoLiveModel } from '@server/models/video/video-live.js'
 import { VideoPasswordModel } from '@server/models/video/video-password.js'
 import { VideoModel } from '@server/models/video/video.js'
-import { MChannel, MChannelAccountLight, MUserAccountId, MVideoFileInfoHash, MVideoFull } from '@server/types/models/index.js'
+import { MChannel, MChannelAccountLight, MThumbnail, MUserAccountId, MVideoFileInfoHash, MVideoFull } from '@server/types/models/index.js'
 import { FilteredModelAttributes } from '@server/types/sequelize.js'
 import { FfprobeData } from 'fluent-ffmpeg'
 import { getLocalVideoActivityPubUrl } from './activitypub/url.js'
@@ -153,6 +153,8 @@ export class LocalVideoCreator {
     this.video.VideoChannel = this.channel
     this.video.url = getLocalVideoActivityPubUrl(this.video)
 
+    let thumbnailsPromise: Promise<MThumbnail[]>
+
     if (this.fileInput) {
       const { input } = this.fileInput
 
@@ -162,13 +164,32 @@ export class LocalVideoCreator {
         ffprobe: this.fileInputProbe
       }) as MVideoFileInfoHash
 
+      // Faster thumbnail generation for remote inputs (staging URL)
+      if ('url' in input) {
+        this.videoFileInput = input.url
+
+        thumbnailsPromise = this.createThumbnails()
+        // Prevent an unhandled rejection if it fails while the file is being copied (awaited below)
+        thumbnailsPromise.catch(() => {})
+      }
+
       // Keep a local copy of the file until the end of the creation, even if it is stored in object storage
       // A staged file is copied server side instead, and read from its staging URL
-      const { localPath, cleanup, rollback } = await storeNewWebVideoFile({
-        video: this.video,
-        videoFile: this.videoFile,
-        input
-      })
+      let stored: Awaited<ReturnType<typeof storeNewWebVideoFile>>
+
+      try {
+        stored = await storeNewWebVideoFile({
+          video: this.video,
+          videoFile: this.videoFile,
+          input
+        })
+      } catch (err) {
+        if (thumbnailsPromise !== undefined) await this.removeUnsavedThumbnails(thumbnailsPromise)
+
+        throw err
+      }
+
+      const { localPath, cleanup, rollback } = stored
 
       // The local copy if any or the original input (staging URL)
       this.storedFileInput = localPath
@@ -185,7 +206,7 @@ export class LocalVideoCreator {
       this.video.aspectRatio = buildAspectRatio({ width: this.videoFile.width, height: this.videoFile.height })
     }
 
-    const thumbnails = await this.createThumbnails()
+    const thumbnails = await (thumbnailsPromise ?? this.createThumbnails())
 
     await retryTransactionWrapper(() => {
       return runTransaction(async transaction => {
@@ -296,6 +317,9 @@ export class LocalVideoCreator {
       })
     })
 
+    // The video and its file are in the database: do not remove the stored file, only the local copy
+    this.rollbackLocalVideoFile = this.cleanupLocalVideoFile
+
     if (this.videoAttributes.inputFilename) {
       await createVideoSource({
         inputFilename: this.videoAttributes.inputFilename,
@@ -330,6 +354,21 @@ export class LocalVideoCreator {
       fileInput: this.videoFileInput,
       ffprobe: this.fileInputProbe
     })
+  }
+
+  private async removeUnsavedThumbnails (thumbnailsPromise: Promise<MThumbnail[]>) {
+    let thumbnails: MThumbnail[]
+
+    try {
+      thumbnails = await thumbnailsPromise
+    } catch {
+      return // The batch already removed its files
+    }
+
+    for (const thumbnail of thumbnails) {
+      await thumbnail.removeFile()
+        .catch(err => logger.error('Cannot remove thumbnail %s of a video that could not be created.', thumbnail.filename, { err }))
+    }
   }
 
   private buildVideo (videoInfo: VideoAttributes, channel: MChannel) {

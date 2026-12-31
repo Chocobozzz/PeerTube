@@ -1,9 +1,11 @@
 import { arrayify } from '@peertube/peertube-core-utils'
 import { createLogger } from '@server/helpers/logger.js'
 import isPlainObject from 'lodash-es/isPlainObject.js'
-import { ModelStatic, Sequelize, Model as SequelizeModel } from 'sequelize'
+import { DataTypes, ModelStatic, Sequelize, Model as SequelizeModel } from 'sequelize'
 
 const logger = createLogger()
+
+const dateAttributesCache = new WeakMap<ModelStatic<any>, string[]>()
 
 /**
  * Build Sequelize models from sequelize raw query (that must use { nest: true } options)
@@ -19,33 +21,17 @@ const logger = createLogger()
  *     * "videoComment"."id": "VideoCommentModel"."id"
  *     * "Account"."Actor"."Server"."id": "Account.Actor.Server.id"
  *   * All tables must contain the row id
+ *
+ * Children can also be built in PostgreSQL as a JSON array (json_agg), to not multiply the number of rows returned:
+ *   * The JSON array must be renamed to contain the JSON path: "Actor.Avatars"
+ *   * The array must not be null if there are no children (use COALESCE(json_agg(...), '[]'::json)): it sets an empty array to the model
  */
 
 export class ModelBuilder<T extends SequelizeModel> {
   private readonly modelRegistry = new Map<string, T>()
 
   private readonly aliasToTableName = {
-    ChannelCollab: 'VideoChannelCollaborator',
     Collabs: 'VideoChannelCollaborators'
-  }
-
-  private readonly tableNameToModelName = {
-    Avatars: 'ActorImageModel',
-    Banners: 'ActorImageModel',
-    ActorFollowing: 'ActorModel',
-    ActorFollower: 'ActorModel',
-    FlaggedAccount: 'AccountModel',
-    CommentAutomaticTags: 'CommentAutomaticTagModel',
-    OwnerAccount: 'AccountModel',
-    Thumbnails: 'ThumbnailModel',
-    Channel: 'VideoChannelModel',
-    VideoChannels: 'VideoChannelModel',
-    VideoPlaylists: 'VideoPlaylistModel',
-    NotificationSetting: 'UserNotificationSettingModel',
-    VideoChannelCollaborators: 'VideoChannelCollaboratorModel',
-    Tags: 'TagModel',
-    Initiator: 'AccountModel',
-    NextOwner: 'AccountModel'
   }
 
   constructor (private readonly sequelize: Sequelize) {
@@ -53,9 +39,10 @@ export class ModelBuilder<T extends SequelizeModel> {
 
   createModels (jsonArray: any[], baseModelName: string): T[] {
     const result: T[] = []
+    const Model = this.sequelize.modelManager.getModel(baseModelName + 'Model') as ModelStatic<T>
 
     for (const json of jsonArray) {
-      const { created, model } = this.createModel(json, baseModelName, json.id + '.' + baseModelName)
+      const { created, model } = this.createModel(json, Model, json.id + '.' + baseModelName)
 
       if (created) result.push(model)
     }
@@ -63,10 +50,10 @@ export class ModelBuilder<T extends SequelizeModel> {
     return result
   }
 
-  private createModel (json: any, rootTableName: string, keyPath: string) {
+  private createModel (json: any, Model: ModelStatic<T>, keyPath: string) {
     if (!json.id) return { created: false, model: null }
 
-    const { created, model } = this.createOrFindModel(json, rootTableName, keyPath)
+    const { created, model } = this.createOrFindModel(json, Model, keyPath)
 
     for (const key of Object.keys(json)) {
       const valueOrArray = json[key]
@@ -74,15 +61,25 @@ export class ModelBuilder<T extends SequelizeModel> {
 
       const tableName = this.buildTableName(key)
 
+      // No children built by a JSON aggregate
+      if (Array.isArray(valueOrArray) && valueOrArray.length === 0) {
+        const association = Model.associations[tableName]
+
+        if (association?.isMultiAssociation && !Array.isArray(model[tableName])) {
+          model[tableName] = []
+        }
+
+        continue
+      }
+
       // Child model?
       // Array of children or plain object
       if ((Array.isArray(valueOrArray) && valueOrArray.length !== 0 && isPlainObject(valueOrArray[0])) || isPlainObject(valueOrArray)) {
-        const Model = this.findModelBuilder(rootTableName)
         const association = Model.associations[tableName]
 
         if (!association) {
           if (!Model.getAttributes()[tableName]) {
-            logger.error(`Cannot find association ${tableName} from key ${key} of model ${rootTableName}`, {
+            logger.error(`Cannot find association ${tableName} from key ${key} of model ${Model.name}`, {
               associations: Object.keys(Model.associations),
               model: Model.getAttributes()
             })
@@ -94,7 +91,11 @@ export class ModelBuilder<T extends SequelizeModel> {
         const valueArray = arrayify(valueOrArray)
 
         for (const value of valueArray) {
-          const { created, model: subModel } = this.createModel(value, tableName, `${keyPath}.${json.id}.${key}`)
+          const { created, model: subModel } = this.createModel(
+            value,
+            association.target as ModelStatic<T>,
+            `${keyPath}.${json.id}.${key}`
+          )
 
           if (association.isMultiAssociation && !Array.isArray(model[tableName])) {
             model[tableName] = []
@@ -114,7 +115,7 @@ export class ModelBuilder<T extends SequelizeModel> {
     return { created, model }
   }
 
-  private createOrFindModel (json: any, tableName: string, keyPath: string) {
+  private createOrFindModel (json: any, Model: ModelStatic<T>, keyPath: string) {
     const registryKey = this.getModelRegistryKey(json, keyPath)
     if (this.modelRegistry.has(registryKey)) {
       return {
@@ -123,26 +124,35 @@ export class ModelBuilder<T extends SequelizeModel> {
       }
     }
 
-    const Model = this.findModelBuilder(tableName)
-    if (!Model) {
-      throw new Error(`Cannot find model builder for ${tableName}. You may have to add an alias in ModelBuilder class`)
-    }
-
-    const model = Model.build(json, { raw: true, isNewRecord: false })
+    const model = Model.build(this.castJSONDates(Model, json), { raw: true, isNewRecord: false })
 
     this.modelRegistry.set(registryKey, model)
 
     return { created: true, model }
   }
 
-  private findModelBuilder (tableName: string) {
-    return this.sequelize.modelManager.getModel(this.buildSequelizeModelName(tableName)) as ModelStatic<T>
+  // Dates of children built by a JSON aggregate are strings
+  private castJSONDates (Model: ModelStatic<T>, json: any) {
+    for (const key of this.getDateAttributes(Model)) {
+      const value = json[key]
+
+      if (typeof value === 'string') json[key] = new Date(value)
+    }
+
+    return json
   }
 
-  private buildSequelizeModelName (tableNameArg: string) {
-    const tableName = this.buildTableName(tableNameArg)
+  private getDateAttributes (Model: ModelStatic<T>) {
+    let dateAttributes = dateAttributesCache.get(Model)
 
-    return this.tableNameToModelName[tableName] ?? tableName + 'Model'
+    if (!dateAttributes) {
+      const attributes = Model.getAttributes()
+
+      dateAttributes = Object.keys(attributes).filter(key => attributes[key].type instanceof DataTypes.DATE)
+      dateAttributesCache.set(Model, dateAttributes)
+    }
+
+    return dateAttributes
   }
 
   private buildTableName (tableName: string) {

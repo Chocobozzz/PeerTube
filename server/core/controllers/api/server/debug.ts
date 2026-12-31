@@ -83,7 +83,7 @@ async function runCommand (req: express.Request, res: express.Response) {
     'test-emails': () => testEmails(req, res)
   }
 
-  if (!processors[body.command]) {
+  if (Object.hasOwn(processors, body.command) !== true) {
     return res.fail({ message: 'Invalid command' })
   }
 

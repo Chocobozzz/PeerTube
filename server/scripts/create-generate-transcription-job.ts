@@ -75,8 +75,7 @@ async function listLocalMissingTranscriptions () {
   const results: number[] = []
 
   for (const id of ids) {
-    const captions = await VideoCaptionModel.listVideoCaptions(id)
-    if (captions.length === 0) results.push(id)
+    if (!await VideoCaptionModel.hasVideoCaption(id)) results.push(id)
   }
 
   return results

@@ -2,9 +2,10 @@ import cors from 'cors'
 import express from 'express'
 import { HttpNodeinfoDiasporaSoftwareNsSchema20, HttpStatusCode } from '@peertube/peertube-models'
 import { CONFIG, isEmailEnabled } from '@server/initializers/config.js'
+import { buildUploadConstraints } from '@server/lib/config-formatter.js'
 import { serveIndexHTML } from '@server/lib/html/client-html.js'
 import { ServerConfigManager } from '@server/lib/server-config-manager.js'
-import { CONSTRAINTS_FIELDS, DEFAULT_THEME_NAME, PEERTUBE_VERSION, ROUTE_CACHE_LIFETIME, WEBSERVER } from '../initializers/constants.js'
+import { DEFAULT_THEME_NAME, PEERTUBE_VERSION, ROUTE_CACHE_LIFETIME, WEBSERVER } from '../initializers/constants.js'
 import { getThemeOrDefault } from '../lib/plugins/theme-utils.js'
 import { cacheRoute } from '../middlewares/cache/cache.js'
 import { apiRateLimiter, asyncMiddleware } from '../middlewares/index.js'
@@ -65,6 +66,8 @@ async function generateNodeinfo (req: express.Request, res: express.Response) {
       message: 'Nodeinfo schema version not handled'
     })
   }
+
+  const uploadConstraints = buildUploadConstraints()
 
   const json = {
     version: '2.0',
@@ -151,33 +154,9 @@ async function generateNodeinfo (req: express.Request, res: express.Response) {
             }
           }
         },
-        avatar: {
-          file: {
-            size: {
-              max: CONSTRAINTS_FIELDS.ACTORS.IMAGE.FILE_SIZE.max
-            },
-            extensions: CONSTRAINTS_FIELDS.ACTORS.IMAGE.EXTNAME
-          }
-        },
-        video: {
-          image: {
-            extensions: CONSTRAINTS_FIELDS.VIDEOS.IMAGE.EXTNAME,
-            size: {
-              max: CONSTRAINTS_FIELDS.VIDEOS.IMAGE.FILE_SIZE.max
-            }
-          },
-          file: {
-            extensions: CONSTRAINTS_FIELDS.VIDEOS.EXTNAME
-          }
-        },
-        videoCaption: {
-          file: {
-            size: {
-              max: CONSTRAINTS_FIELDS.VIDEO_CAPTIONS.CAPTION_FILE.FILE_SIZE.max
-            },
-            extensions: CONSTRAINTS_FIELDS.VIDEO_CAPTIONS.CAPTION_FILE.EXTNAME
-          }
-        },
+        avatar: uploadConstraints.avatar,
+        video: uploadConstraints.video,
+        videoCaption: uploadConstraints.videoCaption,
         user: {
           videoQuota: CONFIG.USER.VIDEO_QUOTA,
           videoQuotaDaily: CONFIG.USER.VIDEO_QUOTA_DAILY

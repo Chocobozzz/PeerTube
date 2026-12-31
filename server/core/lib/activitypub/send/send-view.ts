@@ -21,7 +21,7 @@ async function sendView (options: {
   const { byActor, viewersCount, viewerIdentifier, transaction } = options
 
   const video = await VideoModel.loadWithRights(options.video.id, transaction)
-  if (!canVideoBeFederated(video)) return undefined
+  if (video.isLocal() && !canVideoBeFederated(video)) return undefined
 
   logger.info('Creating job to send %s of %s.', viewersCount !== undefined ? 'viewer' : 'view', video.url)
 
@@ -31,7 +31,14 @@ async function sendView (options: {
     return buildViewActivity({ url, byActor, video, audience, viewersCount })
   }
 
-  return sendVideoRelatedActivity(activityBuilder, { byActor, video, transaction, contextType: 'View', parallelizable: true })
+  return sendVideoRelatedActivity(activityBuilder, {
+    byActor,
+    video,
+    transaction,
+    contextType: 'View',
+    parallelizable: true,
+    batchable: true
+  })
 }
 
 // ---------------------------------------------------------------------------

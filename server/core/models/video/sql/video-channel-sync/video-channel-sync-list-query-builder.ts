@@ -1,3 +1,4 @@
+import { exists } from '@peertube/peertube-core-utils'
 import { VideoChannelCollaboratorState } from '@peertube/peertube-models'
 import { AbstractListQuery, AbstractListQueryOptions } from '@server/models/shared/abstract-list-query.js'
 import { getChannelSyncSort } from '@server/models/shared/index.js'
@@ -6,8 +7,9 @@ import { VideoChannelSyncTableAttributes } from './video-channel-sync-table-attr
 import { getAvatarsJoin, getChannelJoin } from '@server/models/shared/sql/actor-helpers.js'
 
 export interface ListVideoChannelSyncsOptions extends AbstractListQueryOptions {
-  accountId: number
+  id?: number
 
+  accountId?: number
   includeCollaborations?: boolean
 }
 
@@ -32,6 +34,12 @@ export class VideoChannelSyncListQueryBuilder extends AbstractListQuery {
 
     this.buildChannelJoin()
 
+    if (this.options.id !== undefined) {
+      where.push('"VideoChannelSyncModel"."id" = :id')
+
+      this.replacements.id = this.options.id
+    }
+
     if (this.options.includeCollaborations) {
       this.buildChannelCollaboratorsJoin()
 
@@ -40,7 +48,7 @@ export class VideoChannelSyncListQueryBuilder extends AbstractListQuery {
       )
 
       this.replacements.accountId = this.options.accountId
-    } else {
+    } else if (exists(this.options.accountId)) {
       where.push(`"VideoChannel"."accountId" = :accountId`)
 
       this.replacements.accountId = this.options.accountId

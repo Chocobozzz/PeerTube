@@ -5,6 +5,7 @@ import {
   ServerErrorCode,
   VideoCommentPolicy,
   VideoCreateResult,
+  VideoPassword,
   VideoPrivacy
 } from '@peertube/peertube-models'
 import { buildAbsoluteFixturePath } from '@peertube/peertube-node-utils'
@@ -606,8 +607,16 @@ describe('Test video passwords validator', function () {
     })
   })
 
-  describe('When deleting a password', async function () {
-    const passwords = (await server.videoPasswords.list({ videoId: video.id })).data
+  describe('When deleting a password', function () {
+    let passwords: VideoPassword[]
+
+    before(async function () {
+      // The success test removes 2 passwords, and the last password of a video cannot be removed
+      await server.videoPasswords.addOne({ videoId: video.id, password: 'password to remove' })
+
+      passwords = (await server.videoPasswords.list({ videoId: video.id })).data
+      expect(passwords).to.have.lengthOf(3)
+    })
 
     it('Should fail with wrong password id', async function () {
       await server.videoPasswords.remove({ id: -1, videoId: video.id, expectedStatus: HttpStatusCode.NOT_FOUND_404 })
@@ -618,7 +627,7 @@ describe('Test video passwords validator', function () {
         id: passwords[0].id,
         token: null,
         videoId: video.id,
-        expectedStatus: HttpStatusCode.FORBIDDEN_403
+        expectedStatus: HttpStatusCode.UNAUTHORIZED_401
       })
     })
 
@@ -627,7 +636,7 @@ describe('Test video passwords validator', function () {
         id: passwords[0].id,
         token: userAccessToken,
         videoId: video.id,
-        expectedStatus: HttpStatusCode.BAD_REQUEST_400
+        expectedStatus: HttpStatusCode.FORBIDDEN_403
       })
     })
 
@@ -658,10 +667,15 @@ describe('Test video passwords validator', function () {
     })
   })
 
-  describe('When adding a password', async function () {
-    const passwords = (await server.videoPasswords.list({ videoId: video.id })).data
+  describe('When adding a password', function () {
+    let passwords: VideoPassword[]
+
     const newPassword = 'password123'
     const emptyPassword = ''
+
+    before(async function () {
+      passwords = (await server.videoPasswords.list({ videoId: video.id })).data
+    })
 
     it('Should fail with duplicate password', async function () {
       await server.videoPasswords.addOne({
@@ -680,7 +694,7 @@ describe('Test video passwords validator', function () {
         password: newPassword,
         token: null,
         videoId: video.id,
-        expectedStatus: HttpStatusCode.FORBIDDEN_403
+        expectedStatus: HttpStatusCode.UNAUTHORIZED_401
       })
     })
 
@@ -689,7 +703,7 @@ describe('Test video passwords validator', function () {
         password: newPassword,
         token: userAccessToken,
         videoId: video.id,
-        expectedStatus: HttpStatusCode.BAD_REQUEST_400
+        expectedStatus: HttpStatusCode.FORBIDDEN_403
       })
     })
 

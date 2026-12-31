@@ -83,7 +83,7 @@ describe('Test jobs API validators', function () {
     })
   })
 
-  describe('When pausing/resuming the job queue', async function () {
+  describe('When pausing/resuming the job queue', function () {
     const commands = [ 'pause', 'resume' ]
 
     it('Should fail with a non authenticated user', async function () {
@@ -101,7 +101,8 @@ describe('Test jobs API validators', function () {
         await makePostBodyRequest({
           url: server.url,
           path: '/api/v1/jobs/' + command,
-          expectedStatus: HttpStatusCode.UNAUTHORIZED_401
+          token: userAccessToken,
+          expectedStatus: HttpStatusCode.FORBIDDEN_403
         })
       }
     })

@@ -5,3 +5,13 @@ my-global-icon {
   width: 24px;
   height: 24px;
 }
+
+.previous-rejection {
+  margin-top: 1rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid pvar(--bg-secondary-450);
+}
+
+.previous-rejection .moderation-expanded-text {
+  white-space: pre-wrap;
+}

@@ -108,6 +108,9 @@ export class SearchService {
       params = this.restService.addObjectParams(params, advancedSearchObject)
     }
 
+    // Channels without videos the user can see are not returned
+    params = this.videoService.buildNSFWParams(params, {})
+
     return this.authHttp
       .get<ResultList<VideoChannelServerModel>>(url, { params })
       .pipe(

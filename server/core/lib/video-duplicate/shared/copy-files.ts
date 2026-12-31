@@ -378,9 +378,9 @@ async function copyCaptions (options: {
   const result: MVideoCaption[] = []
 
   // The user may have added captions to the duplicate while it was waiting for its files
-  const existingLanguages = new Set((await VideoCaptionModel.listVideoCaptions(video.id)).map(c => c.language))
+  const existingLanguages = new Set((await VideoCaptionModel.listVideoCaptions(video)).map(c => c.language))
 
-  for (const sourceCaption of await VideoCaptionModel.listVideoCaptions(source.id)) {
+  for (const sourceCaption of await VideoCaptionModel.listVideoCaptions(source)) {
     if (existingLanguages.has(sourceCaption.language)) continue
 
     const caption = new VideoCaptionModel({

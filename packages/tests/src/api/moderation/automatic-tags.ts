@@ -40,7 +40,10 @@ describe('Test automatic tags', function () {
         const tests = [
           'my super comment',
           'toto.azfazfe',
-          'Hello. Hi friends'
+          'Hello. Hi friends',
+          // Mentions of remote HTML notes
+          '<p><span class="h-card"><a href="https://mastodon.example/@bob" class="u-url mention">@<span>bob</span></a></span> hello</p>',
+          '<a href="https://misskey.example/@alice" class="u-url mention">@alice@misskey.example</a> hello'
         ]
 
         for (const toTest of tests) {
@@ -96,7 +99,12 @@ describe('Test automatic tags', function () {
       it('Should assign external-link automatic tag', async function () {
         const tests = [
           'example.com',
-          'Hi example.com'
+          'Hi example.com',
+          // Matched by linkify-it but refused by the URL parser
+          'Hi http://999.999.999.999',
+          'Hi http://a^b.com',
+          '<a href="https://mastodon.example/@bob" class="u-url mention">@<span>bob</span></a> see <a href="https://example.com">example</a>',
+          '<a href="https://mastodon.example/@bob">@<span>bob</span></a> see https://example.com'
         ]
 
         for (const toTest of tests) {
@@ -448,6 +456,33 @@ describe('Test automatic tags', function () {
           expect(data).to.have.lengthOf(2)
 
           expect(data.map(d => d.name)).to.have.members([ 'hi minnie', 'live loulou' ])
+        }
+      })
+
+      it('Should list automatic tags in the video blocklist', async function () {
+        const { data: videos } = await servers[0].videos.listAllForAdmin()
+        const blockedVideos = videos.filter(v => [ 'my dear goldie', 'live loulou', 'hi minnie', 'import video' ].includes(v.name))
+        expect(blockedVideos).to.have.lengthOf(4)
+
+        for (const video of blockedVideos) {
+          await servers[0].blacklist.add({ videoId: video.uuid })
+        }
+
+        try {
+          const { data } = await servers[0].blacklist.list()
+          expect(data).to.have.lengthOf(4)
+
+          const v = (name: string) => data.find(b => b.video.name === name).video
+
+          // Account personal watched words must not be included
+          expect(v('my dear goldie').automaticTags).to.have.members([ 'donald list' ])
+          expect(v('import video').automaticTags).to.have.lengthOf(0)
+          expect(v('live loulou').automaticTags).to.have.members([ 'donald list', 'mickey list v2' ])
+          expect(v('hi minnie').automaticTags).to.have.members([ 'mickey list v2' ])
+        } finally {
+          for (const video of blockedVideos) {
+            await servers[0].blacklist.remove({ videoId: video.uuid })
+          }
         }
       })
 

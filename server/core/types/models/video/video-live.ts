@@ -18,10 +18,6 @@ export type MVideoLiveVideo =
 
 // ############################################################################
 
-export type MVideoLiveWithSetting =
-  & MVideoLive
-  & Use<'ReplaySetting', MLiveReplaySetting>
-
 export type MVideoLiveWithSettingSchedules =
   & MVideoLive
   & Use<'ReplaySetting', MLiveReplaySetting>
@@ -34,8 +30,3 @@ export type MVideoLiveWithSchedules =
 export type MVideoLiveVideoWithSetting =
   & MVideoLiveVideo
   & Use<'ReplaySetting', MLiveReplaySetting>
-
-export type MVideoLiveVideoWithSettingSchedules =
-  & MVideoLiveVideo
-  & Use<'ReplaySetting', MLiveReplaySetting>
-  & Use<'LiveSchedules', MLiveSchedule[]>

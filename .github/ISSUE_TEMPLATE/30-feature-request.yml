@@ -7,7 +7,7 @@ body:
       value: |
         Please search among past open/closed issues for a similar one beforehand:
           - https://github.com/Chocobozzz/PeerTube/issues?q=
-          - https://framacolibri.org/c/peertube
+          - https://forum.peertube.org
 
   - type: textarea
     attributes:

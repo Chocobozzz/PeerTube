@@ -1,6 +1,6 @@
-@use 'sass:math';
-@use '_variables' as *;
-@use '_mixins' as *;
+@use "sass:math";
+@use "_variables" as *;
+@use "_mixins" as *;
 
 .root {
   min-height: 260px;
@@ -18,6 +18,13 @@ img {
   width: $video-thumbnail-width;
   height: $video-thumbnail-height;
   border-radius: 4px;
+  object-fit: cover;
+
+  // Same server behaviour
+  &.contain {
+    object-fit: contain;
+    background-color: #000;
+  }
 }
 
 .no-image {

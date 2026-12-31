@@ -11,11 +11,14 @@ export class NewAbuseMessageForReporter extends AbstractNewAbuseMessage {
 
   async prepare () {
     // Only notify our users
-    if (this.abuse.ReporterAccount.isLocal() !== true) return
+    if (this.abuse.ReporterAccount?.isLocal() !== true) return
 
     await this.loadMessageAccount()
 
+    // No reporter for plugin reports
     const reporter = await UserModel.loadByAccountActorId(this.abuse.ReporterAccount.Actor.id)
+    if (!reporter) return
+
     // Don't notify my own message
     if (reporter.Account.id === this.message.accountId) return
 

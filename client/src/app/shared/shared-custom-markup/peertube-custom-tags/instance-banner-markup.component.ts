@@ -10,6 +10,7 @@ import { CustomMarkupComponent } from './shared'
 @Component({
   selector: 'my-instance-banner-markup',
   templateUrl: 'instance-banner-markup.component.html',
+  styleUrls: [ 'instance-banner-markup.component.scss' ],
   changeDetection: ChangeDetectionStrategy.OnPush,
   imports: []
 })

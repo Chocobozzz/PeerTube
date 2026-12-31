@@ -1,12 +1,5 @@
 import { forceNumber } from '@peertube/peertube-core-utils'
 import {
-  auditLog,
-  buildPlaylistAuditEntity,
-  buildPlaylistElementAuditEntity,
-  buildPlaylistElementsOrderAuditEntity,
-  getAuditActorFromRes
-} from '@server/lib/audit-log/index.js'
-import {
   HttpStatusCode,
   VideoChannelActivityAction,
   VideoPlaylistCreate,
@@ -19,6 +12,13 @@ import {
 } from '@peertube/peertube-models'
 import { uuidToShort } from '@peertube/peertube-node-utils'
 import { schedulePlaylistRefreshIfNeeded } from '@server/lib/activitypub/playlists/index.js'
+import {
+  auditLog,
+  buildPlaylistAuditEntity,
+  buildPlaylistElementAuditEntity,
+  buildPlaylistElementsOrderAuditEntity,
+  getAuditActorFromRes
+} from '@server/lib/audit-log/index.js'
 import { Hooks } from '@server/lib/plugins/hooks.js'
 import {
   generateThumbnailForPlaylistIfNeeded,
@@ -52,6 +52,7 @@ import {
 } from '../../middlewares/index.js'
 import { videoPlaylistsSortValidator } from '../../middlewares/validators/index.js'
 import {
+  checkPlaylistOwnerMuteConstraints,
   commonVideoPlaylistFiltersValidator,
   videoPlaylistsAddValidator,
   videoPlaylistsAddVideoValidator,
@@ -85,7 +86,13 @@ videoPlaylistRouter.get(
   asyncMiddleware(allowReplicaReadsToController(listVideoPlaylists))
 )
 
-videoPlaylistRouter.get('/:playlistId', asyncMiddleware(videoPlaylistsGetValidator('summary')), getVideoPlaylist)
+videoPlaylistRouter.get(
+  '/:playlistId',
+  optionalAuthenticate,
+  asyncMiddleware(videoPlaylistsGetValidator('summary')),
+  asyncMiddleware(checkPlaylistOwnerMuteConstraints),
+  getVideoPlaylist
+)
 
 videoPlaylistRouter.get(
   '/:playlistId/videos',

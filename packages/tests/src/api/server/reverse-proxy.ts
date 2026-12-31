@@ -47,9 +47,13 @@ describe('Test application behind a reverse proxy', function () {
 
     userAccessToken = await server.users.generateUserAndToken('user')
 
-    const { uuid } = await server.videos.upload()
+    const { uuid } = await server.videos.upload({ waitTorrentGeneration: false })
     videoId = uuid
   })
+
+  function processViews () {
+    return server.debug.sendCommand({ body: { command: 'process-video-stats-buffer' } })
+  }
 
   it('Should view a video only once with the same IP by default', async function () {
     this.timeout(40000)
@@ -57,8 +61,7 @@ describe('Test application behind a reverse proxy', function () {
     await server.views.simulateView({ id: videoId })
     await server.views.simulateView({ id: videoId })
 
-    // Wait the repeatable job
-    await wait(8000)
+    await processViews()
 
     const video = await server.videos.get({ id: videoId })
     expect(video.views).to.equal(1)
@@ -70,8 +73,7 @@ describe('Test application behind a reverse proxy', function () {
     await server.views.simulateView({ id: videoId, xForwardedFor: '0.0.0.1,127.0.0.1' })
     await server.views.simulateView({ id: videoId, xForwardedFor: '0.0.0.2,127.0.0.1' })
 
-    // Wait the repeatable job
-    await wait(8000)
+    await processViews()
 
     const video = await server.videos.get({ id: videoId })
     expect(video.views).to.equal(3)
@@ -83,8 +85,7 @@ describe('Test application behind a reverse proxy', function () {
     await server.views.simulateView({ id: videoId, xForwardedFor: '0.0.0.4,0.0.0.3,::ffff:127.0.0.1' })
     await server.views.simulateView({ id: videoId, xForwardedFor: '0.0.0.5,0.0.0.3,127.0.0.1' })
 
-    // Wait the repeatable job
-    await wait(8000)
+    await processViews()
 
     const video = await server.videos.get({ id: videoId })
     expect(video.views).to.equal(4)
@@ -96,14 +97,18 @@ describe('Test application behind a reverse proxy', function () {
     await server.views.simulateView({ id: videoId, xForwardedFor: '0.0.0.8,0.0.0.6,127.0.0.1' })
     await server.views.simulateView({ id: videoId, xForwardedFor: '0.0.0.8,0.0.0.7,127.0.0.1' })
 
-    // Wait the repeatable job
-    await wait(8000)
+    await processViews()
 
     const video = await server.videos.get({ id: videoId })
     expect(video.views).to.equal(6)
   })
 
   it('Should rate limit logins', async function () {
+    this.timeout(30000)
+
+    // Reset the API rate limit window
+    await wait(7000)
+
     // Use an account that does not exist so the IP rate limiter is tested, not the per-account login lockout
     const user = { username: 'unknown-user', password: 'fail' }
 

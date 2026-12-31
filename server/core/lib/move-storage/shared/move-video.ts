@@ -138,7 +138,7 @@ export async function onMoveVideoToStorageFailure (options: {
 
 export async function filterVideoResourcesToBeMoved (videoArg: MVideo, targetStorage: FileStorageType) {
   const video = await VideoModel.loadFull(videoArg.id)
-  const captions = await VideoCaptionModel.listVideoCaptions(video.id)
+  const captions = await VideoCaptionModel.listVideoCaptions(video)
   const source = await VideoSourceModel.loadLatest(video.id)
   const storyboard = await StoryboardModel.loadByVideo(video.id)
 

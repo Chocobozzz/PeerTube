@@ -41,6 +41,7 @@ import {
   removeNpmPlugin
 } from './package-manager.js'
 import { PluginPrimaryRPC } from './plugin-primary-rpc.js'
+import { PluginSharedState } from './plugin-shared-state.js'
 import { RegisterHelpers } from './register-helpers.js'
 
 const logger = createLogger()
@@ -395,6 +396,7 @@ export class PluginManager implements ServerHook {
 
     if (plugin.type === PluginType.PLUGIN) {
       PluginPrimaryRPC.Instance.unregisterHandlers(plugin.npmName)
+      PluginSharedState.Instance.unregisterBroadcastHandlers(plugin.npmName)
 
       await plugin.unregister()
 
@@ -505,8 +507,9 @@ export class PluginManager implements ServerHook {
   async uninstall (options: {
     npmName: string
     unregister?: boolean // default true
+    deleteSharedState?: boolean // default false
   }) {
-    const { npmName, unregister = true } = options
+    const { npmName, unregister = true, deleteSharedState = false } = options
 
     logger.info('Uninstalling plugin %s.', npmName)
 
@@ -530,6 +533,18 @@ export class PluginManager implements ServerHook {
     await plugin.save()
 
     await removeNpmPlugin(npmName)
+
+    if (deleteSharedState && !isSecondaryProcess()) {
+      if (Redis.Instance.isInitialized()) {
+        try {
+          await PluginSharedState.Instance.deleteValues(npmName)
+        } catch (err) {
+          logger.error('Cannot delete the shared state of plugin %s.', npmName, { err })
+        }
+      } else {
+        logger.warn('Cannot delete the shared state of plugin %s: Redis is not initialized.', npmName)
+      }
+    }
 
     await this.publishRegisteredPlugins()
     this.notifyOtherProcesses({ type: 'installed-plugins-changed' })
@@ -597,6 +612,10 @@ export class PluginManager implements ServerHook {
   // The primary installs the plugins itself, but their settings can be updated by a secondary
   async listenForPluginSettingsChanges () {
     await RedisChannels.pluginChanges.subscribe(payload => this.onPluginSettingsChangeMessage(payload))
+  }
+
+  async listenForPluginBroadcasts () {
+    await PluginSharedState.Instance.listenForBroadcasts()
   }
 
   async listenForPrimaryHandlerCalls () {
@@ -812,6 +831,7 @@ export class PluginManager implements ServerHook {
 
     // A previous registration may have failed before the plugin could be unregistered
     PluginPrimaryRPC.Instance.unregisterHandlers(npmName)
+    PluginSharedState.Instance.unregisterBroadcastHandlers(npmName)
 
     await library.register(registerOptions)
 

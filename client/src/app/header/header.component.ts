@@ -1,7 +1,17 @@
 import { CommonModule } from '@angular/common'
 import { ChangeDetectionStrategy, Component, inject, LOCALE_ID, OnDestroy, OnInit, viewChild } from '@angular/core'
-import { NavigationEnd, Router, RouterLink } from '@angular/router'
-import { AuthService, AuthStatus, AuthUser, HotkeysService, MenuService, RedirectService, ScreenService, ServerService } from '@app/core'
+import { ActivatedRoute, NavigationEnd, Router, RouterLink } from '@angular/router'
+import {
+  AuthService,
+  AuthStatus,
+  AuthUser,
+  HotkeysService,
+  MenuService,
+  PeerTubeRouterService,
+  RedirectService,
+  ScreenService,
+  ServerService
+} from '@app/core'
 import { NotificationDropdownComponent } from '@app/header/notification-dropdown.component'
 import {
   buildMobileAppLoginPath,
@@ -13,7 +23,7 @@ import {
 } from '@app/helpers'
 import { QuickSettingsModalComponent } from '@app/menu/quick-settings-modal.component'
 import { ActorAvatarComponent } from '@app/shared/shared-actor-image/actor-avatar.component'
-import { PeertubeModalService } from '@app/shared/shared-main/peertube-modal/peertube-modal.service'
+import { PeertubeModalService, QUICK_SETTINGS_MODAL_QUERY } from '@app/shared/shared-main/peertube-modal/peertube-modal.service'
 import { PluginSelectorDirective } from '@app/shared/shared-main/plugins/plugin-selector.directive'
 import { LoginLinkComponent } from '@app/shared/shared-main/users/login-link.component'
 import { SignupLabelComponent } from '@app/shared/shared-main/users/signup-label.component'
@@ -57,13 +67,14 @@ export class HeaderComponent implements OnInit, OnDestroy {
   private screenService = inject(ScreenService)
   private modalService = inject(PeertubeModalService)
   private router = inject(Router)
+  private route = inject(ActivatedRoute)
+  private peertubeRouter = inject(PeerTubeRouterService)
   private menu = inject(MenuService)
   private headerService = inject(HeaderService)
   private localeId = inject(LOCALE_ID)
 
   private static LS_HIDE_MOBILE_MSG = 'hide-mobile-msg'
 
-  readonly quickSettingsModal = viewChild<QuickSettingsModalComponent>('quickSettingsModal')
   readonly dropdown = viewChild<NgbDropdown>('dropdown')
 
   user: AuthUser
@@ -80,10 +91,14 @@ export class HeaderComponent implements OnInit, OnDestroy {
 
   searchHidden = false
 
+  // The quick settings modal is lazy loaded the first time it's opened
+  quickSettingsLoaded = false
+
   private config: ServerConfig
   private htmlConfig: HTMLServerConfig
 
   private quickSettingsModalSub: Subscription
+  private quickSettingsRouteSub: Subscription
   private getSearchHiddenSub: Subscription
   private hotkeysSub: Subscription
   private authSub: Subscription
@@ -158,6 +173,11 @@ export class HeaderComponent implements OnInit, OnDestroy {
     this.quickSettingsModalSub = this.modalService.openQuickSettingsSubject
       .subscribe(() => this.openQuickSettings())
 
+    this.quickSettingsRouteSub = this.route.queryParams
+      .subscribe(params => {
+        if (params['modal'] === QUICK_SETTINGS_MODAL_QUERY) this.quickSettingsLoaded = true
+      })
+
     this.getSearchHiddenSub = this.headerService.getSearchHiddenObs()
       .subscribe(hidden => {
         if (hidden) document.documentElement.classList.add('global-search-hidden')
@@ -171,6 +191,7 @@ export class HeaderComponent implements OnInit, OnDestroy {
 
   ngOnDestroy () {
     if (this.quickSettingsModalSub) this.quickSettingsModalSub.unsubscribe()
+    if (this.quickSettingsRouteSub) this.quickSettingsRouteSub.unsubscribe()
     if (this.hotkeysSub) this.hotkeysSub.unsubscribe()
     if (this.authSub) this.authSub.unsubscribe()
     if (this.getSearchHiddenSub) this.getSearchHiddenSub.unsubscribe()
@@ -285,7 +306,7 @@ export class HeaderComponent implements OnInit, OnDestroy {
   }
 
   openQuickSettings () {
-    this.quickSettingsModal().show()
+    this.peertubeRouter.silentNavigate([], { modal: QUICK_SETTINGS_MODAL_QUERY }, this.route)
   }
 
   openHotkeysCheatSheet () {

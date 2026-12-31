@@ -12,6 +12,7 @@ export type MPluginFormattable = Pick<
   | 'type'
   | 'version'
   | 'latestVersion'
+  | 'deprecated'
   | 'enabled'
   | 'uninstalled'
   | 'peertubeEngine'

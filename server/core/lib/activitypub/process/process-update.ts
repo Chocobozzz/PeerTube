@@ -12,6 +12,7 @@ import { isActorTypeValid } from '@server/helpers/custom-validators/activitypub/
 import { loadVideoByUrl } from '@server/lib/model-loaders/index.js'
 import { isRedundancyAccepted } from '@server/lib/redundancy.js'
 import { isCacheFileObjectValid } from '../../../helpers/custom-validators/activitypub/cache-file.js'
+import { isVideoStatisticsObjectValid } from '../../../helpers/custom-validators/activitypub/video-statistics.js'
 import { sanitizeAndCheckVideoTorrentObject } from '../../../helpers/custom-validators/activitypub/videos.js'
 import { retryTransactionWrapper, runTransaction } from '../../../helpers/database-utils.js'
 import { createLogger } from '../../../helpers/logger.js'
@@ -28,6 +29,7 @@ import { createOrUpdateVideoPlaylist } from '../playlists/index.js'
 import { forwardVideoRelatedActivity } from '../send/shared/send-utils.js'
 import { checkUrlsSameHost, isLocalUrl } from '../url.js'
 import { APVideoUpdater, canVideoBeFederated, getOrCreateAPVideo, maybeGetOrCreateAPVideo } from '../videos/index.js'
+import { processUpdateVideoStatistics } from './process-update-video-statistics.js'
 
 const logger = createLogger()
 
@@ -35,6 +37,11 @@ async function processUpdateActivity (options: APProcessorOptions<ActivityUpdate
   const { activity, byActor } = options
 
   const object = await fetchAPObjectIfNeeded(activity.object)
+
+  if (isVideoStatisticsObjectValid(object)) {
+    return processUpdateVideoStatistics({ activityId: activity.id, object, byActor })
+  }
+
   const objectType = object.type
 
   if (objectType === 'Video') {

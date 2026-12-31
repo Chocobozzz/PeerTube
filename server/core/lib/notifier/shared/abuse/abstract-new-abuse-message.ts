@@ -4,8 +4,8 @@ import { getAdminAbuseUrl, getUserAbuseUrl } from '@server/lib/client-urls.js'
 import { AccountModel } from '@server/models/account/account.js'
 import { UserNotificationModel } from '@server/models/user/user-notification.js'
 import {
-  MAbuseFull,
   MAbuseMessage,
+  MAbuseSummary,
   MAccountDefault,
   MUserWithNotificationSetting,
   UserNotificationModelForApi
@@ -13,7 +13,7 @@ import {
 import { AbstractNotification } from '../common/abstract-notification.js'
 
 type NewAbuseMessagePayload = {
-  abuse: MAbuseFull
+  abuse: MAbuseSummary
   message: MAbuseMessage
 }
 

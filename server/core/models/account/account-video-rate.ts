@@ -1,7 +1,6 @@
 import { AccountVideoRate, type VideoRateType } from '@peertube/peertube-models'
 import {
   MAccountVideoRate,
-  MAccountVideoRateAccountUrl,
   MAccountVideoRateAccountVideo,
   MAccountVideoRateFormattable,
   MAccountVideoRateVideoUrl
@@ -11,11 +10,11 @@ import { AllowNull, BelongsTo, Column, CreatedAt, DataType, ForeignKey, Is, Tabl
 import { isActivityPubUrlValid } from '../../helpers/custom-validators/activitypub/misc.js'
 import { CONSTRAINTS_FIELDS, USER_EXPORT_MAX_ITEMS, VIDEO_RATE_TYPES } from '../../initializers/constants.js'
 import { ActorModel } from '../actor/actor.js'
-import { SequelizeModel, getSort, throwIfNotValid } from '../shared/index.js'
-import { VideoChannelModel, ScopeNames as VideoChannelScopeNames } from '../video/video-channel.js'
+import { SequelizeModel, throwIfNotValid } from '../shared/index.js'
 import { VideoBlacklistModel } from '../video/video-blacklist.js'
 import { VideoModel } from '../video/video.js'
 import { AccountModel } from './account.js'
+import { AccountVideoRateListQueryBuilder } from './sql/account-video-rate-list-query-builder.js'
 
 /*
   Account rates per video.
@@ -28,13 +27,11 @@ import { AccountModel } from './account.js'
       unique: true
     },
     {
-      fields: [ 'videoId' ]
-    },
-    {
       fields: [ 'accountId' ]
     },
     {
-      fields: [ 'videoId', 'type' ]
+      // Paginated AP likes/dislikes collections
+      fields: [ 'videoId', 'type', 'id' ]
     },
     {
       fields: [ 'url' ],
@@ -172,47 +169,19 @@ export class AccountVideoRateModel extends SequelizeModel<AccountVideoRateModel>
 
   // ---------------------------------------------------------------------------
 
-  static listByAccountForApi (options: {
+  static async listByAccountForApi (options: {
     start: number
     count: number
     sort: string
-    type?: string
+    type?: VideoRateType
     accountId: number
   }) {
-    const getQuery = (forCount: boolean) => {
-      const query: FindOptions = {
-        offset: options.start,
-        limit: options.count,
-        order: getSort(options.sort),
-        where: {
-          accountId: options.accountId
-        }
-      }
+    const [ total, data ] = await Promise.all([
+      new AccountVideoRateListQueryBuilder(AccountVideoRateModel.sequelize, options).count(),
+      new AccountVideoRateListQueryBuilder(AccountVideoRateModel.sequelize, options).list<MAccountVideoRateFormattable>()
+    ])
 
-      if (options.type) query.where['type'] = options.type
-
-      if (forCount !== true) {
-        query.include = [
-          {
-            model: VideoModel,
-            required: true,
-            include: [
-              {
-                model: VideoChannelModel.scope({ method: [ VideoChannelScopeNames.SUMMARY, { withAccount: true } ] }),
-                required: true
-              }
-            ]
-          }
-        ]
-      }
-
-      return query
-    }
-
-    return Promise.all([
-      AccountVideoRateModel.count(getQuery(true)),
-      AccountVideoRateModel.findAll(getQuery(false))
-    ]).then(([ total, data ]) => ({ total, data }))
+    return { total, data }
   }
 
   static listRemoteRateUrlsOfLocalVideos () {
@@ -227,35 +196,20 @@ export class AccountVideoRateModel extends SequelizeModel<AccountVideoRateModel>
     }).then(rows => rows.map(r => r.url))
   }
 
-  static listAndCountAccountUrlsByVideoId (rateType: VideoRateType, videoId: number, start: number, count: number, t?: Transaction) {
-    const query = {
+  // The total comes from the video likes/dislikes counters
+  static async listUrlsByVideoId (rateType: VideoRateType, videoId: number, start: number, count: number) {
+    const rows = await AccountVideoRateModel.findAll<MAccountVideoRate>({
+      attributes: [ 'url' ],
       offset: start,
       limit: count,
+      order: [ [ 'id', 'ASC' ] ],
       where: {
         videoId,
         type: rateType
-      },
-      transaction: t,
-      include: [
-        {
-          attributes: [ 'id' ],
-          model: AccountModel.unscoped(),
-          required: true,
-          include: [
-            {
-              attributes: [ 'url', 'accountId' ],
-              model: ActorModel.unscoped(),
-              required: true
-            }
-          ]
-        }
-      ]
-    }
+      }
+    })
 
-    return Promise.all([
-      AccountVideoRateModel.count(query),
-      AccountVideoRateModel.findAll<MAccountVideoRateAccountUrl>(query)
-    ]).then(([ total, data ]) => ({ total, data }))
+    return rows.map(r => r.url)
   }
 
   static listRatesOfAccountIdForExport (accountId: number, rateType: VideoRateType): Promise<MAccountVideoRateVideoUrl[]> {

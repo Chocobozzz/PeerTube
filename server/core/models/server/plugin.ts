@@ -55,6 +55,11 @@ export class PluginModel extends SequelizeModel<PluginModel> {
   declare latestVersion: string
 
   @AllowNull(false)
+  @Default(false)
+  @Column
+  declare deprecated: boolean
+
+  @AllowNull(false)
   @Column
   declare enabled: boolean
 
@@ -320,6 +325,7 @@ export class PluginModel extends SequelizeModel<PluginModel> {
       type: this.type,
       version: this.version,
       latestVersion: this.latestVersion,
+      deprecated: this.deprecated,
       enabled: this.enabled,
       uninstalled: this.uninstalled,
       peertubeEngine: this.peertubeEngine,

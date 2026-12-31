@@ -140,8 +140,36 @@ describe('Test ActivityPub content type confusion', function () {
       mock.setFile('/remote/file.torrent', 'application/x-bittorrent', buildActor(torrentUrl))
       await makeRawRequest({ url: torrentUrl, expectedStatus: HttpStatusCode.BAD_GATEWAY_502 })
 
-      mock.setFile('/remote/file.torrent', 'application/x-bittorrent', await readFile(buildAbsoluteFixturePath('video-720p.torrent')))
+      // Failures are cached
+      await remoteSQLCommand.setVideoFileTorrentUrlOf(videoUUID, mockUrl + '/remote/valid.torrent')
+      mock.setFile('/remote/valid.torrent', 'application/x-bittorrent', await readFile(buildAbsoluteFixturePath('video-720p.torrent')))
       await makeRawRequest({ url: torrentUrl, expectedStatus: HttpStatusCode.OK_200 })
+    })
+
+    it('Should cache proxified remote torrents', async function () {
+      const video = await servers[1].videos.get({ id: videoUUID })
+      const torrentUrl = getAllFiles(video)[0].torrentUrl
+
+      await remoteSQLCommand.setVideoFileTorrentUrlOf(videoUUID, mockUrl + '/remote/cached.torrent')
+      mock.setFile('/remote/cached.torrent', 'application/x-bittorrent', await readFile(buildAbsoluteFixturePath('video-720p.torrent')))
+
+      await Promise.all([
+        makeRawRequest({ url: torrentUrl, expectedStatus: HttpStatusCode.OK_200 }),
+        makeRawRequest({ url: torrentUrl, expectedStatus: HttpStatusCode.OK_200 })
+      ])
+      await makeRawRequest({ url: torrentUrl, expectedStatus: HttpStatusCode.OK_200 })
+
+      expect(mock.countRequests('/remote/cached.torrent')).to.equal(1)
+    })
+
+    it('Should not proxify a remote torrent of the local instance', async function () {
+      const video = await servers[1].videos.get({ id: videoUUID })
+      const torrentUrl = getAllFiles(video)[0].torrentUrl
+
+      // The remote server points the torrent of its video at the torrent URL itself
+      await remoteSQLCommand.setVideoFileTorrentUrlOf(videoUUID, torrentUrl)
+
+      await makeRawRequest({ url: torrentUrl, expectedStatus: HttpStatusCode.NOT_FOUND_404 })
     })
   })
 

@@ -71,10 +71,10 @@ export class StatsObserversBuilder {
     }).addCallback(async observableResult => {
       const stats = await this.getInstanceStats()
 
-      for (const videoPrivacy of getAllPrivacies()) {
-        const total = await VideoModel.getTotalLocalVideosByPrivacy(videoPrivacy)
+      const localVideos = await VideoModel.countLocalVideosByPrivacy()
 
-        observableResult.observe(total, { videoOrigin: 'local', privacy: VIDEO_PRIVACIES[videoPrivacy] })
+      for (const videoPrivacy of getAllPrivacies()) {
+        observableResult.observe(localVideos[videoPrivacy] ?? 0, { videoOrigin: 'local', privacy: VIDEO_PRIVACIES[videoPrivacy] })
       }
 
       observableResult.observe(stats.totalVideos - stats.totalLocalVideos, { videoOrigin: 'remote' })
@@ -160,7 +160,8 @@ export class StatsObserversBuilder {
       const stats = await this.getInstanceStats()
 
       for (const r of stats.videosRedundancy) {
-        if (r.totalSize === 0) continue
+        // The manual strategy has no size limit
+        if (!r.totalSize) continue
 
         observableResult.observe(r.totalSize, { strategy: r.strategy })
       }

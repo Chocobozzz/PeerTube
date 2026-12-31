@@ -1,8 +1,7 @@
-import { HttpStatusCode, ServerErrorCode, VideoTranscodingCreate } from '@peertube/peertube-models'
+import { HttpStatusCode, VideoTranscodingCreate } from '@peertube/peertube-models'
 import { isBooleanValid, toBooleanOrNull } from '@server/helpers/custom-validators/misc.js'
 import { isValidCreateTranscodingType } from '@server/helpers/custom-validators/video-transcoding.js'
 import { CONFIG } from '@server/initializers/config.js'
-import { VideoJobInfoModel } from '@server/models/video/video-job-info.js'
 import express from 'express'
 import { body } from 'express-validator'
 import { areValidationErrors, doesVideoExist, isValidVideoIdParam } from '../shared/index.js'
@@ -32,17 +31,6 @@ const createTranscodingValidator = [
       return res.fail({
         status: HttpStatusCode.BAD_REQUEST_400,
         message: req.t('Cannot run transcoding job because transcoding is disabled on this instance')
-      })
-    }
-
-    if (body.forceTranscoding === true) return next()
-
-    const info = await VideoJobInfoModel.load(video.id)
-    if (info && info.pendingTranscode > 0) {
-      return res.fail({
-        status: HttpStatusCode.CONFLICT_409,
-        type: ServerErrorCode.VIDEO_ALREADY_BEING_TRANSCODED,
-        message: req.t('This video is already being transcoded')
       })
     }
 

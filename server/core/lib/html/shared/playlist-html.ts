@@ -1,13 +1,15 @@
 import { addQueryParams, escapeHTML } from '@peertube/peertube-core-utils'
 import { HttpStatusCode, VideoPlaylistPrivacy } from '@peertube/peertube-models'
+import { isUUIDValid } from '@server/helpers/custom-validators/misc.js'
 import { Memoize } from '@server/helpers/memoize.js'
+import { isPlaylistVisibleToAnonymous } from '@server/lib/anonymous-visibility.js'
 import { getPlaylistRSSFeeds } from '@server/lib/rss.js'
 import { VideoPlaylistModel } from '@server/models/video/video-playlist.js'
 import { MVideoPlaylist, MVideoPlaylistFull } from '@server/types/models/index.js'
 import express from 'express'
 import validator from 'validator'
 import { CONFIG } from '../../../initializers/config.js'
-import { MEMOIZE_TTL, WEBSERVER } from '../../../initializers/constants.js'
+import { MEMOIZE_LENGTH, MEMOIZE_TTL, WEBSERVER } from '../../../initializers/constants.js'
 import { buildEmptyEmbedHTML } from './common.js'
 import { PageHtml } from './page-html.js'
 import { TagsHtml } from './tags-html.js'
@@ -15,7 +17,7 @@ import { TagsHtml } from './tags-html.js'
 export class PlaylistHtml {
   static async getWatchPlaylistHTML (videoPlaylistId: string, req: express.Request, res: express.Response) {
     // Let Angular application handle errors
-    if (!validator.default.isInt(videoPlaylistId) && !validator.default.isUUID(videoPlaylistId, 4)) {
+    if (!validator.default.isInt(videoPlaylistId) && !isUUIDValid(videoPlaylistId)) {
       res.status(HttpStatusCode.NOT_FOUND_404)
       return PageHtml.getIndexHTML(req, res)
     }
@@ -26,7 +28,7 @@ export class PlaylistHtml {
     ])
 
     // Let Angular application handle errors
-    if (!this.canBuildPlaylistTags(videoPlaylist, videoPlaylistId)) {
+    if (!await this.canBuildPlaylistTags(videoPlaylist, videoPlaylistId)) {
       res.status(HttpStatusCode.NOT_FOUND_404)
       return html
     }
@@ -43,15 +45,22 @@ export class PlaylistHtml {
     })
   }
 
-  @Memoize({ maxAge: MEMOIZE_TTL.EMBED_HTML })
   static async getEmbedPlaylistHTML (playlistId: string) {
-    const playlistPromise: Promise<MVideoPlaylistFull> = validator.default.isInt(playlistId) || validator.default.isUUID(playlistId, 4)
-      ? VideoPlaylistModel.loadWithAccountAndChannel(playlistId, null)
-      : Promise.resolve(undefined)
+    if (!validator.default.isInt(playlistId) && !isUUIDValid(playlistId)) {
+      return buildEmptyEmbedHTML({ html: await PageHtml.getEmbedHTML() })
+    }
 
-    const [ html, playlist ] = await Promise.all([ PageHtml.getEmbedHTML(), playlistPromise ])
+    return this.getEmbedPlaylistHTMLOfValidId(playlistId)
+  }
 
-    if (!this.canBuildPlaylistTags(playlist, playlistId)) {
+  @Memoize({ promise: true, primitive: true, max: MEMOIZE_LENGTH.EMBED_HTML, maxAge: MEMOIZE_TTL.EMBED_HTML })
+  private static async getEmbedPlaylistHTMLOfValidId (playlistId: string) {
+    const [ html, playlist ] = await Promise.all([
+      PageHtml.getEmbedHTML(),
+      VideoPlaylistModel.loadWithAccountAndChannel(playlistId, null)
+    ])
+
+    if (!await this.canBuildPlaylistTags(playlist, playlistId)) {
       return buildEmptyEmbedHTML({ html, playlist })
     }
 
@@ -73,13 +82,10 @@ export class PlaylistHtml {
   // Private
   // ---------------------------------------------------------------------------
 
-  private static canBuildPlaylistTags (playlist: MVideoPlaylist, playlistId: string) {
-    if (!playlist || playlist.privacy === VideoPlaylistPrivacy.PRIVATE) return false
+  private static async canBuildPlaylistTags (playlist: MVideoPlaylistFull, playlistId: string) {
+    if (!playlist) return false
 
-    // Unlisted playlists can only be fetched using their UUID
-    if (playlist.privacy === VideoPlaylistPrivacy.UNLISTED && !validator.default.isUUID(playlistId, 4)) return false
-
-    return true
+    return isPlaylistVisibleToAnonymous({ playlist, urlParamId: playlistId })
   }
 
   private static buildPlaylistHTML (options: {

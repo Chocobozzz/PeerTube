@@ -94,9 +94,11 @@
       <pre>{{ job.data }}</pre>
     </div>
 
-    <div>
-      <pre>{{ job.error }}</pre>
-    </div>
+    @if (job.error) {
+      <div>
+        <pre>{{ job.error }}</pre>
+      </div>
+    }
   </ng-template>
 
   <ng-template #noResults let-search="search" let-filters="filters">

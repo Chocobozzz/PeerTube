@@ -16,7 +16,7 @@ import {
   MVideoAccountIdUrl,
   MVideoAccountLight
 } from '../types/models/index.js'
-import { sendCreateVideoCommentIfNeeded, sendDeleteVideoComment, sendReplyApproval } from './activitypub/send/index.js'
+import { sendCreateVideoCommentIfNeeded, sendDeleteVideoCommentIfNeeded, sendReplyApproval } from './activitypub/send/index.js'
 import { getLocalVideoCommentActivityPubUrl } from './activitypub/url.js'
 import { createCommentAutomaticTagsJob } from './automatic-tags/automatic-tags.js'
 import { Notifier } from './notifier/notifier.js'
@@ -33,7 +33,7 @@ export async function removeComment (commentArg: MComment, req: express.Request,
     videoCommentInstanceBefore = cloneDeep(comment)
 
     if (comment.isLocal() || comment.Video.isLocal()) {
-      await sendDeleteVideoComment(comment, t)
+      await sendDeleteVideoCommentIfNeeded(comment, t)
     }
 
     comment.markAsDeleted()

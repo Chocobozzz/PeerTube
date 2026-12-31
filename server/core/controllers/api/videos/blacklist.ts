@@ -1,5 +1,6 @@
 import { HttpStatusCode, UserRight, VideoBlacklistCreate, VideoBlacklistUpdate } from '@peertube/peertube-models'
 import { blacklistVideo, unblacklistVideo } from '@server/lib/video-blacklist.js'
+import { getServerActor } from '@server/models/application/application.js'
 import { auditLog, buildVideoBlockAuditEntity, getAuditActorFromRes } from '@server/lib/audit-log/index.js'
 import express from 'express'
 import { createLogger } from '../../../helpers/logger.js'
@@ -111,12 +112,15 @@ async function updateVideoBlacklistController (req: express.Request, res: expres
 }
 
 async function listBlacklist (req: express.Request, res: express.Response) {
+  const serverActor = await getServerActor()
+
   const resultList = await VideoBlacklistModel.listForApi({
     start: req.query.start,
     count: req.query.count,
     sort: req.query.sort,
     search: req.query.search,
-    type: req.query.type
+    type: req.query.type,
+    automaticTagsOfAccountId: serverActor.Account.id
   })
 
   return res.json(getFormattedObjects(resultList.data, resultList.total))

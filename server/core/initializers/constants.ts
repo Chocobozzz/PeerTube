@@ -64,13 +64,21 @@ import { readJsonSync } from 'fs-extra/esm'
 import invert from 'lodash-es/invert.js'
 import { join } from 'path'
 // Do not use barrels, remain constants as independent as possible
-import { availableParallelism, cpus } from 'os'
+import { availableParallelism } from 'os'
 import { CONFIG, registerConfigChangedHandler } from './config.js'
 import { buildInstanceHost, buildRemoteHttpScheme, buildRemoteWsScheme } from './config/shared-config.js'
 
 // ---------------------------------------------------------------------------
 
-export const LAST_MIGRATION_VERSION = 1211
+export const LAST_MIGRATION_VERSION = 1240
+
+export const MIN_MIGRATION_VERSION = {
+  SCHEMA: 865,
+  // First PeerTube release that uses this schema version
+  PEERTUBE: 'v6.3.0',
+  // Release that still includes the removed migrations
+  INTERMEDIATE_PEERTUBE: 'v9.0.1'
+}
 
 // ---------------------------------------------------------------------------
 
@@ -141,7 +149,7 @@ export const SORTABLE_COLUMNS = {
   USER_SUBSCRIPTIONS: [ 'id', 'createdAt', 'channelUpdatedAt' ],
   ACCOUNTS: [ 'createdAt' ],
   JOBS: [ 'createdAt' ],
-  VIDEO_CHANNELS: [ 'id', 'name', 'updatedAt', 'createdAt' ],
+  VIDEO_CHANNELS: [ 'id', 'name', 'updatedAt', 'createdAt', 'match' ],
   VIDEO_IMPORTS: [ 'createdAt' ],
   VIDEO_CHANNEL_SYNCS: [ 'externalChannelUrl', 'videoChannel', 'createdAt', 'lastSyncAt', 'state' ],
 
@@ -159,7 +167,7 @@ export const SORTABLE_COLUMNS = {
   ACCOUNT_FOLLOWERS: [ 'createdAt' ],
   CHANNEL_FOLLOWERS: [ 'createdAt' ],
 
-  USER_REGISTRATIONS: [ 'createdAt', 'state' ],
+  USER_REGISTRATIONS: [ 'createdAt', 'state', 'processedAt' ],
 
   AUDIT_LOGS: [ 'createdAt' ],
 
@@ -273,7 +281,6 @@ export const JOB_ATTEMPTS: { [id in JobType]: number } = {
   'video-transcoding': 1,
   'video-import': 1,
   'email': 5,
-  'actor-keys': 3,
   'videos-stats': 1,
   'activitypub-refresher': 1,
   'video-redundancy': 1,
@@ -309,7 +316,6 @@ export const JOB_CONCURRENCY: { [id in Exclude<JobType, 'video-transcoding' | 'v
   'activitypub-follow': 1,
   'video-file-import': 1,
   'email': 5,
-  'actor-keys': 1,
   'videos-stats': 1,
   'activitypub-refresher': 1,
   'video-redundancy': 1,
@@ -348,7 +354,6 @@ export const JOB_TTL: { [id in JobType]: number } = {
   'video-files-lifecycle': 1000 * 3600, // 1 hour
   'video-import': CONFIG.IMPORT.VIDEOS.TIMEOUT,
   'email': 60000 * 10, // 10 minutes
-  'actor-keys': 60000 * 20, // 20 minutes
   'videos-stats': undefined, // Unlimited
   'activitypub-refresher': 60000 * 10, // 10 minutes
   'video-redundancy': CONFIG.REDUNDANCY.VIDEOS.TIMEOUT,
@@ -387,20 +392,33 @@ export const JOB_PRIORITY = {
 }
 
 export const JOB_REMOVAL_OPTIONS = {
-  COUNT: 10000, // Max jobs to store
+  COUNT: { // Max jobs to store per state
+    'DEFAULT': 10000,
+
+    'activitypub-http-broadcast': 2000,
+    'activitypub-http-broadcast-parallel': 2000,
+    'activitypub-http-unicast': 2000,
+    'federate-video': 2000
+  } as { DEFAULT: number } & { [id in JobType]?: number },
 
   SUCCESS: { // Success jobs
     'DEFAULT': parseDurationToMs('2 days'),
 
+    'activitypub-http-broadcast': parseDurationToMs('6 hours'),
     'activitypub-http-broadcast-parallel': parseDurationToMs('10 minutes'),
     'activitypub-http-unicast': parseDurationToMs('1 hour'),
+    'federate-video': parseDurationToMs('6 hours'),
     'videos-stats': parseDurationToMs('3 hours'),
     'activitypub-refresher': parseDurationToMs('10 hours')
-  },
+  } as { DEFAULT: number } & { [id in JobType]?: number },
 
   FAILURE: { // Failed job
-    DEFAULT: parseDurationToMs('7 days')
-  }
+    'DEFAULT': parseDurationToMs('7 days'),
+
+    'activitypub-http-broadcast': parseDurationToMs('1 day'),
+    'activitypub-http-broadcast-parallel': parseDurationToMs('1 day'),
+    'activitypub-http-unicast': parseDurationToMs('1 day')
+  } as { DEFAULT: number } & { [id in JobType]?: number }
 }
 
 export const JOB_STALLED_DETECTION = {
@@ -408,7 +426,6 @@ export const JOB_STALLED_DETECTION = {
   STALLED_INTERVAL: 30000 // BullMQ default
 }
 
-export const VIDEO_IMPORT_TIMEOUT = Math.floor(JOB_TTL['video-import'] * 0.9)
 export const VIDEO_REDUNDANCY_TIMEOUT = Math.floor(JOB_TTL['video-redundancy'] * 0.9)
 export const SEARCH_URI_AUTOMATIC_TAGS_WAIT = 1000 * 10 // 10 seconds
 
@@ -436,6 +453,12 @@ export const RUNNER_JOBS = {
 
 export const BROADCAST_CONCURRENCY = 30 // How many requests in parallel we do in activitypub-http-broadcast job
 
+export const INBOX_MAX_QUEUED_BYTES = {
+  PER_HOST: 20 * 1024 * 1024, // 20MB
+  TOTAL: 100 * 1024 * 1024, // 100MB
+  MESSAGE_OVERHEAD: 1024 // Counted for every message, in addition to its size
+}
+
 export const INBOX_CONCURRENCY = {
   // Views and downloads are frequent and cheap
   VIEWS_AND_DOWNLOADS: 10,
@@ -453,9 +476,21 @@ export const AP_CLEANER = {
   PERIOD: parseDurationToMs('1 week') // /!\ Has to be sync with REPEAT_JOBS
 }
 
+export const HTTP_AGENT = {
+  // Must be below the keepalive timeout of our nginx template (10 seconds), because nginx doesn't announce it to clients
+  // Node.js already uses a lower value if the remote server announces a shorter timeout
+  FREE_SOCKET_TIMEOUT: 9000, // 9 seconds
+  MAX_FREE_SOCKETS_PER_HOST: 5
+}
+
 export const REQUEST_TIMEOUTS = {
   DEFAULT: 7000, // 7 seconds
   FILE: 30000, // 30 seconds
+
+  // youtube-dl runs in the API request that creates the import
+  YOUTUBE_DL_INFO: 60000, // 1 minute
+  YOUTUBE_DL_SUBTITLES: 60000, // 1 minute
+
   REDUNDANCY: JOB_TTL['video-redundancy'],
 
   GENERATE_DOWNLOAD: {
@@ -473,6 +508,8 @@ export const SHUTDOWN_TIMEOUTS = {
   HTTP_CONNECTIONS: 2000, // 2 seconds
   // Time we let the inbox process the activities it already received on server shutdown
   INBOX_DRAIN: 4000, // 4 seconds
+  // Time we let the database queries in progress complete before giving up closing the connections
+  DATABASE: 1000, // 1 second
   // Time we let the whole graceful shutdown complete before exiting anyway
   GLOBAL: 8000 // 8 seconds
 }
@@ -493,6 +530,10 @@ export const SCHEDULER_INTERVALS_MS = {
   REMOVE_OLD_STATS: 60000 * 60 * 24, // 1 day
   REMOVE_OLD_HISTORY: 60000 * 60 * 24, // 1 day
   REMOVE_OLD_AUDIT_LOGS: 60000 * 60 * 24, // 1 day
+  REMOVE_OLD_USER_NOTIFICATIONS: 60000 * 60 * 24, // 1 day
+  REMOVE_EXPIRED_OAUTH_TOKENS: 60000 * 60 * 24, // 1 day
+  REMOVE_FINISHED_RUNNER_JOBS: 60000 * 60 * 24, // 1 day
+  REMOVE_UNUSED_TAGS: 60000 * 60 * 24, // 1 day
   REMOVE_EXPIRED_USER_EXPORTS: 1000 * 3600, // 1 hour
   UPDATE_INBOX_STATS: 1000 * 60, // 1 minute
   PROCESS_HEARTBEAT: 1000 * 30, // 30 seconds
@@ -530,7 +571,8 @@ export const CONSTRAINTS_FIELDS = {
     VIDEO_QUOTA_DAILY: { min: -1 },
     VIDEO_LANGUAGES: { max: 500 }, // Array length
     VIDEO_CATEGORIES: { max: 500 }, // Array length
-    BLOCKED_REASON: { min: 3, max: 250 } // Length
+    BLOCKED_REASON: { min: 3, max: 250 }, // Length
+    SESSION_DEVICE: { max: 500 } // Length
   },
   ABUSES: {
     REASON: { min: 2, max: 3000 }, // Length
@@ -541,7 +583,8 @@ export const CONSTRAINTS_FIELDS = {
   },
   USER_REGISTRATIONS: {
     REASON_MESSAGE: { min: 2, max: 3000 }, // Length
-    MODERATOR_MESSAGE: { min: 2, max: 3000 } // Length
+    MODERATOR_MESSAGE: { min: 2, max: 3000 }, // Length
+    MODERATION_COMMENT: { min: 2, max: 3000 } // Length
   },
   VIDEO_BLACKLIST: {
     REASON: { min: 2, max: 300 }, // Length
@@ -661,7 +704,6 @@ export const CONSTRAINTS_FIELDS = {
     URL: { min: 3, max: 2000 } // Length
   },
   CONTACT_FORM: {
-    FROM_NAME: { min: 1, max: 120 }, // Length
     BODY: { min: 3, max: 5000 } // Length
   },
   PLUGINS: {
@@ -703,10 +745,15 @@ export const CONSTRAINTS_FIELDS = {
   WATCHED_WORDS: {
     LIST_NAME: { min: 1, max: 100 }, // Length
     WORDS: { min: 1, max: 500 }, // Number of total words
-    WORD: { min: 1, max: 100 } // Length
+    WORD: { min: 1, max: 100 }, // Length
+    // Every list is tested against every comment of the account videos: bound the cost of the automatic tagger
+    LISTS: { max: 20 } // Number of lists and subscriptions per account
   },
   VIDEO_VIEW: {
-    UA_INFO: { min: 1, max: 500 } // Length
+    UA_INFO: { min: 1, max: 500 }, // Length
+    OPERATING_SYSTEM_COLUMN: { max: 255 }, // Length of the database column
+    SESSION_ID: { min: 1, max: 64 }, // Length
+    CURRENT_TIME: { min: 0, max: 2147483647 } // Stored in an integer column, even for lives that have no duration
   }
 }
 
@@ -718,6 +765,7 @@ export const VIEW_LIFETIME = {
 export const MAX_REMOTE_VIEWERS_COUNTER = 1_000_000
 
 export const STATS_LIFETIME = {
+  // Downloads of a video by the same IP in this window count once
   DOWNLOADS: 60000 * 60 // 1 hour
 }
 
@@ -725,7 +773,9 @@ export const REMOTE_DOWNLOADS = {
   DEDUPLICATION_LIFETIME: 60000 * 60, // 1 hour
   RATE_LIMIT_LIFETIME: 60000 * 60, // 1 hour
   // Max downloads of a specific video we accept from a specific instance in RATE_LIMIT_LIFETIME
-  MAX_PER_HOST_PER_VIDEO: 500
+  MAX_PER_HOST_PER_VIDEO: 500,
+  // Same, for the downloads an instance reports on its own videos
+  MAX_PER_ORIGIN_VIDEO: 10_000
 }
 
 export const REMOTE_ABUSES = {
@@ -735,7 +785,18 @@ export const REMOTE_ABUSES = {
 }
 
 export const REMOTE_VIEWS = {
-  DEDUPLICATION_LIFETIME: 60000 * 60 // 1 hour
+  DEDUPLICATION_LIFETIME: 60000 * 60, // 1 hour
+  RATE_LIMIT_LIFETIME: 60000 * 60, // 1 hour
+  // Max grouped views of a specific video we accept from a specific instance in RATE_LIMIT_LIFETIME
+  MAX_PER_HOST_PER_VIDEO: 10_000,
+  // Max current viewers of one of our videos we accept from a specific instance
+  MAX_VIEWERS_PER_HOST_PER_VIDEO: 10_000
+}
+
+export const REMOTE_VIDEO_COUNTERS = {
+  DEDUPLICATION_LIFETIME: 60000 * 60, // 1 hour
+  // How long we remember the date of the last totals of a video, to ignore older ones received later
+  LAST_UPDATED_LIFETIME: 60000 * 60 * 24 // 1 day
 }
 
 export const MAX_LOCAL_VIEWER_WATCH_SECTIONS = 100
@@ -883,6 +944,8 @@ export const ABUSE_STATES: { [id in AbuseStateType]: string } = {
 
 // Reason of a remote abuse without a valid report comment
 export const REMOTE_ABUSE_DEFAULT_REASON = 'No reason provided'
+
+export const USER_REGISTRATION_MAX_PREVIOUS_REJECTIONS = 10
 
 export const USER_REGISTRATION_STATES: { [id in UserRegistrationStateType]: string } = {
   [UserRegistrationState.PENDING]: 'Pending',
@@ -1114,6 +1177,22 @@ export const ACTIVITY_PUB = {
   FETCH_PAGE_LIMIT: 2000,
   MAX_RECURSION_COMMENTS: 100,
   MAX_ACTIVITIES_PER_REQUEST: 100,
+  // Videos in a single `Update` of video statistics
+  MAX_VIDEO_COUNTERS: 1000,
+  // Send counters of many videos in a single `Update`
+  // TODO: enable in v10
+  SEND_VIDEO_STATISTICS: process.env.EXPERIMENTAL_SEND_VIDEO_STATISTICS === 'true',
+  // Activities sent to followers in a single request
+  BATCH: {
+    // Must be far below VIEW_LIFETIME.VIEWER_COUNTER, so remote instances don't expire viewers
+    DELAY: 1000 * 30, // 30 seconds
+    // PeerTube refuses more activities in a request
+    MAX_ACTIVITIES: 100,
+    // PeerTube refuses a body bigger than 500KB: keep a margin for the JSON-LD context
+    MAX_BYTES: 400_000,
+    // Video objects are heavy: about the number we can put in MAX_BYTES
+    VIDEO_UPDATES: 25
+  },
   MAX_VIDEO_URLS: 100,
   MAX_VIDEO_TAGS: 100,
   MAX_VIDEO_AUDIO_TRACKS: 100,
@@ -1374,6 +1453,16 @@ export const LRU_CACHE = {
   REMOTE_HOST_FAILURES: {
     MAX_SIZE: 1000,
     TTL: parseDurationToMs('1 minute')
+  },
+  ACTOR_FOLLOWER_INBOXES: {
+    MAX_SIZE: 1000,
+    TTL: parseDurationToMs('10 minutes')
+  },
+  // Torrents of remote videos proxified to anonymous users
+  REMOTE_TORRENTS: {
+    MAX_BYTES: 50 * 1024 * 1024, // 50MB
+    TTL: parseDurationToMs('1 hour'),
+    FAILURE_TTL: parseDurationToMs('1 minute')
   }
 }
 
@@ -1402,6 +1491,7 @@ export const DIRECTORIES = {
 export const VIDEO_FILE_TOKEN_LIFETIME = parseDurationToMs('8 hours')
 
 export const RESUMABLE_UPLOAD_SESSION_LIFETIME = SCHEDULER_INTERVALS_MS.REMOVE_DANGLING_RESUMABLE_UPLOADS
+export const RESUMABLE_UPLOAD_PROCESSING_RETRY_AFTER = 300 // seconds
 
 // Sockets per process to the object storage
 // Proxified files (private files, /object-storage-proxy/) hold a socket until the client has downloaded the file
@@ -1491,10 +1581,9 @@ export const MEMOIZE_TTL = {
 export const MEMOIZE_LENGTH = {
   INFO_HASH_EXISTS: 200,
   VIDEO_DURATION: 200,
-  VIDEO_SEO: 200
+  VIDEO_SEO: 200,
+  EMBED_HTML: 500
 }
-
-export const totalCPUs = Math.max(cpus().length, 1)
 
 export const WORKER_THREADS = {
   IDLE_TIMEOUT: 1000 * 10, // 10 seconds
@@ -1535,7 +1624,11 @@ export const LANGUAGE_HEADER = 'x-peertube-language'
 
 export const OTP = {
   HEADER_NAME: 'x-peertube-otp',
-  HEADER_REQUIRED_VALUE: 'required; app'
+  HEADER_REQUIRED_VALUE: 'required; app',
+
+  // Counted per account even if login lockout is disabled: the attacker already knows the password
+  MAX_ATTEMPTS: 10,
+  ATTEMPTS_WINDOW_MS: 60000 * 10 // 10 minutes
 }
 
 export const ASSETS_PATH = {
@@ -1570,7 +1663,8 @@ export const TRACKER_RATE_LIMITS = {
 }
 
 // Bump when the p2p-media-loader peer protocol/infohash derivation changes in an incompatible way
-export const P2P_MEDIA_LOADER_PEER_VERSION = 2
+// Streaming playlists with another version get their infohashes recomputed at startup
+export const P2P_MEDIA_LOADER_PEER_VERSION = 3
 
 // ---------------------------------------------------------------------------
 
@@ -1578,6 +1672,12 @@ export const PLUGIN_GLOBAL_CSS_FILE_NAME = 'plugins-global.css'
 export const PLUGIN_GLOBAL_CSS_PATH = join(CONFIG.STORAGE.TMP_DIR, PLUGIN_GLOBAL_CSS_FILE_NAME)
 
 export let PLUGIN_EXTERNAL_AUTH_TOKEN_LIFETIME = 1000 * 60 * 5 // 5 minutes
+
+export const PLUGIN_SHARED_STATE = {
+  MAX_KEY_LENGTH: 250,
+  MAX_VALUE_SIZE: 1024 * 1024,
+  LOCK_TIMEOUT: 30000
+}
 
 export const DEFAULT_THEME_NAME = 'default'
 export const DEFAULT_INSTANCE_THEME_NAME = 'instance-default'
@@ -1603,6 +1703,9 @@ export const STATS_TIMESERIE = {
 
 export const MAX_SQL_DELETE_ITEMS = 10000
 
+// Smaller batches because the rows are locked, which may block the transactions assigning these tags to a video
+export const MAX_SQL_DELETE_UNUSED_TAGS = 1000
+
 // ---------------------------------------------------------------------------
 
 // Special constants for a test instance
@@ -1615,6 +1718,10 @@ if (process.env.PRODUCTION_CONSTANTS !== 'true') {
     SCHEDULER_INTERVALS_MS.REMOVE_OLD_JOBS = 10000
     SCHEDULER_INTERVALS_MS.REMOVE_OLD_HISTORY = 5000
     SCHEDULER_INTERVALS_MS.REMOVE_OLD_AUDIT_LOGS = 5000
+    SCHEDULER_INTERVALS_MS.REMOVE_OLD_USER_NOTIFICATIONS = 5000
+    SCHEDULER_INTERVALS_MS.REMOVE_EXPIRED_OAUTH_TOKENS = 5000
+    SCHEDULER_INTERVALS_MS.REMOVE_FINISHED_RUNNER_JOBS = 5000
+    SCHEDULER_INTERVALS_MS.REMOVE_UNUSED_TAGS = 5000
     SCHEDULER_INTERVALS_MS.UPDATE_VIDEOS = 5000
     SCHEDULER_INTERVALS_MS.AUTO_FOLLOW_INDEX_INSTANCES = 5000
 
@@ -1659,6 +1766,8 @@ if (process.env.PRODUCTION_CONSTANTS !== 'true') {
     SCHEDULER_INTERVALS_MS.ACTOR_FOLLOW_SCORES = 1000
 
     ACTIVITY_PUB.COLLECTION_ITEMS_PER_PAGE = 2
+    // Tests only wait for jobs
+    ACTIVITY_PUB.BATCH.DELAY = getIntEnv('PEERTUBE_TEST_CONSTANTS_ACTIVITY_PUB_BATCH_DELAY') ?? 50
     ACTIVITY_PUB.ACTOR_REFRESH_INTERVAL = 10 * 1000 // 10 seconds
     ACTIVITY_PUB.ACTOR_KIND_CONFLICT_REFRESH_INTERVAL = 0
     ACTIVITY_PUB.VIDEO_REFRESH_INTERVAL = 10 * 1000 // 10 seconds
@@ -1673,6 +1782,8 @@ if (process.env.PRODUCTION_CONSTANTS !== 'true') {
 
     VIEW_LIFETIME.VIEWER_COUNTER = 1000 * 5 // 5 second
     VIEW_LIFETIME.VIEWER_STATS = 1000 * 5 // 5 second
+
+    OTP.ATTEMPTS_WINDOW_MS = 5000
 
     VIDEO_LIVE.CLEANUP_DELAY = getIntEnv('PEERTUBE_TEST_CONSTANTS_VIDEO_LIVE_CLEANUP_DELAY') ?? 5000
     VIDEO_LIVE.SEGMENT_TIME_SECONDS.DEFAULT_LATENCY = 2

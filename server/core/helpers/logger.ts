@@ -28,10 +28,7 @@ const consoleLoggerFormat = format.printf(info => {
 
   if (info.sql) {
     if (CONFIG.LOG.PRETTIFY_SQL) {
-      additionalInfos += '\n' + sqlFormat(info.sql as string, {
-        language: 'postgresql',
-        tabWidth: 2
-      })
+      additionalInfos += '\n' + prettifySQL(info.sql as string)
     } else {
       additionalInfos += ' - ' + info.sql
     }
@@ -39,6 +36,16 @@ const consoleLoggerFormat = format.printf(info => {
 
   return `[${info.label}] ${info.timestamp} ${info.level}: ${info.message}${additionalInfos}`
 })
+
+function prettifySQL (sql: string) {
+  const [ , prefix = '', query = sql ] = sql.match(/^(Execut(?:ed|ing) \([^)]*\):\s*)([\s\S]*)$/) || []
+
+  try {
+    return (prefix ? prefix.trimEnd() + '\n' : '') + sqlFormat(query, { language: 'postgresql', tabWidth: 2 })
+  } catch {
+    return sql
+  }
+}
 
 export const jsonLoggerFormat: ReturnType<typeof format.printf> = format.printf(info => {
   return JSON.stringify(info, removeCyclicValues())

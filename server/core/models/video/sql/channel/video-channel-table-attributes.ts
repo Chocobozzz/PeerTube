@@ -3,12 +3,18 @@ import { AccountModel } from '@server/models/account/account.js'
 import { ActorImageModel } from '@server/models/actor/actor-image.js'
 import { ActorModel } from '@server/models/actor/actor.js'
 import { ServerModel } from '@server/models/server/server.js'
+import { getAvatarsJSONAttributes, getBannersJSONAttributes } from '@server/models/shared/sql/actor-helpers.js'
 import { VideoChannelModel } from '../../video-channel.js'
 
 export class VideoChannelTableAttributes {
   @Memoize()
   getVideoChannelAttributes () {
     return VideoChannelModel.getSQLAttributes('VideoChannelModel').join(', ')
+  }
+
+  @Memoize()
+  getActorImageAttributesJSON () {
+    return ActorImageModel.getSQLAttributesJSON().join(', ')
   }
 
   // ---------------------------------------------------------------------------
@@ -19,18 +25,28 @@ export class VideoChannelTableAttributes {
   }
 
   @Memoize()
+  getChannelActorFullAttributes () {
+    return ActorModel.getSQLAttributes('Actor', `Actor.`).join(', ')
+  }
+
+  @Memoize()
   getChannelServerAttributes () {
     return ServerModel.getSQLSummaryAttributes('Actor->Server', `Actor.Server.`).join(', ')
   }
 
   @Memoize()
+  getChannelServerFullAttributes () {
+    return ServerModel.getSQLAttributes('Actor->Server', `Actor.Server.`).join(', ')
+  }
+
+  @Memoize()
   getChannelAvatarAttributes () {
-    return ActorImageModel.getSQLAttributes('Actor->Avatars', 'Actor.Avatars.').join(', ')
+    return getAvatarsJSONAttributes('Actor->')
   }
 
   @Memoize()
   getChannelBannerAttributes () {
-    return ActorImageModel.getSQLAttributes('Actor->Banners', 'Actor.Banners.').join(', ')
+    return getBannersJSONAttributes('Actor->')
   }
 
   // ---------------------------------------------------------------------------
@@ -41,8 +57,18 @@ export class VideoChannelTableAttributes {
   }
 
   @Memoize()
+  getAccountFullAttributes () {
+    return AccountModel.getSQLAttributes('Account', 'Account.').join(', ')
+  }
+
+  @Memoize()
   getAccountActorAttributes () {
     return ActorModel.getSQLSummaryAttributes('Account->Actor', `Account.Actor.`).join(', ')
+  }
+
+  @Memoize()
+  getAccountActorFullAttributes () {
+    return ActorModel.getSQLAttributes('Account->Actor', `Account.Actor.`).join(', ')
   }
 
   @Memoize()
@@ -51,7 +77,12 @@ export class VideoChannelTableAttributes {
   }
 
   @Memoize()
+  getAccountServerFullAttributes () {
+    return ServerModel.getSQLAttributes('Account->Actor->Server', `Account.Actor.Server.`).join(', ')
+  }
+
+  @Memoize()
   getAccountAvatarAttributes () {
-    return ActorImageModel.getSQLAttributes('Account->Actor->Avatars', 'Account.Actor.Avatars.').join(', ')
+    return getAvatarsJSONAttributes('Account->Actor->')
   }
 }

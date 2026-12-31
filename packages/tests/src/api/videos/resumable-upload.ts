@@ -293,6 +293,25 @@ describe('Test resumable upload', function () {
       await checkFileSize(uploadId, 0)
     })
 
+    it('Should check the quota again when completing parallel uploads', async function () {
+      this.timeout(60000)
+
+      const { userId, token, userChannelId: channelId } = await server.users.generate('quota_user')
+
+      const size = await buildSize(defaultFixture)
+      await server.users.update({ userId, videoQuota: Math.floor(size * 1.5) })
+
+      // Each upload fits in the quota when it starts
+      const uploadId1 = await prepareUpload({ token, channelId, originalName: 'quota1.mp4' })
+      const uploadId2 = await prepareUpload({ token, channelId, originalName: 'quota2.mp4' })
+
+      await sendChunks({ token, pathUploadId: uploadId1, expectedStatus: HttpStatusCode.OK_200 })
+      await sendChunks({ token, pathUploadId: uploadId2, expectedStatus: HttpStatusCode.PAYLOAD_TOO_LARGE_413 })
+
+      const { total } = await server.videos.listMyVideos({ token })
+      expect(total).to.equal(1)
+    })
+
     it('Should not have the same upload id with 2 different users', async function () {
       const originalName = 'toto.mp4'
       const lastModified = new Date().getTime()
@@ -535,6 +554,94 @@ describe('Test resumable upload', function () {
       })
 
       expect(await countResumableUploads(2000)).to.equal(before)
+    })
+
+    describe('Upload being processed', function () {
+      let content: Buffer
+
+      async function init (lastModified: number, expectedStatus: HttpStatusCodeType = HttpStatusCode.CREATED_201) {
+        const res = await server.videos.prepareVideoResumableUpload({
+          path,
+          fixture: 'video.mp4',
+          size: content.length,
+          mimetype: 'video/mp4',
+          lastModified,
+          fields: { name: 'video', channelId: server.store.channel.id, privacy: VideoPrivacy.PUBLIC },
+          expectedStatus
+        })
+
+        return res.header['location']?.split('?')[1]
+      }
+
+      // Without body: status query
+      function put (uploadId: string, body?: Buffer) {
+        return fetch(server.url + path + '?' + uploadId, {
+          method: 'PUT',
+          headers: {
+            'Authorization': 'Bearer ' + server.accessToken,
+            'Content-Type': 'application/octet-stream',
+            'Content-Range': body ? `bytes 0-${body.length - 1}/${body.length}` : `bytes */${content.length}`,
+            'Content-Length': (body?.length ?? 0) + ''
+          },
+          body: body ? Buffer.from(body) : undefined
+        })
+      }
+
+      before(async function () {
+        this.timeout(120000)
+
+        content = await readFile(await generateHighBitrateVideo())
+      })
+
+      it('Should answer 503 while the upload is processed, and accept the same file again after', async function () {
+        this.timeout(120000)
+
+        const uploadId = await init(1000)
+
+        const lastChunk = { done: false }
+        const lastChunkP = put(uploadId, content).finally(() => {
+          lastChunk.done = true
+        })
+
+        let statusRes: Response
+        while (!lastChunk.done) {
+          statusRes = await put(uploadId)
+          if (statusRes.status === HttpStatusCode.SERVICE_UNAVAILABLE_503) break
+
+          await wait(10)
+        }
+
+        expect(statusRes.status).to.equal(HttpStatusCode.SERVICE_UNAVAILABLE_503)
+        expect(statusRes.headers.get('retry-after')).to.equal('300')
+
+        await init(1000, HttpStatusCode.SERVICE_UNAVAILABLE_503)
+        await server.videos.endVideoResumableUpload({
+          path,
+          pathUploadId: uploadId,
+          expectedStatus: HttpStatusCode.SERVICE_UNAVAILABLE_503
+        })
+
+        expect((await lastChunkP).status).to.equal(HttpStatusCode.OK_200)
+        expect((await put(uploadId)).status).to.equal(HttpStatusCode.NOT_FOUND_404)
+
+        expect(await init(1000)).to.equal(uploadId)
+        expect((await put(uploadId, content)).status).to.equal(HttpStatusCode.OK_200)
+
+        expect(await listStagingKeysOf(uploadId, 2000)).to.have.lengthOf(0)
+
+        await waitJobs([ server ])
+      })
+
+      it('Should answer 503 to the last chunk sent again while the first one is received', async function () {
+        this.timeout(120000)
+
+        const uploadId = await init(2000)
+        const results = await Promise.all([ put(uploadId, content), put(uploadId, content) ])
+
+        expect(results.map(r => r.status)).to.have.members([ HttpStatusCode.OK_200, HttpStatusCode.SERVICE_UNAVAILABLE_503 ])
+
+        await waitJobs([ server ])
+      })
     })
 
     describe('Staged thumbnail and preview', function () {
@@ -979,6 +1086,28 @@ describe('Test resumable upload', function () {
 
         const config = await server.config.getConfig()
         expect(config.client.videos.resumableUpload.minChunkSize).to.equal(90 * 1024 * 1024)
+
+        // A non final chunk above the default min chunk size, but below the configured one
+        const MiB = 1024 * 1024
+        const size = 200 * MiB
+        const chunkLength = 20 * MiB
+
+        const uploadId = await prepareUpload({ size })
+
+        const res = await fetch(server.url + path + '?' + uploadId, {
+          method: 'PUT',
+          headers: {
+            'Authorization': 'Bearer ' + server.accessToken,
+            'Content-Type': 'application/octet-stream',
+            'Content-Range': `bytes 0-${chunkLength - 1}/${size}`,
+            'Content-Length': chunkLength + ''
+          },
+          body: Buffer.alloc(chunkLength)
+        })
+
+        expect(res.status).to.equal(HttpStatusCode.BAD_REQUEST_400)
+
+        await server.videos.endVideoResumableUpload({ path, pathUploadId: uploadId })
       })
     })
 

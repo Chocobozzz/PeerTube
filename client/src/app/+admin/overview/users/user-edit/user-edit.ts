@@ -4,7 +4,7 @@ import { AuthService, ScreenService, ServerService, User } from '@app/core'
 import { AdminConfigService } from '@app/shared/shared-admin/admin-config.service'
 import { FormReactive } from '@app/shared/shared-forms/form-reactive'
 import { peertubeTranslate, USER_ROLE_LABELS } from '@peertube/peertube-core-utils'
-import { HTMLServerConfig, UserAdminFlag, UserRole } from '@peertube/peertube-models'
+import { AbuseState, HTMLServerConfig, UserAdminFlag, UserRole } from '@peertube/peertube-models'
 import { SelectOptionsItem } from '../../../../../types/select-options-item.model'
 
 @Directive()
@@ -15,6 +15,8 @@ export abstract class UserEdit extends FormReactive implements OnInit {
   user: User
 
   roles: { value: string, label: string }[] = []
+
+  readonly abuseStateAccepted = AbuseState.ACCEPTED
 
   protected serverConfig: HTMLServerConfig
 

@@ -2,6 +2,7 @@
 
 import { UserNotification, UserNotificationType } from '@peertube/peertube-models'
 import { cleanupTests, PeerTubeServer, waitJobs } from '@peertube/peertube-server-commands'
+import { waitUntilAssertionsPass } from '@tests/shared/checks.js'
 import { MockSmtpServer } from '@tests/shared/mock-servers/mock-email.js'
 import {
   checkAcceptedToCollaborateToChannel,
@@ -140,12 +141,15 @@ describe('Test channel collaborators notifications', function () {
 
       await server.blocklist.addToMyBlocklist({ account: 'muted_user' })
 
-      const { data } = await server.notifications.list({ token: server.accessToken })
+      // Notifications are removed in the background
+      await waitUntilAssertionsPass(async () => {
+        const { data } = await server.notifications.list({ token: server.accessToken })
 
-      const notification = data.find(n =>
-        n.type === UserNotificationType.INVITED_TO_COLLABORATE_TO_CHANNEL && n.videoChannelCollaborator.channelOwner.name === 'muted_user'
-      )
-      expect(notification).to.be.undefined
+        const notification = data.find(n =>
+          n.type === UserNotificationType.INVITED_TO_COLLABORATE_TO_CHANNEL && n.videoChannelCollaborator.channelOwner.name === 'muted_user'
+        )
+        expect(notification).to.be.undefined
+      })
     })
   })
 

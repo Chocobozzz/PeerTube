@@ -174,7 +174,8 @@ export function getMulterErrorStatus (err: unknown) {
 
 export function createAnyReqFiles (
   mimeTypes: { [id: string]: string | string[] },
-  fileFilter: (req: express.Request, file: Express.Multer.File, cb: (err: Error, result: boolean) => void) => void
+  fileFilter: (req: express.Request, file: Express.Multer.File, cb: (err: Error, result: boolean) => void) => void,
+  limits?: multer.Options['limits']
 ): RequestHandler {
   const storage = diskStorage({
     destination: (req, file, cb) => {
@@ -186,7 +187,7 @@ export function createAnyReqFiles (
     }
   })
 
-  return multer({ storage, fileFilter: wrapFileFilter(fileFilter) }).any()
+  return multer({ storage, fileFilter: wrapFileFilter(fileFilter), limits }).any()
 }
 
 // Multer calls the file filter outside of any try/catch

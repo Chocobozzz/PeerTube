@@ -8,6 +8,7 @@ import { UserContentPreferencesComponent } from '@app/shared/shared-user-setting
 import { UserPlayerSettingsComponent } from '@app/shared/shared-user-settings/user-player-settings.component'
 import { UserSensitiveContentSettingsComponent } from '@app/shared/shared-user-settings/user-sensitive-content-settings.component'
 import { UserAIContentSettingsComponent } from '@app/shared/shared-user-settings/user-ai-content-settings.component'
+import { QUICK_SETTINGS_MODAL_QUERY } from '@app/shared/shared-main/peertube-modal/peertube-modal.service'
 import { NgbModal, NgbModalRef } from '@ng-bootstrap/ng-bootstrap'
 import { ReplaySubject, Subscription } from 'rxjs'
 import { filter } from 'rxjs/operators'
@@ -38,8 +39,6 @@ export class QuickSettingsModalComponent implements OnInit, OnDestroy {
   private localStorageService = inject(LocalStorageService)
   private route = inject(ActivatedRoute)
   private peertubeRouter = inject(PeerTubeRouterService)
-
-  private static readonly QUERY_MODAL_NAME = 'quick-settings'
 
   readonly modal = viewChild<NgbModal>('modal')
 
@@ -72,10 +71,10 @@ export class QuickSettingsModalComponent implements OnInit, OnDestroy {
       })
 
     this.routeSub = this.route.queryParams.subscribe(params => {
-      if (params['modal'] === QuickSettingsModalComponent.QUERY_MODAL_NAME) {
+      if (params['modal'] === QUICK_SETTINGS_MODAL_QUERY) {
         this.openedModal = this.modalService.open(this.modal(), { centered: true })
 
-        this.openedModal.hidden.subscribe(() => this.setModalQuery('remove'))
+        this.openedModal.hidden.subscribe(() => this.removeModalQuery())
       }
     })
   }
@@ -90,15 +89,7 @@ export class QuickSettingsModalComponent implements OnInit, OnDestroy {
     return this.authService.isLoggedIn()
   }
 
-  show () {
-    this.setModalQuery('add')
-  }
-
-  private setModalQuery (type: 'add' | 'remove') {
-    const modal = type === 'add'
-      ? QuickSettingsModalComponent.QUERY_MODAL_NAME
-      : null
-
-    this.peertubeRouter.silentNavigate([], { modal }, this.route)
+  private removeModalQuery () {
+    this.peertubeRouter.silentNavigate([], { modal: null }, this.route)
   }
 }

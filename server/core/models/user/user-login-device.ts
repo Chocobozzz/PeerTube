@@ -81,10 +81,6 @@ export class UserLoginDeviceModel extends SequelizeModel<UserLoginDeviceModel> {
     return UserLoginDeviceModel.destroy(query)
   }
 
-  static removeUserDevices (userId: number, transaction?: Transaction) {
-    return UserLoginDeviceModel.destroy({ where: { userId }, transaction })
-  }
-
   private static buildFingerprint (options: {
     ip: string
     userAgent: string
