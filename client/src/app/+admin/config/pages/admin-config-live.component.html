@@ -40,6 +40,17 @@
                 </my-peertube-checkbox>
               </div>
 
+              <div class="form-group" [myDisabledFormSection]="!isReplayAllowed()">
+                <my-peertube-checkbox
+                  inputName="liveTranscodeReplay" formControlName="transcodeReplay"
+                  i18n-labelText labelText="Transcode replays in the missing VOD resolutions"
+                  >
+                  <ng-container ngProjectAs="description" i18n>
+                    Once the replay is published, also generate the lower resolutions enabled in VOD transcoding that the live did not have
+                  </ng-container>
+                </my-peertube-checkbox>
+              </div>
+
               <div formGroupName="dvr" class="form-group" [myDisabledFormSection]="!isLiveEnabled()">
                 <my-peertube-checkbox
                   inputName="liveAllowDVR" formControlName="enabled"

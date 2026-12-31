@@ -37,6 +37,7 @@ type Form = {
   live: FormGroup<{
     enabled: FormControl<boolean>
     allowReplay: FormControl<boolean>
+    transcodeReplay: FormControl<boolean>
     latencySetting: FormGroup<{
       enabled: FormControl<boolean>
     }>
@@ -151,6 +152,7 @@ export class AdminConfigLiveComponent implements OnInit, OnDestroy, CanComponent
       live: {
         enabled: null,
         allowReplay: null,
+        transcodeReplay: null,
 
         maxDuration: MAX_LIVE_DURATION_VALIDATOR,
         maxInstanceLives: MAX_INSTANCE_LIVES_VALIDATOR,
@@ -217,6 +219,10 @@ export class AdminConfigLiveComponent implements OnInit, OnDestroy, CanComponent
 
   isLiveEnabled () {
     return this.form.getRawValue().live.enabled === true
+  }
+
+  isReplayAllowed () {
+    return this.isLiveEnabled() && this.form.getRawValue().live.allowReplay === true
   }
 
   isDvrEnabled () {

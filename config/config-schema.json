@@ -2320,6 +2320,11 @@
           "type": "boolean",
           "default": true
         },
+        "transcode_replay": {
+          "description": "After the live has ended, transcode its replay in the resolutions enabled in transcoding.resolutions that are lower than the live resolution and that the replay does not have yet The replay is published without waiting for these resolutions",
+          "type": "boolean",
+          "default": false
+        },
         "dvr": {
           "description": "Allows viewers to rewind live streams",
           "type": "object",

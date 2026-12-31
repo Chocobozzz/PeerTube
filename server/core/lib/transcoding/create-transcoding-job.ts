@@ -21,6 +21,13 @@ export function createTranscodingJobs (options: {
   return getJobBuilder().createTranscodingJobs(options)
 }
 
+export function createMissingHLSResolutionJobs (options: {
+  video: MVideoFull
+  user: MUserId
+}) {
+  return getJobBuilder().createMissingHLSResolutionJobs(options)
+}
+
 // ---------------------------------------------------------------------------
 // Private
 // ---------------------------------------------------------------------------

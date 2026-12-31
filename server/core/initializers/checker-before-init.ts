@@ -280,6 +280,7 @@ export function checkMissedConfig () {
     'search.search_index.is_default_search',
     'live.enabled',
     'live.allow_replay',
+    'live.transcode_replay',
     'live.latency_setting.enabled',
     'live.max_duration',
     'live.max_user_lives',

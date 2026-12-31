@@ -1,6 +1,7 @@
 import { ffprobePromise, getAudioStream, getVideoStreamDimensionsInfo, getVideoStreamFPS } from '@peertube/peertube-ffmpeg'
 import { VideoFileStream, VideoLiveEndingPayload, VideoState } from '@peertube/peertube-models'
 import { peertubeTruncate } from '@peertube/peertube-node-utils'
+import { CONFIG } from '@server/initializers/config.js'
 import { CONSTRAINTS_FIELDS } from '@server/initializers/constants.js'
 import { getLocalVideoActivityPubUrl } from '@server/lib/activitypub/url.js'
 import { scheduleVideoFederation } from '@server/lib/activitypub/videos/index.js'
@@ -25,6 +26,7 @@ import {
   createLocalVideoThumbnailsFromVideo,
   regenerateLocalVideoThumbnailsFromVideoIfNeeded
 } from '@server/lib/thumbnail.js'
+import { createMissingHLSResolutionJobs } from '@server/lib/transcoding/create-transcoding-job.js'
 import { generateHlsPlaylistResolutionFromTS } from '@server/lib/transcoding/hls-transcoding.js'
 import { createTranscriptionTaskIfNeeded } from '@server/lib/transcription/video-transcription.js'
 import { getNewHLSPlaylistStorage } from '@server/lib/video-file.js'
@@ -34,6 +36,7 @@ import { createRegeneratePlaylistThumbnailsJob } from '@server/lib/video-playlis
 import { isVideoInPublicDirectory, PROTECTED_VIDEO_PRIVACIES } from '@server/lib/video-privacy.js'
 import { moveToNextState } from '@server/lib/video-state.js'
 import { setVideoTags } from '@server/lib/video.js'
+import { UserModel } from '@server/models/user/user.js'
 import { PlayerSettingModel } from '@server/models/video/player-setting.js'
 import { VideoBlacklistModel } from '@server/models/video/video-blacklist.js'
 import { VideoEmbedPrivacyDomainModel } from '@server/models/video/video-embed-privacy-domain.js'
@@ -255,6 +258,7 @@ async function saveReplayToExternalVideo (options: {
     createVideoAutomaticTagsJob({ video: replayVideo, moderation: 'apply', trigger: 'new-video' })
 
     await moveToNextState({ video: replayVideo })
+    await transcodeReplayIfNeeded(replayVideo)
   })
 }
 
@@ -378,6 +382,8 @@ async function replaceLiveByReplay (options: {
   await createTranscriptionTaskIfNeeded(videoWithFiles)
 
   createVideoAutomaticTagsJob({ video: videoWithFiles, moderation: 'apply', trigger: 'new-file' })
+
+  await transcodeReplayIfNeeded(videoWithFiles)
 }
 
 async function assignReplayFilesToVideo (options: {
@@ -417,6 +423,21 @@ async function assignReplayFilesToVideo (options: {
   }
 
   return video
+}
+
+async function transcodeReplayIfNeeded (replay: MVideo) {
+  if (CONFIG.TRANSCODING.ENABLED !== true || CONFIG.LIVE.TRANSCODE_REPLAY !== true) return
+
+  try {
+    // Load the files created from the live
+    const video = await VideoModel.loadFull(replay.id)
+    if (!video) return
+
+    await createMissingHLSResolutionJobs({ video, user: await UserModel.loadByVideoId(video.id) })
+  } catch (err) {
+    // The replay is already available, and the live still has to be cleaned up
+    logger.error(`Cannot create transcoding jobs of replay ${replay.uuid}`, { err })
+  }
 }
 
 async function cleanupLiveAndFederate (options: {

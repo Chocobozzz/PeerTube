@@ -269,6 +269,16 @@ describe('Test config API validators', function () {
       })
     })
 
+    it('Should fail with an invalid live replay transcoding', async function () {
+      await makePutBodyRequest({
+        url: server.url,
+        path,
+        fields: merge({}, updateParams, { live: { transcodeReplay: 'hello' } }),
+        token: server.accessToken,
+        expectedStatus: HttpStatusCode.BAD_REQUEST_400
+      })
+    })
+
     describe('Custom JavaScript and CSS', function () {
       const customizationsToTest: object[] = [
         { instance: { customizations: { javascript: 'alert("coucou")' } } },

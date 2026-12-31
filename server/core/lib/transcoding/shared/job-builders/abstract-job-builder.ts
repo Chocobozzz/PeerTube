@@ -207,6 +207,63 @@ export abstract class AbstractJobBuilder<P extends { transcodingPriority: Transc
     await this.createJobs({ video, payloads: { parent, children }, user: null })
   }
 
+  // Add the enabled resolutions the HLS playlist does not have yet, without touching its existing files
+  async createMissingHLSResolutionJobs (options: {
+    video: MVideoFull
+    user: MUserId
+  }) {
+    const { video, user } = options
+
+    // An audio only replay does not have lower resolutions
+    if (!video.hasVideo()) return
+
+    const playlist = video.getHLSPlaylist()
+    const existingResolutions = new Set(playlist.VideoFiles.map(f => f.resolution))
+
+    // Files of a playlist must be consistent, whatever the current configuration is
+    const separatedAudio = playlist.hasAudioAndVideoSplitted()
+
+    const inputVideoResolution = video.getMaxResolution()
+    const inputVideoFPS = video.getMaxFPS()
+    const hasAudio = video.hasAudio()
+
+    const resolutionsEnabled = await Hooks.wrapObject(
+      computeResolutionsToTranscode({
+        input: inputVideoResolution,
+        type: 'vod',
+        includeInput: false,
+        strictLower: true,
+        hasAudio
+      }),
+      'filter:transcoding.auto.resolutions-to-transcode.result',
+      { video, inputVideoResolution, inputVideoFPS, hasAudio }
+    )
+
+    const resolutions = resolutionsEnabled.filter(r => !existingResolutions.has(r))
+
+    logger.info(`Creating transcoding jobs for missing HLS resolutions of ${video.uuid}`, { resolutions, separatedAudio })
+
+    if (resolutions.length === 0) return
+
+    const transcodingRequestAt = new Date().toISOString()
+
+    const children = resolutions.map(resolution => [
+      this.buildHLSJobPayload({
+        video,
+        resolution,
+        fps: computeOutputFPS({ inputFPS: inputVideoFPS, resolution, isOriginResolution: false, type: 'vod' }),
+        separatedAudio,
+        canMoveVideoState: true,
+        // The playlist is already playable: don't wait for specific streams
+        inputStreams: [],
+        transcodingRequestAt,
+        transcodingPriority: 'optional'
+      })
+    ])
+
+    await this.createJobs({ video, payloads: { parent: undefined, children }, user })
+  }
+
   private async buildLowerResolutionJobPayloads (options: {
     video: MVideoFull
     inputVideoResolution: number
