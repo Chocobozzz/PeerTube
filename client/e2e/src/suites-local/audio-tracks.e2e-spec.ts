@@ -124,7 +124,9 @@ describe('Audio tracks', () => {
     await videoUpdatePage.waitUntilAudioTrackIsPublished('de')
 
     await videoUpdatePage.replaceAudioTrack('de', 'video3.mp4')
-    expect(await videoUpdatePage.getAudioTrack('de').getText()).toContain('Will be replaced on update')
+    await browser.waitUntil(async () => {
+      return (await videoUpdatePage.getAudioTrack('de').getText()).includes('Will be replaced on update')
+    })
 
     await videoUpdatePage.clickOnSave()
     await videoUpdatePage.waitUntilAudioTrackIsPublished('de')
