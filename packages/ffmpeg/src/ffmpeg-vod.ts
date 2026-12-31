@@ -32,6 +32,8 @@ export interface HLSTranscodeOptions extends BaseTranscodeVODOptions {
   copyCodecs: boolean
   separatedAudio: boolean
 
+  audioDuration?: number
+
   hlsPlaylist: {
     videoFilename: string
   }
@@ -222,6 +224,13 @@ export class FFmpegVOD {
         canCopyVideo: false,
         videoStreamOnly: options.separatedAudio && !!options.resolution
       })
+
+      if (options.audioDuration) {
+        command.outputOption('-max_alloc ' + 256 * 1024 * 1024)
+          .outputOption('-map 0:a:0')
+          .audioFilters([ `atrim=end=${options.audioDuration}`, 'aresample=async=1:first_pts=0', 'apad' ])
+          .duration(options.audioDuration)
+      }
     }
 
     this.addCommonHLSVODCommandOptions(command, videoPath)

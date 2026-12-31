@@ -3,6 +3,7 @@ import {
   AbusePredefinedReasonsString,
   AbuseState,
   LiveVideoCreate,
+  VideoAudioTrackCreate,
   VideoCommentCreate,
   VideoCreate,
   VideoImportCreate
@@ -32,6 +33,7 @@ import {
   MCommentOwnerVideo,
   MUser,
   MUserDefault,
+  MVideo,
   MVideoAbuseVideoFull,
   MVideoAccountLightBlacklist
 } from '@server/types/models/index.js'
@@ -58,6 +60,15 @@ function isLocalVideoFileAccepted (object: {
   videoBody: VideoCreate
   videoFile: VideoLegacyUploadFile
   user: MUserDefault
+}): AcceptResult {
+  return { accepted: true }
+}
+
+function isLocalVideoAudioTrackAccepted (_object: {
+  video: MVideo
+  audioTrackBody: Pick<VideoAudioTrackCreate, 'language' | 'label'>
+  audioFile: Express.Multer.File
+  user: MUser
 }): AcceptResult {
   return { accepted: true }
 }
@@ -262,6 +273,7 @@ export {
   createVideoAbuse,
   createVideoCommentAbuse,
   isLocalLiveVideoAccepted,
+  isLocalVideoAudioTrackAccepted,
   isLocalVideoCommentReplyAccepted,
   isLocalVideoFileAccepted,
   isLocalVideoThreadAccepted,

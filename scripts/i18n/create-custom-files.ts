@@ -14,6 +14,7 @@ import {
   USER_IMPORT_STATES,
   USER_REGISTRATION_STATES,
   VIDEO_AI_USAGES,
+  VIDEO_AUDIO_TRACK_STATES,
   VIDEO_CATEGORIES,
   VIDEO_CHANNEL_ACTIVITY_ACTIONS,
   VIDEO_CHANNEL_ACTIVITY_TARGETS,
@@ -89,6 +90,7 @@ const playerKeys = {
   '{1} (auto-generated)': '{1} (auto-generated)',
   'Go back': 'Go back',
   'Audio only': 'Audio only',
+  'Original': 'Original',
   'This video contains sensitive content.': 'This video contains sensitive content.',
   'This video contains sensitive content, including:': 'This video contains sensitive content, including:',
   'Learn more': 'Learn more',
@@ -118,6 +120,7 @@ Object.values(VIDEO_CATEGORIES)
   .concat(Object.values(VIDEO_LICENCES))
   .concat(Object.values(VIDEO_PRIVACIES))
   .concat(Object.values(VIDEO_STATES))
+  .concat(Object.values(VIDEO_AUDIO_TRACK_STATES))
   .concat(Object.values(VIDEO_IMPORT_STATES))
   .concat(Object.values(VIDEO_PLAYLIST_PRIVACIES))
   .concat(Object.values(VIDEO_PLAYLIST_TYPES))

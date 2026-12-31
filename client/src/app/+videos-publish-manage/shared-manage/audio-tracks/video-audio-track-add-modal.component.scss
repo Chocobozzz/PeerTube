@@ -1,0 +1,14 @@
+@use "_variables" as *;
+@use "_mixins" as *;
+@use "_form-mixins" as *;
+
+input[type="text"] {
+  display: block;
+
+  @include peertube-input-text(100%);
+}
+
+.audio-track-warning {
+  color: pvar(--red);
+  margin-top: 10px;
+}

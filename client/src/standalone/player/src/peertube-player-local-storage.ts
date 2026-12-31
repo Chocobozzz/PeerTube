@@ -85,6 +85,23 @@ export function getStoredPreferredSubtitle () {
 
 // ---------------------------------------------------------------------------
 
+export function savePreferredAudioTrack (options: { language: string, name: string }) {
+  setLocalStorage('preferred-audio-language', options.language)
+  setLocalStorage('preferred-audio-name', options.name)
+}
+
+export function getStoredPreferredAudioTrack () {
+  const language = getLocalStorage('preferred-audio-language')
+  if (!language) return undefined
+
+  return { language, name: getLocalStorage('preferred-audio-name') }
+}
+
+export function clearStoredPreferredAudioTrack () {
+  removeLocalStorage('preferred-audio-language')
+  removeLocalStorage('preferred-audio-name')
+}
+
 export function saveVideoWatchHistory (videoUUID: string, duration: number) {
   return setLocalStorage(
     `video-watch-history`,

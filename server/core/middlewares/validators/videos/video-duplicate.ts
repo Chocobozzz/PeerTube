@@ -1,6 +1,7 @@
 import { UserRight } from '@peertube/peertube-models'
 import { isVideoNameValid } from '@server/helpers/custom-validators/videos.js'
 import { CONSTRAINTS_FIELDS } from '@server/initializers/constants.js'
+import { getMaxQualityBytesWithAudioTracks } from '@server/lib/video-audio-tracks.js'
 import express from 'express'
 import { body } from 'express-validator'
 import { areValidationErrors, checkCanManageVideo, checkUserQuota, doesVideoExist, isValidVideoIdParam } from '../shared/index.js'
@@ -31,7 +32,7 @@ export const videoDuplicateValidator = [
     if (!checkVideoCanBeDuplicated({ video, user, req, res })) return
 
     const channelUser = { id: video.VideoChannel.Account.userId }
-    if (await checkUserQuota({ channelUser, uploadSize: video.getMaxQualityBytes(), req, res }) === false) return
+    if (await checkUserQuota({ channelUser, uploadSize: await getMaxQualityBytesWithAudioTracks(video), req, res }) === false) return
 
     return next()
   }

@@ -120,6 +120,7 @@ export class AuditLogService {
       case 'video-source':
       case 'video-file':
       case 'video-caption':
+      case 'video-audio-track':
       case 'video-chapters':
       case 'video-password':
       case 'video-embed-privacy':

@@ -378,6 +378,12 @@ export interface ServerConfig {
     file: FileConstraints
   }
 
+  videoAudioTrack: {
+    file: {
+      extensions: string[]
+    }
+  }
+
   user: {
     videoQuota: number
     videoQuotaDaily: number

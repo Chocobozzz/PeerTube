@@ -1,7 +1,7 @@
 import { booleanAttribute, Component, inject, input, OnInit, ChangeDetectionStrategy } from '@angular/core'
 import { ServerService } from '@app/core'
 import { LateralMenuComponent, LateralMenuConfig } from '@app/shared/shared-main/menu/lateral-menu.component'
-import { getReplaceFileUnavailability, getStudioUnavailability } from './common/unavailable-features'
+import { getAudioTracksUnavailability, getReplaceFileUnavailability, getStudioUnavailability } from './common/unavailable-features'
 import { VideoEdit } from './common/video-edit.model'
 import { VideoManageController } from './video-manage-controller.service'
 
@@ -31,6 +31,7 @@ export class VideoManageMenuComponent implements OnInit {
   private videoEdit: VideoEdit
   private replaceFileEnabled: boolean
   private studioEnabled: boolean
+  private hlsTranscodingEnabled: boolean
   private instanceName: string
 
   ngOnInit (): void {
@@ -38,6 +39,7 @@ export class VideoManageMenuComponent implements OnInit {
     this.studioEnabled = config.videoStudio.enabled === true
     this.instanceName = config.instance.name
     this.replaceFileEnabled = config.videoFile.update.enabled === true
+    this.hlsTranscodingEnabled = config.transcoding.hls.enabled === true
 
     const { videoEdit } = this.manageController.getStore()
     this.videoEdit = videoEdit
@@ -87,6 +89,14 @@ export class VideoManageMenuComponent implements OnInit {
         {
           type: 'link',
           isDisplayed: () => !this.getVideo().isLive,
+          label: $localize`Audio tracks`,
+          icon: 'language',
+          routerLink: 'audio-tracks',
+          unavailableText: () => this.audioTracksUnavailable()
+        },
+        {
+          type: 'link',
+          isDisplayed: () => !this.getVideo().isLive,
           label: $localize`Chapters`,
           icon: 'chapters',
           routerLink: 'chapters'
@@ -128,6 +138,17 @@ export class VideoManageMenuComponent implements OnInit {
 
   getVideo () {
     return this.videoEdit.getVideoAttributes()
+  }
+
+  audioTracksUnavailable () {
+    if (this.videoEdit.getAudioTracksEdit().length !== 0) return ''
+
+    return getAudioTracksUnavailability({
+      ...this.videoEdit.getVideoAttributes(),
+
+      instanceName: this.instanceName,
+      hlsTranscodingEnabled: this.hlsTranscodingEnabled
+    })
   }
 
   studioUnavailable () {

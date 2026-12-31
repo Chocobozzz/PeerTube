@@ -80,6 +80,9 @@ async function register ({ registerHook, registerSetting, settingsManager, stora
       'action:api.video-caption.created',
       'action:api.video-caption.deleted',
 
+      'action:api.video-audio-track.created',
+      'action:api.video-audio-track.deleted',
+
       'action:api.user.blocked',
       'action:api.user.unblocked',
       'action:api.user.registered',
@@ -293,6 +296,16 @@ async function register ({ registerHook, registerSetting, settingsManager, stora
     handler: ({ accepted }, { videoFile }) => {
       if (!accepted) return { accepted: false }
       if (videoFile.filename.includes('webm')) return { accepted: false, errorMessage: 'no webm' }
+
+      return { accepted: true }
+    }
+  })
+
+  registerHook({
+    target: 'filter:api.video-audio-track.upload.accept.result',
+    handler: ({ accepted }, { audioTrackBody, audioFile }) => {
+      if (!accepted) return { accepted: false }
+      if (audioTrackBody.language === 'fr' && audioFile.filename.endsWith('.ogg')) return { accepted: false, errorMessage: 'no french ogg' }
 
       return { accepted: true }
     }

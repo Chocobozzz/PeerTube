@@ -168,6 +168,7 @@ import {
 import { StoryboardModel } from './storyboard.js'
 import { TagModel } from './tag.js'
 import { ThumbnailModel } from './thumbnail.js'
+import { VideoAudioTrackModel } from './video-audio-track.js'
 import { VideoBlacklistModel } from './video-blacklist.js'
 import { VideoCaptionModel } from './video-caption.js'
 import { VideoChannelModel } from './video-channel.js'
@@ -1183,10 +1184,17 @@ export class VideoModel extends SequelizeModel<VideoModel> {
   }
 
   // Contains everything needed to build the ActivityPub object of the video
-  static loadAP (id: number | string, t?: Transaction): Promise<MVideoAP> {
+  static async loadAP (id: number | string, t?: Transaction): Promise<MVideoAP> {
     const queryBuilder = new VideoModelGetQueryBuilder(VideoModel.sequelize)
 
-    return queryBuilder.queryVideo({ id, transaction: t, type: 'ap' })
+    const video: MVideoAP = await queryBuilder.queryVideo({ id, transaction: t, type: 'ap' })
+    if (!video) return video
+
+    for (const playlist of video.VideoStreamingPlaylists) {
+      playlist.AudioTracks = await VideoAudioTrackModel.listPublishedByPlaylistId(playlist.id, t)
+    }
+
+    return video
   }
 
   static loadWithRights (id: number | string, t?: Transaction, userId?: number): Promise<MVideoWithRights> {

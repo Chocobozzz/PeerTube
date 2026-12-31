@@ -1,6 +1,7 @@
 import { FileStorage, type FileStorageType, VideosRedundancyStrategy } from '@peertube/peertube-models'
 import { buildUUID } from '@peertube/peertube-node-utils'
 import { getServerActor } from '@server/models/application/application.js'
+import { VideoAudioTrackModel } from '@server/models/video/video-audio-track.js'
 import { VideoModel } from '@server/models/video/video.js'
 import {
   MStreamingPlaylistFiles,
@@ -287,7 +288,7 @@ export class VideosRedundancyScheduler extends AbstractScheduler {
 
     const masterPlaylistUrl = playlist.getMasterPlaylistUrl(video)
 
-    const maxSizeKB = this.getTotalFileSizes([ playlist ]) / 1000
+    const maxSizeKB = await this.getTotalFileSizes([ playlist ]) / 1000
     const toleranceKB = maxSizeKB + ((5 * maxSizeKB) / 100) // 5% more tolerance
 
     const { storage, fileUrl } = CONFIG.OBJECT_STORAGE.ENABLED
@@ -398,7 +399,7 @@ export class VideosRedundancyScheduler extends AbstractScheduler {
 
     const { totalUsed: alreadyUsed } = await VideoRedundancyModel.getStats(candidateToDuplicate.redundancy.strategy)
 
-    const videoSize = this.getTotalFileSizes(candidateToDuplicate.streamingPlaylists)
+    const videoSize = await this.getTotalFileSizes(candidateToDuplicate.streamingPlaylists)
     const willUse = alreadyUsed + videoSize
 
     logger.debug('Checking candidate size.', { maxSize, alreadyUsed, videoSize, willUse })
@@ -414,7 +415,7 @@ export class VideosRedundancyScheduler extends AbstractScheduler {
     return `${object.VideoStreamingPlaylist.getMasterPlaylistUrl(object.VideoStreamingPlaylist.Video)}`
   }
 
-  private getTotalFileSizes (playlists: MStreamingPlaylistFiles[]): number {
+  private async getTotalFileSizes (playlists: MStreamingPlaylistFiles[]) {
     const fileReducer = (previous: number, current: MVideoFile) => previous + current.size
 
     let allFiles: MVideoFile[] = []
@@ -422,7 +423,7 @@ export class VideosRedundancyScheduler extends AbstractScheduler {
       allFiles = allFiles.concat(p.VideoFiles)
     }
 
-    return allFiles.reduce(fileReducer, 0)
+    return allFiles.reduce(fileReducer, 0) + await VideoAudioTrackModel.getTotalSizeOfPlaylists(playlists.map(p => p.id))
   }
 
   private async loadAndRefreshVideo (videoUrl: string) {

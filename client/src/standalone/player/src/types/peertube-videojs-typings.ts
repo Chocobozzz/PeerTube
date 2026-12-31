@@ -1,5 +1,5 @@
 import { PlayerMode, VideoChapter, VideoFile, VideoPlaylist, VideoPlaylistElement } from '@peertube/peertube-models'
-import type { HlsConfig, Level, Loader, LoaderContext } from 'hls.js'
+import type { HlsConfig, Level, Loader, LoaderContext, MediaPlaylist } from 'hls.js'
 import type { CoreConfig } from 'p2p-media-loader-core'
 import type { HlsJsP2PEngine } from 'p2p-media-loader-hlsjs'
 import videojs from 'video.js'
@@ -19,6 +19,7 @@ import type MenuButton from 'video.js/dist/types/menu/menu-button'
 import type MenuItem from 'video.js/dist/types/menu/menu-item'
 import type Plugin from 'video.js/dist/types/plugin'
 import type Tech from 'video.js/dist/types/tech/tech'
+import { PeerTubeAudioTracksPlugin } from '../shared/audio-tracks/peertube-audio-tracks-plugin'
 import { BezelsPlugin } from '../shared/bezels/bezels-plugin'
 import { ContextMenuPlugin } from '../shared/context-menu'
 import { ChaptersPlugin } from '../shared/control-bar/chapters-plugin'
@@ -65,6 +66,7 @@ export interface HlsjsConfigHandlerOptions {
   hlsjsConfig?: HlsConfig
 
   levelLabelHandler?: (level: Level, player: VideojsPlayer) => string
+  audioTrackLabelHandler?: (audioTrack: MediaPlaylist, player: VideojsPlayer) => string
 }
 
 export type PeerTubeResolution = {
@@ -74,6 +76,18 @@ export type PeerTubeResolution = {
   label?: string
   width?: number
   bitrate?: number
+
+  selected: boolean
+  selectCallback: () => void
+}
+
+export type PeerTubeAudioTrack = {
+  id: number
+
+  label: string
+
+  name: string
+  language?: string
 
   selected: boolean
   selectCallback: () => void
@@ -211,6 +225,7 @@ export type HLSPluginOptions = Partial<
     p2pMediaLoaderOptions: CoreConfig
     liveDvrEnabled?: boolean
     durationPlaceholder?: number
+    buildRequestHeaders?: (url: string) => Record<string, string>
   }
 >
 
@@ -349,6 +364,7 @@ export type VideojsPlayer = ReturnType<typeof videojs.getPlayer> & {
   hlsjs(options?: any): any
 
   peertubeResolutions(): PeerTubeResolutionsPlugin
+  peertubeAudioTracks(): PeerTubeAudioTracksPlugin
 
   contextMenu(options?: ContextMenuPluginOptions): ContextMenuPlugin
 

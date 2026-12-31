@@ -1,5 +1,5 @@
 import { AuthUser } from '@app/core'
-import { exists, maxBy, omit, pick, secondsToTime } from '@peertube/peertube-core-utils'
+import { exists, maxBy, omit, pick, secondsToTime, sortBy } from '@peertube/peertube-core-utils'
 import {
   HTMLServerConfig,
   LiveVideo,
@@ -9,6 +9,8 @@ import {
   PlayerVideoSettings,
   PlayerVideoSettingsUpdate,
   VideoAIUsage,
+  VideoAudioTrack,
+  VideoAudioTrackState,
   VideoCommercialContent,
   VideoCaption,
   VideoChapter,
@@ -34,6 +36,7 @@ import { logger } from '@root-helpers/logger'
 import { splitAndGetNotEmpty } from '@root-helpers/string'
 import debug from 'debug'
 import { Jsonify, SharedUnionFieldsDeep } from 'type-fest'
+import { VideoAudioTrackEdit } from './video-audio-track-edit.model'
 import { VideoCaptionWithPathEdit } from './video-caption-edit.model'
 import { VideoChaptersEdit } from './video-chapters-edit.model'
 
@@ -147,10 +150,12 @@ type UpdateFromAPIOptions = {
     | 'thumbnails'
     | 'state'
     | 'isLive'
+    | 'streamingPlaylists'
   >
   live?: LiveVideo
   chapters?: VideoChapter[]
   captions?: VideoCaption[]
+  audioTracks?: VideoAudioTrack[]
   videoPasswords?: string[]
   videoSource?: VideoSource
   playerSettings: PlayerVideoSettings
@@ -179,6 +184,7 @@ export class VideoEdit {
   private isNewVideo = false
   private common: CommonUpdate = {}
   private captions: VideoCaptionWithPathEdit[] = []
+  private audioTracks: VideoAudioTrackEdit[] = []
   private chapters: VideoChaptersEdit = new VideoChaptersEdit()
   private live: LiveUpdate
   private replaceFile: File
@@ -199,6 +205,7 @@ export class VideoEdit {
     shortUUID: string
     state: VideoStateType
     isLive: boolean
+    hasHLSVideoStream: boolean
     views: number
     downloads: number
     aspectRatio: number
@@ -224,6 +231,7 @@ export class VideoEdit {
     state: VideoStateType
     privacy: VideoEditPrivacyType
     isLive: boolean
+    hasHLSVideoStream: boolean
     publishedAt: Date
     aspectRatio: number
     duration: number
@@ -378,7 +386,18 @@ export class VideoEdit {
   }
 
   async loadFromAPI (options: UpdateFromAPIOptions & { loadPrivacy?: boolean }) {
-    const { video, videoPasswords, live, chapters, captions, videoSource, playerSettings, embedPrivacy, loadPrivacy = true } = options
+    const {
+      video,
+      videoPasswords,
+      live,
+      chapters,
+      captions,
+      audioTracks,
+      videoSource,
+      playerSettings,
+      embedPrivacy,
+      loadPrivacy = true
+    } = options
 
     debugLogger('Load from API', options)
 
@@ -390,6 +409,8 @@ export class VideoEdit {
     if (captions !== undefined) {
       this.captions = captions
     }
+
+    if (audioTracks !== undefined) this.loadAudioTracks(audioTracks)
 
     if (chapters !== undefined) {
       this.chapters = new VideoChaptersEdit()
@@ -489,6 +510,7 @@ export class VideoEdit {
     this.metadata.blacklistedReason = video.blacklistedReason
 
     this.metadata.isLive = video.isLive
+    this.metadata.hasHLSVideoStream = video.streamingPlaylists.some(p => p.files.some(f => f.hasVideo))
 
     this.metadata.accountName = video.channel.ownerAccount.name
     this.metadata.channelName = video.channel.name
@@ -1035,6 +1057,48 @@ export class VideoEdit {
     return this.captions
   }
 
+  loadAudioTracks (audioTracks: VideoAudioTrack[]) {
+    this.audioTracks = audioTracks.map(a => ({
+      ...pick(a, [ 'language', 'label', 'size', 'updatedAt' ]),
+
+      state: a.state.id
+    }))
+  }
+
+  getAudioTracksEdit () {
+    return this.audioTracks
+  }
+
+  getAudioTrackChanges () {
+    return this.audioTracks.filter(a => !!a.action)
+      .map(a => ({ ...a }))
+  }
+
+  addAudioTrackEdit (audioTrack: VideoAudioTrackEdit) {
+    this.audioTracks = sortBy([ ...this.audioTracks, audioTrack ], 'language', 'label')
+  }
+
+  removeAudioTrackEdit (audioTrack: VideoAudioTrackEdit) {
+    this.audioTracks = this.audioTracks.filter(a => a !== audioTrack)
+  }
+
+  onAudioTrackSaved (saved: VideoAudioTrackEdit) {
+    const audioTrack = this.audioTracks.find(a => a.language.id === saved.language.id)
+    if (!audioTrack) return
+
+    if (saved.action === 'REMOVE') {
+      this.removeAudioTrackEdit(audioTrack)
+      return
+    }
+
+    audioTrack.label = saved.newLabel ?? saved.language.label
+    audioTrack.state = VideoAudioTrackState.TO_TRANSCODE
+
+    audioTrack.action = undefined
+    audioTrack.newLabel = undefined
+    audioTrack.audiofile = undefined
+  }
+
   getStudioTasks () {
     return this.studioTasks
   }
@@ -1126,6 +1190,14 @@ export class VideoEdit {
     return changes
   }
 
+  hasAudioTrackChanges () {
+    const changes = this.audioTracks.some(audioTrack => !!audioTrack.action)
+
+    debugLogger('Check if audio track has changes', { audioTracks: this.audioTracks, changes })
+
+    return changes
+  }
+
   hasChaptersChanges () {
     const changes = this.chapters.hasChanges()
 
@@ -1195,6 +1267,7 @@ export class VideoEdit {
 
   hasPendingChanges () {
     return this.hasCaptionChanges() ||
+      this.hasAudioTrackChanges() ||
       this.hasLiveChanges() ||
       this.hasReplaceFile() ||
       this.hasStudioTasks() ||
@@ -1220,6 +1293,7 @@ export class VideoEdit {
       state: this.metadata.state,
       privacy: this.common.privacy,
       isLive: this.metadata.isLive,
+      hasHLSVideoStream: this.metadata.hasHLSVideoStream,
       publishedAt: this.metadata.publishedAt,
       aspectRatio: this.metadata.aspectRatio,
       views: this.metadata.views,

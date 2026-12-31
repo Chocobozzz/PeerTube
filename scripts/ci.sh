@@ -158,6 +158,10 @@ elif [ "$1" = "client" ]; then
     coreUtilsFiles=$(findTestFiles ./packages/tests/src/core-utils)
 
     npm run mocha -- --timeout 30000 -c --exit --bail $libFiles $helperFiles $coreUtilsFiles
+elif [ "$1" = "e2e-audio-tracks" ]; then
+    npm run build
+
+    (cd client/e2e && ../node_modules/.bin/wdio run ./wdio.local-test.conf.ts --spec ./src/suites-local/audio-tracks.e2e-spec.ts)
 elif [ "$1" = "cli-plugin" ]; then
     # Simulate HTML
     mkdir -p "./client/dist/en-US/"

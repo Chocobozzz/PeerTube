@@ -22,6 +22,7 @@ import { updateHLSMasterOnCaptionChange, upsertCaptionPlaylistOnFS } from '@serv
 import { VideoPathManager } from '@server/lib/video-path-manager.js'
 import { updateTorrentForFileAndSave } from '@server/lib/webtorrent.js'
 import { StoryboardModel } from '@server/models/video/storyboard.js'
+import { VideoAudioTrackModel } from '@server/models/video/video-audio-track.js'
 import { VideoCaptionModel } from '@server/models/video/video-caption.js'
 import { VideoJobInfoModel } from '@server/models/video/video-job-info.js'
 import { VideoSourceModel } from '@server/models/video/video-source.js'
@@ -276,27 +277,23 @@ async function moveHLSFiles (video: MVideoWithAllFiles, targetStorage: FileStora
     }
 
     if (playlist.storage !== targetStorage) {
-      const masterPlaylistPath = join(getHLSDirectory(video), playlist.playlistFilename)
-      const shaPath = join(getHLSDirectory(video), playlist.segmentsSha256Filename)
+      const filenames = [ playlist.playlistFilename, playlist.segmentsSha256Filename ]
 
-      if (targetStorage === FileStorage.OBJECT_STORAGE) {
-        await storeHLSFileFromFilename(video, playlist.playlistFilename)
-        await storeHLSFileFromFilename(video, playlist.segmentsSha256Filename)
+      for (const audioTrack of await VideoAudioTrackModel.listPublishedByPlaylistId(playlist.id)) {
+        filenames.push(audioTrack.getPlaylistFilename(), audioTrack.filename)
+      }
 
-        playlist.storage = FileStorage.OBJECT_STORAGE
-        await playlist.save()
+      for (const filename of filenames) {
+        if (targetStorage === FileStorage.OBJECT_STORAGE) await storeHLSFileFromFilename(video, filename)
+        else await makeHLSFileAvailable(video, filename, join(getHLSDirectory(video), filename))
+      }
 
-        await remove(masterPlaylistPath)
-        await remove(shaPath)
-      } else {
-        await makeHLSFileAvailable(video, playlist.playlistFilename, masterPlaylistPath)
-        await makeHLSFileAvailable(video, playlist.segmentsSha256Filename, shaPath)
+      playlist.storage = targetStorage
+      await playlist.save()
 
-        playlist.storage = FileStorage.FILE_SYSTEM
-        await playlist.save()
-
-        await removeHLSFileObjectStorageByFilename(video, playlist.playlistFilename)
-        await removeHLSFileObjectStorageByFilename(video, playlist.segmentsSha256Filename)
+      for (const filename of filenames) {
+        if (targetStorage === FileStorage.OBJECT_STORAGE) await remove(join(getHLSDirectory(video), filename))
+        else await removeHLSFileObjectStorageByFilename(video, filename)
       }
     }
 

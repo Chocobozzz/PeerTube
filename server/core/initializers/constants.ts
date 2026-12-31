@@ -26,6 +26,8 @@ import {
   UserRegistrationStateType,
   VideoAIUsage,
   VideoAIUsageType,
+  VideoAudioTrackState,
+  VideoAudioTrackStateType,
   VideoChannelActivityAction,
   VideoChannelActivityActionType,
   VideoChannelActivityTarget,
@@ -68,7 +70,7 @@ import { buildInstanceHost, buildRemoteHttpScheme, buildRemoteWsScheme } from '.
 
 // ---------------------------------------------------------------------------
 
-export const LAST_MIGRATION_VERSION = 1235
+export const LAST_MIGRATION_VERSION = 1240
 
 export const MIN_MIGRATION_VERSION = {
   SCHEMA: 865,
@@ -298,7 +300,8 @@ export const JOB_ATTEMPTS: { [id in JobType]: number } = {
   'federate-video': 1,
   'create-user-export': 1,
   'import-user-archive': 1,
-  'video-transcription': 2
+  'video-transcription': 2,
+  'video-audio-track-transcoding': 1
 }
 // Excluded keys are jobs that can be configured by admins
 export const JOB_CONCURRENCY: { [id in Exclude<JobType, 'video-transcoding' | 'video-import'>]: number } = {
@@ -332,7 +335,8 @@ export const JOB_CONCURRENCY: { [id in Exclude<JobType, 'video-transcoding' | 'v
   'federate-video': 3,
   'create-user-export': 1,
   'import-user-archive': 1,
-  'video-transcription': 1
+  'video-transcription': 1,
+  'video-audio-track-transcoding': 1
 }
 export const JOB_TTL: { [id in JobType]: number } = {
   'build-automatic-tags': 60000 * 60 * 24 * 7, // 7 days: plugin auto taggers can be slow and this job rebuilds every object
@@ -366,7 +370,8 @@ export const JOB_TTL: { [id in JobType]: number } = {
   'federate-video': 60000 * 5, // 5 minutes,
   'create-user-export': 60000 * 60 * 24, // 24 hours
   'import-user-archive': 60000 * 60 * 24, // 24 hours
-  'video-transcription': CONFIG.VIDEO_TRANSCRIPTION.TIMEOUT
+  'video-transcription': CONFIG.VIDEO_TRANSCRIPTION.TIMEOUT,
+  'video-audio-track-transcoding': 1000 * 3600 * 10
 }
 export const REPEAT_JOBS: { [id in JobType]?: RepeatOptions } = {
   'videos-stats': {
@@ -602,6 +607,11 @@ export const CONSTRAINTS_FIELDS = {
         max: 20 * 1024 * 1024 // 20MB
       }
     }
+  },
+  VIDEO_AUDIO_TRACKS: {
+    LABEL: { min: 1, max: 50 },
+    FILENAME: { max: 255 },
+    EXTNAME: [] as string[]
   },
   VIDEO_IMPORTS: {
     URL: { min: 3, max: 2000 }, // Length
@@ -903,6 +913,12 @@ export const VIDEO_STATES: { [id in VideoStateType]: string } = {
   [VideoState.TO_IMPORT_FAILED]: 'Import failed'
 }
 
+export const VIDEO_AUDIO_TRACK_STATES: { [id in VideoAudioTrackStateType]: string } = {
+  [VideoAudioTrackState.PUBLISHED]: 'Published',
+  [VideoAudioTrackState.TO_TRANSCODE]: 'To transcode',
+  [VideoAudioTrackState.TRANSCODING_FAILED]: 'Transcoding failed'
+}
+
 export const VIDEO_IMPORT_STATES: { [id in VideoImportStateType]: string } = {
   [VideoImportState.FAILED]: 'Failed',
   [VideoImportState.PENDING]: 'Pending',
@@ -1002,7 +1018,8 @@ export const VIDEO_CHANNEL_ACTIVITY_ACTIONS: { [id in VideoChannelActivityAction
   [VideoChannelActivityAction.ACCEPT_OWNERSHIP_REQUEST]: 'Accept ownership request',
   [VideoChannelActivityAction.REFUSE_OWNERSHIP_REQUEST]: 'Refuse ownership request',
   [VideoChannelActivityAction.UPDATE_EMBED_POLICY]: 'Update embed policy',
-  [VideoChannelActivityAction.DELETE_OWNERSHIP_REQUEST]: 'Delete ownership request'
+  [VideoChannelActivityAction.DELETE_OWNERSHIP_REQUEST]: 'Delete ownership request',
+  [VideoChannelActivityAction.UPDATE_AUDIO_TRACKS]: 'Update audio tracks'
 }
 
 export const VIDEO_CHANNEL_ACTIVITY_TARGETS: { [id in VideoChannelActivityTargetType]: string } = {
@@ -1083,6 +1100,10 @@ export const MIMETYPES = {
       'text/plain': '.srt'
     },
     EXT_MIMETYPE: null as { [id: string]: string }
+  },
+  VIDEO_AUDIO_TRACK: {
+    MIMETYPE_EXT: null as { [id: string]: string | string[] },
+    MIMETYPES_REGEX: null as string
   },
   TORRENT: {
     MIMETYPE_EXT: {
@@ -1174,6 +1195,7 @@ export const ACTIVITY_PUB = {
   },
   MAX_VIDEO_URLS: 100,
   MAX_VIDEO_TAGS: 100,
+  MAX_VIDEO_AUDIO_TRACKS: 100,
   MAX_ICONS: 20,
   MAX_ICON_DIMENSION: 10_000,
   // Actor avatars/banners: PeerTube federates one image per configured size
@@ -1506,6 +1528,11 @@ export const OBJECT_STORAGE_STAGING = {
     VIDEO_STUDIO: {
       prefix: 'video-studio/',
       maxAgeMs: 1000 * 3600 * 24 * 30 // 30 days
+    },
+
+    VIDEO_AUDIO_TRACKS: {
+      prefix: 'video-audio-tracks/',
+      maxAgeMs: 1000 * 3600 * 24 * 30
     }
   }
 }
@@ -1996,6 +2023,11 @@ function updateWebserverConfig () {
   MIMETYPES.VIDEO.EXT_MIMETYPE = buildVideoExtMimetype(MIMETYPES.VIDEO.MIMETYPE_EXT)
 
   CONSTRAINTS_FIELDS.VIDEOS.EXTNAME = Object.keys(MIMETYPES.VIDEO.EXT_MIMETYPE)
+
+  MIMETYPES.VIDEO_AUDIO_TRACK.MIMETYPE_EXT = { ...MIMETYPES.VIDEO.MIMETYPE_EXT, ...MIMETYPES.AUDIO.MIMETYPE_EXT }
+  MIMETYPES.VIDEO_AUDIO_TRACK.MIMETYPES_REGEX = buildMimetypesRegex(MIMETYPES.VIDEO_AUDIO_TRACK.MIMETYPE_EXT)
+
+  CONSTRAINTS_FIELDS.VIDEO_AUDIO_TRACKS.EXTNAME = Object.keys(buildVideoExtMimetype(MIMETYPES.VIDEO_AUDIO_TRACK.MIMETYPE_EXT))
 }
 
 function buildVideoExtMimetype (obj: { [id: string]: string | string[] }) {

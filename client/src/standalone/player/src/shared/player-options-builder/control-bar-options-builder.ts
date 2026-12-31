@@ -56,6 +56,7 @@ export class ControlBarOptionsBuilder {
     const settingEntries: string[] = []
 
     settingEntries.push('playbackRateMenuButton')
+    settingEntries.push('audioTrackMenuButton')
     settingEntries.push('captionsButton')
     settingEntries.push('resolutionMenuButton')
     settingEntries.push('videoFilterMenuButton')

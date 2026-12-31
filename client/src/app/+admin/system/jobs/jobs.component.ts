@@ -63,6 +63,7 @@ export class JobsComponent {
     'notify',
     'regenerate-playlist-thumbnails',
     'transcoding-job-builder',
+    'video-audio-track-transcoding',
     'video-channel-import',
     'video-duplicate',
     'video-file-import',

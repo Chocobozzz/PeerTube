@@ -36,7 +36,9 @@ export async function clickOnRadio (name: string) {
 
 // ---------------------------------------------------------------------------
 
-export async function selectCustomSelect (id: string, valueLabel: string) {
+export async function selectCustomSelect (id: string, valueLabel: string, options: {
+  filter?: boolean
+} = {}) {
   // If we just selected a value in this dropdown, wait for the end of its closing animation
   await $(`[formcontrolname=${id}] li[role=option]`).waitForExist({ reverse: true })
 
@@ -46,6 +48,18 @@ export async function selectCustomSelect (id: string, valueLabel: string) {
   await wrapper.scrollIntoView({ block: 'center' })
   await wrapper.waitForClickable()
   await wrapper.click()
+
+  if (options.filter) {
+    await $(`[formcontrolname=${id}] .p-select-filter`).setValue(valueLabel)
+
+    await browser.waitUntil(() => {
+      return browser.execute((selector, label) => {
+        const items = Array.from(document.querySelectorAll(selector))
+
+        return items.length !== 0 && items.every(e => e.textContent.includes(label))
+      }, `[formcontrolname=${id}] li[role=option]`, valueLabel)
+    })
+  }
 
   const getOption = async () => {
     const options = await $$(`[formcontrolname=${id}] li[role=option]`).filter(async o => {

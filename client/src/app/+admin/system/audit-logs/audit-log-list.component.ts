@@ -37,6 +37,7 @@ export class AuditLogListComponent {
     'video-source': $localize`Video source file`,
     'video-file': $localize`Video file`,
     'video-caption': $localize`Video caption`,
+    'video-audio-track': $localize`Video audio track`,
     'video-chapters': $localize`Video chapters`,
     'video-password': $localize`Video password`,
     'video-embed-privacy': $localize`Video embed privacy`,

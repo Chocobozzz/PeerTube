@@ -3,6 +3,7 @@ import videojs from 'video.js'
 import MenuButton from 'video.js/dist/types/menu/menu-button'
 import { VideojsComponent, VideojsMenu, VideojsMenuItem, VideojsMenuItemOptions, VideojsPlayer } from '../../types'
 import { toTitleCase } from '../common'
+import { AudioTrackMenuButton } from './audio-track-menu-button'
 import { SettingsDialog } from './settings-dialog'
 import { SettingsButton } from './settings-menu-button'
 import { SettingsPanel } from './settings-panel'
@@ -100,6 +101,22 @@ class SettingsMenuItem extends MenuItem {
           this.subMenu.on('resolution-menu-changed', () => {
             this.rebuildAfterMenuChange()
           })
+        }
+
+        if (this.subMenu instanceof AudioTrackMenuButton) {
+          const audioTrackMenuButton = this.subMenu
+
+          const updateVisibility = () => {
+            if (audioTrackMenuButton.hasChoice()) this.show()
+            else this.hide()
+          }
+
+          audioTrackMenuButton.on('audio-track-menu-changed', () => {
+            this.rebuildAfterMenuChange()
+            updateVisibility()
+          })
+
+          updateVisibility()
         }
 
         this.reset()

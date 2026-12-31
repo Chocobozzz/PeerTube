@@ -2,6 +2,7 @@ import { Injectable, inject } from '@angular/core'
 import { ActivatedRouteSnapshot, Router } from '@angular/router'
 import { AuthService, ServerService, UserService } from '@app/core'
 import { listChannelsForSelect } from '@app/shared/shared-forms/select/channel/select-channel-helpers'
+import { VideoAudioTrackService } from '@app/shared/shared-main/video-audio-track/video-audio-track.service'
 import { VideoCaptionService } from '@app/shared/shared-main/video-caption/video-caption.service'
 import { VideoChapterService } from '@app/shared/shared-main/video/video-chapter.service'
 import { VideoDetails } from '@app/shared/shared-main/video/video-details.model'
@@ -15,6 +16,7 @@ import {
   LiveVideo,
   PlayerVideoSettings,
   UserVideoQuota,
+  VideoAudioTrack,
   VideoCaption,
   VideoChapter,
   VideoEmbedPrivacy,
@@ -34,6 +36,7 @@ export type VideoManageResolverData = {
   videoSource: VideoSource
   userChannels: SelectChannelItem[]
   captions: VideoCaption[]
+  audioTracks: VideoAudioTrack[]
   chapters: VideoChapter[]
   live: LiveVideo
   videoPasswords: VideoPassword[]
@@ -51,6 +54,7 @@ export class VideoManageResolver {
   private liveVideoService = inject(LiveVideoService)
   private authService = inject(AuthService)
   private videoCaptionService = inject(VideoCaptionService)
+  private videoAudioTrackService = inject(VideoAudioTrackService)
   private videoChapterService = inject(VideoChapterService)
   private videoPasswordService = inject(VideoPasswordService)
   private userService = inject(UserService)
@@ -70,6 +74,7 @@ export class VideoManageResolver {
             videoSource,
             userChannels,
             captions,
+            audioTracks,
             chapters,
             live,
             videoPasswords,
@@ -81,6 +86,7 @@ export class VideoManageResolver {
             const videoEdit = await VideoEdit.createFromAPI(this.serverService.getHTMLConfig(), {
               video,
               captions,
+              audioTracks,
               chapters,
               live,
               videoSource,
@@ -93,6 +99,7 @@ export class VideoManageResolver {
               video,
               userChannels,
               captions,
+              audioTracks,
               chapters,
               videoSource,
               live,
@@ -131,6 +138,14 @@ export class VideoManageResolver {
         .pipe(
           map(result => result.data)
         ),
+
+      video.isLive
+        ? of([] as VideoAudioTrack[])
+        : this.videoAudioTrackService
+          .listAudioTracks(video.uuid)
+          .pipe(
+            map(result => result.data)
+          ),
 
       this.videoChapterService
         .getChapters({ videoId: video.uuid })

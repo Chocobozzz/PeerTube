@@ -41,6 +41,7 @@ import {
   setValidRemoteIcon,
   setValidRemoteSupport
 } from './misc.js'
+import { setValidRemoteAudioTracks } from './video-audio-tracks.js'
 
 const logger = createLogger()
 
@@ -61,6 +62,7 @@ export function sanitizeAndCheckVideoTorrentObject (video: VideoObject) {
   if (!setValidRemoteIcon(video) || video.icon.length === 0) return fail('icons')
   if (!setValidStoryboard(video)) return fail('preview (storyboard)')
   setValidRemoteLiveSchedules(video)
+  setValidRemoteAudioTracks(video)
   if (!setValidLicence(video)) return fail('licence')
 
   // Default attributes

@@ -4,6 +4,7 @@ import { createLogger } from '@server/helpers/logger.js'
 import { CONFIG } from '@server/initializers/config.js'
 import { DEFAULT_AUDIO_MERGE_FPS, DEFAULT_AUDIO_MERGE_RESOLUTION } from '@server/initializers/constants.js'
 import { Hooks } from '@server/lib/plugins/hooks.js'
+import { VideoAudioTrackModel } from '@server/models/video/video-audio-track.js'
 import { MUserId, MVideoFile, MVideoFull } from '@server/types/models/index.js'
 import { buildOriginalFileResolution, computeResolutionsToTranscode } from '../../transcoding-resolutions.js'
 
@@ -140,7 +141,10 @@ export abstract class AbstractJobBuilder<P extends { transcodingPriority: Transc
     user: MUserId | null
   }) {
     const { video, transcodingType, resolutions } = options
-    const separatedAudio = CONFIG.TRANSCODING.HLS.SPLIT_AUDIO_AND_VIDEO
+
+    const separatedAudio = CONFIG.TRANSCODING.HLS.SPLIT_AUDIO_AND_VIDEO ||
+      (video.hasAudio() && await VideoAudioTrackModel.hasPublishedOrPendingTracks(video.id))
+
     const transcodingRequestAt = new Date().toISOString()
 
     const inputStreams = video.getStreamTypes()

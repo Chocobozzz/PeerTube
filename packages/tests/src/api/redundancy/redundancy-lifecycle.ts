@@ -16,8 +16,8 @@ import {
 import { checkVideoFilesWereRemoved } from '@tests/shared/videos.js'
 import { expect } from 'chai'
 import { ensureDir, pathExists, remove } from 'fs-extra/esm'
-import { utimes, writeFile } from 'fs/promises'
-import { join } from 'path'
+import { readdir, utimes, writeFile } from 'fs/promises'
+import { basename, join } from 'path'
 
 describe('Test videos redundancy lifecycle', function () {
   let servers: PeerTubeServer[] = []
@@ -131,6 +131,42 @@ describe('Test videos redundancy lifecycle', function () {
 
       await check1PlaylistRedundancies(servers, video1Server2.uuid)
       await checkStatsWith1Redundancy(servers[0], 'manual', 5)
+    })
+
+    it('Should remove the outdated redundancy when the origin adds an audio track', async function () {
+      this.timeout(80000)
+
+      await servers[1].audioTracks.add({ videoId: video1Server2.uuid, language: 'fr', fixture: 'sample.ogg' })
+      await waitJobs(servers)
+
+      await check0PlaylistRedundancies(servers, video1Server2.uuid)
+    })
+
+    it('Should create a redundancy including the additional audio tracks', async function () {
+      this.timeout(80000)
+
+      const { data: [ audioTrack ] } = await servers[0].audioTracks.list({ videoId: video1Server2.uuid })
+
+      await servers[0].redundancy.addVideo({ videoId: video1Server2.id })
+
+      await waitJobs(servers)
+      await servers[0].servers.waitUntilLog('Duplicated playlist ', 2)
+      await waitJobs(servers)
+
+      await check1PlaylistRedundancies(servers, video1Server2.uuid)
+
+      const files = await readdir(join(servers[0].getDirectoryPath('redundancy/hls'), video1Server2.uuid))
+      expect(files).to.include(basename(audioTrack.fileUrl))
+
+      const { videosRedundancy } = await servers[0].stats.get()
+      const { streamingPlaylists } = await servers[0].videos.get({ id: video1Server2.uuid })
+      const totalVideoFiles = streamingPlaylists[0].files.reduce((p, f) => p + f.size, 0)
+
+      expect(videosRedundancy[0].totalUsed).to.equal(totalVideoFiles + audioTrack.size)
+
+      const { data } = await servers[0].redundancy.listVideos({ target: 'remote-videos' })
+      const { redundancies } = data.find(v => v.uuid === video1Server2.uuid)
+      expect(redundancies.streamingPlaylists[0].size).to.equal(totalVideoFiles + audioTrack.size)
     })
 
     after(async function () {

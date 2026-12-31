@@ -226,6 +226,38 @@ describe('Test plugin action hooks', function () {
     })
   })
 
+  describe('Audio tracks hooks', function () {
+    let audioTrackVideoUUID: string
+
+    before(async function () {
+      this.timeout(60000)
+
+      await servers[0].config.enableMinimumTranscoding()
+
+      const { uuid } = await servers[0].videos.quickUpload({ name: 'audio track' })
+      audioTrackVideoUUID = uuid
+
+      await waitJobs(servers)
+    })
+
+    it('Should run action:api.video-audio-track.created', async function () {
+      await servers[0].audioTracks.add({ videoId: audioTrackVideoUUID, language: 'de', fixture: 'sample.ogg' })
+
+      await checkHook('action:api.video-audio-track.created')
+      await waitJobs(servers)
+    })
+
+    it('Should run action:api.video-audio-track.deleted', async function () {
+      await servers[0].audioTracks.delete({ videoId: audioTrackVideoUUID, language: 'de' })
+
+      await checkHook('action:api.video-audio-track.deleted')
+    })
+
+    after(async function () {
+      await servers[0].config.disableTranscoding()
+    })
+  })
+
   describe('Users hooks', function () {
     let userId: number
 

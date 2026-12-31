@@ -13,6 +13,7 @@ import {
   ActivityTagObject,
   ActivityUrlObject
 } from './common-objects.js'
+import { VideoAudioTrackObject } from './video-audio-track-object.js'
 import { VideoCaptionObject } from './video-caption-object.js'
 import { VideoChapterObject } from './video-chapters-object.js'
 
@@ -27,6 +28,8 @@ export interface VideoObject {
   licence: ActivityIdentifierObject
   language: ActivityIdentifierObject
   subtitleLanguage: VideoCaptionObject[]
+
+  audioTrack?: VideoAudioTrackObject[]
 
   views: number
   downloads: number

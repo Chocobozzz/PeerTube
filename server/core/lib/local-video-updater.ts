@@ -11,6 +11,7 @@ import { auditLog, AuditLogActor, AuditLogSnapshot, buildVideoAuditEntity } from
 import { createLogger } from '@server/helpers/logger.js'
 import { runTransaction } from '@server/helpers/database-utils.js'
 import { ScheduleVideoUpdateModel } from '@server/models/video/schedule-video-update.js'
+import { VideoAudioTrackModel } from '@server/models/video/video-audio-track.js'
 import { VideoChannelActivityModel } from '@server/models/video/video-channel-activity.js'
 import { VideoPasswordModel } from '@server/models/video/video-password.js'
 import { VideoModel } from '@server/models/video/video.js'
@@ -22,6 +23,7 @@ import { changeVideoChannelShare } from './activitypub/share.js'
 import { buildNonDuplicatedFederateVideoJob, isPrivacyForFederation, isStateForFederation } from './activitypub/videos/index.js'
 import { createVideoAutomaticTagsJob } from './automatic-tags/automatic-tags.js'
 import { acquireDistributedLock } from './distributed-lock.js'
+import { updateM3U8AndShaPlaylistUnderLock } from './hls.js'
 import { CreateJobTypeAndPayload, JobQueue } from './job-queue/job-queue.js'
 import { autoBlacklistVideoIfNeeded } from './video-blacklist.js'
 import { replaceChaptersFromDescriptionIfNeeded } from './video-chapters.js'
@@ -266,6 +268,7 @@ export class LocalVideoUpdater {
         : false
 
       await this.rebuildHLSInfoHashesIfNeeded({ video, filePathChanged })
+      await this.updateHLSMasterIfLanguageChanged({ video, filesAreLocked: !!videoFileLockReleaser })
 
       const jobs: CreateJobTypeAndPayload[] = []
 
@@ -390,6 +393,26 @@ export class LocalVideoUpdater {
 
       await hls.buildAndSetInfoHashes(video, hls.VideoFiles)
       await hls.save()
+    }
+  }
+
+  private async updateHLSMasterIfLanguageChanged (options: {
+    video: MVideoFull
+    filesAreLocked: boolean
+  }) {
+    const { video, filesAreLocked } = options
+
+    if (video.language === this.oldVideo.language) return
+    if (!await VideoAudioTrackModel.hasPublishedOrPendingTracks(video.id)) return
+
+    const videoFileLockReleaser = filesAreLocked
+      ? undefined
+      : await VideoPathManager.Instance.lockFiles(video.uuid)
+
+    try {
+      await updateM3U8AndShaPlaylistUnderLock(video, video.getHLSPlaylist())
+    } finally {
+      if (videoFileLockReleaser) videoFileLockReleaser()
     }
   }
 

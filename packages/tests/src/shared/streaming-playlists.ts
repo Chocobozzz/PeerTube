@@ -29,11 +29,23 @@ export async function checkSegmentHash (options: {
   hlsPlaylist: VideoStreamingPlaylist
   token?: string
 }) {
-  const { server, baseUrlPlaylist, baseUrlSegment, resolution, hlsPlaylist, token } = options
-  const command = server.streamingPlaylists
+  const { resolution, hlsPlaylist } = options
 
   const file = hlsPlaylist.files.find(f => f.resolution.id === resolution)
-  const videoName = basename(file.fileUrl)
+
+  await checkSegmentHashOfFile({ ...options, filename: basename(file.fileUrl) })
+}
+
+export async function checkSegmentHashOfFile (options: {
+  server: PeerTubeServer
+  baseUrlPlaylist: string
+  baseUrlSegment: string
+  filename: string
+  hlsPlaylist: VideoStreamingPlaylist
+  token?: string
+}) {
+  const { server, baseUrlPlaylist, baseUrlSegment, filename: videoName, hlsPlaylist, token } = options
+  const command = server.streamingPlaylists
 
   const playlist = await command.get({ url: `${baseUrlPlaylist}/${removeFragmentedMP4Ext(videoName)}.m3u8`, token })
 

@@ -1,3 +1,4 @@
+export * from './audio-tracks-command.js'
 export * from './blacklist-command.js'
 export * from './captions-command.js'
 export * from './channel-collaborators-command.js'

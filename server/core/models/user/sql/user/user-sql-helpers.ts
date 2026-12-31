@@ -18,7 +18,7 @@ export function getUserNotificationSettingJoin () {
 
 // ---------------------------------------------------------------------------
 
-// Only the max resolution of each video is taken into account
+// Only the max resolution of each video is taken into account, plus all its additional audio tracks
 export function getUserQuotaSQL (options: {
   userId: string
   daily: boolean
@@ -27,7 +27,8 @@ export function getUserQuotaSQL (options: {
 
   return 'SELECT COALESCE(SUM("maxSize"), 0) AS "videoQuotaUsed" FROM (' +
     `  SELECT MAX("size") AS "maxSize" FROM ` +
-    `  (${getUserVideoFilesSQL({ userId, daily, union: 'UNION ALL' })}) AS "files" GROUP BY "videoId"` +
+    `  (${getUserVideoFilesSQL({ userId, daily, union: 'UNION ALL' })}) AS "files" GROUP BY "videoId" ` +
+    `  UNION ALL SELECT "size" AS "maxSize" FROM (${getUserAudioTracksSQL({ userId, daily })}) AS "audioTracks"` +
     ') AS "videos"'
 }
 
@@ -39,7 +40,9 @@ export function getUserFileSizesJoin () {
     '  FROM (' +
     '    SELECT "createdAt", MAX("size") AS "maxSize", SUM("size") AS "totalSize" ' +
     `    FROM (${getUserVideoFilesSQL({ userId: '"UserModel"."id"', daily: false, union: 'UNION' })}) AS "files" ` +
-    '    GROUP BY "videoId", "createdAt"' +
+    '    GROUP BY "videoId", "createdAt" ' +
+    '    UNION ALL SELECT "createdAt", "size" AS "maxSize", "size" AS "totalSize" ' +
+    `    FROM (${getUserAudioTracksSQL({ userId: '"UserModel"."id"', daily: false })}) AS "audioTracks"` +
     ') AS "videos"' +
     ') AS "FileSizes" ON TRUE '
 }
@@ -74,6 +77,24 @@ function getUserVideoFilesSQL (options: {
     `INNER JOIN "videoFile" ON "videoFile"."videoStreamingPlaylistId" = "videoStreamingPlaylist"."id" ${where}`
 
   return `${webVideoFiles} ${union} ${hlsFiles}`
+}
+
+// A track can be added or replaced a long time after the upload of the video, so it has its own date
+function getUserAudioTracksSQL (options: {
+  userId: string
+  daily: boolean
+}) {
+  const { userId, daily } = options
+
+  return 'SELECT "videoAudioTrack"."size" + "videoAudioTrack"."inputFileSize" AS "size", ' +
+    '"videoAudioTrack"."updatedAt" AS "createdAt" ' +
+    'FROM "account" ' +
+    'INNER JOIN "videoChannel" ON "videoChannel"."accountId" = "account"."id" ' +
+    'INNER JOIN "video" ON "video"."channelId" = "videoChannel"."id" AND "video"."isLive" IS FALSE ' +
+    'INNER JOIN "videoStreamingPlaylist" ON "videoStreamingPlaylist"."videoId" = "video"."id" ' +
+    'INNER JOIN "videoAudioTrack" ON "videoAudioTrack"."videoStreamingPlaylistId" = "videoStreamingPlaylist"."id" ' +
+    `WHERE "account"."userId" = ${userId}` +
+    (daily ? ` AND "videoAudioTrack"."updatedAt" > now() - interval '24 hours'` : '')
 }
 
 // ---------------------------------------------------------------------------

@@ -59,6 +59,7 @@ import {
   MCommentOwnerVideoReply,
   MUserDefault,
   MVideoAP,
+  MVideoAudioTrack,
   MVideoBlacklist,
   MVideoCaptionVideo,
   MVideoFull,
@@ -219,6 +220,7 @@ declare module 'express' {
       videoBlacklist?: MVideoBlacklist
 
       videoCaption?: MVideoCaptionVideo
+      videoAudioTrack?: MVideoAudioTrack
 
       abuse?: MAbuseSummary
       abuseMessage?: MAbuseMessage

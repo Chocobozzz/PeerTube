@@ -218,6 +218,12 @@
           <strong>{{ account }}</strong> deleted an ownership request for video <a [routerLink]="[ '/w', a.video.shortUUID ]">{{ a.video.name }}</a>
         </ng-container>
       }
+
+      @case (17) { <!-- VideoChannelActivityAction.UPDATE_AUDIO_TRACKS) -->
+        <ng-container i18n>
+          <strong>{{ account }}</strong> updated audio tracks of video <a [routerLink]="[ '/w', a.video.shortUUID ]">{{ a.video.name }}</a>
+        </ng-container>
+      }
     }
   </div>
 

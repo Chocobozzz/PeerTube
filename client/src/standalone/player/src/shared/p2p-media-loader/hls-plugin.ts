@@ -3,11 +3,19 @@
 
 import { omit } from '@peertube/peertube-core-utils'
 import { logger } from '@root-helpers/logger'
-import Hlsjs, { ErrorData, Level, LevelSwitchingData, ManifestParsedData } from 'hls.js'
+import Hlsjs, {
+  AudioTrackSwitchingData,
+  ErrorData,
+  FragLoadedData,
+  Level,
+  LevelSwitchingData,
+  ManifestParsedData,
+  MediaPlaylist
+} from 'hls.js'
 import { HlsJsP2PEngine, HlsWithP2PInstance } from 'p2p-media-loader-hlsjs'
 import videojs from 'video.js'
 import Tech, { SourceObject } from 'video.js/dist/types/tech/tech'
-import { getStoredPreferredResolution } from '../../peertube-player-local-storage'
+import { getStoredPreferredAudioTrack, getStoredPreferredResolution } from '../../peertube-player-local-storage'
 import { HLSPluginOptions, HlsjsConfigHandlerOptions, PeerTubeResolution, VideoJSTechHLS, VideojsPlayer, VideojsPlugin } from '../../types'
 
 const HlsWithP2P = HlsJsP2PEngine.injectMixin(Hlsjs)
@@ -86,6 +94,10 @@ class HLSJSConfigHandler extends Plugin {
       player.srOptions_.levelLabelHandler = options.levelLabelHandler
     }
 
+    if (options.audioTrackLabelHandler && !player.srOptions_.audioTrackLabelHandler) {
+      player.srOptions_.audioTrackLabelHandler = options.audioTrackLabelHandler
+    }
+
     registerSourceHandler(videojs)
   }
 
@@ -118,6 +130,7 @@ export class Html5Hlsjs {
 
   private maxNetworkErrorRecovery = 5
   private waitingNetworkRecovery = false
+  private networkRecoveryTimeout: ReturnType<typeof setTimeout>
 
   private hls: HlsWithP2PInstance<Hlsjs>
   private hlsjsConfig: HLSPluginOptions = null
@@ -137,6 +150,15 @@ export class Html5Hlsjs {
   }
 
   private audioMode = false
+
+  private audioTracks: MediaPlaylist[] = []
+  private currentAudioTrack: MediaPlaylist
+
+  private readonly maxAudioTrackErrors = 2
+  private audioTrackErrorCount = 0
+  private audioTrackCheck: AbortController
+
+  private pendingReload: { startPosition: number, autoplay: boolean }
 
   constructor (vjs: typeof videojs, source: SourceObject, tech: Tech) {
     this.vjs = vjs
@@ -214,6 +236,7 @@ export class Html5Hlsjs {
 
     // The FRAG_LOADED listener that resets the network error count is destroyed with this HLS.js instance
     this.waitingNetworkRecovery = false
+    this.cancelNetworkRecovery()
 
     this.hls.destroy()
   }
@@ -233,6 +256,7 @@ export class Html5Hlsjs {
       return
     }
 
+    this.cancelNetworkRecovery()
     this.hls.destroy()
 
     logger.info('bubbling error up to VIDEOJS')
@@ -264,7 +288,7 @@ export class Html5Hlsjs {
     }
   }
 
-  private _handleNetworkError (error: any, fatal: boolean) {
+  private _handleNetworkError (error: any, data: ErrorData) {
     if (navigator.onLine === false) return
 
     // We may have errors if the live ended because of a fast-restream in the same permanent live
@@ -276,14 +300,30 @@ export class Html5Hlsjs {
       return
     }
 
+    if (this.isAdditionalAudioTrackError(data)) {
+      this.audioTrackErrorCount++
+
+      const hasManyErrors = this.audioTrackErrorCount >= this.maxAudioTrackErrors
+
+      if (this.isNotFoundCode(data.response?.code) && (hasManyErrors || data.fatal)) {
+        this.fallbackToDefaultAudioTrack()
+
+        if (data.fatal && !this.audioMode) this.hls.startLoad()
+        return
+      }
+
+      if (hasManyErrors) this.fallbackIfAudioTrackIsDeleted()
+    }
+
     // HLS.js already retries non fatal network errors
-    if (!fatal) return
+    if (!data.fatal) return
 
     if (this.errorCounts[Hlsjs.ErrorTypes.NETWORK_ERROR] <= this.maxNetworkErrorRecovery) {
       logger.info('trying to recover network error')
 
       // Wait 1 second and retry
-      setTimeout(() => this.hls.startLoad(), 1000)
+      clearTimeout(this.networkRecoveryTimeout)
+      this.networkRecoveryTimeout = setTimeout(() => this.retryLoad(), 1000)
 
       // Reset error count on success
       if (!this.waitingNetworkRecovery) {
@@ -299,6 +339,19 @@ export class Html5Hlsjs {
     }
 
     this._handleUnrecoverableError(error)
+  }
+
+  private retryLoad () {
+    if (this.hls.levels.length === 0) {
+      this.hls.loadSource(this.hls.url)
+
+      if (this.player.paused()) {
+        if (this.hlsjsConfig.autoStartLoad === false) this.videoElement.addEventListener('play', this.handlers.play)
+        return
+      }
+    }
+
+    this.hls.startLoad()
   }
 
   private _onError (_event: any, data: ErrorData) {
@@ -324,7 +377,7 @@ export class Html5Hlsjs {
 
     if (data.type === Hlsjs.ErrorTypes.NETWORK_ERROR) {
       error.code = 2
-      this._handleNetworkError(error, data.fatal)
+      this._handleNetworkError(error, data)
     } else if (
       data.fatal && data.type === Hlsjs.ErrorTypes.MEDIA_ERROR &&
       data.details !== Hlsjs.ErrorDetails.MANIFEST_INCOMPATIBLE_CODECS_ERROR
@@ -423,9 +476,7 @@ export class Html5Hlsjs {
 
     // Add a manually injected "Audio only" quality that will reloads hls.js
     const videoResolutions = resolutions.filter(r => r.height !== 0)
-    if (videoResolutions.length !== 0 && this.getSeparateAudioTrack()) {
-      const audioTrackUrl = this.getSeparateAudioTrack()
-
+    if (videoResolutions.length !== 0 && this.currentAudioTrack) {
       resolutions.push({
         id: -2, // -1 is for "Auto quality"
         height: 0,
@@ -435,7 +486,7 @@ export class Html5Hlsjs {
           if (this.audioMode) return
           this.audioMode = true
 
-          this.updateToAudioOrVideo(audioTrackUrl)
+          this.updateToAudioOrVideo({ source: this.currentAudioTrack.url, autoplay: true })
         }
       })
     }
@@ -477,11 +528,142 @@ export class Html5Hlsjs {
   private manuallySelectVideoLevel (index: number) {
     if (this.audioMode) {
       this.audioMode = false
-      this.updateToAudioOrVideo(this.source.src, index)
+      this.updateToAudioOrVideo({ source: this.source.src, startLevel: index, autoplay: true })
       return
     }
 
     this.hls.currentLevel = index
+  }
+
+  private _notifyAudioTracks () {
+    this.audioTracks = this.metadata.audioTracks.filter(t => !!t.url)
+
+    const preferredAudioTrack = this.pickPreferredAudioTrack()
+    this.currentAudioTrack = preferredAudioTrack || this.getDefaultAudioTrack()
+
+    this.player.peertubeAudioTracks().set(
+      this.audioTracks.map((audioTrack, index) => ({
+        id: index,
+        label: this.player.srOptions_.audioTrackLabelHandler(audioTrack, this.player),
+        name: audioTrack.name,
+        language: audioTrack.lang,
+        selected: audioTrack === this.currentAudioTrack,
+
+        selectCallback: () => this.manuallySelectAudioTrack(audioTrack)
+      }))
+    )
+
+    if (preferredAudioTrack) this.hls.setAudioOption(this.buildAudioOption(preferredAudioTrack))
+  }
+
+  private pickPreferredAudioTrack () {
+    const preferred = getStoredPreferredAudioTrack()
+    if (!preferred) return undefined
+
+    const sameLanguage = this.audioTracks.filter(t => t.lang === preferred.language)
+
+    return sameLanguage.find(t => t.name === preferred.name) || sameLanguage[0]
+  }
+
+  private manuallySelectAudioTrack (audioTrack: MediaPlaylist) {
+    this.currentAudioTrack = audioTrack
+    this.audioTrackErrorCount = 0
+    this.audioTrackCheck?.abort()
+
+    if (this.audioMode) {
+      this.updateToAudioOrVideo({ source: audioTrack.url, autoplay: this.pendingReload?.autoplay ?? !this.player.paused() })
+      return
+    }
+
+    this.hls.setAudioOption(this.buildAudioOption(audioTrack))
+  }
+
+  private getDefaultAudioTrack () {
+    return this.audioTracks.find(t => t.default) || this.audioTracks[0]
+  }
+
+  private buildAudioOption (audioTrack: MediaPlaylist) {
+    return {
+      lang: audioTrack.lang,
+      name: audioTrack.name,
+
+      flushImmediate: true
+    }
+  }
+
+  private isAdditionalAudioTrackError (data: ErrorData) {
+    if (this.currentAudioTrack === this.getDefaultAudioTrack()) return false
+
+    if (this.audioMode) return true
+
+    const types: string[] = [ data.context?.type, data.frag?.type ]
+
+    return types.includes('audioTrack') || types.includes('audio')
+  }
+
+  private isNotFoundCode (code: number) {
+    return code === 404 || code === 410
+  }
+
+  private async fallbackIfAudioTrackIsDeleted () {
+    this.audioTrackCheck?.abort()
+
+    const check = new AbortController()
+    this.audioTrackCheck = check
+
+    const isDeleted = await this.isCurrentAudioTrackDeleted(check.signal)
+
+    if (isDeleted && !check.signal.aborted) this.fallbackToDefaultAudioTrack()
+  }
+
+  private async isCurrentAudioTrackDeleted (signal: AbortSignal) {
+    const { url } = this.currentAudioTrack
+
+    const status = await this.requestPlaylistStatus(url, signal)
+    if (this.isNotFoundCode(status)) return true
+    if (!this.isForbiddenOrUnknownCode(status)) return false
+
+    if (await this.requestPlaylistStatus(this.getDefaultAudioTrack().url, signal) !== 200) return false
+
+    const newStatus = await this.requestPlaylistStatus(url, signal)
+
+    return this.isNotFoundCode(newStatus) || this.isForbiddenOrUnknownCode(newStatus)
+  }
+
+  private isForbiddenOrUnknownCode (code: number) {
+    return code === undefined || code === 403
+  }
+
+  private async requestPlaylistStatus (url: string, signal: AbortSignal) {
+    try {
+      const { status } = await fetch(url, {
+        headers: this.hlsjsConfig.buildRequestHeaders?.(url),
+        signal,
+        cache: 'no-store'
+      })
+
+      return status
+    } catch (err) {
+      if (!signal.aborted) logger.info('Cannot request playlist ' + url, err)
+
+      return undefined
+    }
+  }
+
+  private fallbackToDefaultAudioTrack () {
+    logger.info('Going back to the default audio track after a network error')
+
+    this.errorCounts[Hlsjs.ErrorTypes.NETWORK_ERROR] = 0
+
+    this.player.peertubeAudioTracks().select({
+      id: this.audioTracks.indexOf(this.getDefaultAudioTrack()),
+      fireCallback: true
+    })
+  }
+
+  private cancelNetworkRecovery () {
+    clearTimeout(this.networkRecoveryTimeout)
+    this.audioTrackCheck?.abort()
   }
 
   private _startLoad () {
@@ -492,6 +674,7 @@ export class Html5Hlsjs {
   private _onMetaData (_event: any, data: ManifestParsedData) {
     // This could arrive before 'loadedqualitydata' handlers is registered, remember it so we can raise it later
     this.metadata = data
+    this._notifyAudioTracks()
     this._notifyVideoQualities()
   }
 
@@ -553,6 +736,7 @@ export class Html5Hlsjs {
     })
 
     this.registerLevelEventSwitch()
+    this.registerAudioTrackEventSwitch()
 
     this.hls.once(Hlsjs.Events.FRAG_LOADED, () => {
       // Emit custom 'loadedmetadata' event for parity with `videojs-contrib-hls`
@@ -564,16 +748,23 @@ export class Html5Hlsjs {
     this.hls.loadSource(this.source.src)
   }
 
-  private updateToAudioOrVideo (newSource: string, startLevel?: number) {
+  private updateToAudioOrVideo (options: {
+    source: string
+    startLevel?: number
+    autoplay: boolean
+  }) {
+    const { source, startLevel, autoplay } = options
+
     this.player.addClass('vjs-updating-resolution')
 
-    const currentTime = this.player.currentTime()
+    const startPosition = this.pendingReload?.startPosition ?? this.player.currentTime()
+    this.pendingReload = { startPosition, autoplay }
 
     this.dispose()
 
     this.buildBaseConfig()
     this.hlsjsConfig.autoStartLoad = true
-    this.player.autoplay('play')
+    this.player.autoplay(autoplay ? 'play' : false)
 
     this.hls = new HlsWithP2P({
       ...omit(this.hlsjsConfig, [ 'p2pMediaLoaderOptions' ]),
@@ -584,7 +775,11 @@ export class Html5Hlsjs {
 
       startPosition: this.duration() === Infinity
         ? undefined
-        : currentTime,
+        : startPosition,
+
+      audioPreference: this.currentAudioTrack
+        ? this.buildAudioOption(this.currentAudioTrack)
+        : undefined,
 
       startLevel
     })
@@ -593,11 +788,13 @@ export class Html5Hlsjs {
 
     this.hls.on(Hlsjs.Events.ERROR, (event, data) => this._onError(event, data))
     this.registerLevelEventSwitch()
+    this.registerAudioTrackEventSwitch()
 
     this.hls.attachMedia(this.videoElement)
-    this.hls.loadSource(newSource)
+    this.hls.loadSource(source)
 
     this.player.one('canplay', () => {
+      this.pendingReload = undefined
       this.player.removeClass('vjs-updating-resolution')
     })
   }
@@ -618,6 +815,22 @@ export class Html5Hlsjs {
     })
   }
 
+  private registerAudioTrackEventSwitch () {
+    this.hls.on(Hlsjs.Events.AUDIO_TRACK_SWITCHING, (_e, data: AudioTrackSwitchingData) => {
+      const id = this.audioTracks.findIndex(t => t.url === data.url)
+      if (id === -1) return
+
+      this.currentAudioTrack = this.audioTracks[id]
+      this.player.peertubeAudioTracks().select({ id, fireCallback: false })
+    })
+
+    this.hls.on(Hlsjs.Events.FRAG_LOADED, (_e, data: FragLoadedData) => {
+      const type: string = data.frag.type
+
+      if (this.audioMode || type === 'audio') this.audioTrackErrorCount = 0
+    })
+  }
+
   private buildBaseConfig () {
     const techOptions = this.tech.options_ as HlsjsConfigHandlerOptions
     const srOptions_ = this.player.srOptions_
@@ -628,11 +841,5 @@ export class Html5Hlsjs {
     this.hlsjsConfig = hlsjsConfigRef
       ? { ...hlsjsConfigRef }
       : {}
-  }
-
-  private getSeparateAudioTrack () {
-    if (this.metadata.audioTracks.length === 0) return undefined
-
-    return this.metadata.audioTracks[0].url
   }
 }

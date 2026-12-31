@@ -22,7 +22,7 @@ async function removeVideoRedundancy (videoRedundancy: MVideoRedundancyVideo, t?
 // The streaming playlist changed on the origin instance, so our cached copy is outdated
 // The redundancy scheduler will duplicate the video again later if it still matches one of its strategies
 async function removeRedundanciesOfStreamingPlaylist (videoStreamingPlaylistId: number, t?: Transaction) {
-  const redundancies = await VideoRedundancyModel.listLocalByStreamingPlaylistId(videoStreamingPlaylistId)
+  const redundancies = await VideoRedundancyModel.listLocalByStreamingPlaylistId(videoStreamingPlaylistId, t)
 
   for (const redundancy of redundancies) {
     logger.info('Removing outdated redundancy %s of streaming playlist %d.', redundancy.url, videoStreamingPlaylistId)

@@ -3,6 +3,7 @@ import {
   buildP2PMediaLoaderSwarmId,
   encodeVideoPasswordHeader,
   exists,
+  getAudioTrackIdFromUrl,
   getResolutionAndFPSLabel,
   getResolutionLabel,
   P2P_MEDIA_LOADER_PEER_PROTOCOL_VERSION,
@@ -14,7 +15,7 @@ import { peertubeLocalStorage } from '@root-helpers/peertube-web-storage'
 import { isSameOrigin } from '@root-helpers/url'
 import { isMobile } from '@root-helpers/web-browser'
 import debug from 'debug'
-import Hlsjs, { type HlsConfig, type Level } from 'hls.js'
+import Hlsjs, { type HlsConfig, type Level, type MediaPlaylist } from 'hls.js'
 import { type CoreConfig, PEER_PROTOCOL_VERSION } from 'p2p-media-loader-core'
 import { getAverageBandwidthInStore } from '../../peertube-player-local-storage'
 import {
@@ -106,6 +107,12 @@ export class HLSOptionsBuilder {
         })
 
         return player.localize(getResolutionAndFPSLabel(resolutionLabel, file?.fps ?? level.frameRate))
+      },
+
+      audioTrackLabelHandler: (audioTrack: MediaPlaylist, player: VideojsPlayer) => {
+        if (!audioTrack.lang) return player.localize('Original')
+
+        return this.options.hls.translateAudioTrackLabel(audioTrack.name)
       }
     }
 
@@ -167,7 +174,8 @@ export class HLSOptionsBuilder {
           streamType: context.streamType,
           resolution: context.properties.height || context.properties.width
             ? Math.min(context.properties.height ?? Infinity, context.properties.width ?? Infinity)
-            : 0
+            : 0,
+          audioTrackId: getAudioTrackIdFromUrl(context.runtimeId)
         }
 
         const streamId = buildP2PMediaLoaderStreamId(options)
@@ -178,24 +186,14 @@ export class HLSOptionsBuilder {
       },
 
       httpRequestSetup: (segmentUrlArg, segmentByteRange, requestAbortSignal, requestByteRange) => {
-        const { requiresUserAuth, requiresPassword } = this.options
-
         const segmentUrl = redundancyUrlManager
           ? redundancyUrlManager.buildUrl({ url: segmentUrlArg, byteRange: segmentByteRange }, requestByteRange)
           : segmentUrlArg
 
-        const headers = new Headers()
+        const headers = new Headers(this.buildAuthHeaders(segmentUrl))
 
         if (requestByteRange) {
           headers.set('Range', `bytes=${requestByteRange.start}-${requestByteRange.end ?? ''}`)
-        }
-
-        if (isSameOrigin(this.options.serverUrl, segmentUrl)) {
-          if (requiresPassword) {
-            headers.set('x-peertube-video-password', encodeVideoPasswordHeader(this.options.videoPassword()))
-          } else if (requiresUserAuth) {
-            headers.set('Authorization', this.options.authorizationHeader())
-          }
         }
 
         return Promise.resolve(
@@ -225,6 +223,17 @@ export class HLSOptionsBuilder {
     }
 
     return { loader: loaderOptions }
+  }
+
+  private buildAuthHeaders (url: string): Record<string, string> {
+    const { requiresUserAuth, requiresPassword } = this.options
+
+    if (!isSameOrigin(this.options.serverUrl, url)) return {}
+
+    if (requiresPassword) return { 'x-peertube-video-password': encodeVideoPasswordHeader(this.options.videoPassword()) }
+    if (requiresUserAuth) return { Authorization: this.options.authorizationHeader() }
+
+    return {}
   }
 
   private getP2PMediaLoaderLiveOptions (): Partial<CoreConfig> {
@@ -276,16 +285,12 @@ export class HLSOptionsBuilder {
 
       // p2p-media-loader uses hls.js loader to fetch m3u8 playlists
       xhrSetup: (xhr, url) => {
-        const { requiresUserAuth, requiresPassword } = this.options
-
-        if (isSameOrigin(this.options.serverUrl, url)) {
-          if (requiresPassword) {
-            xhr.setRequestHeader('x-peertube-video-password', encodeVideoPasswordHeader(this.options.videoPassword()))
-          } else if (requiresUserAuth) {
-            xhr.setRequestHeader('Authorization', this.options.authorizationHeader())
-          }
+        for (const [ name, value ] of Object.entries(this.buildAuthHeaders(url))) {
+          xhr.setRequestHeader(name, value)
         }
       },
+
+      buildRequestHeaders: url => this.buildAuthHeaders(url),
 
       ...this.getHLSRedundancyOptions(redundancyUrlManager),
 

@@ -110,7 +110,12 @@ export function buildUploadConstraints () {
         extensions: CONSTRAINTS_FIELDS.VIDEOS.EXTNAME
       }
     },
-    videoCaption: buildFileConstraints(CONSTRAINTS_FIELDS.VIDEO_CAPTIONS.CAPTION_FILE)
+    videoCaption: buildFileConstraints(CONSTRAINTS_FIELDS.VIDEO_CAPTIONS.CAPTION_FILE),
+    videoAudioTrack: {
+      file: {
+        extensions: CONSTRAINTS_FIELDS.VIDEO_AUDIO_TRACKS.EXTNAME
+      }
+    }
   }
 }
 

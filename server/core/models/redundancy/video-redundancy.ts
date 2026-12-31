@@ -171,14 +171,18 @@ export class VideoRedundancyModel extends SequelizeModel<VideoRedundancyModel> {
     })
   }
 
-  static async listLocalByStreamingPlaylistId (videoStreamingPlaylistId: number): Promise<MVideoRedundancyVideo[]> {
+  static async listLocalByStreamingPlaylistId (
+    videoStreamingPlaylistId: number,
+    transaction?: Transaction
+  ): Promise<MVideoRedundancyVideo[]> {
     const actor = await getServerActor()
 
     const query = {
       where: {
         actorId: actor.id,
         videoStreamingPlaylistId
-      }
+      },
+      transaction
     }
 
     return VideoRedundancyModel.scope(ScopeNames.WITH_VIDEO).findAll(query)
@@ -478,9 +482,16 @@ export class VideoRedundancyModel extends SequelizeModel<VideoRedundancyModel> {
       `LEFT JOIN "videoFile" AS "videoStreamingFile" ` +
       `ON "videoStreamingPlaylist"."id" = "videoStreamingFile"."videoStreamingPlaylistId" ` +
       `WHERE "videoRedundancy"."strategy" = :strategy AND "videoRedundancy"."actorId" = :actorId` +
+      `), ` +
+      `"audioTracks" AS ` +
+      `(` +
+      `SELECT COALESCE(SUM("videoAudioTrack"."size"), 0) AS "size" FROM "videoRedundancy" ` +
+      `INNER JOIN "videoAudioTrack" ` +
+      `ON "videoAudioTrack"."videoStreamingPlaylistId" = "videoRedundancy"."videoStreamingPlaylistId" ` +
+      `WHERE "videoRedundancy"."strategy" = :strategy AND "videoRedundancy"."actorId" = :actorId` +
       `) ` +
       `SELECT ` +
-      `COALESCE(SUM("videoStreamingFileSize"), '0') AS "totalUsed", ` +
+      `COALESCE(SUM("videoStreamingFileSize"), 0) + (SELECT "size" FROM "audioTracks") AS "totalUsed", ` +
       `COUNT(DISTINCT "videoStreamingVideoId") AS "totalVideos", ` +
       `COUNT(*) AS "totalVideoFiles" ` +
       `FROM "tmp"`
@@ -512,11 +523,11 @@ export class VideoRedundancyModel extends SequelizeModel<VideoRedundancyModel> {
     return new Set(rows.map(r => r.uuid))
   }
 
-  static toFormattedJSONStatic (video: MVideoForRedundancyAPI): VideoRedundancy {
+  static toFormattedJSONStatic (video: MVideoForRedundancyAPI, audioTracksSizeByPlaylist: Map<number, number>): VideoRedundancy {
     const streamingPlaylistsRedundancies: RedundancyInformation[] = []
 
     for (const playlist of video.VideoStreamingPlaylists) {
-      const size = playlist.VideoFiles.reduce((a, b) => a + b.size, 0)
+      const size = playlist.VideoFiles.reduce((a, b) => a + b.size, audioTracksSizeByPlaylist.get(playlist.id))
 
       for (const redundancy of playlist.RedundancyVideos) {
         streamingPlaylistsRedundancies.push({

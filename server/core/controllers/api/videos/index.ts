@@ -39,6 +39,7 @@ import {
 } from '../../../middlewares/index.js'
 import { guessAdditionalAttributesFromQuery } from '../../../models/video/formatter/index.js'
 import { VideoModel } from '../../../models/video/video.js'
+import { videoAudioTracksRouter } from './audio-tracks.js'
 import { blacklistRouter } from './blacklist.js'
 import { videoCaptionsRouter } from './captions.js'
 import { videoChaptersRouter } from './chapters.js'
@@ -74,6 +75,7 @@ videosRouter.use('/', videoCommentRouter)
 videosRouter.use('/', studioRouter)
 videosRouter.use('/', duplicateRouter)
 videosRouter.use('/', videoCaptionsRouter)
+videosRouter.use('/', videoAudioTracksRouter)
 videosRouter.use('/', videoImportsRouter)
 videosRouter.use('/', ownershipVideoRouter)
 videosRouter.use('/', viewRouter)

@@ -9,6 +9,7 @@ import { replaceChapters } from '@server/lib/video-chapters.js'
 import { setVideoTags } from '@server/lib/video.js'
 import { bulkSaveInstances } from '@server/models/shared/index.js'
 import { StoryboardModel } from '@server/models/video/storyboard.js'
+import { VideoAudioTrackModel } from '@server/models/video/video-audio-track.js'
 import { VideoCaptionModel } from '@server/models/video/video-caption.js'
 import { VideoFileModel } from '@server/models/video/video-file.js'
 import { VideoInfohashModel } from '@server/models/video/video-infohash.js'
@@ -16,10 +17,12 @@ import { VideoLiveScheduleModel } from '@server/models/video/video-live-schedule
 import { VideoLiveModel } from '@server/models/video/video-live.js'
 import { VideoStreamingPlaylistModel } from '@server/models/video/video-streaming-playlist.js'
 import {
+  MStreamingPlaylist,
   MStreamingPlaylistFiles,
   MStreamingPlaylistFilesVideo,
   MStreamingPlaylistFormattable,
   MVideo,
+  MVideoAudioTrack,
   MVideoCaption,
   MVideoFile,
   MVideoFull,
@@ -30,6 +33,7 @@ import { fetchAP } from '../../activity.js'
 import { FetchActorPlaylists, findOwner, getOrCreateAPActor } from '../../actors/index.js'
 import { upsertAPPlayerSettings } from '../../player-settings.js'
 import {
+  getAudioTrackAttributesFromObject,
   getCaptionAttributesFromObject,
   getFileAttributesFromUrl,
   getLiveAttributesFromObject,
@@ -205,9 +209,32 @@ export abstract class APVideoAbstractBuilder {
       await streamingPlaylistModel.setInfoHashes(infoHashes ?? [], t)
 
       await this.setStreamingPlaylistFiles(oldPlaylists, streamingPlaylistModel, tags ?? [], t)
+      await this.setStreamingPlaylistAudioTracks(streamingPlaylistModel, t)
 
       video.VideoStreamingPlaylists.push(streamingPlaylistModel)
     }
+  }
+
+  private async setStreamingPlaylistAudioTracks (playlist: MStreamingPlaylist, t: Transaction) {
+    const existingTracks = await VideoAudioTrackModel.listByPlaylistId(playlist.id, t)
+
+    const newTracks = getAudioTrackAttributesFromObject(this.videoObject)
+      .map(a => new VideoAudioTrackModel({ ...a, videoStreamingPlaylistId: playlist.id }) as MVideoAudioTrack)
+
+    const toDelete = existingTracks.filter(existing => !newTracks.some(t => t.isEqual(existing)))
+    const toCreate = newTracks.filter(newTrack => !existingTracks.some(t => t.isEqual(newTrack)))
+
+    if (toDelete.length === 0 && toCreate.length === 0) return
+
+    for (const audioTrack of toDelete) {
+      await audioTrack.destroy({ transaction: t })
+    }
+
+    for (const audioTrack of toCreate) {
+      await audioTrack.save({ transaction: t })
+    }
+
+    await removeRedundanciesOfStreamingPlaylist(playlist.id, t)
   }
 
   private async insertOrReplaceStreamingPlaylist (attributes: CreationAttributes<VideoStreamingPlaylistModel>, t: Transaction) {

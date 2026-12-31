@@ -411,6 +411,8 @@ tags:
     description: Operations dealing with synchronizing PeerTube user's channel with channels of other platforms
   - name: Video Captions
     description: Operations dealing with listing, adding and removing closed captions of a video.
+  - name: Video Audio Tracks
+    description: Operations dealing with listing, adding and removing additional audio tracks of a video.
   - name: Video Chapters
     description: Operations dealing with managing chapters of a video.
   - name: Video Channels
@@ -509,6 +511,7 @@ x-tagGroups:
       - Video Upload
       - Video Imports
       - Video Captions
+      - Video Audio Tracks
       - Video Chapters
       - Video Channels
       - Video Comments
@@ -3808,7 +3811,7 @@ paths:
       tags:
         - Video Transcoding
         - Video
-      description: Create a task to edit a video (cut, add intro/outro etc). By default the video is edited in place. Set `saveAsNewVideo` to keep it untouched and save the result in a new video.
+      description: Create a task to edit a video (cut, add intro/outro etc). By default the video is edited in place. Set `saveAsNewVideo` to keep it untouched and save the result in a new video. The edited video does not have the additional audio tracks of the original one.
       security:
         - OAuth2: []
       parameters:
@@ -4958,7 +4961,7 @@ paths:
   '/api/v1/videos/{id}/source/replace-resumable':
     post:
       summary: Initialize the resumable replacement of a video
-      description: "**PeerTube >= 6.0** Uses [a resumable protocol](https://github.com/kukhariev/node-uploadx/blob/master/proto.md) to initialize the replacement of a video"
+      description: "**PeerTube >= 6.0** Uses [a resumable protocol](https://github.com/kukhariev/node-uploadx/blob/master/proto.md) to initialize the replacement of a video. The additional audio tracks of the video are deleted"
       operationId: replaceVideoSourceResumableInit
       security:
         - OAuth2: []
@@ -5637,6 +5640,107 @@ paths:
           description: successful operation
         '404':
           description: video or language or caption for that language not found
+
+  /api/v1/videos/{id}/audio-tracks:
+    get:
+      summary: List additional audio tracks of a video
+      description: |
+        **PeerTube >= 9.1** The original audio of the video is not included in this list.
+
+        Audio tracks that have never been transcoded are only listed if the user can manage the video.
+      operationId: getVideoAudioTracks
+      tags:
+        - Video Audio Tracks
+      parameters:
+        - $ref: '#/components/parameters/idOrUUID'
+        - $ref: '#/components/parameters/videoPasswordHeader'
+      responses:
+        '200':
+          description: successful operation
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  total:
+                    type: integer
+                    example: 1
+                  data:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/VideoAudioTrack'
+        '404':
+          description: video not found
+
+  /api/v1/videos/{id}/audio-tracks/{audioTrackLanguage}:
+    put:
+      summary: Add or replace an audio track of a video
+      description: |
+        **PeerTube >= 9.1** The audio is transcoded in a background job to an HLS audio rendition that has the same duration as the video.
+        If the video already has an audio track in this language, it can be played until the new one is transcoded.
+
+        HLS transcoding has to be enabled by the administrator, and the video must have an HLS playlist.
+      operationId: addVideoAudioTrack
+      security:
+        - OAuth2:
+          - user
+      tags:
+        - Video Audio Tracks
+      parameters:
+        - $ref: '#/components/parameters/idOrUUID'
+        - $ref: '#/components/parameters/audioTrackLanguage'
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required:
+                - audiofile
+              properties:
+                audiofile:
+                  description: Audio file, or video file from which the audio is extracted
+                  type: string
+                  format: binary
+                label:
+                  description: Name of the audio track in the player. Defaults to the label of the language
+                  type: string
+                  minLength: 1
+                  maxLength: 50
+      responses:
+        '204':
+          description: successful operation
+        '400':
+          description: HLS transcoding is disabled, the video does not have an HLS playlist or the file does not contain an audio stream
+        '403':
+          description: user cannot manage this video
+        '404':
+          description: video not found
+        '409':
+          description: the video or its audio track in this language is already being transcoded
+        '413':
+          description: file is too large, or the user quota is exceeded
+        '415':
+          description: file type is not supported
+    delete:
+      summary: Delete an audio track of a video
+      description: "**PeerTube >= 9.1**"
+      operationId: delVideoAudioTrack
+      security:
+        - OAuth2:
+          - user
+      tags:
+        - Video Audio Tracks
+      parameters:
+        - $ref: '#/components/parameters/idOrUUID'
+        - $ref: '#/components/parameters/audioTrackLanguage'
+      responses:
+        '204':
+          description: successful operation
+        '403':
+          description: user cannot manage this video
+        '404':
+          description: video or audio track for that language not found
 
   /api/v1/videos/{id}/chapters:
     get:
@@ -10349,6 +10453,13 @@ components:
       description: The caption language
       schema:
         $ref: '#/components/schemas/VideoLanguageSet'
+    audioTrackLanguage:
+      name: audioTrackLanguage
+      in: path
+      required: true
+      description: The audio track language
+      schema:
+        $ref: '#/components/schemas/VideoLanguageSet'
     channelHandle:
       name: channelHandle
       in: path
@@ -11255,6 +11366,7 @@ components:
         - 9
         - 10
         - 11
+        - 17
       description: |
         The activity action:
           - CREATE: 1
@@ -11268,6 +11380,7 @@ components:
           - UPDATE_ELEMENTS: 9
           - REMOVE_CHANNEL_OWNERSHIP: 10
           - CREATE_CHANNEL_OWNERSHIP: 11
+          - UPDATE_AUDIO_TRACKS: 17
 
     VideoChannelActivityTarget:
       type: integer
@@ -12445,6 +12558,41 @@ components:
           type: string
           format: date-time
 
+    VideoAudioTrack:
+      properties:
+        language:
+          $ref: '#/components/schemas/VideoConstantString-Language'
+        label:
+          type: string
+          description: Name of the audio track in the player
+        state:
+          type: object
+          properties:
+            id:
+              type: integer
+              enum:
+                - 1
+                - 2
+                - 3
+              description: 'The audio track state (Published = `1`, to transcode = `2`, transcoding failed = `3`)'
+            label:
+              type: string
+              example: Published
+        size:
+          type: integer
+          description: Size of the audio file in bytes, 0 until it is transcoded
+        fileUrl:
+          type: string
+          nullable: true
+          description: Null until the audio track is transcoded
+        playlistUrl:
+          type: string
+          nullable: true
+          description: HLS playlist of the audio track, null until the audio track is transcoded
+        updatedAt:
+          type: string
+          format: date-time
+
     VideoChapters:
       properties:
         chapters:
@@ -12993,6 +13141,16 @@ components:
                   properties:
                     max:
                       type: integer
+                extensions:
+                  type: array
+                  items:
+                    type: string
+        videoAudioTrack:
+          type: object
+          properties:
+            file:
+              type: object
+              properties:
                 extensions:
                   type: array
                   items:
@@ -13622,6 +13780,7 @@ components:
         - notify
         - regenerate-playlist-thumbnails
         - transcoding-job-builder
+        - video-audio-track-transcoding
         - video-channel-import
         - video-file-import
         - video-files-lifecycle
@@ -14442,6 +14601,7 @@ components:
         - video-source
         - video-file
         - video-caption
+        - video-audio-track
         - video-chapters
         - video-password
         - video-embed-privacy

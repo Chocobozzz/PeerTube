@@ -443,6 +443,28 @@ describe('Test audit log coverage', function () {
       expect(update.changes['replaySettings.privacy']).to.deep.equal({ old: null, new: VideoPrivacy.UNLISTED })
     })
 
+    it('Should record audio tracks', async function () {
+      this.timeout(60000)
+
+      await server.config.enableMinimumTranscoding()
+
+      const { uuid } = await server.videos.quickUpload({ name: 'audit audio track' })
+      await waitJobs(servers)
+
+      const startDate = new Date()
+
+      await server.audioTracks.add({ videoId: uuid, language: 'fr', label: 'Audit track', fixture: 'sample.ogg' })
+      await waitJobs(servers)
+      await server.audioTracks.delete({ videoId: uuid, language: 'fr' })
+
+      const creation = await expectAuditLog({ entityType: 'video-audio-track', action: 'create', startDate, username: 'root' })
+      expect(creation.entity.label).to.equal('Audit track')
+      expect(creation.entity.language).to.equal('fr')
+      expect(creation.entity.video.uuid).to.equal(uuid)
+
+      await expectAuditLog({ entityType: 'video-audio-track', action: 'delete', startDate, username: 'root' })
+    })
+
     it('Should record captions, chapters, passwords, embed privacy and player settings', async function () {
       this.timeout(60000)
 

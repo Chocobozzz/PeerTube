@@ -28,6 +28,7 @@ export type JobType =
   | 'notify'
   | 'regenerate-playlist-thumbnails'
   | 'transcoding-job-builder'
+  | 'video-audio-track-transcoding'
   | 'video-channel-import'
   | 'video-file-import'
   | 'video-files-lifecycle'
@@ -449,6 +450,15 @@ export interface VideoTranscriptionPayload {
 }
 
 // ---------------------------------------------------------------------------
+
+export interface VideoAudioTrackTranscodingPayload {
+  videoUUID: string
+  audioTrackId: number
+  label: string
+
+  inputFile: string
+  inputFileStaged: boolean
+}
 
 export interface RegeneratePlaylistThumbnailsPayload {
   // The video became visible or hidden for anonymous users

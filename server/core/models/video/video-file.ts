@@ -51,6 +51,7 @@ import { DOWNLOAD_PATHS, LAZY_STATIC_PATHS, STATIC_PATHS, WEBSERVER } from '../.
 import { MVideoFile, MVideoFileInfoHash, MVideoFileStreamingPlaylistVideo, MVideoFileVideo } from '../../types/models/video/video-file.js'
 import { SequelizeModel, bulkSaveInstances, doesExist, parseAggregateResult, throwIfNotValid } from '../shared/index.js'
 import { VideoFileLoadQueryBuilder } from './sql/video-file/video-file-load-query-builder.js'
+import { VideoAudioTrackModel } from './video-audio-track.js'
 import { VideoInfohashModel } from './video-infohash.js'
 import { VideoStreamingPlaylistModel } from './video-streaming-playlist.js'
 import { VideoModel } from './video.js'
@@ -312,7 +313,8 @@ export class VideoFileModel extends SequelizeModel<VideoFileModel> {
     const [ { webVideo, hls } ] = await this.sequelize.query<{ webVideo: string, hls: string }>(query, { type: QueryTypes.SELECT })
 
     return {
-      totalLocalVideoFilesSize: parseAggregateResult(webVideo) + parseAggregateResult(hls)
+      totalLocalVideoFilesSize: parseAggregateResult(webVideo) + parseAggregateResult(hls) +
+        await VideoAudioTrackModel.getTotalSizeOfLocalVideos()
     }
   }
 

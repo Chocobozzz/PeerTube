@@ -135,6 +135,17 @@ export function buildVideoCaptionAuditEntity (options: {
   })
 }
 
+export function buildVideoAudioTrackAuditEntity (options: {
+  video: VideoSummary
+  audioTrack: { language: string, label: string }
+}) {
+  return buildEntity(AuditLogEntityType.VIDEO_AUDIO_TRACK, options.video.id, {
+    video: buildVideoSummary(options.video),
+    language: options.audioTrack.language,
+    label: options.audioTrack.label
+  })
+}
+
 export function buildVideoChaptersAuditEntity (options: {
   video: VideoSummary
   chapters: { timecode: number, title: string }[]

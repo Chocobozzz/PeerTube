@@ -354,6 +354,8 @@ export class VideosExporter extends AbstractUserExporter<VideoExportJSON> {
 
       hasParts: buildChaptersAPHasPart(video, chapters),
 
+      audioTrack: [],
+
       attachment: this.options.withVideoFiles && exportedVideoFileOrSource
         ? [
           {

@@ -1,3 +1,4 @@
+import { join } from 'node:path'
 import { clickOnRadio, getCheckbox, go, isRadioSelected, selectCustomSelect, setCheckboxEnabled } from '../utils'
 
 export abstract class VideoManage {
@@ -111,6 +112,75 @@ export abstract class VideoManage {
 
   // ---------------------------------------------------------------------------
 
+  waitUntilAudioTracksPageIsAvailable () {
+    return browser.waitUntil(async () => {
+      await browser.refresh()
+      await $('my-video-manage-container .menu').waitForDisplayed()
+
+      return $('my-video-manage-container .menu a[href*="/audio-tracks"]').isExisting()
+    }, { timeout: 60000, interval: 2000 })
+  }
+
+  async addAudioTrack (options: {
+    language: string
+    fixtureName: 'video.mp4' | 'video2.mp4' | 'video3.mp4'
+    label?: string
+  }) {
+    await this.goOnPage('Audio tracks')
+
+    const addButton = $('my-video-audio-tracks .peertube-create-button')
+    await addButton.waitForClickable()
+    await addButton.click()
+
+    await $('.modal-content input#audiofile').waitForExist()
+
+    await selectCustomSelect('language', options.language, { filter: true })
+    if (options.label) await $('#audioTrackLabel').setValue(options.label)
+
+    await this.submitAudioTrackFile(options.fixtureName)
+  }
+
+  async replaceAudioTrack (languageId: string, fixtureName: 'video.mp4' | 'video2.mp4' | 'video3.mp4') {
+    await this.goOnPage('Audio tracks')
+
+    const replaceButton = this.getAudioTrack(languageId).$('.audio-track-replace button')
+    await replaceButton.waitForClickable()
+    await replaceButton.click()
+
+    await $('.modal-content input#audiofile').waitForExist()
+    await this.submitAudioTrackFile(fixtureName)
+  }
+
+  private async submitAudioTrackFile (fixtureName: string) {
+    await $('.modal-content input#audiofile').chooseFile(join(__dirname, '../../fixtures/' + fixtureName))
+
+    const submit = $('.modal-content .modal-footer button[type=submit]')
+    await submit.waitForClickable()
+    await submit.click()
+    await submit.waitForExist({ reverse: true })
+  }
+
+  async deleteAudioTrack (languageId: string) {
+    await this.goOnPage('Audio tracks')
+
+    const deleteButton = this.getAudioTrack(languageId).$('my-delete-button button')
+    await deleteButton.waitForClickable()
+    await deleteButton.click()
+  }
+
+  getAudioTrack (languageId: string) {
+    return $(`.audio-track-entry[data-language="${languageId}"]`)
+  }
+
+  waitUntilAudioTrackIsPublished (languageId: string) {
+    return browser.waitUntil(async () => {
+      await browser.refresh()
+      await this.getAudioTrack(languageId).waitForDisplayed()
+
+      return (await this.getAudioTrack(languageId).getText()).includes('Uploaded on')
+    }, { timeout: 60000, interval: 2000 })
+  }
+
   async getSupportValue () {
     const supportInput = $('#support')
     await supportInput.waitForDisplayed()
@@ -143,10 +213,11 @@ export abstract class VideoManage {
     return $('.save-button > button[disabled], my-manage-errors').waitForDisplayed()
   }
 
-  protected async goOnPage (page: 'Main information' | 'Moderation' | 'Live settings') {
+  protected async goOnPage (page: 'Main information' | 'Moderation' | 'Audio tracks' | 'Live settings') {
     const urls = {
       'Main information': '',
       'Moderation': 'moderation',
+      'Audio tracks': 'audio-tracks',
       'Live settings': 'live'
     }
 

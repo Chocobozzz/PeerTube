@@ -16,7 +16,8 @@ export const VideoChannelActivityAction = {
   ACCEPT_OWNERSHIP_REQUEST: 13,
   REFUSE_OWNERSHIP_REQUEST: 14,
   UPDATE_EMBED_POLICY: 15,
-  DELETE_OWNERSHIP_REQUEST: 16
+  DELETE_OWNERSHIP_REQUEST: 16,
+  UPDATE_AUDIO_TRACKS: 17
 } as const
 
 export type VideoChannelActivityActionType = typeof VideoChannelActivityAction[keyof typeof VideoChannelActivityAction]

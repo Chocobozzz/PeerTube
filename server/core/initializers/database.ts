@@ -67,6 +67,7 @@ import { ChangeOwnershipModel } from '../models/video/change-ownership.js'
 import { ScheduleVideoUpdateModel } from '../models/video/schedule-video-update.js'
 import { TagModel } from '../models/video/tag.js'
 import { ThumbnailModel } from '../models/video/thumbnail.js'
+import { VideoAudioTrackModel } from '../models/video/video-audio-track.js'
 import { VideoBlacklistModel } from '../models/video/video-blacklist.js'
 import { VideoCaptionModel } from '../models/video/video-caption.js'
 import { VideoChannelModel } from '../models/video/video-channel.js'
@@ -182,6 +183,7 @@ export async function initDatabaseModels (silent: boolean) {
     VideoChannelActivityModel,
     VideoChapterModel,
     VideoCaptionModel,
+    VideoAudioTrackModel,
     VideoBlacklistModel,
     VideoTagModel,
     VideoCommentModel,

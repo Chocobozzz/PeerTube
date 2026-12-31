@@ -50,6 +50,14 @@ $setting-transition-easing: ease-out;
         font-size: 0.85em;
         opacity: 0.8;
       }
+
+      .vjs-audio-track-label {
+        display: inline-block;
+        max-width: 150px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        vertical-align: bottom;
+      }
     }
 
     .vjs-settings-panel {
@@ -171,10 +179,23 @@ $setting-transition-easing: ease-out;
           }
         }
 
+        &.vjs-audio-track-button,
         &.vjs-resolution-button,
         &.vjs-video-filter-button {
           .vjs-menu-item-text {
             @include margin-left(25px);
+          }
+        }
+
+        // The label is chosen by the uploader, so it can be long
+        &.vjs-audio-track-button {
+          min-width: 240px;
+
+          .vjs-menu-item-text {
+            max-width: 185px;
+            overflow-wrap: anywhere;
+            text-align: end;
+            white-space: normal;
           }
         }
 

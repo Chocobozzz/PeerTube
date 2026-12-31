@@ -146,4 +146,6 @@ export type HLSOptions = {
   trackerAnnounce: string[]
   redundancyBaseUrls: string[]
   videoFiles: VideoFile[]
+
+  translateAudioTrackLabel: (label: string) => string
 }
