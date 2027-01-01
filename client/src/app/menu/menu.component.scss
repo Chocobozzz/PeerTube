@@ -7,11 +7,24 @@
   --co-menu-x-padding: 1.5rem;
 
   z-index: z(menu);
-  width: calc(#{$menu-width} - 2rem);
+  width: calc(#{pvar(--menu-width)} - 2rem);
   position: fixed;
-  height: calc(100vh - #{pvar(--header-height)});
+  top: pvar(--header-height);
+  bottom: 0;
+  overflow-y: auto;
+  scrollbar-color: transparent transparent;
+  scrollbar-width: thin;
 
   @include margin-left(pvar(--menu-margin-left));
+
+  &:focus-within,
+  &:hover {
+    scrollbar-color: auto;
+  }
+
+  @media not all and (hover: hover) and (pointer: fine) {
+    scrollbar-color: auto;
+  }
 
   &.collapsed {
     --co-menu-x-padding: 0.25rem;
@@ -23,16 +36,19 @@
 }
 
 .toggle-menu {
+  display: inline-grid;
+  place-items: center;
   color: pvar(--menu-fg-300);
   width: 24px;
   height: 24px;
   border-radius: 100%;
   background-color: pvar(--menu-bg-550);
 
-  @include button-with-icon(20px, 0, 0, 1px);
-
   my-global-icon {
-    margin: auto;
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
   }
 
   &:hover {
@@ -45,36 +61,6 @@
   top: 22px;
 
   @include right(24px);
-}
-
-.collapsed .toggle-menu my-global-icon {
-  right: -1px;
-  top: 0;
-}
-
-.main-menu-wrapper {
-  // For the scrollbar
-  overflow: hidden;
-  width: 100%;
-  height: 100%;
-  max-height: calc(100% - 75px); // Space for links below the menu
-}
-
-.main-menu-scrollbar {
-  overflow-y: auto;
-  scrollbar-color: transparent transparent;
-  scrollbar-width: thin;
-  max-height: 100%;
-
-  &:focus,
-  &:hover {
-    scrollbar-color: auto;
-  }
-
-  @media not all and (hover: hover) and (pointer: fine) {
-    border-radius: 0;
-    scrollbar-color: auto;
-  }
 }
 
 .main-menu {
@@ -121,8 +107,7 @@
   display: flex;
   align-items: center;
 
-  white-space: normal;
-  word-break: break-word;
+  overflow-wrap: anywhere;
   transition: background-color 0.1s ease-in-out;
   width: 100%;
   padding-top: 0.5rem;
@@ -131,6 +116,7 @@
   @include disable-default-a-behaviour;
 
   my-global-icon {
+    flex-shrink: 0;
     width: 22px;
     height: 22px;
     line-height: 22px;
@@ -166,6 +152,12 @@
 }
 
 .more-info-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
+
   @include secondary-button(
     $fg: pvar(--menu-fg),
     $active-bg: pvar(--menu-bg-600),
@@ -173,9 +165,8 @@
     $border-color: pvar(--menu-bg-600)
   );
 
-  &.label-xl {
-    font-size: 90%;
-    padding: pvar(--input-y-padding) calc(#{pvar(--input-x-padding)} / 2) !important;
+  my-global-icon {
+    flex-shrink: 0;
   }
 }
 
@@ -205,6 +196,7 @@
 
 .powered-by {
   color: pvar(--fg-200);
+  overflow-wrap: anywhere;
 }
 
 .collapsed {
@@ -215,10 +207,6 @@
       width: 28px;
       margin: 1rem auto;
     }
-  }
-
-  .main-menu-wrapper {
-    max-height: 100%;
   }
 
   .main-menu {
@@ -284,12 +272,6 @@
 
       border-radius: 0;
       background-color: pvar(--menu-bg);
-      overflow: auto;
-
-      .main-menu-wrapper {
-        height: auto;
-        max-height: unset;
-      }
     }
   }
 
@@ -300,8 +282,7 @@
 
 @media screen and (max-width: $mobile-view) {
   .menu-container {
-    height: 100vh;
-    margin-top: calc(#{pvar(--header-height)} * -1);
+    top: 0;
     z-index: z(root-header) + 1;
 
     &.collapsed {

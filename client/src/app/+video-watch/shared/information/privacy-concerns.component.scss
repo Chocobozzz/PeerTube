@@ -5,7 +5,7 @@
   position: fixed;
   bottom: 0;
 
-  width: calc(100% - #{$menu-width} - (#{pvar(--x-margin-content)} * 2));
+  width: calc(100% - #{pvar(--menu-width)} - (#{pvar(--x-margin-content)} * 2));
   z-index: z(privacymsg);
 
   padding: 5px 15px;

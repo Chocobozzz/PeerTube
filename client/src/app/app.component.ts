@@ -1,5 +1,16 @@
 import { getLocaleDirection, NgClass, PlatformLocation } from '@angular/common'
-import { AfterViewInit, Component, DOCUMENT, inject, LOCALE_ID, OnDestroy, OnInit, viewChild, ChangeDetectionStrategy } from '@angular/core'
+import {
+  AfterViewInit,
+  ChangeDetectionStrategy,
+  Component,
+  DOCUMENT,
+  ElementRef,
+  inject,
+  LOCALE_ID,
+  OnDestroy,
+  OnInit,
+  viewChild
+} from '@angular/core'
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser'
 import { Event, GuardsCheckStart, NavigationStart, RouteConfigLoadEnd, RouteConfigLoadStart, Router, RouterOutlet } from '@angular/router'
 import {
@@ -93,6 +104,7 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly adminConfigWizardModal = viewChild<AdminConfigWizardModalComponent>('adminConfigWizardModal')
   readonly instanceConfigWarningModal = viewChild<InstanceConfigWarningModalComponent>('instanceConfigWarningModal')
   readonly customModal = viewChild<CustomModalComponent>('customModal')
+  private readonly rootHeader = viewChild.required<ElementRef<HTMLElement>>('rootHeader')
 
   customCSS: SafeHtml
   broadcastMessage: { message: string, dismissable: boolean, class: string } | null = null
@@ -101,6 +113,7 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
 
   private serverConfig: HTMLServerConfig
   private userLoaded = false
+  private headerResizeObserver: ResizeObserver
 
   constructor () {
     this.ngbConfig.animation = false
@@ -173,9 +186,25 @@ export class AppComponent implements OnInit, AfterViewInit, OnDestroy {
 
   ngAfterViewInit () {
     this.pluginService.initializeCustomModal(this.customModal())
+
+    const header = this.rootHeader().nativeElement
+    const root = this.document.documentElement
+    const updateHeaderHeight = () => {
+      const height = header.getBoundingClientRect().height
+
+      // Keep the last height while the hotkeys modal hides the app.
+      if (height > 0) root.style.setProperty('--header-height', `${height}px`)
+    }
+
+    updateHeaderHeight()
+    this.headerResizeObserver = new ResizeObserver(updateHeaderHeight)
+    this.headerResizeObserver.observe(header, { box: 'border-box' })
   }
 
   ngOnDestroy () {
+    this.headerResizeObserver?.disconnect()
+    this.document.documentElement.style.removeProperty('--header-height')
+
     this.pluginService.removeAction('application:increment-loader')
     this.pluginService.removeAction('application:decrement-loader')
   }

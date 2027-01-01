@@ -12,8 +12,8 @@
   class="peertube-container"
   [ngClass]="{ 'user-logged-in': isUserLoggedIn(), 'user-not-logged-in': !isUserLoggedIn(), 'hotkeys-modal-opened': hotkeysModalOpened }"
   >
-  <header class="root-header">
-    <my-header class="w-100"></my-header>
+  <header #rootHeader class="root-header">
+    <my-header class="d-block"></my-header>
   </header>
 
   <div class="sub-header-container">
