@@ -39,6 +39,20 @@
 
     @include reduced-padding();
   }
+
+  &.wrap-label:not(.icon-only) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    column-gap: 0.4em;
+    white-space: normal;
+    overflow-wrap: anywhere;
+
+    my-global-icon,
+    my-loader {
+      flex-shrink: 0;
+    }
+  }
 }
 
 @media screen and (max-width: $small-view) {

@@ -62,6 +62,7 @@ export class ButtonComponent implements OnChanges, AfterViewInit {
   readonly disabled = input(false, { transform: booleanAttribute })
   readonly responsiveLabel = input(false, { transform: booleanAttribute })
   readonly autoFontSize = input(false, { transform: booleanAttribute })
+  readonly wrapLabel = input(false, { transform: booleanAttribute })
   readonly rounded = input(false, { transform: booleanAttribute })
   readonly small = input(false, { transform: booleanAttribute })
   readonly show = input(false, { transform: booleanAttribute })
@@ -109,6 +110,7 @@ export class ButtonComponent implements OnChanges, AfterViewInit {
       'rounded-icon-button': !!this.rounded(),
       'icon-only': !label,
       'label-xl': this.autoFontSize() && label.length > 10,
+      'wrap-label': this.wrapLabel(),
       'responsive-label': this.responsiveLabel(),
       'small-button': this.small(),
       'show': this.show(),

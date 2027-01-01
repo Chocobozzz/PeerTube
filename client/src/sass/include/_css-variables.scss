@@ -1,5 +1,6 @@
 @use "_variables" as *;
 @use "_mixins" as *;
+@use "sass:math";
 
 @mixin define-css-variables() {
   // ---------------------------------------------------------------------------
@@ -9,7 +10,7 @@
   --menu-bg: var(--menuBackgroundColor);
   --menu-fg: var(--menuForegroundColor);
   --menu-margin-left: #{$menu-margin-left};
-  --menu-width: #{$menu-width};
+  --menu-width: clamp(#{$menu-width}, #{math.div($menu-width, 16px) * 1rem}, 33vw);
   --menu-border-radius: #{$menu-border-radius};
 
   --fg: var(--mainForegroundColor, #000);
