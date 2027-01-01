@@ -74,7 +74,7 @@ describe('Is this month', function () {
 
   it('Returns false for last month', function () {
     const d = new Date()
-    d.setMonth(d.getMonth() - 1)
+    d.setMonth(d.getMonth() - 1, 1)
 
     expect(isThisMonth(d)).to.be.false
   })
